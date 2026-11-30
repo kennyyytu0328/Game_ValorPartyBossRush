@@ -65,8 +65,7 @@ function importSection(app, refresh) {
     }
     error.textContent = '';
     app.confirm(IMPORT_CONFIRM, () => {
-      app.updateSave(() => result.save);
-      app.toast('匯入完成');
+      if (app.updateSave(() => result.save)) app.toast('匯入完成');
       refresh();
     });
   };

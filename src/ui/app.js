@@ -83,10 +83,19 @@ export function createApp(root, { storage, now = Date.now }) {
     return false;
   }
 
+  let currentToast = null;
+  let toastTimer = null;
+
   function toast(text) {
+    if (currentToast) currentToast.remove();
+    clearTimeout(toastTimer);
     const el = h('div', { class: 'toast', text, attrs: { role: 'status' } });
+    currentToast = el;
     overlays.append(el);
-    setTimeout(() => el.remove(), TOAST_MS);
+    toastTimer = setTimeout(() => {
+      el.remove();
+      if (currentToast === el) currentToast = null;
+    }, TOAST_MS);
   }
 
   function confirm(text, onYes) {
