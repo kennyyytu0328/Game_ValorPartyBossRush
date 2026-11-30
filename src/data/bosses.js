@@ -57,11 +57,11 @@ export const BOSSES = [
       traits: ['大酋長血少時會吹號角,叫小哥布林來幫忙。', '它的戰吼會讓全場敵人變得更兇。'],
       recommendedRoles: ['assassin', 'mage'],
       required: ['interrupt', 'aoe'],
-      tips: ['小哥布林很多,用範圍技能一次清掉。', '看到它要戰吼,趕快用打斷技能。', '戰吼被打斷,戰鬥就輕鬆很多。'],
+      tips: ['小哥布林來了,點牠們集火,再用範圍技能。', '看到它要戰吼,趕快用打斷技能。', '戰吼被打斷,戰鬥就輕鬆很多。'],
     },
     abilities: [
       {
-        id: 'call-goblins', name: '召喚號角', hint: '小哥布林來了!用範圍技能清掉',
+        id: 'call-goblins', name: '召喚號角', hint: '小哥布林來了!點牠們集火,再放範圍技能',
         trigger: { type: 'hpBelow', thresholds: [0.7, 0.35] },
         castTime: 0, interruptible: false, target: 'self',
         responds: ['aoe'], effects: [{ type: 'summon', unitId: 'goblin', count: 3 }],

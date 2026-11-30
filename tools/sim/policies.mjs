@@ -1,11 +1,12 @@
 import { nextRandom } from '../../src/engine/rng.js';
 import { getNeeds, getCoachPrompt } from '../../src/game/coach.js';
+import { getFocus } from '../../src/engine/targeting.js';
 import { BOSS_ID } from '../../src/engine/constants.js';
 
 export const POLICIES = {
-  skilled: { respondChance: 1, reactionDelay: 0.5, damageSkillDelay: 0.5 },
-  average: { respondChance: 0.7, reactionDelay: 1.0, damageSkillDelay: 1.5 },
-  beginner: { respondChance: 0.4, reactionDelay: 2.0, damageSkillDelay: 3.0 },
+  skilled: { respondChance: 1, reactionDelay: 0.5, damageSkillDelay: 0.5, focusDelay: 0.5 },
+  average: { respondChance: 0.7, reactionDelay: 1.0, damageSkillDelay: 1.5, focusDelay: 1.5 },
+  beginner: { respondChance: 0.4, reactionDelay: 2.0, damageSkillDelay: 3.0, focusDelay: 3.0 },
 };
 
 const TIME_SLACK = 1e-9;
@@ -13,20 +14,39 @@ const TIME_SLACK = 1e-9;
 // responds 為空,或只含 burst 的技能,視同輸出技能
 const isDamageSkill = (skill) => skill.responds.every((r) => r === 'burst');
 
-function focusCommands(state) {
-  const minions = state.enemies.filter((e) => e.kind === 'minion' && e.alive);
-  const wanted = minions.length > 0
-    ? minions.reduce((low, m) => (m.hp < low.hp ? m : low)).id
-    : BOSS_ID;
-  return state.focusId === wanted ? [] : [{ type: 'focus', enemyId: wanted }];
+const lowestHp = (minions) => minions.reduce((low, m) => (m.hp < low.hp ? m : low));
+
+// Taps a minion only `focusDelay` seconds after a living minion appears without focus; returns boss focus when none live.
+function createFocusControl({ focusDelay, neverFocus }) {
+  let waitingSince = null;
+  return (state) => {
+    if (neverFocus) return [];
+    const minions = state.enemies.filter((e) => e.kind === 'minion' && e.alive);
+    if (minions.length === 0) {
+      waitingSince = null;
+      return state.focusId === BOSS_ID ? [] : [{ type: 'focus', enemyId: BOSS_ID }];
+    }
+    if (getFocus(state).kind === 'minion') {
+      waitingSince = null;
+      return [];
+    }
+    if (waitingSince === null) waitingSince = state.time;
+    if (state.time - waitingSince + TIME_SLACK < focusDelay) return [];
+    waitingSince = null;
+    return [{ type: 'focus', enemyId: lowestHp(minions).id }];
+  };
 }
 
 // 回傳一個有狀態的 (state) → Command[];所有隨機只來自 seed
-export function createPolicy({ respondChance, reactionDelay, damageSkillDelay, seed }) {
+export function createPolicy({
+  respondChance, reactionDelay, damageSkillDelay, focusDelay = 0, neverFocus = false, seed,
+}) {
   let rngSeed = seed;
   let lastNeeds = '';
   let pendingAt = null;
   const readySince = new Map();
+  const focusFor = createFocusControl({ focusDelay, neverFocus });
+  let pendingFocus = null;
 
   const roll = () => {
     const r = nextRandom(rngSeed);
@@ -43,8 +63,12 @@ export function createPolicy({ respondChance, reactionDelay, damageSkillDelay, s
     if (pendingAt === null || state.time + TIME_SLACK < pendingAt) return;
     const prompt = getCoachPrompt(state);
     if (!prompt) return;
-    casts.set(`${prompt.heroId}:${prompt.skillIndex}`, { type: 'cast', heroId: prompt.heroId, skillIndex: prompt.skillIndex });
     pendingAt = null;
+    if (prompt.kind === 'focus') {
+      if (!neverFocus) pendingFocus = { type: 'focus', enemyId: prompt.enemyId };
+      return;
+    }
+    casts.set(`${prompt.heroId}:${prompt.skillIndex}`, { type: 'cast', heroId: prompt.heroId, skillIndex: prompt.skillIndex });
   }
 
   function damage(state, casts) {
@@ -67,6 +91,8 @@ export function createPolicy({ respondChance, reactionDelay, damageSkillDelay, s
     const casts = new Map();
     respond(state, casts);
     damage(state, casts);
-    return [...focusCommands(state), ...casts.values()];
+    const focus = pendingFocus ? [pendingFocus] : focusFor(state);
+    pendingFocus = null;
+    return [...focus, ...casts.values()];
   };
 }

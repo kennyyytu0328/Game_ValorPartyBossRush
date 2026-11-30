@@ -12,7 +12,7 @@ import { evaluateStars } from '../../game/stars.js';
 import { h } from '../dom.js';
 import { createBattleView } from '../battle/render.js';
 import { playEvents } from '../battle/fx.js';
-import { showTutorial } from '../battle/tutorial.js';
+import { SUMMON_CARD_TEXT, showNoticeCard, showTutorial } from '../battle/tutorial.js';
 import {
   COACH_SLOW_FACTOR, COACH_SLOW_MAX_MS, MAX_FRAME_MS, createBattleLoop,
 } from '../battle/loop.js';
@@ -51,6 +51,12 @@ function attachAutoPause(onPause) {
   };
 }
 
+function promptKey(prompt) {
+  return prompt.kind === 'focus'
+    ? `focus:${prompt.enemyId}:${prompt.need}`
+    : `${prompt.heroId}:${prompt.skillIndex}:${prompt.need}`;
+}
+
 // Slows time while a coach prompt is waiting; the same prompt slows only once until its content changes.
 function createCoachControl(setSlow) {
   let key = null;
@@ -64,7 +70,7 @@ function createCoachControl(setSlow) {
   };
   return {
     update(prompt, frameMs) {
-      const next = prompt ? `${prompt.heroId}:${prompt.skillIndex}:${prompt.need}` : null;
+      const next = prompt ? promptKey(prompt) : null;
       if (next !== key) {
         key = next;
         consumed = false;
@@ -158,6 +164,18 @@ function makeInputHandlers(ctx, refresh) {
   };
 }
 
+// First summon on a boss the save has never attempted: pause once and explain tap-to-focus.
+function maybeShowSummonCard(ctx, events) {
+  const { ui, loop } = ctx;
+  if (ui.summonCardShown || !ctx.firstAttempt || !events.some((e) => e.type === 'summon')) return;
+  ui.summonCardShown = true;
+  loop.pause();
+  showNoticeCard(ctx.screenEl, SUMMON_CARD_TEXT, () => {
+    ui.lastTick = null;
+    loop.resume();
+  });
+}
+
 function makeHandlers(ctx) {
   const { app, boss, ui, coachOn } = ctx;
   const refresh = () => ctx.view.update(ui.state, viewExtras(ctx));
@@ -174,6 +192,7 @@ function makeHandlers(ctx) {
       ui.state = state;
       const used = events.filter((e) => e.type === 'abilityUsed').pop();
       if (used) ui.banner = { name: used.name, hint: used.hint, until: state.time + BANNER_SECONDS };
+      maybeShowSummonCard(ctx, events);
       ui.prompt = coachOn ? getCoachPrompt(state) : null;
       ctx.coach.update(ui.prompt, frameMs);
       pruneQueues(ui, state);
@@ -196,10 +215,12 @@ function createContext(app, boss, params) {
     save, bossId: boss.id, partyIds: params.partyIds, inspireStacks, seed: Math.floor(Date.now()),
   }));
   const ctx = {
-    app, boss, save, endTimer: null, view: null, loop: null,
+    app, boss, save, endTimer: null, view: null, loop: null, screenEl: null,
+    firstAttempt: (save.bosses[boss.id]?.attempts ?? 0) === 0,
     coachOn: Boolean(params.useCoach) && assist.offered,
     ui: {
       state: initial, banner: null, prompt: null, queued: new Set(), pendingFocus: null, speed: save.settings.speed, ended: false, lastTick: null,
+      summonCardShown: false,
     },
   };
   ctx.coach = createCoachControl((factor) => ctx.loop.setSlowFactor(factor));
@@ -223,6 +244,7 @@ export function render(app, params) {
   ctx.loop.setSpeed(ctx.ui.speed);
   const detach = attachAutoPause(on.autoPause);
   const el = h('section', { class: 'screen battle-screen' }, ctx.view.el);
+  ctx.screenEl = el;
   on.refresh();
 
   if (boss.id === TUTORIAL_BOSS_ID && ctx.save.bosses[boss.id].attempts === 0) {

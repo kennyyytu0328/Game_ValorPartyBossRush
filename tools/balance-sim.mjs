@@ -5,7 +5,7 @@ import { simulateMany, DEFAULT_PARTIES, expectedLevelOnArrival } from './sim/run
 const DEFAULT_RUNS = 200;
 const PERCENT = 100;
 const SIM_SEED = 1;
-const COACHED = { respondChance: 1, reactionDelay: 1.5 };
+const COACHED = { respondChance: 1, reactionDelay: 1.5, focusDelay: 1.5 };
 const INSPIRE_ROWS = [1, 2, 3];
 
 function parseRuns(argv) {
@@ -26,6 +26,9 @@ function reportBoss(boss, index, runs) {
   console.log(`\n${boss.stage} ${boss.name}  建議等級 ${boss.recommendedLevel} / 預期抵達等級 ${expectedLevelOnArrival(index, 3)}`);
   for (const [name, policy] of Object.entries(POLICIES)) {
     console.log(line(name, simulateMany({ ...base, policy })));
+  }
+  if (Object.keys(boss.minions).length > 0) {
+    console.log(line('average(不點小怪)', simulateMany({ ...base, policy: { ...POLICIES.average, neverFocus: true } })));
   }
   const hinted = { ...POLICIES.beginner, ...COACHED };
   for (const stacks of INSPIRE_ROWS) {

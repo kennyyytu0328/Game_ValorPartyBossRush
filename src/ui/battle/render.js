@@ -1,6 +1,6 @@
 // Battle view: the DOM is built once from the first state, then update() patches text, widths and classes in place.
 // All text goes through h() (textContent); there is no innerHTML here.
-import { getBossTarget } from '../../engine/targeting.js';
+import { getBossTarget, getFocus } from '../../engine/targeting.js';
 import { clear, h } from '../dom.js';
 import { portrait } from '../portrait.js';
 
@@ -169,19 +169,19 @@ function buildUnits(v, state, { onCast, onFocus }) {
 }
 
 // ---- Patchers: write only values that changed ----
-function unitClass(unit, focused) {
+function unitClass(unit, focused, coached) {
   const kind = { boss: ' boss-card', minion: ' minion-card' }[unit.kind] ?? '';
   const base = `unit ${unit.side === 'hero' ? 'hero-card' : 'enemy'}${kind}`;
-  return `${base}${unit.alive ? '' : ' down'}${focused ? ' focused' : ''}`;
+  return `${base}${unit.alive ? '' : ' down'}${focused ? ' focused' : ''}${coached ? ' coach-target' : ''}`;
 }
 
-function patchUnit(cache, view, unit, focusId) {
+function patchUnit(cache, view, unit, focusId, coachId = null) {
   const { id, shield } = unit;
   setBar(cache, `hp:${id}`, view.hp, unit.hp, unit.maxHp, `${Math.ceil(unit.hp)}`);
   setClass(cache, `sh:${id}`, view.shield.el, shield ? 'bar shield-bar' : 'bar shield-bar is-off');
   if (shield) setBar(cache, `shv:${id}`, view.shield, shield.hp, unit.maxHp, `${Math.ceil(shield.hp)}`);
   paintStatuses(cache, `st:${id}`, view.statuses, unit);
-  setClass(cache, `cls:${id}`, view.el, unitClass(unit, unit.side === 'enemy' && focusId === id));
+  setClass(cache, `cls:${id}`, view.el, unitClass(unit, unit.side === 'enemy' && focusId === id, coachId === id));
 }
 
 function updateBossBar(v, state, focusId) {
@@ -208,7 +208,7 @@ function minionKeyOf(state, unit) {
   return Object.keys(state.boss.def.minions).find((key) => state.boss.def.minions[key] === unit.def) ?? '';
 }
 
-function updateEnemies(v, state, focusId, onFocus) {
+function updateEnemies(v, state, focusId, onFocus, coachId) {
   for (const unit of state.enemies.slice(1)) {
     let view = v.minionViews.get(unit.id);
     if (!view && !unit.alive) continue;
@@ -217,7 +217,7 @@ function updateEnemies(v, state, focusId, onFocus) {
       v.minionViews.set(unit.id, view);
       v.enemyArea.append(view.el);
     }
-    patchUnit(v.cache, view, unit, focusId);
+    patchUnit(v.cache, view, unit, focusId, coachId);
     if (!unit.alive) retireOnFade(view);
   }
 }
@@ -280,7 +280,8 @@ function patchSkillButton(cache, btn, hero, i, ctx) {
 function updateHeroes(v, state, extras, bossTarget) {
   const respond = new Set((extras.responseSkills ?? []).map((r) => `${r.heroId}:${r.skillIndex}`));
   const prompt = extras.coachPrompt;
-  const ctx = { respond, coach: prompt ? `${prompt.heroId}:${prompt.skillIndex}` : '', queued: extras.queued };
+  const coach = prompt && prompt.kind !== 'focus' ? `${prompt.heroId}:${prompt.skillIndex}` : '';
+  const ctx = { respond, coach, queued: extras.queued };
   for (const hero of state.heroes) {
     const view = v.heroViews.get(hero.id);
     patchUnit(v.cache, view.card, hero, null);
@@ -308,9 +309,10 @@ export function createBattleView(handlers) {
 
   function update(state, extras) {
     if (!v.built) buildUnits(v, state, handlers);
-    const focusId = extras.focusId ?? state.focusId;
+    const focusId = extras.focusId ?? getFocus(state).id;
+    const prompt = extras.coachPrompt;
     updateBossBar(v, state, focusId);
-    updateEnemies(v, state, focusId, handlers.onFocus);
+    updateEnemies(v, state, focusId, handlers.onFocus, prompt?.kind === 'focus' ? prompt.enemyId : null);
     updateCast(v, state, extras.banner);
     updateHeroes(v, state, extras, getBossTarget(state)?.id ?? null);
     updateControls(v, extras);

@@ -35,3 +35,21 @@ export function showTutorial(container, onDone) {
 
   draw();
 }
+
+export const SUMMON_CARD_TEXT = '小怪出現了!點一下小怪,全隊就會先打牠。';
+
+// One-off notice card (same look as the tutorial cards). Calls onDone when dismissed.
+export function showNoticeCard(container, text, onDone) {
+  const layer = h('div', { class: 'tutorial-layer' });
+  layer.append(h('div', { class: 'tutorial-card' },
+    h('p', { class: 'tutorial-text', text }),
+    h('button', {
+      class: 'btn btn-primary',
+      text: '知道了',
+      onClick: () => {
+        layer.remove();
+        onDone();
+      },
+    })));
+  container.append(layer);
+}
