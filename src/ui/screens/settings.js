@@ -85,7 +85,9 @@ export function render(app) {
   const el = h('section', { class: 'screen settings' },
     h('div', { class: 'screen-head' },
       h('h1', { text: '設定' }),
-      h('button', { class: 'btn', text: '回主選單', onClick: () => app.closeSlot() })),
+      h('div', { class: 'bar-actions' },
+        h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') }),
+        h('button', { class: 'btn', text: '回主選單', onClick: () => app.closeSlot() }))),
     h('div', { class: 'panel-grid' },
       h('div', { class: 'panel-col' }, speedSection(app, refresh), autoSection(app, refresh), deleteSection(app)),
       h('div', { class: 'panel-col' }, exportSection(app), importSection(app, refresh))));

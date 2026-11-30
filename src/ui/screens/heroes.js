@@ -33,11 +33,8 @@ function detail(app, hero) {
     h('div', { class: 'hero-meta' },
       h('h2', { text: hero.name }),
       h('span', { class: `role-tag role-${hero.role}`, text: ROLE_LABEL[hero.role] })));
-  if (!unlocked) {
-    const boss = bossNameUnlocking('unlockHero', hero.id);
-    return h('div', { class: 'hero-detail' }, head, h('p', { class: 'warn', text: `🔒 打贏${boss}後加入` }));
-  }
   const stats = heroStatsAtLevel(hero, save.teamLevel);
+  const lockedNote = unlocked ? null : h('p', { class: 'warn', text: `🔒 打贏${bossNameUnlocking('unlockHero', hero.id)}後加入` });
   const upgrade = (index) => () => {
     app.updateSave((s) => {
       const result = upgradeSkill(s, hero.id, index);
@@ -47,6 +44,7 @@ function detail(app, hero) {
   };
   return h('div', { class: 'hero-detail' },
     head,
+    lockedNote,
     h('p', { class: 'hero-stats', text: `血量 ${stats.maxHp}・攻擊 ${stats.atk}` }),
     h('p', { text: `被動「${hero.passive.name}」:${hero.passive.desc}` }),
     h('div', { class: 'skill-grid' }, ...skillRows(save, hero).map((row) => skillCard(row, upgrade(row.skillIndex)))));

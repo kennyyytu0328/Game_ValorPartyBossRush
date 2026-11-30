@@ -66,3 +66,28 @@ describe('skillRows', () => {
     expect(skillRows(maxed, knight)[0]).toMatchObject({ canUpgrade: false, cost: null, blockedText: '已滿級' });
   });
 });
+
+describe('partyScreenModel gate (fix round 1)', () => {
+  const spore = BOSS_BY_ID['spore-king'];
+  it('重複的英雄不能出發', () => {
+    const m = partyScreenModel(createNewSave(0), spore, ['shield-knight', 'shield-knight', 'star-mage', 'gale-ranger', 'shadow-blade']);
+    expect(m.canStart).toBe(false);
+  });
+  it('含未解鎖英雄不能出發', () => {
+    const m = partyScreenModel(createNewSave(0), spore, ['shield-knight', 'frost-queen', 'star-mage', 'gale-ranger', 'shadow-blade']);
+    expect(m.canStart).toBe(false);
+  });
+  it('超過 5 隻不能出發', () => {
+    const m = partyScreenModel(createNewSave(0), spore, [...starters, 'shield-knight']);
+    expect(m.canStart).toBe(false);
+  });
+});
+
+describe('skillRows for locked hero', () => {
+  it('未解鎖英雄仍列出兩招,但不能升級並標示還沒加入', () => {
+    const save = { ...createNewSave(0), skillPoints: 9, features: { skillUpgrade: true } };
+    const rows = skillRows(save, HERO_BY_ID['frost-queen']);
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => !r.canUpgrade && r.blockedText === '還沒加入')).toBe(true);
+  });
+});

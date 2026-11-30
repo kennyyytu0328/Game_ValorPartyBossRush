@@ -3,7 +3,7 @@ import { BOSSES } from '../data/bosses.js';
 import { HEROES } from '../data/heroes.js';
 import { ROLE_LABEL } from '../data/vocab.js';
 import { SKILL_MAX_LEVEL, SKILL_UPGRADE_COST } from '../data/progression.js';
-import { PARTY_SIZE, partyCoverage, roleDistribution } from '../game/party.js';
+import { PARTY_SIZE, partyCoverage, roleDistribution, validateParty } from '../game/party.js';
 import { assistsOffered, inspireStacksFor, isBossUnlocked } from '../game/progression.js';
 import { resolveSkill } from '../engine/skills.js';
 
@@ -51,7 +51,7 @@ export function partyScreenModel(save, bossDef, selectedIds) {
     roster,
     distribution: roleDistribution(selectedIds),
     missingRequired: partyCoverage(selectedIds, bossDef).missingRequired,
-    canStart: missing <= 0,
+    canStart: validateParty(save, selectedIds).ok,
     startBlockedText: missing > 0 ? `還要再選 ${missing} 隻英雄` : '',
   };
 }

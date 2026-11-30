@@ -47,6 +47,27 @@ function toggle(label, on, onClick) {
   return h('button', { class: `btn choice${on ? ' active' : ''}`, text: `${label}:${on ? '開' : '關'}`, onClick, attrs: { 'aria-pressed': on } });
 }
 
+function assistPanel(assist, state, draw) {
+  if (!assist.offered) return null;
+  const percent = Math.round(INSPIRE_PER_STACK * assist.inspireStacks * PERCENT);
+  return h('div', { class: 'assist-panel' },
+    toggle(`鼓舞(全隊 +${percent}%)`, state.useInspire, () => { state.useInspire = !state.useInspire; draw(); }),
+    toggle('技能提醒', state.useCoach, () => { state.useCoach = !state.useCoach; draw(); }));
+}
+
+function sidePanel(model, state, assist, draw, start) {
+  const missing = model.missingRequired.map((r) => RESPONSE_LABEL[r]);
+  return h('div', { class: 'party-side' },
+    h('h2', { text: `出戰隊伍 ${state.selected.length} / ${PARTY_SIZE}` }),
+    slots(model),
+    distribution(model),
+    state.hint ? h('p', { class: 'warn', text: state.hint }) : null,
+    missing.length > 0 ? h('p', { class: 'warn', text: `這隊沒有人會${missing.join('、')},確定要這樣上場嗎?` }) : null,
+    assistPanel(assist, state, draw),
+    model.canStart ? null : h('p', { class: 'dim', text: model.startBlockedText }),
+    h('button', { class: 'btn btn-primary start-btn', text: '出發', disabled: !model.canStart, onClick: start }));
+}
+
 export function render(app, params) {
   const boss = BOSS_BY_ID[params.bossId];
   const save = app.state.save;
@@ -72,29 +93,12 @@ export function render(app, params) {
     useCoach: assist.offered && state.useCoach,
   });
 
-  function assistPanel() {
-    if (!assist.offered) return null;
-    const percent = Math.round(INSPIRE_PER_STACK * assist.inspireStacks * PERCENT);
-    return h('div', { class: 'assist-panel' },
-      toggle(`鼓舞(全隊 +${percent}%)`, state.useInspire, () => { state.useInspire = !state.useInspire; draw(); }),
-      toggle('技能提醒', state.useCoach, () => { state.useCoach = !state.useCoach; draw(); }));
-  }
-
   function draw() {
     const model = partyScreenModel(save, boss, state.selected);
-    const missing = model.missingRequired.map((r) => RESPONSE_LABEL[r]);
     clear(body);
     body.append(
       h('div', { class: 'roster-grid' }, ...model.roster.map((row) => rosterCard(row, onToggle))),
-      h('div', { class: 'party-side' },
-        h('h2', { text: `出戰隊伍 ${state.selected.length} / ${PARTY_SIZE}` }),
-        slots(model),
-        distribution(model),
-        state.hint ? h('p', { class: 'warn', text: state.hint }) : null,
-        missing.length > 0 ? h('p', { class: 'warn', text: `這隊沒有人會${missing.join('、')},確定要這樣上場嗎?` }) : null,
-        assistPanel(),
-        model.canStart ? null : h('p', { class: 'dim', text: model.startBlockedText }),
-        h('button', { class: 'btn btn-primary start-btn', text: '出發', disabled: !model.canStart, onClick: start })));
+      sidePanel(model, state, assist, draw, start));
   }
 
   draw();
