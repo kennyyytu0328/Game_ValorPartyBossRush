@@ -107,180 +107,209 @@ function paintStatuses(cache, key, row, unit) {
   }
 }
 
-export function createBattleView({
-  onCast, onFocus, onPause, onSpeed,
-}) {
-  const cache = new Map();
-  const heroViews = new Map();
-  const minionViews = new Map();
-  let built = false;
-  let speedNow = SPEEDS[0];
+// ---- Builders: each returns its element and records the nodes to patch on `v` ----
+function buildTop(v, { onPause, onSpeed }) {
+  v.topName = h('strong', { class: 'boss-name' });
+  v.bossHp = makeBar('hp-bar boss-hp');
+  v.bossShield = makeBar('shield-bar boss-shield is-off');
+  v.pauseBtn = h('button', { class: 'btn ctl-btn', text: '暫停', onClick: () => onPause() });
+  v.speedBtn = h('button', {
+    class: 'btn ctl-btn',
+    onClick: () => onSpeed(v.speedNow === SPEEDS[0] ? SPEEDS[1] : SPEEDS[0]),
+  });
+  return h('div', { class: 'b-top' }, v.pauseBtn, v.speedBtn,
+    h('div', { class: 'b-boss' }, v.topName, h('div', { class: 'b-bars' }, v.bossHp.el, v.bossShield.el)));
+}
 
-  const topName = h('strong', { class: 'boss-name' });
-  const bossHp = makeBar('hp-bar boss-hp');
-  const bossShield = makeBar('shield-bar boss-shield is-off');
-  const pauseBtn = h('button', { class: 'btn ctl-btn', text: '暫停', onClick: () => onPause() });
-  const speedBtn = h('button', { class: 'btn ctl-btn', onClick: () => onSpeed(speedNow === SPEEDS[0] ? SPEEDS[1] : SPEEDS[0]) });
-  const top = h('div', { class: 'b-top' }, pauseBtn, speedBtn,
-    h('div', { class: 'b-boss' }, topName, h('div', { class: 'b-bars' }, bossHp.el, bossShield.el)));
-  const castBox = makeCastBox();
-  const bannerBox = makeBannerBox();
-  const castRow = h('div', { class: 'b-cast' }, castBox.el, bannerBox.el);
-  const enemyArea = h('div', { class: 'b-enemies' });
-  const frontCol = h('div', { class: 'row-group row-front' });
-  const backCol = h('div', { class: 'row-group row-back' });
-  const heroArea = h('div', { class: 'b-heroes' }, frontCol, backCol);
-  const coachText = h('div', { class: 'coach-text is-off' });
-  const skillBar = h('div', { class: 'b-skills' });
-  const pauseLayer = h('div', { class: 'pause-layer is-off' },
+function buildCastRow(v) {
+  v.castBox = makeCastBox();
+  v.bannerBox = makeBannerBox();
+  return h('div', { class: 'b-cast' }, v.castBox.el, v.bannerBox.el);
+}
+
+function buildHeroRow(v) {
+  v.frontCol = h('div', { class: 'row-group row-front' });
+  v.backCol = h('div', { class: 'row-group row-back' });
+  return h('div', { class: 'b-heroes' }, v.frontCol, v.backCol);
+}
+
+function buildPauseLayer({ onPause }) {
+  return h('div', { class: 'pause-layer is-off' },
     h('div', { class: 'pause-card' },
       h('strong', { class: 'pause-title', text: PAUSED_TEXT }),
       h('button', { class: 'btn btn-primary', text: '繼續', onClick: () => onPause() })));
-  const el = h('div', { class: 'battle' }, top, castRow, enemyArea, heroArea, coachText, skillBar, pauseLayer);
+}
 
-  let bossCard = null;
+function buildShell(v, handlers) {
+  v.enemyArea = h('div', { class: 'b-enemies' });
+  v.coachText = h('div', { class: 'coach-text is-off' });
+  v.skillBar = h('div', { class: 'b-skills' });
+  v.pauseLayer = buildPauseLayer(handlers);
+  return h('div', { class: 'battle' },
+    buildTop(v, handlers), buildCastRow(v), v.enemyArea, buildHeroRow(v), v.coachText, v.skillBar, v.pauseLayer);
+}
 
-  function build(state) {
-    const boss = state.enemies[0];
-    topName.textContent = boss.name;
-    bossCard = makeUnitCard(boss, 'enemy boss-card', onFocus);
-    enemyArea.append(bossCard.el);
-    for (const hero of state.heroes) {
-      const card = makeUnitCard(hero, 'hero-card', null);
-      (hero.row === 'front' ? frontCol : backCol).append(card.el);
-      const skills = makeSkillGroup(hero, onCast);
-      skillBar.append(skills.el);
-      heroViews.set(hero.id, { card, skills });
+// Heroes and the boss card are created once from the first state.
+function buildUnits(v, state, { onCast, onFocus }) {
+  const boss = state.enemies[0];
+  v.topName.textContent = boss.name;
+  v.bossCard = makeUnitCard(boss, 'enemy boss-card', onFocus);
+  v.enemyArea.append(v.bossCard.el);
+  for (const hero of state.heroes) {
+    const card = makeUnitCard(hero, 'hero-card', null);
+    (hero.row === 'front' ? v.frontCol : v.backCol).append(card.el);
+    const skills = makeSkillGroup(hero, onCast);
+    v.skillBar.append(skills.el);
+    v.heroViews.set(hero.id, { card, skills });
+  }
+  const count = (row) => String(state.heroes.filter((x) => x.row === row).length || 1);
+  v.frontCol.style.flexGrow = count('front');
+  v.backCol.style.flexGrow = count('back');
+  v.built = true;
+}
+
+// ---- Patchers: write only values that changed ----
+function unitClass(unit, focused) {
+  const kind = { boss: ' boss-card', minion: ' minion-card' }[unit.kind] ?? '';
+  const base = `unit ${unit.side === 'hero' ? 'hero-card' : 'enemy'}${kind}`;
+  return `${base}${unit.alive ? '' : ' down'}${focused ? ' focused' : ''}`;
+}
+
+function patchUnit(cache, view, unit, focusId) {
+  const { id, shield } = unit;
+  setBar(cache, `hp:${id}`, view.hp, unit.hp, unit.maxHp, `${Math.ceil(unit.hp)}`);
+  setClass(cache, `sh:${id}`, view.shield.el, shield ? 'bar shield-bar' : 'bar shield-bar is-off');
+  if (shield) setBar(cache, `shv:${id}`, view.shield, shield.hp, unit.maxHp, `${Math.ceil(shield.hp)}`);
+  paintStatuses(cache, `st:${id}`, view.statuses, unit);
+  setClass(cache, `cls:${id}`, view.el, unitClass(unit, unit.side === 'enemy' && focusId === id));
+}
+
+function updateBossBar(v, state, focusId) {
+  const { cache } = v;
+  const boss = state.enemies[0];
+  const percent = Math.ceil(ratioOf(boss.hp, boss.maxHp) * PERCENT);
+  setBar(cache, 'bosshp', v.bossHp, boss.hp, boss.maxHp, `${percent}%`);
+  const sh = state.boss.shield;
+  setClass(cache, 'bosssh', v.bossShield.el, sh ? 'bar shield-bar boss-shield' : 'bar shield-bar boss-shield is-off');
+  if (sh) setBar(cache, 'bossshv', v.bossShield, sh.hp, sh.max, `護盾 ${Math.ceil(sh.hp)}`);
+  patchUnit(cache, v.bossCard, boss, focusId);
+}
+
+function retireOnFade(view) {
+  if (view.leaving) return;
+  view.leaving = true;
+  view.el.addEventListener('transitionend', (e) => {
+    if (e.propertyName === 'opacity') view.el.remove();
+  });
+}
+
+function updateEnemies(v, state, focusId, onFocus) {
+  for (const unit of state.enemies.slice(1)) {
+    let view = v.minionViews.get(unit.id);
+    if (!view && !unit.alive) continue;
+    if (!view) {
+      view = makeUnitCard(unit, 'enemy minion-card', onFocus);
+      v.minionViews.set(unit.id, view);
+      v.enemyArea.append(view.el);
     }
-    frontCol.style.flexGrow = String(state.heroes.filter((x) => x.row === 'front').length || 1);
-    backCol.style.flexGrow = String(state.heroes.filter((x) => x.row === 'back').length || 1);
-    built = true;
+    patchUnit(v.cache, view, unit, focusId);
+    if (!unit.alive) retireOnFade(view);
   }
+}
 
-  function patchUnit(view, unit, id, focusId) {
-    const label = `${Math.ceil(unit.hp)}`;
-    setBar(cache, `hp:${id}`, view.hp, unit.hp, unit.maxHp, label);
-    const shield = unit.shield;
-    setClass(cache, `sh:${id}`, view.shield.el, shield ? 'bar shield-bar' : 'bar shield-bar is-off');
-    if (shield) setBar(cache, `shv:${id}`, view.shield, shield.hp, unit.maxHp, `${Math.ceil(shield.hp)}`);
-    paintStatuses(cache, `st:${id}`, view.statuses, unit);
-    const focused = unit.side === 'enemy' && focusId === id;
-    const base = `unit ${unit.side === 'hero' ? 'hero-card' : 'enemy'}${unit.kind === 'boss' ? ' boss-card' : ''}${unit.kind === 'minion' ? ' minion-card' : ''}`;
-    setClass(cache, `cls:${id}`, view.el, `${base}${unit.alive ? '' : ' down'}${focused ? ' focused' : ''}`);
+function updateCastBox(v, cast, ability) {
+  const { cache, castBox } = v;
+  setText(cache, 'castname', castBox.name, ability.name);
+  setText(cache, 'casthint', castBox.hint, ability.hint);
+  const secs = Math.max(0, Math.ceil(cast.remaining * 10) / 10).toFixed(1);
+  setText(cache, 'castsecs', castBox.secs, `${secs} 秒`);
+  const progress = roundRatio(1 - ratioOf(cast.remaining, cast.total));
+  if (cache.get('castfill') !== progress) {
+    cache.set('castfill', progress);
+    castBox.fill.style.transform = `scaleX(${progress})`;
   }
+}
 
-  function patchBoss(state, focusId) {
-    const boss = state.enemies[0];
-    const percent = Math.ceil(ratioOf(boss.hp, boss.maxHp) * PERCENT);
-    setBar(cache, 'bosshp', bossHp, boss.hp, boss.maxHp, `${percent}%`);
-    const sh = state.boss.shield;
-    setClass(cache, 'bosssh', bossShield.el, sh ? 'bar shield-bar boss-shield' : 'bar shield-bar boss-shield is-off');
-    if (sh) setBar(cache, 'bossshv', bossShield, sh.hp, sh.max, `護盾 ${Math.ceil(sh.hp)}`);
-    patchUnit(bossCard, boss, boss.id, focusId);
+function updateCast(v, state, banner) {
+  const { cache } = v;
+  const { cast, def } = state.boss;
+  const ability = cast ? def.abilities.find((a) => a.id === cast.abilityId) : null;
+  setClass(cache, 'castbox', v.castBox.el, ability ? 'cast-box' : 'cast-box is-off');
+  if (ability) updateCastBox(v, cast, ability);
+  const show = Boolean(banner) && !ability;
+  setClass(cache, 'banner', v.bannerBox.el, show ? 'banner-box' : 'banner-box is-off');
+  if (show) {
+    setText(cache, 'bannername', v.bannerBox.name, banner.name);
+    setText(cache, 'bannerhint', v.bannerBox.hint, banner.hint);
   }
+}
 
-  function patchMinions(state, focusId) {
-    for (const unit of state.enemies.slice(1)) {
-      let view = minionViews.get(unit.id);
-      if (!view && !unit.alive) continue;
-      if (!view) {
-        view = makeUnitCard(unit, 'enemy minion-card', onFocus);
-        minionViews.set(unit.id, view);
-        enemyArea.append(view.el);
-      }
-      patchUnit(view, unit, unit.id, focusId);
-      if (!unit.alive && !view.leaving) {
-        view.leaving = true;
-        view.el.addEventListener('transitionend', (e) => {
-          if (e.propertyName !== 'opacity') return;
-          view.el.remove();
-        });
-      }
-    }
-  }
+function skillFlags(hero, key, cooling, ctx) {
+  return [
+    cooling || !hero.alive ? 'cooling' : '',
+    !cooling && hero.alive && ctx.respond.has(key) ? 'respond' : '',
+    ctx.coach === key ? 'coach' : '',
+    ctx.queued?.has(key) ? 'queued' : '',
+  ].filter(Boolean);
+}
 
-  function patchCast(state) {
-    const { cast, def } = state.boss;
-    const ability = cast ? def.abilities.find((a) => a.id === cast.abilityId) : null;
-    setClass(cache, 'castbox', castBox.el, ability ? 'cast-box' : 'cast-box is-off');
-    if (!ability) return;
-    setText(cache, 'castname', castBox.name, ability.name);
-    setText(cache, 'casthint', castBox.hint, ability.hint);
-    const secs = Math.max(0, Math.ceil(cast.remaining * 10) / 10).toFixed(1);
-    setText(cache, 'castsecs', castBox.secs, `${secs} 秒`);
-    const progress = roundRatio(1 - ratioOf(cast.remaining, cast.total));
-    if (cache.get('castfill') !== progress) {
-      cache.set('castfill', progress);
-      castBox.fill.style.transform = `scaleX(${progress})`;
-    }
-  }
+function skillNote(hero, cd, queued) {
+  if (!hero.alive) return DOWN_TEXT;
+  if (queued) return QUEUED_TEXT;
+  return cd > 0 ? `${Math.ceil(cd)} 秒` : '';
+}
 
-  function patchBanner(banner, casting) {
-    const show = Boolean(banner) && !casting;
-    setClass(cache, 'banner', bannerBox.el, show ? 'banner-box' : 'banner-box is-off');
-    if (!show) return;
-    setText(cache, 'bannername', bannerBox.name, banner.name);
-    setText(cache, 'bannerhint', bannerBox.hint, banner.hint);
+function patchSkillButton(cache, btn, hero, i, ctx) {
+  const key = `${hero.id}:${i}`;
+  const cd = hero.cooldowns[i];
+  const cooling = cd > 0;
+  setClass(cache, `sk:${key}`, btn.el, ['skill-btn', ...skillFlags(hero, key, cooling, ctx)].join(' '));
+  setText(cache, `skn:${key}`, btn.note, skillNote(hero, cd, ctx.queued?.has(key) ?? false));
+  const off = cooling || !hero.alive;
+  if (cache.get(`skd:${key}`) !== off) {
+    cache.set(`skd:${key}`, off);
+    btn.el.disabled = off;
   }
+}
 
-  function patchHeroes(state, extras, bossTarget) {
-    const respond = new Set((extras.responseSkills ?? []).map((r) => `${r.heroId}:${r.skillIndex}`));
-    const coach = extras.coachPrompt ? `${extras.coachPrompt.heroId}:${extras.coachPrompt.skillIndex}` : '';
-    for (const hero of state.heroes) {
-      const view = heroViews.get(hero.id);
-      patchUnit(view.card, hero, hero.id, null);
-      setClass(cache, `mark:${hero.id}`, view.card.mark,
-        bossTarget === hero.id ? 'target-mark' : 'target-mark is-off');
-      view.skills.buttons.forEach((btn, i) => {
-        patchSkillButton(btn, hero, i, { respond, coach, queued: extras.queued });
-      });
-    }
+function updateHeroes(v, state, extras, bossTarget) {
+  const respond = new Set((extras.responseSkills ?? []).map((r) => `${r.heroId}:${r.skillIndex}`));
+  const prompt = extras.coachPrompt;
+  const ctx = { respond, coach: prompt ? `${prompt.heroId}:${prompt.skillIndex}` : '', queued: extras.queued };
+  for (const hero of state.heroes) {
+    const view = v.heroViews.get(hero.id);
+    patchUnit(v.cache, view.card, hero, null);
+    setClass(v.cache, `mark:${hero.id}`, view.card.mark, bossTarget === hero.id ? 'target-mark' : 'target-mark is-off');
+    view.skills.buttons.forEach((btn, i) => patchSkillButton(v.cache, btn, hero, i, ctx));
   }
+}
 
-  function patchSkillButton(btn, hero, i, ctx) {
-    const key = `${hero.id}:${i}`;
-    const cd = hero.cooldowns[i];
-    const queued = ctx.queued?.has(key) ?? false;
-    const cooling = cd > 0;
-    const flags = [
-      cooling || !hero.alive ? 'cooling' : '',
-      !cooling && hero.alive && ctx.respond.has(key) ? 'respond' : '',
-      ctx.coach === key ? 'coach' : '',
-      queued ? 'queued' : '',
-    ].filter(Boolean);
-    setClass(cache, `sk:${key}`, btn.el, ['skill-btn', ...flags].join(' '));
-    let note = '';
-    if (!hero.alive) note = DOWN_TEXT;
-    else if (queued) note = QUEUED_TEXT;
-    else if (cooling) note = `${Math.ceil(cd)} 秒`;
-    setText(cache, `skn:${key}`, btn.note, note);
-    const off = cooling || !hero.alive;
-    if (cache.get(`skd:${key}`) !== off) {
-      cache.set(`skd:${key}`, off);
-      btn.el.disabled = off;
-    }
-  }
+function updateControls(v, extras) {
+  const { cache } = v;
+  v.speedNow = extras.speed;
+  setText(cache, 'speed', v.speedBtn, `${extras.speed}x`);
+  setText(cache, 'pausebtn', v.pauseBtn, extras.paused ? '繼續' : '暫停');
+  setClass(cache, 'pause', v.pauseLayer, extras.paused ? 'pause-layer' : 'pause-layer is-off');
+  const prompt = extras.coachPrompt;
+  setClass(cache, 'coach', v.coachText, prompt ? 'coach-text' : 'coach-text is-off');
+  if (prompt) setText(cache, 'coachtext', v.coachText, prompt.text);
+}
 
-  function patchControls(extras) {
-    speedNow = extras.speed;
-    setText(cache, 'speed', speedBtn, `${extras.speed}x`);
-    setText(cache, 'pausebtn', pauseBtn, extras.paused ? '繼續' : '暫停');
-    setClass(cache, 'pause', pauseLayer, extras.paused ? 'pause-layer' : 'pause-layer is-off');
-    const prompt = extras.coachPrompt;
-    setClass(cache, 'coach', coachText, prompt ? 'coach-text' : 'coach-text is-off');
-    if (prompt) setText(cache, 'coachtext', coachText, prompt.text);
-  }
+export function createBattleView(handlers) {
+  const v = {
+    cache: new Map(), heroViews: new Map(), minionViews: new Map(), built: false, speedNow: SPEEDS[0],
+  };
+  v.el = buildShell(v, handlers);
 
   function update(state, extras) {
-    if (!built) build(state);
+    if (!v.built) buildUnits(v, state, handlers);
     const focusId = extras.focusId ?? state.focusId;
-    patchBoss(state, focusId);
-    patchMinions(state, focusId);
-    patchCast(state);
-    patchBanner(extras.banner, state.boss.cast !== null);
-    patchHeroes(state, extras, getBossTarget(state)?.id ?? null);
-    patchControls(extras);
+    updateBossBar(v, state, focusId);
+    updateEnemies(v, state, focusId, handlers.onFocus);
+    updateCast(v, state, extras.banner);
+    updateHeroes(v, state, extras, getBossTarget(state)?.id ?? null);
+    updateControls(v, extras);
   }
 
-  return { el, update, dispose() { cache.clear(); } };
+  return { el: v.el, update, dispose() { v.cache.clear(); } };
 }

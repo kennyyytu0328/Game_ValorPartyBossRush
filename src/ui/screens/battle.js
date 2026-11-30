@@ -117,32 +117,9 @@ function pruneQueues(ui, state) {
   if (!focus?.alive || state.focusId === ui.pendingFocus) ui.pendingFocus = null;
 }
 
-function makeHandlers(ctx) {
-  const { app, boss, ui, coachOn } = ctx;
-  const refresh = () => ctx.view.update(ui.state, viewExtras(ctx));
-  const frameElapsed = () => {
-    const now = globalThis.performance.now();
-    const ms = ui.lastTick === null ? 0 : Math.min(now - ui.lastTick, MAX_FRAME_MS);
-    ui.lastTick = now;
-    return ms;
-  };
+function makeInputHandlers(ctx, refresh) {
+  const { ui } = ctx;
   return {
-    refresh,
-    onUpdate(state, events) {
-      const frameMs = frameElapsed();
-      ui.state = state;
-      const used = events.filter((e) => e.type === 'abilityUsed').pop();
-      if (used) ui.banner = { name: used.name, hint: used.hint, until: state.time + BANNER_SECONDS };
-      ui.prompt = coachOn ? getCoachPrompt(state) : null;
-      ctx.coach.update(ui.prompt, frameMs);
-      pruneQueues(ui, state);
-      refresh();
-      playEvents(ctx.view.el, events);
-    },
-    onEnd(state) {
-      ui.ended = true;
-      ctx.endTimer = setTimeout(() => finishBattle(app, boss, state), RESULT_DELAY_MS);
-    },
     onCast(heroId, skillIndex) {
       const hero = ui.state.heroes.find((x) => x.id === heroId);
       const key = `${heroId}:${skillIndex}`;
@@ -178,6 +155,36 @@ function makeHandlers(ctx) {
       ctx.loop.pause();
       refresh();
     },
+  };
+}
+
+function makeHandlers(ctx) {
+  const { app, boss, ui, coachOn } = ctx;
+  const refresh = () => ctx.view.update(ui.state, viewExtras(ctx));
+  const frameElapsed = () => {
+    const now = globalThis.performance.now();
+    const ms = ui.lastTick === null ? 0 : Math.min(now - ui.lastTick, MAX_FRAME_MS);
+    ui.lastTick = now;
+    return ms;
+  };
+  return {
+    refresh,
+    onUpdate(state, events) {
+      const frameMs = frameElapsed();
+      ui.state = state;
+      const used = events.filter((e) => e.type === 'abilityUsed').pop();
+      if (used) ui.banner = { name: used.name, hint: used.hint, until: state.time + BANNER_SECONDS };
+      ui.prompt = coachOn ? getCoachPrompt(state) : null;
+      ctx.coach.update(ui.prompt, frameMs);
+      pruneQueues(ui, state);
+      refresh();
+      playEvents(ctx.view.el, events);
+    },
+    onEnd(state) {
+      ui.ended = true;
+      ctx.endTimer = setTimeout(() => finishBattle(app, boss, state), RESULT_DELAY_MS);
+    },
+    ...makeInputHandlers(ctx, refresh),
   };
 }
 
