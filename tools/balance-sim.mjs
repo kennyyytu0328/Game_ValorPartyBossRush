@@ -1,0 +1,36 @@
+import { BOSSES } from '../src/data/bosses.js';
+import { POLICIES } from './sim/policies.mjs';
+import { simulateMany, DEFAULT_PARTIES, expectedLevelOnArrival } from './sim/runner.mjs';
+
+const DEFAULT_RUNS = 200;
+const PERCENT = 100;
+const SIM_SEED = 1;
+const COACHED = { respondChance: 1, reactionDelay: 1.5 };
+const COACHED_INSPIRE = 3;
+
+function parseRuns(argv) {
+  const at = argv.indexOf('--runs');
+  const value = at >= 0 ? Number(argv[at + 1]) : DEFAULT_RUNS;
+  return Number.isInteger(value) && value > 0 ? value : DEFAULT_RUNS;
+}
+
+const pct = (v) => `${(v * PERCENT).toFixed(0)}%`.padStart(4);
+const secs = (v) => `${v.toFixed(0)}s`.padStart(5);
+
+function line(label, r) {
+  return `  ${label.padEnd(20)} 勝率 ${pct(r.winRate)}  勝場中位數 ${secs(r.medianWinDuration)}  三星率 ${pct(r.threeStarRate)}`;
+}
+
+function reportBoss(boss, index, runs) {
+  const base = { runs, seed: SIM_SEED, bossId: boss.id, partyIds: DEFAULT_PARTIES[boss.id], level: boss.recommendedLevel };
+  console.log(`\n${boss.stage} ${boss.name}  建議等級 ${boss.recommendedLevel} / 預期抵達等級 ${expectedLevelOnArrival(index, 3)}`);
+  for (const [name, policy] of Object.entries(POLICIES)) {
+    console.log(line(name, simulateMany({ ...base, policy })));
+  }
+  const coached = { ...POLICIES.beginner, ...COACHED };
+  console.log(line('beginner+鼓舞+提醒', simulateMany({ ...base, policy: coached, inspireStacks: COACHED_INSPIRE })));
+}
+
+const runs = parseRuns(process.argv.slice(2));
+console.log(`平衡模擬(每格 ${runs} 場)`);
+BOSSES.forEach((boss, index) => reportBoss(boss, index, runs));

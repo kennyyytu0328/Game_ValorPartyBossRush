@@ -1,0 +1,78 @@
+import { createBattle } from '../../src/engine/state.js';
+import { step } from '../../src/engine/step.js';
+import { TICK } from '../../src/engine/constants.js';
+import { summarize } from '../../src/engine/result.js';
+import { buildBattleConfig } from '../../src/game/party.js';
+import { evaluateStars } from '../../src/game/stars.js';
+import { applyBattleResult } from '../../src/game/progression.js';
+import { createNewSave } from '../../src/save/schema.js';
+import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
+import { createPolicy } from './policies.mjs';
+
+export const MAX_SIM_SECONDS = 600;
+const SAVE_TIME = 0;
+const ALL_STARS = 3;
+
+export const DEFAULT_PARTIES = {
+  'stone-golem': ['shield-knight', 'flame-swordsman', 'star-mage', 'gale-ranger', 'dawn-priest'],
+  'spore-king': ['shield-knight', 'flame-swordsman', 'star-mage', 'shadow-blade', 'dawn-priest'],
+  'goblin-chief': ['shield-knight', 'star-mage', 'shadow-blade', 'dawn-priest', 'frost-queen'],
+};
+
+function buildSave({ level, partyIds, skillLevels }) {
+  const base = createNewSave(SAVE_TIME);
+  const heroes = { ...base.heroes };
+  for (const id of partyIds) heroes[id] = { unlocked: true, skillLevels: [...skillLevels] };
+  return { ...base, teamLevel: level, heroes };
+}
+
+export function simulateBattle({
+  bossId, partyIds, level, skillLevels = [1, 1], inspireStacks = 0, policy, seed,
+}) {
+  const save = buildSave({ level, partyIds, skillLevels });
+  let state = createBattle(buildBattleConfig({ save, bossId, partyIds, inspireStacks, seed }));
+  const decide = createPolicy({ ...policy, seed });
+  while (state.outcome === null && state.time < MAX_SIM_SECONDS) {
+    state = step(state, TICK, decide(state)).state;
+  }
+  const result = summarize(state);
+  return state.outcome === null ? { ...result, outcome: 'lose' } : result;
+}
+
+function median(values) {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+export function simulateMany({ runs, seed = 1, ...options }) {
+  const bossDef = BOSS_BY_ID[options.bossId];
+  const wins = [];
+  let threeStars = 0;
+  for (let i = 0; i < runs; i += 1) {
+    const result = simulateBattle({ ...options, seed: seed + i });
+    if (result.outcome !== 'win') continue;
+    wins.push(result.duration);
+    if (evaluateStars(result, bossDef).filter(Boolean).length === ALL_STARS) threeStars += 1;
+  }
+  return {
+    winRate: wins.length / runs,
+    medianWinDuration: median(wins),
+    threeStarRate: threeStars / runs,
+  };
+}
+
+export function expectedLevelOnArrival(bossIndex, attemptsPerBoss = 3) {
+  let save = createNewSave(SAVE_TIME);
+  for (const boss of BOSSES.slice(0, bossIndex)) {
+    const partyIds = DEFAULT_PARTIES[boss.id];
+    const lose = { bossId: boss.id, outcome: 'lose', partyIds, log: {} };
+    for (let i = 1; i < attemptsPerBoss; i += 1) {
+      save = applyBattleResult(save, boss, lose, [false, false, false], SAVE_TIME).save;
+    }
+    const win = { bossId: boss.id, outcome: 'win', partyIds, log: {} };
+    save = applyBattleResult(save, boss, win, [true, false, false], SAVE_TIME).save;
+  }
+  return save.teamLevel;
+}

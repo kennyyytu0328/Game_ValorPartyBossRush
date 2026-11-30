@@ -3,7 +3,7 @@ const status = (kind, value, duration, extra = {}) => ({ type: 'status', kind, v
 export const BOSSES = [
   {
     id: 'stone-golem', name: '森林石巨人', stage: '1-1', chapter: 1, chapterBoss: false, recommendedLevel: 1,
-    base: { hp: 26000, atk: 90, attackInterval: 2.5, mitigation: { physical: 0.1, magic: 0.1 }, damageType: 'physical' },
+    base: { hp: 26000, atk: 150, attackInterval: 2.5, mitigation: { physical: 0.1, magic: 0.1 }, damageType: 'physical' },
     info: {
       traits: ['石巨人又大又硬,打起來很久。', '它會舉起拳頭,重重砸向前排。'],
       recommendedRoles: ['tank', 'support'],
@@ -27,7 +27,7 @@ export const BOSSES = [
   },
   {
     id: 'spore-king', name: '毒孢蘑菇王', stage: '1-2', chapter: 1, chapterBoss: false, recommendedLevel: 2,
-    base: { hp: 34000, atk: 80, attackInterval: 2.5, mitigation: { physical: 0.1, magic: 0 }, damageType: 'physical' },
+    base: { hp: 32000, atk: 78, attackInterval: 2.5, mitigation: { physical: 0.1, magic: 0 }, damageType: 'physical' },
     info: {
       traits: ['蘑菇王會噴出毒孢子,全隊都會中毒。', '中毒的英雄會一直慢慢掉血。'],
       recommendedRoles: ['support', 'tank'],
@@ -52,7 +52,7 @@ export const BOSSES = [
   },
   {
     id: 'goblin-chief', name: '哥布林大酋長', stage: '1-3', chapter: 1, chapterBoss: true, recommendedLevel: 4,
-    base: { hp: 42000, atk: 100, attackInterval: 2.2, mitigation: { physical: 0.05, magic: 0.05 }, damageType: 'physical' },
+    base: { hp: 34000, atk: 175, attackInterval: 2.2, mitigation: { physical: 0.05, magic: 0.05 }, damageType: 'physical' },
     info: {
       traits: ['大酋長血少時會吹號角,叫小哥布林來幫忙。', '它的戰吼會讓全場敵人變得更兇。'],
       recommendedRoles: ['assassin', 'mage'],
@@ -70,11 +70,11 @@ export const BOSSES = [
         id: 'war-cry', name: '狂暴戰吼', hint: '大酋長要戰吼了!用打斷技能阻止',
         trigger: { type: 'interval', every: 16, first: 10 },
         castTime: 3, interruptible: true, target: 'allEnemies',
-        responds: ['interrupt'], effects: [status('atkUp', 0.4, 10)],
+        responds: ['interrupt'], effects: [status('atkUp', 1.0, 10)],
       },
     ],
     minions: {
-      goblin: { name: '小哥布林', hp: 1500, atk: 30, attackInterval: 2.0, damageType: 'physical' },
+      goblin: { name: '小哥布林', hp: 1500, atk: 50, attackInterval: 2.0, damageType: 'physical' },
     },
     star3: {
       type: 'allAbilityUsesCountered', abilityId: 'war-cry', outcome: 'interrupted',
