@@ -38,13 +38,28 @@ describe('createAudio', () => {
     expect(master.gain.value).toBe(VOLUME_GAIN[1]);
   });
   it('不認得的名稱回 false', () => { expect(setup().audio.play('nope')).toBe(false); });
-  it('還沒被允許出聲時不排程,unlock 會要求恢復', () => {
+  it('還沒被允許出聲時不排程,unlock 會要求恢復,恢復期間就能出聲', async () => {
     const { audio, ctx } = setup({ state: 'suspended' });
     expect(audio.play('bossBoom')).toBe(false);
     expect(started(ctx)).toHaveLength(0);
     audio.unlock();
     expect(ctx.resume).toHaveBeenCalled();
+    expect(ctx.state).toBe('suspended');
     expect(audio.play('bossBoom')).toBe(true);
+    await ctx.resume.mock.results[0].value;
+    expect(ctx.state).toBe('running');
+    expect(audio.play('ultFire')).toBe(true);
+  });
+  it('恢復被拒絕時回到不出聲,也不丟例外', async () => {
+    const ctx = createFakeContext({ state: 'suspended', rejectResume: true });
+    const audio = createAudio({ createContext: () => ctx, now: () => 0 });
+    audio.setVolume(2);
+    expect(() => audio.unlock()).not.toThrow();
+    expect(audio.play('bossBoom')).toBe(true);
+    await ctx.resume.mock.results[0].value.catch(() => {});
+    await Promise.resolve();
+    expect(ctx.state).toBe('suspended');
+    expect(audio.play('ultFire')).toBe(false);
   });
   it('建立失敗不會丟例外,下一次 unlock 再試', () => {
     const ctx = createFakeContext();

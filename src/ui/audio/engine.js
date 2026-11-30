@@ -68,6 +68,7 @@ export function createAudio({ createContext = defaultCreateContext, now = defaul
   let master = null;
   let noiseBuffer = null;
   let failed = false;
+  let resuming = false;
   const lastPlayed = new Map();
   const active = new Set();
 
@@ -125,11 +126,13 @@ export function createAudio({ createContext = defaultCreateContext, now = defaul
     if (level === 0 && !ctx) return;
     if (!ensureContext()) return;
     if (ctx.state !== 'running') {
+      resuming = true;
+      const settle = () => { resuming = false; };
       try {
-        const result = ctx.resume();
-        if (result && typeof result.catch === 'function') result.catch(() => {});
+        Promise.resolve(ctx.resume()).then(settle, settle);
       } catch {
         // 瀏覽器拒絕恢復時維持安靜,等下一次手勢再試
+        settle();
       }
     }
   }
@@ -137,7 +140,7 @@ export function createAudio({ createContext = defaultCreateContext, now = defaul
   function play(name, { rate = 1 } = {}) {
     const sound = SOUNDS[name];
     if (!sound || level === 0) return false;
-    if (!ensureContext() || ctx.state !== 'running') return false;
+    if (!ensureContext() || (ctx.state !== 'running' && !resuming)) return false;
     const at = now();
     const last = lastPlayed.get(name);
     if (sound.minGapMs && last !== undefined && at - last < sound.minGapMs) return false;

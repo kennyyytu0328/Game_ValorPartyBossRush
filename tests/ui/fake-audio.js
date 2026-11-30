@@ -12,7 +12,7 @@ const baseNode = () => ({
   disconnect: vi.fn(),
 });
 
-export function createFakeContext({ state = 'running' } = {}) {
+export function createFakeContext({ state = 'running', rejectResume = false } = {}) {
   const created = { oscillators: [], sources: [], gains: [], filters: [] };
   const ctx = {
     state,
@@ -20,10 +20,16 @@ export function createFakeContext({ state = 'running' } = {}) {
     sampleRate: 44100,
     destination: {},
     created,
-    resume: vi.fn(() => {
-      ctx.state = 'running';
-      return Promise.resolve();
-    }),
+    resume: vi.fn(() => new Promise((resolve, reject) => {
+      queueMicrotask(() => {
+        if (rejectResume) {
+          reject(new Error('resume blocked'));
+          return;
+        }
+        ctx.state = 'running';
+        resolve();
+      });
+    })),
     close: vi.fn(),
     createOscillator: () => {
       const node = { ...baseNode(), type: 'sine', frequency: param(440), start: vi.fn(), stop: vi.fn() };
