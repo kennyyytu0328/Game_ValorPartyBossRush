@@ -6,7 +6,8 @@ import * as map from './screens/map.js';
 import * as bossInfo from './screens/boss-info.js';
 import * as party from './screens/party.js';
 import * as heroes from './screens/heroes.js';
-import { makePlaceholder } from './screens/placeholder.js';
+import * as battle from './screens/battle.js';
+import * as result from './screens/result.js';
 
 const TOAST_MS = 3000;
 const SAVE_FAIL_TEXT = '這次的進度可能無法保存';
@@ -16,8 +17,8 @@ export const SCREENS = {
   map,
   bossInfo,
   party,
-  battle: makePlaceholder('戰鬥'),
-  result: makePlaceholder('結算'),
+  battle,
+  result,
   heroes,
   settings,
 };

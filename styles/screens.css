@@ -437,3 +437,35 @@
 .skill-head { display: flex; justify-content: space-between; font-size: var(--font-size-lg); }
 .skill-level { color: var(--color-accent); font-weight: 800; }
 .skill-note { min-height: 1.5em; }
+
+/* Result */
+.result { padding-top: var(--space-4); }
+
+.result-card {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: var(--space-4);
+  border: 3px solid var(--color-border);
+  border-radius: 14px;
+  background-color: var(--color-surface);
+  text-align: center;
+}
+
+.result-boss { margin: 0 0 var(--space-2); color: var(--color-text-dim); font-weight: 700; }
+.result-title { font-size: 48px; font-weight: 900; }
+.result-title.win { color: var(--color-accent); text-shadow: 0 3px 0 #7a3f00; }
+.result-title.lose { color: var(--color-danger); }
+.result-stars { display: flex; justify-content: center; gap: var(--space-4); margin-bottom: var(--space-3); }
+.result-star { display: flex; flex-direction: column; align-items: center; width: 180px; color: var(--color-text-dim); }
+.result-star.on { color: var(--color-accent); }
+.star-glyph { font-size: 64px; line-height: 1; }
+.star-cond { min-height: 3em; font-size: var(--font-size-md); font-weight: 700; }
+.result-rewards { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); margin-bottom: var(--space-3); }
+.reward-line { margin: 0; font-size: var(--font-size-lg); font-weight: 700; }
+.level-up, .feature-line { color: var(--color-good); }
+.unlock-hero { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); text-align: left; }
+.chapter-clear { margin: 0 0 var(--space-3); color: var(--color-accent); font-size: var(--font-size-lg); font-weight: 800; }
+.advice { margin: 0 0 var(--space-3); padding: var(--space-3); border: 2px solid var(--color-accent); border-radius: var(--radius); font-size: var(--font-size-lg); line-height: 1.5; }
+.assist-hint { margin: 0 0 var(--space-3); color: var(--color-good); font-size: var(--font-size-lg); font-weight: 800; }
+.result-actions { display: flex; justify-content: center; gap: var(--space-3); }
+.result-actions .btn { min-width: 160px; font-size: var(--font-size-lg); }
