@@ -25,3 +25,6 @@ export const UPGRADE_COUNT = 2;
 export const SMALL_SKILL_COOLDOWN = { min: 7, max: 12 };
 export const ULTIMATE_COOLDOWN = { min: 20, max: 26 };
 export const SKILL_DESC_MAX_LENGTH = 20;
+export const CAST_TIME_RANGE = { min: 2.5, max: 3 };
+export const STAR3_TYPES = ['allAbilityUsesCountered', 'minHeroHpRatioAtLeast'];
+export const STAR3_OUTCOMES = ['mitigated', 'interrupted'];

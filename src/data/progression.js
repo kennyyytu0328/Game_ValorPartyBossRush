@@ -1,0 +1,12 @@
+export const GROWTH_PER_LEVEL = 0.06;
+export const CHAPTER_LEVEL_CAPS = [10, 20, 30, 40];
+export const XP_BASE = 100;
+export const XP_PER_LEVEL = 40;
+export const LOSS_XP_RATIO = 0.4;
+export const STAR_SKILL_POINTS = 1;
+export const SKILL_MAX_LEVEL = 3;
+export const SKILL_UPGRADE_COST = { 2: 1, 3: 2 };
+export const ASSIST_LOSS_STREAK = 3;
+export const INSPIRE_PER_STACK = 0.15;
+export const INSPIRE_MAX_STACKS = 3;
+export const BACKUP_REMIND_MS = 7 * 24 * 60 * 60 * 1000;

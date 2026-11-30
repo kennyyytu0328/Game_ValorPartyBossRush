@@ -1,6 +1,7 @@
 import {
   ROLES, GENDERS, DAMAGE_TYPES, RESPONSE_CLASSES, EFFECT_TYPES, STATUS_KINDS, PASSIVE_TYPES, SKILL_TARGETS,
   SKILL_COUNT, UPGRADE_COUNT, SMALL_SKILL_COOLDOWN, ULTIMATE_COOLDOWN, SKILL_DESC_MAX_LENGTH,
+  ABILITY_TARGETS, CAST_TIME_RANGE, STAR3_TYPES, STAR3_OUTCOMES,
 } from './vocab.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -147,5 +148,131 @@ export function validateHero(def) {
     return errors;
   }
   def.skills.forEach((skill, i) => errors.push(...validateSkill(skill, i)));
+  return errors;
+}
+
+function validateAbilityTrigger(trigger) {
+  if (!trigger || typeof trigger !== 'object') return ['trigger 必須是物件'];
+  if (trigger.type === 'interval') {
+    const errors = [];
+    need(errors, isPositive(trigger.every), 'interval 的 every 必須大於 0');
+    need(errors, isNum(trigger.first) && trigger.first >= 0, 'interval 的 first 不合法');
+    return errors;
+  }
+  if (trigger.type === 'hpBelow') {
+    const ok = Array.isArray(trigger.thresholds) && trigger.thresholds.length > 0
+      && trigger.thresholds.every((t) => isNum(t) && t > 0 && t < 1);
+    return ok ? [] : ['hpBelow 的 thresholds 必須是 0..1 之間的數字陣列'];
+  }
+  return [`trigger type 不認得: ${trigger.type}`];
+}
+
+function validateCastTime(ability) {
+  const { castTime } = ability;
+  const instant = castTime === 0;
+  const inRange = isNum(castTime) && castTime >= CAST_TIME_RANGE.min && castTime <= CAST_TIME_RANGE.max;
+  const errors = [];
+  need(errors, instant || inRange, `castTime 必須是 0 或 ${CAST_TIME_RANGE.min}–${CAST_TIME_RANGE.max}`);
+  if (inRange) need(errors, isNonEmptyString(ability.hint), '有讀條的招式必須有 hint');
+  return errors;
+}
+
+function validateAbilityEffects(ability, minionIds) {
+  if (!Array.isArray(ability.effects) || ability.effects.length === 0) return ['招式至少要有一個效果'];
+  const errors = [];
+  ability.effects.forEach((effect, i) => {
+    errors.push(...validateEffect(effect).map((m) => `effects[${i}]: ${m}`));
+    if (effect?.type === 'summon') {
+      need(errors, minionIds.includes(effect.unitId), `summon 的小怪不存在: ${effect.unitId}`);
+    }
+  });
+  return errors;
+}
+
+function validateAbility(ability, minionIds) {
+  if (!ability || typeof ability !== 'object') return ['招式必須是物件'];
+  const errors = [];
+  need(errors, isNonEmptyString(ability.id), '招式缺少 id');
+  need(errors, isNonEmptyString(ability.name), '招式缺少 name');
+  need(errors, typeof ability.interruptible === 'boolean', 'interruptible 必須是布林');
+  need(errors, ABILITY_TARGETS.includes(ability.target), `target 不認得: ${ability.target}`);
+  need(errors, Array.isArray(ability.responds) && ability.responds.every((r) => RESPONSE_CLASSES.includes(r)),
+    'responds 含不認得的類別');
+  errors.push(...validateAbilityTrigger(ability.trigger), ...validateCastTime(ability),
+    ...validateAbilityEffects(ability, minionIds));
+  return errors.map((m) => `${ability.id}: ${m}`);
+}
+
+function validateMinions(minions) {
+  if (!minions || typeof minions !== 'object') return ['缺少 minions'];
+  const errors = [];
+  for (const [id, m] of Object.entries(minions)) {
+    const ok = isNonEmptyString(m?.name) && isPositive(m?.hp) && isPositive(m?.atk)
+      && isPositive(m?.attackInterval) && isDamageType(m?.damageType);
+    need(errors, ok, `小怪 ${id} 的資料不完整`);
+  }
+  return errors;
+}
+
+function validateStar3(star3, abilityIds) {
+  if (!star3 || typeof star3 !== 'object') return ['缺少 star3'];
+  const errors = [];
+  need(errors, STAR3_TYPES.includes(star3.type), `star3 type 不認得: ${star3.type}`);
+  need(errors, isNonEmptyString(star3.label), 'star3 缺少 label');
+  if (star3.type === 'allAbilityUsesCountered') {
+    need(errors, abilityIds.includes(star3.abilityId), `star3 指向不存在的招式: ${star3.abilityId}`);
+    need(errors, STAR3_OUTCOMES.includes(star3.outcome), `star3 outcome 不認得: ${star3.outcome}`);
+  } else if (star3.type === 'minHeroHpRatioAtLeast') {
+    need(errors, isRatio(star3.threshold), 'star3 threshold 必須在 0..1');
+  }
+  return errors;
+}
+
+function validateRewards(rewards, heroIds) {
+  if (!rewards || typeof rewards !== 'object') return ['缺少 rewards'];
+  const errors = [];
+  need(errors, isPositive(rewards.xp), 'rewards.xp 必須大於 0');
+  need(errors, isNum(rewards.skillPoints) && rewards.skillPoints >= 0, 'rewards.skillPoints 不合法');
+  if (rewards.unlockHero !== undefined) {
+    need(errors, heroIds.includes(rewards.unlockHero), `unlockHero 不存在: ${rewards.unlockHero}`);
+  }
+  return errors;
+}
+
+function validateBossInfo(info) {
+  if (!info || typeof info !== 'object') return ['缺少 info'];
+  const errors = [];
+  need(errors, Array.isArray(info.traits) && info.traits.length > 0, 'info.traits 不可為空');
+  need(errors, Array.isArray(info.tips) && info.tips.length > 0, 'info.tips 不可為空');
+  need(errors, Array.isArray(info.recommendedRoles) && info.recommendedRoles.every((r) => ROLES.includes(r)),
+    'info.recommendedRoles 含不認得的職業');
+  need(errors, Array.isArray(info.required) && info.required.every((r) => RESPONSE_CLASSES.includes(r)),
+    'info.required 含不認得的類別');
+  return errors;
+}
+
+function validateBossBase(base) {
+  const errors = validateBase({ ...base, mitigation: 0 });
+  need(errors, isRatio(base?.mitigation?.physical) && isRatio(base?.mitigation?.magic),
+    'base.mitigation 的 physical、magic 必須在 0..1');
+  return errors;
+}
+
+export function validateBoss(def, heroIds) {
+  if (!def || typeof def !== 'object') return ['魔王必須是物件'];
+  const errors = [];
+  need(errors, isNonEmptyString(def.id), '缺少 id');
+  need(errors, isNonEmptyString(def.name), '缺少 name');
+  need(errors, isNonEmptyString(def.stage), '缺少 stage');
+  need(errors, isPositiveInt(def.chapter), 'chapter 必須是正整數');
+  need(errors, typeof def.chapterBoss === 'boolean', 'chapterBoss 必須是布林');
+  need(errors, isPositiveInt(def.recommendedLevel), 'recommendedLevel 必須是正整數');
+  errors.push(...validateBossBase(def.base), ...validateBossInfo(def.info));
+  const abilities = Array.isArray(def.abilities) ? def.abilities : [];
+  need(errors, abilities.length > 0, '魔王至少要有一個招式');
+  const minionIds = Object.keys(def.minions ?? {});
+  abilities.forEach((a) => errors.push(...validateAbility(a, minionIds)));
+  errors.push(...validateMinions(def.minions), ...validateStar3(def.star3, abilities.map((a) => a?.id)),
+    ...validateRewards(def.rewards, heroIds));
   return errors;
 }
