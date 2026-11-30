@@ -12,7 +12,7 @@ const QUEUED_TEXT = '已排定';
 const DOWN_TEXT = '倒下';
 const STATUS_LABEL = {
   dot: '毒', regen: '癒', mitigate: '減', slow: '慢', freeze: '凍', vulnerable: '破',
-  haste: '速', atkUp: '攻', reflect: '反', immune: '免', stagger: '暈',
+  haste: '速', atkUp: '攻', reflect: '反', immune: '免', stagger: '破綻',
 };
 
 const ratioOf = (value, max) => (max > 0 ? Math.min(1, Math.max(0, value / max)) : 0);
