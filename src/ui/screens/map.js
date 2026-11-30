@@ -1,11 +1,10 @@
 import { levelCap, xpToNext } from '../../game/progression.js';
 import { h } from '../dom.js';
 import { portrait } from '../portrait.js';
-import { mapNodes } from '../view-models.js';
+import { levelCapMessage, mapNodes } from '../view-models.js';
 
 const CHAPTER_TITLE = '迷霧森林';
 const LOCKED_CHAPTER_TEXT = '熔岩地穴・製作中';
-const CAP_HINT = '打贏本章魔王可以繼續升級';
 const STATUS_TEXT = { locked: '先打贏前一隻', open: '可以挑戰', cleared: '已通關' };
 const STAR_FULL = '★';
 const STAR_EMPTY = '☆';
@@ -21,7 +20,7 @@ function xpBar(save) {
   return h('div', { class: 'xp-block' },
     h('div', { class: 'xp-bar', attrs: { role: 'progressbar', 'aria-valuenow': percent, 'aria-valuemin': 0, 'aria-valuemax': PERCENT } }, fill),
     h('span', { class: 'xp-text', text: capped ? '等級已滿' : `經驗 ${save.xp} / ${need}` }),
-    capped ? h('p', { class: 'cap-hint', text: CAP_HINT }) : null);
+    capped ? h('p', { class: 'cap-hint', text: levelCapMessage(save) }) : null);
 }
 
 function chip(label, value) {

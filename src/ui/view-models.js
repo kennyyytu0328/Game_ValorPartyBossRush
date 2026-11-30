@@ -4,7 +4,7 @@ import { HEROES } from '../data/heroes.js';
 import { ROLE_LABEL } from '../data/vocab.js';
 import { SKILL_MAX_LEVEL, SKILL_UPGRADE_COST } from '../data/progression.js';
 import { PARTY_SIZE, partyCoverage, roleDistribution, validateParty } from '../game/party.js';
-import { assistsOffered, inspireStacksFor, isBossUnlocked } from '../game/progression.js';
+import { assistsOffered, inspireStacksFor, isBossUnlocked, levelCap } from '../game/progression.js';
 import { resolveSkill } from '../engine/skills.js';
 
 const FEATURE_SKILL_UPGRADE = 'skillUpgrade';
@@ -13,12 +13,21 @@ const NOT_JOINED_TEXT = '還沒加入';
 const POINTS_TEXT = '技能點不夠';
 const MAX_TEXT = '已滿級';
 const PERCENT = 100;
+const CAP_LIFT_TEXT = '打贏本章魔王可以繼續升級';
+const CAP_MAX_TEXT = '已經是目前的最高等級';
 const MINUS = '−';
 
 // Name of the boss whose first clear grants `value` under rewards[key] (e.g. 'unlockHero').
 export function bossNameUnlocking(key, value) {
   const boss = BOSSES.find((b) => b.rewards[key] === value);
   return boss ? boss.name : '';
+}
+
+// null when the team is below its level cap; otherwise says whether a boss can still lift the cap.
+export function levelCapMessage(save) {
+  if (save.teamLevel < levelCap(save)) return null;
+  const liftable = BOSSES.some((b) => b.chapterBoss && b.rewards.liftsLevelCap && !save.bosses[b.id]?.cleared);
+  return liftable ? CAP_LIFT_TEXT : CAP_MAX_TEXT;
 }
 
 export function mapNodes(save) {
