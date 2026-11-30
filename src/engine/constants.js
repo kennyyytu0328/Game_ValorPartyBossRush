@@ -8,3 +8,6 @@ export const TIMER_EPSILON = 1e-9;
 export const TIME_PRECISION = 1000;
 export const BOSS_ID = 'boss';
 export const BASE_ATTACK_SPEED = 1;
+export const AUTO_ATTACK_POWER = 1;
+export const STATUS_TICK_INTERVAL = 1;
+export const DEFAULT_DAMAGE_TYPE = 'physical';

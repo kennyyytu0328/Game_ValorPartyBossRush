@@ -1,3 +1,5 @@
+import { attackMultipliers, mitigationBonus, rollCrit } from './passives.js';
+import { statusValue } from './statuses.js';
 import { findUnit } from './targeting.js';
 
 export function computeDamage({ atk, power, mitigation, multipliers = [] }) {
@@ -21,7 +23,7 @@ function trackHeroHp(state, target) {
 
 function damageEvent(state, { sourceId, targetId, amount, damageType, crit }) {
   const event = { type: 'damage', time: state.time, sourceId, targetId, amount, damageType };
-  if (crit !== undefined) event.crit = crit;
+  if (crit) event.crit = true;
   return event;
 }
 
@@ -38,4 +40,58 @@ export function applyDamage(state, spec) {
     state.log.deaths.push({ heroId: target.id, time: state.time, cause: spec.cause ?? 'attack' });
   }
   return events;
+}
+
+// 治療不超過 maxHp;實際補量計入 log.healingDone,補不到血就不產生事件
+export function applyHeal(state, { sourceId, targetId, amount }) {
+  const target = findUnit(state, targetId);
+  if (!target || !target.alive) return [];
+  const healed = Math.min(amount, target.maxHp - target.hp);
+  if (healed <= 0) return [];
+  target.hp += healed;
+  state.log.healingDone += healed;
+  return [{ type: 'heal', time: state.time, sourceId, targetId, amount: healed }];
+}
+
+// 新護盾取代舊的
+export function applyShield(state, { sourceId, targetId, amount, duration }) {
+  const target = findUnit(state, targetId);
+  if (!target || !target.alive) return [];
+  target.shield = { hp: amount, remaining: duration };
+  return [{ type: 'shield', time: state.time, sourceId, targetId, amount }];
+}
+
+// 受到傷害的總減傷:單位減傷、mitigate 狀態、低血量被動三層相乘
+function effectiveMitigation(target, damageType) {
+  const kept = (1 - target.mitigation[damageType]) * (1 - statusValue(target, 'mitigate')) * (1 - mitigationBonus(target));
+  return 1 - kept;
+}
+
+function vulnerableMultiplier(target, damageType) {
+  const status = target.statuses.find((s) => s.kind === 'vulnerable' && (!s.damageType || s.damageType === damageType));
+  return 1 + (status?.value ?? 0);
+}
+
+// 造成傷害的一方(有 source 時)的倍率:atkUp、被動、暴擊
+function outgoing(work, source, target) {
+  if (!source) return { mults: [], crit: false };
+  const roll = rollCrit(work, source);
+  const mults = [1 + statusValue(source, 'atkUp'), ...attackMultipliers(source, target), roll.mult];
+  return { mults, crit: roll.crit };
+}
+
+// 完整的傷害結算:各層倍率相乘、最後四捨五入一次。source 可省略(持續傷害)
+export function dealDamage(work, { source = null, target, atk, power, damageType, cause, multipliers = [] }) {
+  if (!target.alive) return { events: [], amount: 0 };
+  const out = outgoing(work, source, target);
+  const amount = computeDamage({
+    atk: atk ?? source.atk,
+    power,
+    mitigation: effectiveMitigation(target, damageType),
+    multipliers: [...multipliers, vulnerableMultiplier(target, damageType), ...out.mults],
+  });
+  const events = applyDamage(work, {
+    sourceId: source?.id, targetId: target.id, amount, damageType, cause, crit: out.crit,
+  });
+  return { events, amount };
 }

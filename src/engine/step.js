@@ -1,7 +1,10 @@
 import {
-  BASE_ATTACK_SPEED, BOSS_ID, TIMER_EPSILON, TIME_PRECISION,
+  AUTO_ATTACK_POWER, BOSS_ID, TIMER_EPSILON, TIME_PRECISION,
 } from './constants.js';
-import { applyDamage, computeDamage } from './damage.js';
+import { dealDamage } from './damage.js';
+import { attackSpeed, onHeroAttack } from './passives.js';
+import { castSkill, tickCooldowns } from './skills.js';
+import { tickStatuses } from './statuses.js';
 import { findUnit, getBossTarget, getFocus } from './targeting.js';
 
 function copyUnit(unit) {
@@ -51,16 +54,12 @@ function applyFocus(work, enemyId) {
   if (enemy?.alive) work.focusId = enemy.id;
 }
 
-// 1. 套用指令(cast 由 Task 5 加入)
-function applyCommands(work, commands) {
+// 1. 套用指令
+function applyCommands(work, commands, events) {
   for (const command of commands) {
     if (command?.type === 'focus') applyFocus(work, command.enemyId);
+    if (command?.type === 'cast') events.push(...castSkill(work, command));
   }
-}
-
-// 攻擊速度倍率(Task 5 加入緩速與加速)
-function attackSpeed() {
-  return BASE_ATTACK_SPEED;
 }
 
 function tickAutoAttack(work, unit, dt, events, pickTarget) {
@@ -70,10 +69,11 @@ function tickAutoAttack(work, unit, dt, events, pickTarget) {
   unit.attackTimer += unit.attackInterval;
   const target = pickTarget(work);
   if (!target) return;
-  const amount = computeDamage({ atk: unit.atk, power: 1, mitigation: target.mitigation[unit.damageType] });
-  events.push(...applyDamage(work, {
-    sourceId: unit.id, targetId: target.id, amount, damageType: unit.damageType, cause: 'attack',
-  }));
+  const result = dealDamage(work, {
+    source: unit, target, power: AUTO_ATTACK_POWER, damageType: unit.damageType, cause: 'attack',
+  });
+  events.push(...result.events);
+  if (unit.kind === 'hero') events.push(...onHeroAttack(work, unit, target, result.amount));
 }
 
 // 3. 魔王:招式觸發與讀條(Task 6 插在普攻之前)、普攻
@@ -99,8 +99,10 @@ export function step(state, dt, commands = []) {
   if (state.outcome !== null) return { state, events: [] };
   const work = copyState(state);
   const events = [];
-  applyCommands(work, commands);
-  // 2. 狀態每秒結算與到期(Task 5 插在這裡)
+  applyCommands(work, commands, events);
+  // 2. 狀態每秒結算與到期、冷卻與護盾倒數
+  events.push(...tickStatuses(work, dt));
+  tickCooldowns(work, dt);
   bossPhase(work, dt, events);
   // 4. 小怪行動(Task 6 插在這裡)
   heroAttacks(work, dt, events);
