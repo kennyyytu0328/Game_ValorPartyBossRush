@@ -75,9 +75,10 @@ function cleanseEffect(work, source, targets) {
   })));
 }
 
-// 只有正在讀條且該招可打斷時才有作用:取消讀條、不結算效果,並讓魔王陷入 stagger
-function interruptEffect(work, source, targets) {
-  const boss = targets.find((t) => t.id === BOSS_ID);
+// 只有正在讀條且該招可打斷時才有作用:取消讀條、不結算效果,並讓魔王陷入 stagger。
+// 與技能的集火目標無關(集火在小怪身上也能打斷魔王)
+function interruptEffect(work, source) {
+  const boss = work.enemies.find((e) => e.id === BOSS_ID && e.alive);
   const cast = work.boss.cast;
   if (!boss || !cast) return [];
   const ability = work.boss.def.abilities.find((a) => a.id === cast.abilityId);

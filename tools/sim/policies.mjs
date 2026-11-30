@@ -21,12 +21,6 @@ function focusCommands(state) {
   return state.focusId === wanted ? [] : [{ type: 'focus', enemyId: wanted }];
 }
 
-function needsBossFocus(state, prompt) {
-  const hero = state.heroes.find((h) => h.id === prompt.heroId);
-  const skill = hero.def.skills[prompt.skillIndex];
-  return skill.target === 'focus' && skill.effects.some((e) => e.type === 'interrupt');
-}
-
 // 回傳一個有狀態的 (state) → Command[];所有隨機只來自 seed
 export function createPolicy({ respondChance, reactionDelay, damageSkillDelay, seed }) {
   let rngSeed = seed;
@@ -46,12 +40,11 @@ export function createPolicy({ respondChance, reactionDelay, damageSkillDelay, s
       lastNeeds = key;
       pendingAt = key !== '' && roll() < respondChance ? state.time + reactionDelay : null;
     }
-    if (pendingAt === null || state.time + TIME_SLACK < pendingAt) return null;
+    if (pendingAt === null || state.time + TIME_SLACK < pendingAt) return;
     const prompt = getCoachPrompt(state);
-    if (!prompt) return null;
+    if (!prompt) return;
     casts.set(`${prompt.heroId}:${prompt.skillIndex}`, { type: 'cast', heroId: prompt.heroId, skillIndex: prompt.skillIndex });
     pendingAt = null;
-    return prompt;
   }
 
   function damage(state, casts) {
@@ -72,11 +65,8 @@ export function createPolicy({ respondChance, reactionDelay, damageSkillDelay, s
 
   return (state) => {
     const casts = new Map();
-    const prompt = respond(state, casts);
+    respond(state, casts);
     damage(state, casts);
-    // 打斷只對集火目標有效:要打斷時先把集火切回魔王
-    const interrupting = prompt !== null && needsBossFocus(state, prompt);
-    const focus = interrupting ? [{ type: 'focus', enemyId: BOSS_ID }] : focusCommands(state);
-    return [...focus, ...casts.values()];
+    return [...focusCommands(state), ...casts.values()];
   };
 }

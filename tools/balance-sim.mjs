@@ -6,7 +6,7 @@ const DEFAULT_RUNS = 200;
 const PERCENT = 100;
 const SIM_SEED = 1;
 const COACHED = { respondChance: 1, reactionDelay: 1.5 };
-const COACHED_INSPIRE = 3;
+const INSPIRE_ROWS = [1, 2, 3];
 
 function parseRuns(argv) {
   const at = argv.indexOf('--runs');
@@ -27,8 +27,10 @@ function reportBoss(boss, index, runs) {
   for (const [name, policy] of Object.entries(POLICIES)) {
     console.log(line(name, simulateMany({ ...base, policy })));
   }
-  const coached = { ...POLICIES.beginner, ...COACHED };
-  console.log(line('beginner+鼓舞+提醒', simulateMany({ ...base, policy: coached, inspireStacks: COACHED_INSPIRE })));
+  const hinted = { ...POLICIES.beginner, ...COACHED };
+  for (const stacks of INSPIRE_ROWS) {
+    console.log(line(`beginner+提醒+鼓舞${stacks}`, simulateMany({ ...base, policy: hinted, inspireStacks: stacks })));
+  }
 }
 
 const runs = parseRuns(process.argv.slice(2));

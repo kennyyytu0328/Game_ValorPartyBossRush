@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { step } from '../../src/engine/step.js';
 import { getFocus } from '../../src/engine/targeting.js';
+import { createMinion } from '../../src/engine/state.js';
 import { heroDef, bossDef, battle, run } from '../fixtures.js';
 
 const cast = (heroId, skillIndex = 0) => ({ type: 'cast', heroId, skillIndex });
@@ -60,6 +61,18 @@ describe('打斷', () => {
     const stab = hero('k', { effects: [{ type: 'damage', power: 2, bonusIfCasting: 2 }] }, { base: { atk: 50, attackInterval: 999 } });
     const { state } = run(battle({ heroes: [stab], boss: boss([ability({ effects: [] })]) }), 6.2, { 6: [cast('k')] });
     expect(state.enemies[0].hp).toBe(10000 - 200);
+  });
+  it('集火目標是小怪時,打斷仍取消魔王讀條,傷害打在小怪身上', () => {
+    const striker = hero('k', { effects: [{ type: 'damage', power: 2 }, { type: 'interrupt' }] }, { role: 'assassin', base: { atk: 50, attackInterval: 999 } });
+    const b = boss([ability({ interruptible: true })]);
+    const start = battle({ heroes: [striker], boss: b });
+    const minion = createMinion({ name: '小怪', hp: 1000, atk: 1, attackInterval: 999, damageType: 'physical' }, 'minion-1');
+    const withMinion = { ...start, enemies: [...start.enemies, minion], focusId: minion.id };
+    const { state } = run(withMinion, 6.2, { 6: [cast('k')] });
+    expect(state.log.abilityUses[0].outcome).toBe('interrupted');
+    expect(state.enemies[0].statuses.some((s) => s.kind === 'stagger')).toBe(true);
+    expect(state.enemies[0].hp).toBe(10000);
+    expect(state.enemies[1].hp).toBe(1000 - 100);
   });
 });
 
