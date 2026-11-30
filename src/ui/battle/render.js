@@ -133,11 +133,13 @@ function buildHeroRow(v) {
   return h('div', { class: 'b-heroes' }, v.frontCol, v.backCol);
 }
 
-function buildPauseLayer({ onPause }) {
+function buildPauseLayer({ onPause, onLeave }) {
   return h('div', { class: 'pause-layer is-off' },
     h('div', { class: 'pause-card' },
       h('strong', { class: 'pause-title', text: PAUSED_TEXT }),
-      h('button', { class: 'btn btn-primary', text: '繼續', onClick: () => onPause() })));
+      h('div', { class: 'pause-actions' },
+        h('button', { class: 'btn btn-primary', text: '繼續', onClick: () => onPause() }),
+        h('button', { class: 'btn', text: '離開戰鬥', onClick: () => onLeave() }))));
 }
 
 function buildShell(v, handlers) {

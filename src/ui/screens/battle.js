@@ -22,6 +22,7 @@ const TUTORIAL_BOSS_ID = 'stone-golem';
 const BANNER_SECONDS = 2.5;
 const RESULT_DELAY_MS = 800;
 const BOUNCE_TEXT = '這場戰鬥現在不能開始';
+const LEAVE_TEXT = '離開後這場戰鬥不算數,確定要離開嗎?';
 
 // Re-validation failed: go back to the map. Done on the next task so the shell finishes its own navigate first.
 function bounceToMap(app) {
@@ -156,6 +157,10 @@ function makeInputHandlers(ctx, refresh) {
       }
       refresh();
     },
+    onLeave() {
+      if (ui.ended) return;
+      ctx.app.confirm(LEAVE_TEXT, () => ctx.app.navigate('map'));
+    },
     autoPause() {
       if (ui.ended || ctx.loop.isPaused()) return;
       ctx.loop.pause();
@@ -233,7 +238,7 @@ export function render(app, params) {
   const ctx = createContext(app, boss, params);
   const on = makeHandlers(ctx);
   ctx.view = createBattleView({
-    onCast: on.onCast, onFocus: on.onFocus, onPause: on.togglePause, onSpeed: on.onSpeed,
+    onCast: on.onCast, onFocus: on.onFocus, onPause: on.togglePause, onSpeed: on.onSpeed, onLeave: on.onLeave,
   });
   ctx.loop = createBattleLoop({
     initialState: ctx.ui.state,

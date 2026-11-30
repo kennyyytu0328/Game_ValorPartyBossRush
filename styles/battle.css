@@ -362,6 +362,8 @@
   pointer-events: auto;
 }
 
+.pause-actions { display: flex; gap: var(--space-3); }
+
 .pause-title { font-size: var(--font-size-xl); color: var(--color-accent); }
 
 .tutorial-layer {
