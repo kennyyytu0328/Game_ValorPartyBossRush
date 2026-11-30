@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createStorage } from '../../src/save/storage.js';
 import { importCode } from '../../src/save/code.js';
 import { createNewSave, sanitizeSave } from '../../src/save/schema.js';
+import { xpToNext } from '../../src/game/progression.js';
 
 const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 const fnv = (text) => {
@@ -85,7 +86,7 @@ describe('sanitizeSave 補充', () => {
   it('xp 被夾在該等級升級所需以內,結果不與輸入共用參考', () => {
     const raw = { ...createNewSave(1), xp: 1e9 };
     const { save } = sanitizeSave(raw, 5);
-    expect(save.xp).toBe(99);
+    expect(save.xp).toBe(xpToNext(save.teamLevel) - 1);
     expect(save.heroes).not.toBe(raw.heroes);
   });
 });
