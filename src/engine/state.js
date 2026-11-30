@@ -18,6 +18,15 @@ function createHero({ def, maxHp, atk, skillLevels = [1, 1] }) {
   });
 }
 
+// 小怪:完整的 Unit,def 為 boss.def.minions 裡的小怪定義
+export function createMinion(def, id) {
+  return baseUnit({
+    id, def, side: 'enemy', kind: 'minion', name: def.name, role: null, row: 'front',
+    maxHp: def.hp, hp: def.hp, atk: def.atk, mitigation: { physical: 0, magic: 0 },
+    attackInterval: def.attackInterval, attackTimer: def.attackInterval, damageType: def.damageType,
+  });
+}
+
 function createBossUnit(def) {
   const { base } = def;
   return baseUnit({

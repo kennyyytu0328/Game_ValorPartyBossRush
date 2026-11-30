@@ -28,3 +28,32 @@ export function getLowestAlly(state) {
   }
   return best;
 }
+
+function lowestRatio(units) {
+  let best = null;
+  for (const unit of units) {
+    if (best === null || unit.hp / unit.maxHp < best.hp / best.maxHp) best = unit;
+  }
+  return best;
+}
+
+// 小怪攻擊:活著的英雄中血量比例最低者
+export function getMinionTarget(state) {
+  return lowestRatio(state.heroes.filter((h) => h.alive));
+}
+
+// 魔王招式的目標;沒有後排英雄時,lowestHpBack 改取所有活著的英雄中最低者
+export function resolveAbilityTargets(state, target) {
+  const aliveHeroes = state.heroes.filter((h) => h.alive);
+  switch (target) {
+    case 'currentTarget': return [getBossTarget(state)].filter(Boolean);
+    case 'allHeroes': return aliveHeroes;
+    case 'lowestHpBack': {
+      const back = aliveHeroes.filter((h) => h.row === 'back');
+      return [lowestRatio(back.length > 0 ? back : aliveHeroes)].filter(Boolean);
+    }
+    case 'self': return [state.enemies.find((e) => e.id === BOSS_ID)];
+    case 'allEnemies': return state.enemies.filter((e) => e.alive);
+    default: return [];
+  }
+}

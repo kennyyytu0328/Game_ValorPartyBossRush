@@ -1,11 +1,14 @@
 import {
   AUTO_ATTACK_POWER, BOSS_ID, TIMER_EPSILON, TIME_PRECISION,
 } from './constants.js';
+import { tickBoss } from './boss.js';
 import { dealDamage } from './damage.js';
 import { attackSpeed, onHeroAttack } from './passives.js';
 import { castSkill, tickCooldowns } from './skills.js';
 import { tickStatuses } from './statuses.js';
-import { findUnit, getBossTarget, getFocus } from './targeting.js';
+import {
+  findUnit, getBossTarget, getFocus, getMinionTarget,
+} from './targeting.js';
 
 function copyUnit(unit) {
   return {
@@ -70,15 +73,25 @@ function tickAutoAttack(work, unit, dt, events, pickTarget) {
   const target = pickTarget(work);
   if (!target) return;
   const result = dealDamage(work, {
-    source: unit, target, power: AUTO_ATTACK_POWER, damageType: unit.damageType, cause: 'attack',
+    source: unit, target, power: AUTO_ATTACK_POWER, damageType: unit.damageType,
+    cause: unit.kind === 'minion' ? 'minion' : 'attack',
   });
   events.push(...result.events);
   if (unit.kind === 'hero') events.push(...onHeroAttack(work, unit, target, result.amount));
 }
 
-// 3. 魔王:招式觸發與讀條(Task 6 插在普攻之前)、普攻
+// 3. 魔王:招式觸發與讀條,之後才普攻(讀條中不普攻)
 function bossPhase(work, dt, events) {
+  events.push(...tickBoss(work, dt));
+  if (work.boss.cast !== null) return;
   tickAutoAttack(work, findUnit(work, BOSS_ID), dt, events, getBossTarget);
+}
+
+// 4. 小怪各自普攻,並累計小怪存活秒數
+function minionPhase(work, dt, events) {
+  const alive = () => work.enemies.filter((e) => e.kind === 'minion' && e.alive);
+  for (const minion of alive()) tickAutoAttack(work, minion, dt, events, getMinionTarget);
+  work.log.minionSeconds += dt * alive().length;
 }
 
 // 5. 英雄普攻
@@ -104,7 +117,7 @@ export function step(state, dt, commands = []) {
   events.push(...tickStatuses(work, dt));
   tickCooldowns(work, dt);
   bossPhase(work, dt, events);
-  // 4. 小怪行動(Task 6 插在這裡)
+  minionPhase(work, dt, events);
   heroAttacks(work, dt, events);
   judgeOutcome(work, events);
   // 7. 時間前進(分出勝負的 tick 也照樣前進)

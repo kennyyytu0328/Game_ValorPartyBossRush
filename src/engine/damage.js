@@ -1,3 +1,4 @@
+import { ENRAGE_STEP } from './constants.js';
 import { attackMultipliers, mitigationBonus, rollCrit } from './passives.js';
 import { statusValue } from './statuses.js';
 import { findUnit } from './targeting.js';
@@ -49,7 +50,7 @@ export function applyHeal(state, { sourceId, targetId, amount }) {
   const healed = Math.min(amount, target.maxHp - target.hp);
   if (healed <= 0) return [];
   target.hp += healed;
-  state.log.healingDone += healed;
+  if (target.side === 'hero') state.log.healingDone += healed;
   return [{ type: 'heal', time: state.time, sourceId, targetId, amount: healed }];
 }
 
@@ -77,6 +78,8 @@ function outgoing(work, source, target) {
   if (!source) return { mults: [], crit: false };
   const roll = rollCrit(work, source);
   const mults = [1 + statusValue(source, 'atkUp'), ...attackMultipliers(source, target), roll.mult];
+  // 軟狂暴只放大魔王本體,不含小怪
+  if (source.kind === 'boss') mults.push(1 + work.boss.enrageStacks * ENRAGE_STEP);
   return { mults, crit: roll.crit };
 }
 

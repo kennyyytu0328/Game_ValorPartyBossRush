@@ -1,0 +1,135 @@
+import { describe, it, expect } from 'vitest';
+import { step } from '../../src/engine/step.js';
+import { getFocus } from '../../src/engine/targeting.js';
+import { heroDef, bossDef, battle, run } from '../fixtures.js';
+
+const cast = (heroId, skillIndex = 0) => ({ type: 'cast', heroId, skillIndex });
+const skill = (over) => ({ name: 's', desc: '', cooldown: 8, target: 'focus', auto: false, responds: [], effects: [], upgrades: [{}, {}], ...over });
+const hero = (id, s, over = {}) => heroDef({ id, skills: [skill(s), skill({ cooldown: 20 })], ...over });
+const ability = (over) => ({ id: 'smash', name: '重擊', hint: '開護盾', trigger: { type: 'interval', every: 15, first: 5 },
+  castTime: 3, interruptible: false, target: 'currentTarget', responds: ['mitigate'], effects: [{ type: 'damage', power: 3 }], ...over });
+const boss = (abilities, over = {}) => bossDef({ abilities, base: { attackInterval: 999 }, ...over });
+const tank = (over = {}) => heroDef({ id: 't', role: 'tank', base: { attackInterval: 999 }, ...over });
+
+describe('讀條招式', () => {
+  it('first 秒開始讀條,castTime 後結算', () => {
+    const r1 = run(battle({ heroes: [tank()], boss: boss([ability()]) }), 5.1);
+    expect(r1.state.boss.cast).toMatchObject({ abilityId: 'smash', total: 3 });
+    expect(r1.events.find((e) => e.type === 'castStart')).toMatchObject({ name: '重擊', hint: '開護盾', interruptible: false, responds: ['mitigate'] });
+    const r2 = run(r1.state, 3.0);
+    expect(r2.state.boss.cast).toBeNull();
+    expect(r2.state.heroes[0].hp).toBe(1000 - 300);
+    expect(r2.state.log.abilityUses).toEqual([expect.objectContaining({ abilityId: 'smash', outcome: 'hit' })]);
+  });
+  it('結算後每 every 秒再來一次', () => {
+    const { state } = run(battle({ heroes: [tank({ base: { hp: 99999, attackInterval: 999 } })], boss: boss([ability()]) }), 40);
+    expect(state.log.abilityUses).toHaveLength(2);
+  });
+  it('目標有護盾或減傷時記為 mitigated', () => {
+    const t = hero('t', { target: 'self', effects: [{ type: 'status', kind: 'mitigate', value: 0.5, duration: 4 }] }, { role: 'tank', base: { attackInterval: 999 } });
+    const { state } = run(battle({ heroes: [t], boss: boss([ability()]) }), 8.5, { 6: [cast('t')] });
+    expect(state.log.abilityUses[0].outcome).toBe('mitigated');
+    expect(state.heroes[0].hp).toBe(1000 - 150);
+  });
+  it('讀條期間魔王不普攻', () => {
+    const b = bossDef({ abilities: [ability({ trigger: { type: 'interval', every: 15, first: 1 }, effects: [] })], base: { attackInterval: 2.5 } });
+    expect(run(battle({ heroes: [tank()], boss: b }), 3.9).state.heroes[0].hp).toBe(1000);
+  });
+});
+
+describe('打斷', () => {
+  const breaker = hero('k', { effects: [{ type: 'interrupt' }] }, { role: 'assassin', base: { attackInterval: 999 } });
+  it('可打斷的讀條被取消,不結算效果,並記為 interrupted', () => {
+    const b = boss([ability({ id: 'cry', interruptible: true, target: 'self', effects: [{ type: 'status', kind: 'atkUp', value: 0.4, duration: 10 }] })]);
+    const { state, events } = run(battle({ heroes: [breaker], boss: b }), 9, { 6: [cast('k')] });
+    expect(state.log.abilityUses[0].outcome).toBe('interrupted');
+    expect(state.enemies[0].statuses.some((s) => s.kind === 'atkUp')).toBe(false);
+    expect(events.some((e) => e.type === 'castEnd' && e.interrupted)).toBe(true);
+  });
+  it('被打斷後魔王帶有 stagger', () => {
+    const b = boss([ability({ interruptible: true })]);
+    const { state } = run(battle({ heroes: [breaker], boss: b }), 6.2, { 6: [cast('k')] });
+    expect(state.enemies[0].statuses.some((s) => s.kind === 'stagger')).toBe(true);
+  });
+  it('不可打斷的讀條不受影響;沒在讀條時打斷沒有作用', () => {
+    const { state } = run(battle({ heroes: [breaker, tank()], boss: boss([ability()]) }), 8.5, { 6: [cast('k')] });
+    expect(state.log.abilityUses[0].outcome).toBe('hit');
+    expect(() => step(battle({ heroes: [breaker] }), 0.1, [cast('k')])).not.toThrow();
+  });
+  it('bonusIfCasting 在目標讀條時生效', () => {
+    const stab = hero('k', { effects: [{ type: 'damage', power: 2, bonusIfCasting: 2 }] }, { base: { atk: 50, attackInterval: 999 } });
+    const { state } = run(battle({ heroes: [stab], boss: boss([ability({ effects: [] })]) }), 6.2, { 6: [cast('k')] });
+    expect(state.enemies[0].hp).toBe(10000 - 200);
+  });
+});
+
+describe('血量門檻與小怪', () => {
+  const summonAbility = ability({ id: 'call', trigger: { type: 'hpBelow', thresholds: [0.7, 0.35] }, castTime: 0, target: 'self',
+    responds: ['aoe'], effects: [{ type: 'summon', unitId: 'gob', count: 3 }] });
+  const b = boss([summonAbility], { minions: { gob: { name: '小怪', hp: 100, atk: 20, attackInterval: 2, damageType: 'physical' } } });
+  const nuker = hero('n', { cooldown: 7, effects: [{ type: 'damage', power: 70 }] }, { base: { atk: 50, attackInterval: 999 } });
+  // 一擊把魔王打到 65%,再走 0.2 秒;回傳這段期間的狀態與全部事件
+  const opened = (heroes = [nuker], bossDefinition = b) => {
+    const first = step(battle({ heroes, boss: bossDefinition }), 0.1, [cast('n')]);
+    const rest = run(first.state, 0.2);
+    return { state: rest.state, events: [...first.events, ...rest.events] };
+  };
+  const minions = (state) => state.enemies.filter((e) => e.kind === 'minion');
+
+  it('每個門檻只觸發一次', () => {
+    const s1 = opened().state;
+    expect(minions(s1)).toHaveLength(3);
+    expect(minions(run(s1, 3).state)).toHaveLength(3);
+  });
+  it('瞬發招式產生 abilityUsed 與 summon 事件', () => {
+    const { events } = opened();
+    expect(events.find((e) => e.type === 'abilityUsed')).toMatchObject({ abilityId: 'call', responds: ['aoe'] });
+    expect(events.find((e) => e.type === 'summon').unitIds).toHaveLength(3);
+  });
+  it('小怪攻擊血量比例最低的英雄,死因記為 minion', () => {
+    const weak = heroDef({ id: 'w', role: 'support', base: { attackInterval: 999 } });
+    const s = opened([nuker, weak]).state;
+    const hurt = { ...s, heroes: s.heroes.map((h) => (h.id === 'w' ? { ...h, hp: 30 } : h)) };
+    const { state } = run(hurt, 2.5);
+    expect(state.log.deaths[0]).toMatchObject({ heroId: 'w', cause: 'minion' });
+  });
+  it('可以集火小怪;小怪倒下後回到魔王', () => {
+    const s1 = opened().state;
+    const minionId = minions(s1)[0].id;
+    const s2 = step(s1, 0.1, [{ type: 'focus', enemyId: minionId }]).state;
+    expect(getFocus(s2).id).toBe(minionId);
+    const killed = { ...s2, enemies: s2.enemies.map((e) => (e.id === minionId ? { ...e, hp: 0, alive: false } : e)) };
+    expect(getFocus(killed).id).toBe('boss');
+  });
+  it('allEnemies 技能同時打到魔王與小怪;bonusVsMinions 只放大對小怪的傷害', () => {
+    const aoe = hero('a', { target: 'allEnemies', effects: [{ type: 'damage', power: 1 }] },
+      { base: { atk: 50, attackInterval: 999 }, passive: { type: 'bonusVsMinions', mult: 2, name: 'p', desc: '' } });
+    const s1 = opened([nuker, aoe]).state;
+    const bossHp = s1.enemies[0].hp;
+    const s2 = step(s1, 0.1, [cast('a')]).state;
+    expect(s2.enemies[0].hp).toBe(bossHp - 50);
+    expect(minions(s2).every((e) => !e.alive)).toBe(true);
+  });
+  it('minionSeconds 累計小怪存活的時間', () => {
+    const quiet = boss([summonAbility], { minions: { gob: { name: '小怪', hp: 100, atk: 0, attackInterval: 999, damageType: 'physical' } } });
+    expect(run(opened([nuker], quiet).state, 2.0).state.log.minionSeconds).toBeGreaterThan(5);
+  });
+});
+
+describe('其他', () => {
+  it('lowestHpBack 沒有後排時改取活著的英雄中最低者', () => {
+    const b = boss([ability({ target: 'lowestHpBack', trigger: { type: 'interval', every: 15, first: 1 }, castTime: 0 })]);
+    const { state } = run(battle({ heroes: [tank()], boss: b }), 1.2);
+    expect(state.heroes[0].hp).toBe(1000 - 300);
+  });
+  it('軟狂暴:240 秒後魔王傷害逐步提高', () => {
+    const sturdy = tank({ base: { hp: 9999999, attackInterval: 999 } });
+    const { state, events } = run(battle({ heroes: [sturdy], boss: bossDef({ base: { hp: 9999999 } }) }), 261);
+    expect(state.boss.enrageStacks).toBe(3);
+    expect(events.some((e) => e.type === 'enrage')).toBe(true);
+  });
+  it('minHeroHpRatio 記錄最低的血量比例', () => {
+    const { state } = run(battle({ heroes: [tank()] , boss: bossDef() }), 2.5);
+    expect(state.log.minHeroHpRatio).toBeCloseTo(0.9, 5);
+  });
+});
