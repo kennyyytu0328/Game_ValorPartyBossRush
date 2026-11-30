@@ -52,7 +52,7 @@ export const BOSSES = [
   },
   {
     id: 'goblin-chief', name: '哥布林大酋長', stage: '1-3', chapter: 1, chapterBoss: true, recommendedLevel: 4,
-    base: { hp: 34000, atk: 175, attackInterval: 2.2, mitigation: { physical: 0.05, magic: 0.05 }, damageType: 'physical' },
+    base: { hp: 35000, atk: 175, attackInterval: 2.2, mitigation: { physical: 0.05, magic: 0.05 }, damageType: 'physical' },
     info: {
       traits: ['大酋長血少時會吹號角,叫小哥布林來幫忙。', '它的戰吼會讓全場敵人變得更兇。'],
       recommendedRoles: ['assassin', 'mage'],
@@ -74,7 +74,7 @@ export const BOSSES = [
       },
     ],
     minions: {
-      goblin: { name: '小哥布林', hp: 1500, atk: 50, attackInterval: 2.0, damageType: 'physical' },
+      goblin: { name: '小哥布林', hp: 550, atk: 55, attackInterval: 2.0, damageType: 'physical' },
     },
     star3: {
       type: 'allAbilityUsesCountered', abilityId: 'war-cry', outcome: 'interrupted',
