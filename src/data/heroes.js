@@ -1,0 +1,114 @@
+import { SMALL_SKILL_COOLDOWN, ULTIMATE_COOLDOWN } from './vocab.js';
+
+const POWER_SCALE_LV2 = 1.15;
+const POWER_SCALE_LV3 = 1.3;
+const COOLDOWN_STEP = -1;
+
+function upgradesFor(cooldown, floor) {
+  const second = { powerScale: POWER_SCALE_LV3 };
+  if (cooldown + COOLDOWN_STEP >= floor) second.cooldownDelta = COOLDOWN_STEP;
+  return [{ powerScale: POWER_SCALE_LV2 }, second];
+}
+
+function small(spec) {
+  return { auto: false, responds: [], ...spec, upgrades: upgradesFor(spec.cooldown, SMALL_SKILL_COOLDOWN.min) };
+}
+
+function ultimate(spec) {
+  return { responds: [], ...spec, auto: false, upgrades: upgradesFor(spec.cooldown, ULTIMATE_COOLDOWN.min) };
+}
+
+const status = (kind, value, duration, extra = {}) => ({ type: 'status', kind, value, duration, ...extra });
+
+export const HEROES = [
+  {
+    id: 'shield-knight', name: '聖盾騎士', role: 'tank', gender: 'f', starter: true,
+    base: { hp: 1400, atk: 40, mitigation: 0.3, attackInterval: 2.0, damageType: 'physical' },
+    passive: { type: 'none', name: '守護焦點', desc: '魔王優先攻擊她' },
+    skills: [
+      small({ name: '聖盾', desc: '自己受到的傷害大減', cooldown: 10, target: 'self', responds: ['mitigate'],
+        effects: [status('mitigate', 0.6, 4)] }),
+      ultimate({ name: '守護結界', desc: '全隊獲得一層護盾', cooldown: 24, target: 'allAllies', responds: ['mitigate'],
+        effects: [{ type: 'shield', percentMaxHp: 0.2, duration: 5 }] }),
+    ],
+  },
+  {
+    id: 'flame-swordsman', name: '烈焰劍士', role: 'fighter', gender: 'm', starter: true,
+    base: { hp: 1100, atk: 60, mitigation: 0.15, attackInterval: 1.8, damageType: 'physical' },
+    passive: { type: 'lifesteal', name: '嗜血之焰', desc: '攻擊時回復一點生命', ratio: 0.1 },
+    skills: [
+      small({ name: '破甲斬', desc: '重砍目標,讓它更容易受傷', cooldown: 9, target: 'focus', auto: true,
+        effects: [{ type: 'damage', power: 1.8, damageType: 'physical' }, status('vulnerable', 0.2, 6)] }),
+      ultimate({ name: '烈焰旋風', desc: '攻擊所有敵人並吸血', cooldown: 22, target: 'allEnemies', responds: ['aoe'],
+        effects: [{ type: 'damage', power: 2.2, damageType: 'physical', lifesteal: 0.5 }] }),
+    ],
+  },
+  {
+    id: 'star-mage', name: '星辰魔導師', role: 'mage', gender: 'm', starter: true,
+    base: { hp: 700, atk: 80, mitigation: 0, attackInterval: 2.0, damageType: 'magic' },
+    passive: { type: 'bonusVsMinions', name: '星光獵手', desc: '對小怪造成更多傷害', mult: 1.5 },
+    skills: [
+      small({ name: '星火彈', desc: '射出一顆星火攻擊目標', cooldown: 7, target: 'focus', auto: true,
+        effects: [{ type: 'damage', power: 2.4, damageType: 'magic' }] }),
+      ultimate({ name: '隕石雨', desc: '隕石砸向全場並減速', cooldown: 22, target: 'allEnemies', responds: ['aoe'],
+        effects: [{ type: 'damage', power: 2.6, damageType: 'magic' }, status('slow', 0.3, 5)] }),
+    ],
+  },
+  {
+    id: 'gale-ranger', name: '疾風遊俠', role: 'marksman', gender: 'f', starter: true,
+    base: { hp: 720, atk: 62, mitigation: 0, attackInterval: 1.5, damageType: 'physical' },
+    passive: { type: 'stackingHaste', name: '越射越快', desc: '連續攻擊讓攻速越來越快', perStack: 0.04, maxStacks: 10 },
+    skills: [
+      small({ name: '連射', desc: '連續射出三支箭', cooldown: 7, target: 'focus', auto: true,
+        effects: [{ type: 'damage', power: 0.9, damageType: 'physical', hits: 3 }] }),
+      ultimate({ name: '疾風模式', desc: '自己攻擊速度大幅提升', cooldown: 24, target: 'self', responds: ['burst'],
+        effects: [status('haste', 1.0, 6)] }),
+    ],
+  },
+  {
+    id: 'shadow-blade', name: '暗影刀客', role: 'assassin', gender: 'f', starter: true,
+    base: { hp: 800, atk: 75, mitigation: 0.05, attackInterval: 1.5, damageType: 'physical' },
+    passive: { type: 'crit', name: '致命一擊', desc: '有機會造成雙倍傷害', chance: 0.2, mult: 2 },
+    skills: [
+      small({ name: '瞬步斷法', desc: '衝上去打斷魔王的施法', cooldown: 12, target: 'focus', responds: ['interrupt'],
+        effects: [{ type: 'damage', power: 1.5, damageType: 'physical' }, { type: 'interrupt' }] }),
+      ultimate({ name: '背刺', desc: '施法中的目標受到更大傷害', cooldown: 20, target: 'focus', responds: ['burst'],
+        effects: [{ type: 'damage', power: 3.5, damageType: 'physical', bonusIfCasting: 2 }] }),
+    ],
+  },
+  {
+    id: 'dawn-priest', name: '晨光祭司', role: 'support', gender: 'm', starter: true,
+    base: { hp: 760, atk: 35, mitigation: 0, attackInterval: 2.0, damageType: 'magic' },
+    passive: { type: 'healOnAttack', name: '晨光灑落', desc: '攻擊時順便治療隊友', percentMaxHp: 0.03 },
+    skills: [
+      small({ name: '治癒之光', desc: '治療血最少的隊友', cooldown: 7, target: 'lowestAlly', responds: ['heal'],
+        effects: [{ type: 'heal', percentMaxHp: 0.3 }] }),
+      ultimate({ name: '群體祝福', desc: '全隊回血並解除壞狀態', cooldown: 24, target: 'allAllies',
+        responds: ['heal', 'cleanse'], effects: [{ type: 'heal', percentMaxHp: 0.25 }, { type: 'cleanse' }] }),
+    ],
+  },
+  {
+    id: 'forest-guardian', name: '森林守護者', role: 'tank', gender: 'm', starter: false,
+    base: { hp: 1500, atk: 36, mitigation: 0.25, attackInterval: 2.0, damageType: 'physical' },
+    passive: { type: 'lowHpMitigation', name: '背水一戰', desc: '血越少,受到的傷害越低', maxBonus: 0.3 },
+    skills: [
+      small({ name: '荊棘護甲', desc: '減傷並慢慢回血', cooldown: 11, target: 'self', responds: ['mitigate'],
+        effects: [status('mitigate', 0.4, 5), status('regen', 0.04, 5)] }),
+      ultimate({ name: '自然淨化', desc: '解除全隊壞狀態並回血', cooldown: 22, target: 'allAllies',
+        responds: ['cleanse', 'heal'], effects: [{ type: 'cleanse' }, { type: 'heal', percentMaxHp: 0.12 }] }),
+    ],
+  },
+  {
+    id: 'frost-queen', name: '寒冰女皇', role: 'mage', gender: 'f', starter: false,
+    base: { hp: 700, atk: 78, mitigation: 0, attackInterval: 2.0, damageType: 'magic' },
+    passive: { type: 'bonusVsControlled', name: '冰封獵殺', desc: '對被控制的敵人傷害更高', mult: 1.3 },
+    skills: [
+      small({ name: '冰槍', desc: '射出冰槍刺向目標', cooldown: 8, target: 'focus', auto: true,
+        effects: [{ type: 'damage', power: 3.0, damageType: 'magic' }] }),
+      ultimate({ name: '暴風雪', desc: '暴風雪傷害全場並冰凍', cooldown: 25, target: 'allEnemies', responds: ['aoe'],
+        effects: [{ type: 'damage', power: 1.8, damageType: 'magic' }, status('freeze', 0, 3)] }),
+    ],
+  },
+];
+
+export const HERO_BY_ID = Object.fromEntries(HEROES.map((hero) => [hero.id, hero]));
