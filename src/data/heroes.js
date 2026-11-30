@@ -38,7 +38,7 @@ export const HEROES = [
     passive: { type: 'lifesteal', name: '嗜血之焰', desc: '攻擊時回復一點生命', ratio: 0.1 },
     skills: [
       small({ name: '破甲斬', desc: '重砍目標,讓它更容易受傷', cooldown: 9, target: 'focus', auto: true,
-        effects: [{ type: 'damage', power: 1.8, damageType: 'physical' }, status('vulnerable', 0.2, 6)] }),
+        effects: [{ type: 'damage', power: 1.8, damageType: 'physical' }, status('vulnerable', 0.2, 6, { damageType: 'physical' })] }),
       ultimate({ name: '烈焰旋風', desc: '攻擊所有敵人並吸血', cooldown: 22, target: 'allEnemies', responds: ['aoe'],
         effects: [{ type: 'damage', power: 2.2, damageType: 'physical', lifesteal: 0.5 }] }),
     ],
