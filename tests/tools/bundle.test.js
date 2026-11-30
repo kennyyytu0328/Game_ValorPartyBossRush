@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFile, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { buildSingleFile } from '../../tools/bundle.mjs';
+import { buildSingleFile, STYLESHEETS } from '../../tools/bundle.mjs';
 
 let html;
 beforeAll(async () => {
@@ -29,4 +29,12 @@ describe('單檔打包', () => {
   it('只有一個結尾的 </script>,內嵌程式不會提早結束', () => {
     expect(html.match(/<\/script>/gi)).toHaveLength(1);
   });
+  it('index.html 載入的樣式檔與打包清單一致', async () => {
+    const index = await readFile(resolve('index.html'), 'utf8');
+    const linked = [...index.matchAll(/<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+)["']/gi)].map((m) => m[1]);
+    expect(linked).toEqual(STYLESHEETS);
+    expect(STYLESHEETS).toContain('styles/battle-fx.css');
+    expect(STYLESHEETS).toContain('styles/battle-impacts.css');
+  });
+  it('單檔內含特效樣式', () => { expect(html).toContain('shake-heavy'); });
 });

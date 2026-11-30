@@ -3,7 +3,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const STYLESHEETS = ['styles/base.css', 'styles/screens.css', 'styles/battle.css'];
+export const STYLESHEETS = [
+  'styles/base.css', 'styles/screens.css', 'styles/battle.css', 'styles/battle-fx.css', 'styles/battle-impacts.css',
+];
 const ENTRY = 'src/main.js';
 const DEFAULT_OUT = 'dist/valor-party.html';
 

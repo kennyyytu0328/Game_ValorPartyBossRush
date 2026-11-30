@@ -121,16 +121,18 @@ function buildTop(v, { onPause, onSpeed }) {
     h('div', { class: 'b-boss' }, v.topName, h('div', { class: 'b-bars' }, v.bossHp.el, v.bossShield.el)));
 }
 
+const fxZone = (name) => h('div', { class: 'fx-zone', attrs: { 'data-fx': name } });
+
 function buildCastRow(v) {
   v.castBox = makeCastBox();
   v.bannerBox = makeBannerBox();
-  return h('div', { class: 'b-cast' }, v.castBox.el, v.bannerBox.el);
+  return h('div', { class: 'b-cast' }, v.castBox.el, v.bannerBox.el, fxZone('cast'));
 }
 
 function buildHeroRow(v) {
   v.frontCol = h('div', { class: 'row-group row-front' });
   v.backCol = h('div', { class: 'row-group row-back' });
-  return h('div', { class: 'b-heroes' }, v.frontCol, v.backCol);
+  return h('div', { class: 'b-heroes' }, v.frontCol, v.backCol, fxZone('heroes'));
 }
 
 function buildPauseLayer({ onPause, onLeave }) {
@@ -143,12 +145,13 @@ function buildPauseLayer({ onPause, onLeave }) {
 }
 
 function buildShell(v, handlers) {
-  v.enemyArea = h('div', { class: 'b-enemies' });
+  v.enemyArea = h('div', { class: 'b-enemies' }, fxZone('enemies'));
   v.coachText = h('div', { class: 'coach-text is-off' });
   v.skillBar = h('div', { class: 'b-skills' });
   v.pauseLayer = buildPauseLayer(handlers);
   return h('div', { class: 'battle' },
-    buildTop(v, handlers), buildCastRow(v), v.enemyArea, buildHeroRow(v), v.coachText, v.skillBar, v.pauseLayer);
+    buildTop(v, handlers), buildCastRow(v),
+    h('div', { class: 'b-arena' }, v.enemyArea, buildHeroRow(v), fxZone('arena')), v.coachText, v.skillBar, v.pauseLayer);
 }
 
 // Heroes and the boss card are created once from the first state.

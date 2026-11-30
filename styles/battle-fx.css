@@ -1,0 +1,169 @@
+/* Shared battle effects: layers, shakes, flashes, cut-in banner, block spark, callout, shards.
+   Animations use transform and opacity only. Effect layers never take pointer events. */
+:root {
+  --fx-z: 40;
+  --fx-red: 255, 45, 45;
+}
+
+.fx-zone { position: absolute; inset: 0; z-index: var(--fx-z); pointer-events: none; }
+
+/* Screen shake: applied to .b-arena only (never the top bar, cast bar, coach text or skill bar) */
+.shake-light { animation: shake-light 0.2s linear; }
+.shake-medium { animation: shake-medium 0.3s linear; }
+.shake-heavy { animation: shake-heavy 0.4s linear; }
+.shake-heavy-v { animation: shake-heavy-v 0.4s linear; }
+
+/* One full-area red flash, 300ms, peak opacity 0.35 */
+.fx-flash-red {
+  position: absolute;
+  inset: 0;
+  background-color: rgb(var(--fx-red));
+  opacity: 0;
+  animation: fx-flash-red 0.3s ease-out;
+}
+
+/* Red edge glow while the boss casts; the outer opacity is set from JS */
+.fx-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(var(--fx-red), 0) 55%, rgba(var(--fx-red), 0.7) 100%);
+}
+
+.fx-vignette-pulse {
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  animation: fx-vignette-pulse 0.6s ease-in-out infinite alternate;
+}
+
+/* Ultimate cut-in banner: colour comes from the role-* class on the same node */
+.cutin {
+  position: absolute;
+  top: calc(50% - 48px);
+  left: 0;
+  right: 0;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  opacity: 0;
+  animation: cutin 0.4s ease-out forwards;
+}
+
+.cutin .portrait { flex: none; width: 72px; height: 72px; }
+.cutin-name { font-size: 36px; font-weight: 900; color: #fff; text-shadow: 0 2px 4px #0a1230, 0 0 8px #0a1230; }
+
+/* Guard spark on a unit card */
+.fx-block {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: radial-gradient(circle at center, #fff 0%, rgba(120, 190, 255, 0.85) 45%, rgba(120, 190, 255, 0) 75%);
+  opacity: 0;
+  animation: fx-block 0.3s ease-out;
+}
+
+/* Big text in the middle of the hero rows */
+.fx-callout {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  white-space: nowrap;
+  font-size: 40px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 4px #0a1230, 0 0 8px #0a1230;
+  animation: fx-callout 0.8s ease-out forwards;
+}
+
+/* Six shards flying out of the cast bar; --i (0-5) picks each direction */
+.fx-shards { position: absolute; inset: 0; overflow: hidden; }
+
+.fx-shard {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  background-color: #ff6a6a;
+  opacity: 0;
+  animation: fx-shard 0.45s ease-out forwards;
+}
+
+/* Minion entrance */
+.minion-card { animation: pop-in 0.3s ease-out; }
+
+/* "Strong effects" off: halve the per-skill visuals */
+.fx-soft .fxv { opacity: 0.5; }
+
+@keyframes shake-light {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-3px, 1px); }
+  50% { transform: translate(3px, -1px); }
+  75% { transform: translate(-2px, 1px); }
+}
+
+@keyframes shake-medium {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 2px); }
+  40% { transform: translate(6px, -2px); }
+  60% { transform: translate(-4px, 2px); }
+  80% { transform: translate(3px, -1px); }
+}
+
+@keyframes shake-heavy {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-12px, 4px); }
+  30% { transform: translate(12px, -4px); }
+  45% { transform: translate(-9px, 3px); }
+  60% { transform: translate(8px, -3px); }
+  80% { transform: translate(-4px, 1px); }
+}
+
+@keyframes shake-heavy-v {
+  0%, 100% { transform: translateY(0); }
+  15% { transform: translateY(-12px); }
+  30% { transform: translateY(12px); }
+  45% { transform: translateY(-8px); }
+  60% { transform: translateY(7px); }
+  80% { transform: translateY(-3px); }
+}
+
+@keyframes fx-flash-red {
+  0% { opacity: 0.35; }
+  100% { opacity: 0; }
+}
+
+@keyframes fx-vignette-pulse {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+
+@keyframes cutin {
+  0% { opacity: 1; transform: translateX(-100%); }
+  30% { opacity: 1; transform: translateX(0); }
+  75% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(0); }
+}
+
+@keyframes fx-block {
+  0% { opacity: 1; transform: scale(0.8); }
+  100% { opacity: 0; transform: scale(1.15); }
+}
+
+@keyframes fx-callout {
+  0% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -60px); }
+}
+
+@keyframes fx-shard {
+  0% { opacity: 1; transform: rotate(calc(var(--i) * 60deg)) translateX(0) scale(1); }
+  100% { opacity: 0; transform: rotate(calc(var(--i) * 60deg)) translateX(90px) scale(0.4); }
+}
+
+@keyframes pop-in {
+  from { transform: scale(0.4); }
+  to { transform: scale(1); }
+}

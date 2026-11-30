@@ -1,0 +1,35 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+const FILES = ['styles/battle.css', 'styles/battle-fx.css', 'styles/battle-impacts.css'];
+const read = (file) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const ALLOWED = new Set(['transform', 'opacity', 'animation-timing-function']);
+
+function keyframeProps(css) {
+  const props = [];
+  for (const block of css.matchAll(/@keyframes\s+[\w-]+\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g)) {
+    for (const step of block[1].matchAll(/\{([^{}]*)\}/g)) {
+      for (const decl of step[1].split(';')) {
+        const name = decl.split(':')[0].trim();
+        if (name) props.push(name);
+      }
+    }
+  }
+  return props;
+}
+
+describe('特效樣式', () => {
+  it.each(FILES)('%s 的動畫只改 transform 與 opacity', (file) => {
+    for (const prop of keyframeProps(read(file))) expect(ALLOWED.has(prop), `${file}: ${prop}`).toBe(true);
+  });
+  it('共用特效需要的 class 都有定義', () => {
+    const css = read('styles/battle-fx.css');
+    for (const cls of ['fx-zone', 'shake-light', 'shake-medium', 'shake-heavy', 'shake-heavy-v', 'fx-flash-red', 'fx-vignette',
+      'fx-vignette-pulse', 'cutin', 'cutin-name', 'fx-block', 'fx-callout', 'fx-shards', 'fx-shard', 'fx-soft']) {
+      expect(css, cls).toMatch(new RegExp(`\\.${cls}\\b`));
+    }
+  });
+  it('特效圖層不會擋住點擊', () => {
+    expect(read('styles/battle-fx.css')).toMatch(/\.fx-zone\s*\{[^}]*pointer-events:\s*none/);
+  });
+});
