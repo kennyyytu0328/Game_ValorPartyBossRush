@@ -56,10 +56,19 @@ function assistPanel(assist, state, draw) {
     toggle('技能提醒', state.useCoach, () => { state.useCoach = !state.useCoach; draw(); }));
 }
 
-function sidePanel(model, state, assist, draw, start) {
+function needsLine(boss) {
+  const roles = boss.info.recommendedRoles.map((r) => ROLE_LABEL[r]).join('、');
+  const required = boss.info.required.map((r) => RESPONSE_LABEL[r]).join('、');
+  return h('div', { class: 'boss-needs' },
+    h('p', { class: 'dim', text: `推薦:${roles}` }),
+    h('p', { class: 'dim', text: `必備:${required}` }));
+}
+
+function sidePanel(boss, model, state, assist, draw, start) {
   const missing = model.missingRequired.map((r) => RESPONSE_LABEL[r]);
   return h('div', { class: 'party-side' },
     h('h2', { text: `出戰隊伍 ${state.selected.length} / ${PARTY_SIZE}` }),
+    needsLine(boss),
     slots(model),
     distribution(model),
     state.hint ? h('p', { class: 'warn', text: state.hint }) : null,
@@ -99,7 +108,7 @@ export function render(app, params) {
     clear(body);
     body.append(
       h('div', { class: 'roster-grid' }, ...model.roster.map((row) => rosterCard(row, onToggle))),
-      sidePanel(model, state, assist, draw, start));
+      sidePanel(boss, model, state, assist, draw, start));
   }
 
   draw();
