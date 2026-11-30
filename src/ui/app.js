@@ -1,5 +1,6 @@
 import { createNewSave } from '../save/schema.js';
 import { clear, h } from './dom.js';
+import { SILENT_AUDIO } from './audio/engine.js';
 import * as menu from './screens/menu.js';
 import * as settings from './screens/settings.js';
 import * as map from './screens/map.js';
@@ -35,7 +36,7 @@ export function slotSummary(loadResult) {
   };
 }
 
-export function createApp(root, { storage, now = Date.now }) {
+export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO }) {
   const host = h('div', { class: 'screen-host' });
   const overlays = h('div', { class: 'overlay-host' });
   root.append(host, overlays);
@@ -58,6 +59,7 @@ export function createApp(root, { storage, now = Date.now }) {
   function enter(n, save, screen) {
     state.slot = n;
     state.save = save;
+    audio.setVolume(save.settings.sound);
     navigate(screen);
   }
 
@@ -114,6 +116,6 @@ export function createApp(root, { storage, now = Date.now }) {
     overlays.append(backdrop);
   }
 
-  const app = { state, storage, now, navigate, openSlot, newGame, closeSlot, updateSave, toast, confirm };
+  const app = { state, storage, now, audio, navigate, openSlot, newGame, closeSlot, updateSave, toast, confirm };
   return app;
 }

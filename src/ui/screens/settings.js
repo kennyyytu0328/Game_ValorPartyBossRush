@@ -1,5 +1,6 @@
 import { IMPORT_ERROR_TEXT, exportCode, importCode } from '../../save/code.js';
 import { h } from '../dom.js';
+import { prefersReducedMotion, soundOptions, strongFxOptions } from '../fx-settings.js';
 
 const SPEEDS = [1, 1.5];
 const COPY_FAIL_TEXT = '無法自動複製,請手動選取文字後複製';
@@ -28,6 +29,24 @@ function autoSection(app, refresh) {
   return section('自動施放',
     h('p', { class: 'dim', text: '打開後,攻擊技能冷卻好了會自動放出來,保命的技能還是要自己點。' }),
     choiceButton(on ? '已開啟' : '已關閉', on, () => { setSetting(app, { autoCast: !on }); refresh(); }));
+}
+
+function soundSection(app, refresh) {
+  const buttons = soundOptions(app.state.save.settings.sound).map((o) => choiceButton(o.label, o.active, () => {
+    setSetting(app, { sound: o.value });
+    app.audio.setVolume(o.value);
+    app.audio.play('preview');
+    refresh();
+  }));
+  return section('音效', h('div', { class: 'row' }, ...buttons));
+}
+
+function strongFxSection(app, refresh) {
+  const buttons = strongFxOptions(app.state.save.settings.strongFx, prefersReducedMotion())
+    .map((o) => choiceButton(o.label, o.active, () => { setSetting(app, { strongFx: o.value }); refresh(); }));
+  return section('強烈特效',
+    h('p', { class: 'dim', text: '關掉後不會有畫面震動、閃光和大招登場畫面。' }),
+    h('div', { class: 'row' }, ...buttons));
 }
 
 function exportSection(app) {
@@ -89,7 +108,7 @@ export function render(app) {
         h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') }),
         h('button', { class: 'btn', text: '回主選單', onClick: () => app.closeSlot() }))),
     h('div', { class: 'panel-grid' },
-      h('div', { class: 'panel-col' }, speedSection(app, refresh), autoSection(app, refresh), deleteSection(app)),
+      h('div', { class: 'panel-col' }, speedSection(app, refresh), autoSection(app, refresh), soundSection(app, refresh), strongFxSection(app, refresh), deleteSection(app)),
       h('div', { class: 'panel-col' }, exportSection(app), importSection(app, refresh))));
   return { el };
 }

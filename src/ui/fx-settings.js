@@ -10,3 +10,17 @@ export function resolveStrongFx(mode, reducedMotion) {
   if (mode === 'off') return false;
   return !reducedMotion;
 }
+
+const SOUND_LABELS = ['關', '小', '中', '大'];
+
+export function soundOptions(current) {
+  return SOUND_LABELS.map((label, value) => ({ label, value, active: value === current }));
+}
+
+export function strongFxOptions(mode, reducedMotion) {
+  const on = resolveStrongFx(mode, reducedMotion);
+  return [
+    { label: '開', value: 'on', active: on },
+    { label: '關', value: 'off', active: !on },
+  ];
+}

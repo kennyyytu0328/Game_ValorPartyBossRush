@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { prefersReducedMotion, resolveStrongFx } from '../../src/ui/fx-settings.js';
+import { prefersReducedMotion, resolveStrongFx, soundOptions, strongFxOptions } from '../../src/ui/fx-settings.js';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -20,5 +20,20 @@ describe('prefersReducedMotion', () => {
   it('讀系統設定', () => {
     vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(prefers-reduced-motion: reduce)' }));
     expect(prefersReducedMotion()).toBe(true);
+  });
+});
+
+describe('設定畫面的選項', () => {
+  it('音效四個等級,目前的那個是 active', () => {
+    expect(soundOptions(2)).toEqual([
+      { label: '關', value: 0, active: false }, { label: '小', value: 1, active: false },
+      { label: '中', value: 2, active: true }, { label: '大', value: 3, active: false },
+    ]);
+  });
+  it('強烈特效:沒選過時跟著系統設定顯示', () => {
+    expect(strongFxOptions('auto', false)).toEqual([{ label: '開', value: 'on', active: true }, { label: '關', value: 'off', active: false }]);
+    expect(strongFxOptions('auto', true).map((o) => o.active)).toEqual([false, true]);
+    expect(strongFxOptions('on', true).map((o) => o.active)).toEqual([true, false]);
+    expect(strongFxOptions('off', false).map((o) => o.active)).toEqual([false, true]);
   });
 });
