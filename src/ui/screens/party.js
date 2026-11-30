@@ -1,0 +1,107 @@
+import { BOSS_BY_ID } from '../../data/bosses.js';
+import { ROLES, ROLE_LABEL, RESPONSE_LABEL } from '../../data/vocab.js';
+import { INSPIRE_PER_STACK } from '../../data/progression.js';
+import { PARTY_SIZE, usableLastParty } from '../../game/party.js';
+import { clear, h } from '../dom.js';
+import { portrait } from '../portrait.js';
+import { assistOptions, bossNameUnlocking, partyScreenModel } from '../view-models.js';
+
+const FULL_HINT = '已經選滿 5 隻了,先點一隻取消';
+const PERCENT = 100;
+
+function rosterCard(row, onToggle) {
+  const body = [
+    portrait('hero', row.heroId),
+    h('strong', { text: row.name }),
+    h('span', { class: `role-tag role-${row.role}`, text: row.roleLabel }),
+  ];
+  if (!row.unlocked) {
+    const boss = bossNameUnlocking('unlockHero', row.heroId);
+    return h('div', { class: 'roster-card locked' }, ...body, h('span', { class: 'lock-text', text: `🔒 打贏${boss}後加入` }));
+  }
+  return h('button', {
+    class: `roster-card${row.selected ? ' selected' : ''}`,
+    attrs: { 'aria-pressed': row.selected },
+    onClick: () => onToggle(row.heroId),
+  }, ...body, row.selected ? h('span', { class: 'pick-mark', text: '已選' }) : null);
+}
+
+function slots(model) {
+  const picked = model.roster.filter((r) => r.selected);
+  const cells = [];
+  for (let i = 0; i < PARTY_SIZE; i += 1) {
+    const row = picked[i];
+    cells.push(row
+      ? h('div', { class: 'party-slot filled' }, portrait('hero', row.heroId), h('span', { text: row.name }))
+      : h('div', { class: 'party-slot empty', text: '空位' }));
+  }
+  return h('div', { class: 'party-slots' }, ...cells);
+}
+
+function distribution(model) {
+  const chips = ROLES.map((role) => h('span', { class: `dist-chip role-${role}`, text: `${ROLE_LABEL[role]} ${model.distribution[role]}` }));
+  return h('div', { class: 'dist-row' }, ...chips);
+}
+
+function toggle(label, on, onClick) {
+  return h('button', { class: `btn choice${on ? ' active' : ''}`, text: `${label}:${on ? '開' : '關'}`, onClick, attrs: { 'aria-pressed': on } });
+}
+
+export function render(app, params) {
+  const boss = BOSS_BY_ID[params.bossId];
+  const save = app.state.save;
+  const state = { selected: usableLastParty(save) ?? [], useInspire: true, useCoach: true, hint: '' };
+  const assist = assistOptions(save, params.bossId);
+  const body = h('div', { class: 'party-body' });
+
+  const onToggle = (id) => {
+    const has = state.selected.includes(id);
+    if (!has && state.selected.length >= PARTY_SIZE) {
+      state.hint = FULL_HINT;
+    } else {
+      state.hint = '';
+      state.selected = has ? state.selected.filter((x) => x !== id) : [...state.selected, id];
+    }
+    draw();
+  };
+
+  const start = () => app.navigate('battle', {
+    bossId: boss.id,
+    partyIds: [...state.selected],
+    useInspire: assist.offered && state.useInspire,
+    useCoach: assist.offered && state.useCoach,
+  });
+
+  function assistPanel() {
+    if (!assist.offered) return null;
+    const percent = Math.round(INSPIRE_PER_STACK * assist.inspireStacks * PERCENT);
+    return h('div', { class: 'assist-panel' },
+      toggle(`鼓舞(全隊 +${percent}%)`, state.useInspire, () => { state.useInspire = !state.useInspire; draw(); }),
+      toggle('技能提醒', state.useCoach, () => { state.useCoach = !state.useCoach; draw(); }));
+  }
+
+  function draw() {
+    const model = partyScreenModel(save, boss, state.selected);
+    const missing = model.missingRequired.map((r) => RESPONSE_LABEL[r]);
+    clear(body);
+    body.append(
+      h('div', { class: 'roster-grid' }, ...model.roster.map((row) => rosterCard(row, onToggle))),
+      h('div', { class: 'party-side' },
+        h('h2', { text: `出戰隊伍 ${state.selected.length} / ${PARTY_SIZE}` }),
+        slots(model),
+        distribution(model),
+        state.hint ? h('p', { class: 'warn', text: state.hint }) : null,
+        missing.length > 0 ? h('p', { class: 'warn', text: `這隊沒有人會${missing.join('、')},確定要這樣上場嗎?` }) : null,
+        assistPanel(),
+        model.canStart ? null : h('p', { class: 'dim', text: model.startBlockedText }),
+        h('button', { class: 'btn btn-primary start-btn', text: '出發', disabled: !model.canStart, onClick: start })));
+  }
+
+  draw();
+  const el = h('section', { class: 'screen party' },
+    h('div', { class: 'screen-head' },
+      h('button', { class: 'btn', text: '回情報', onClick: () => app.navigate('bossInfo', { bossId: boss.id }) }),
+      h('h1', { text: `選隊伍:${boss.name}` })),
+    body);
+  return { el };
+}

@@ -112,3 +112,41 @@ button:disabled {
     text-align: center;
   }
 }
+
+/* Role colours (also used for portrait placeholders) */
+:root {
+  --role-tank: #3b82f6;
+  --role-fighter: #ef4444;
+  --role-assassin: #a855f7;
+  --role-mage: #06b6d4;
+  --role-marksman: #22c55e;
+  --role-support: #f59e0b;
+  --role-enemy: #7c3aed;
+  --role-text: #0b1020;
+  --portrait-size: 88px;
+  --portrait-size-lg: 160px;
+}
+
+.role-tank { background-color: var(--role-tank); }
+.role-fighter { background-color: var(--role-fighter); }
+.role-assassin { background-color: var(--role-assassin); }
+.role-mage { background-color: var(--role-mage); }
+.role-marksman { background-color: var(--role-marksman); }
+.role-support { background-color: var(--role-support); }
+.role-enemy { background-color: var(--role-enemy); }
+
+.portrait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--portrait-size);
+  height: var(--portrait-size);
+  border: 3px solid var(--color-text);
+  border-radius: var(--radius);
+  color: var(--role-text);
+  font-size: 44px;
+  font-weight: 900;
+}
+
+.portrait-enemy { color: var(--color-text); }

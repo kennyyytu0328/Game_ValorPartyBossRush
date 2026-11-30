@@ -173,3 +173,267 @@
 }
 
 .placeholder { padding-top: var(--space-4); }
+
+/* Map */
+.map-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  background-color: var(--color-surface);
+}
+
+.stat-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 88px;
+  line-height: 1.2;
+}
+
+.stat-chip strong { font-size: var(--font-size-xl); color: var(--color-accent); }
+.stat-label { color: var(--color-text-dim); font-size: var(--font-size-sm); }
+
+.xp-block { flex: 1; min-width: 0; }
+
+.xp-bar {
+  height: 20px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  background-color: var(--color-bg);
+  overflow: hidden;
+}
+
+.xp-fill {
+  width: var(--fill, 0%);
+  height: 100%;
+  background-color: var(--color-good);
+}
+
+.xp-text { color: var(--color-text-dim); font-size: var(--font-size-sm); }
+.cap-hint { margin: 0; color: var(--color-accent); font-weight: 700; }
+.bar-actions { display: flex; gap: var(--space-2); }
+
+.chapter-title { color: var(--color-accent); font-size: var(--font-size-xl); }
+
+.node-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.node-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 3px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.node-open { border-color: var(--color-accent); }
+.node-cleared { border-color: var(--color-good); }
+.node-locked { opacity: 0.6; }
+.node-stage { color: var(--color-text-dim); font-weight: 700; }
+.node-name { font-size: var(--font-size-lg); }
+.node-stars { font-size: var(--font-size-lg); letter-spacing: 4px; color: var(--color-text-dim); }
+.star.on { color: var(--color-accent); }
+.node-level { margin: 0; }
+.status-open { color: var(--color-accent); font-weight: 700; }
+.status-cleared { color: var(--color-good); font-weight: 700; }
+.status-locked { color: var(--color-text-dim); }
+.node-lock { background-color: var(--color-surface-raised); }
+
+.chapter-locked {
+  padding: var(--space-4);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text-dim);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Boss info */
+.info-grid {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: var(--space-4);
+}
+
+.info-side { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.info-side .portrait { width: var(--portrait-size-lg); height: var(--portrait-size-lg); font-size: 80px; }
+.level-line { margin: 0; font-size: var(--font-size-lg); font-weight: 700; }
+
+.info-main {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.info-block {
+  padding: var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  background-color: var(--color-surface);
+}
+
+.info-block h2 { color: var(--color-accent); font-size: var(--font-size-md); margin-bottom: var(--space-2); }
+.info-block p { margin: 0; }
+.info-list { margin: 0; padding-left: var(--space-4); }
+
+/* Party select */
+.party-body {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.roster-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3);
+}
+
+.roster-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 170px;
+  padding: var(--space-2);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  position: relative;
+}
+
+.roster-card.selected { border-color: var(--color-good); background-color: var(--color-surface-raised); }
+.roster-card.locked { opacity: 0.6; text-align: center; }
+.lock-text { color: var(--color-text-dim); font-size: var(--font-size-sm); }
+
+.pick-mark {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  background-color: var(--color-good);
+  color: #04200f;
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+}
+
+.role-tag {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  color: var(--role-text);
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+}
+
+.party-side {
+  padding: var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  background-color: var(--color-surface);
+}
+
+.party-side h2 { font-size: var(--font-size-lg); }
+.party-side p { margin: 0 0 var(--space-2); }
+
+.party-slots {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.party-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: var(--space-1);
+  gap: var(--space-1);
+  min-height: 96px;
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text-dim);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.party-slot.filled { border-style: solid; border-color: var(--color-good); color: var(--color-text); }
+.party-slot .portrait { width: 48px; height: 48px; font-size: 24px; border-width: 2px; }
+
+.dist-row { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-bottom: var(--space-3); }
+
+.dist-chip {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  color: var(--role-text);
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+}
+
+.assist-panel { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
+.start-btn { width: 100%; font-size: var(--font-size-lg); }
+
+/* Heroes */
+.heroes-grid {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.hero-list { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.hero-tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: left;
+  font-weight: 700;
+}
+
+.hero-tab.active { border-color: var(--color-accent); background-color: var(--color-surface); }
+.hero-tab.locked { opacity: 0.6; }
+.role-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; }
+
+.hero-detail {
+  padding: var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  background-color: var(--color-surface);
+}
+
+.hero-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.hero-meta h2 { margin-bottom: var(--space-1); font-size: var(--font-size-xl); }
+.hero-stats { font-size: var(--font-size-lg); font-weight: 700; }
+.skill-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); }
+
+.skill-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  background-color: var(--color-bg);
+}
+
+.skill-card p { margin: 0; }
+.skill-head { display: flex; justify-content: space-between; font-size: var(--font-size-lg); }
+.skill-level { color: var(--color-accent); font-weight: 800; }
+.skill-note { min-height: 1.5em; }

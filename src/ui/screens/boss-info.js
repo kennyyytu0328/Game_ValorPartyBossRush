@@ -1,0 +1,41 @@
+import { BOSS_BY_ID } from '../../data/bosses.js';
+import { ROLE_LABEL, RESPONSE_LABEL } from '../../data/vocab.js';
+import { h } from '../dom.js';
+import { portrait } from '../portrait.js';
+
+const list = (items) => h('ul', { class: 'info-list' }, ...items.map((text) => h('li', { text })));
+
+function section(title, ...children) {
+  return h('section', { class: 'info-block' }, h('h2', { text: title }), ...children);
+}
+
+function levelNote(save, boss) {
+  if (save.teamLevel >= boss.recommendedLevel) return null;
+  return h('p', { class: 'warn', text: `建議先升到 ${boss.recommendedLevel} 級` });
+}
+
+export function render(app, params) {
+  const boss = BOSS_BY_ID[params.bossId];
+  if (!boss) {
+    return { el: h('section', { class: 'screen' }, h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') })) };
+  }
+  const save = app.state.save;
+  const { info } = boss;
+  const el = h('section', { class: 'screen boss-info' },
+    h('div', { class: 'screen-head' },
+      h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') }),
+      h('h1', { text: `${boss.stage} ${boss.name}` }),
+      h('button', { class: 'btn btn-primary', text: '選隊伍', onClick: () => app.navigate('party', { bossId: boss.id }) })),
+    h('div', { class: 'info-grid' },
+      h('div', { class: 'info-side' },
+        portrait('enemy', boss.id),
+        h('p', { class: 'level-line', text: `建議等級 ${boss.recommendedLevel}` }),
+        levelNote(save, boss)),
+      h('div', { class: 'info-main' },
+        section('特色', list(info.traits)),
+        section('推薦職業', h('p', { text: info.recommendedRoles.map((r) => ROLE_LABEL[r]).join('、') })),
+        section('必備能力', h('p', { text: info.required.map((r) => RESPONSE_LABEL[r]).join('、') })),
+        section('小提示', list(info.tips)),
+        section('第三顆星', h('p', { text: boss.star3.label })))));
+  return { el };
+}
