@@ -40,7 +40,7 @@ export function createNewSave(now) {
   };
 }
 
-const has = (obj, key) => Object.hasOwn(obj, key);
+const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 
 function isPlainObject(value) {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
