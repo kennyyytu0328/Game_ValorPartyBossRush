@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { prefersReducedMotion, resolveStrongFx, soundOptions, strongFxOptions } from '../../src/ui/fx-settings.js';
+import { prefersReducedMotion, resolveStrongFx, soundOptions, strongFxOptions, applySoundChoice } from '../../src/ui/fx-settings.js';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -35,5 +35,18 @@ describe('設定畫面的選項', () => {
     expect(strongFxOptions('auto', true).map((o) => o.active)).toEqual([false, true]);
     expect(strongFxOptions('on', true).map((o) => o.active)).toEqual([true, false]);
     expect(strongFxOptions('off', false).map((o) => o.active)).toEqual([false, true]);
+  });
+});
+
+describe('applySoundChoice', () => {
+  it('先設音量、再解鎖、最後播試聽', () => {
+    const calls = [];
+    const audio = {
+      setVolume: (v) => calls.push(['setVolume', v]),
+      unlock: () => calls.push(['unlock']),
+      play: (n) => calls.push(['play', n]),
+    };
+    applySoundChoice(audio, 3);
+    expect(calls).toEqual([['setVolume', 3], ['unlock'], ['play', 'preview']]);
   });
 });

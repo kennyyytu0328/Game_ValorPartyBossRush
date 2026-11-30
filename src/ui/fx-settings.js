@@ -24,3 +24,9 @@ export function strongFxOptions(mode, reducedMotion) {
     { label: '關', value: 'off', active: !on },
   ];
 }
+
+export function applySoundChoice(audio, value) {
+  audio.setVolume(value);
+  audio.unlock();
+  audio.play('preview');
+}

@@ -85,6 +85,7 @@ export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO 
   function updateSave(updater) {
     if (state.slot === null) return false;
     state.save = { ...updater(state.save), updatedAt: now() };
+    audio.setVolume(state.save.settings.sound);
     if (storage.saveSlot(state.slot, state.save).ok) return true;
     toast(SAVE_FAIL_TEXT);
     return false;

@@ -1,6 +1,6 @@
 import { IMPORT_ERROR_TEXT, exportCode, importCode } from '../../save/code.js';
 import { h } from '../dom.js';
-import { prefersReducedMotion, soundOptions, strongFxOptions } from '../fx-settings.js';
+import { applySoundChoice, prefersReducedMotion, soundOptions, strongFxOptions } from '../fx-settings.js';
 
 const SPEEDS = [1, 1.5];
 const COPY_FAIL_TEXT = '無法自動複製,請手動選取文字後複製';
@@ -34,8 +34,7 @@ function autoSection(app, refresh) {
 function soundSection(app, refresh) {
   const buttons = soundOptions(app.state.save.settings.sound).map((o) => choiceButton(o.label, o.active, () => {
     setSetting(app, { sound: o.value });
-    app.audio.setVolume(o.value);
-    app.audio.play('preview');
+    applySoundChoice(app.audio, o.value);
     refresh();
   }));
   return section('音效', h('div', { class: 'row' }, ...buttons));
