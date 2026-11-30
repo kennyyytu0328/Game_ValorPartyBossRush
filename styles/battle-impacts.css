@@ -1,2 +1,381 @@
-/* Per-skill impact visuals (hero skills, ultimates, boss abilities). Filled in by a later task.
-   Animations use transform and opacity only. */
+/* Per-skill impact visuals (hero ultimates, boss abilities).
+   Each is div.fxv.fxv-<name> holding span.fxv-part children; --i (0..n-1) staggers position and delay.
+   Keyframes animate transform and opacity only; colour, gradients and shape are static.
+   Every timeline (delay + duration) stays within the visual's ms in src/ui/battle/impact-table.js. */
+.fxv { position: absolute; inset: 0; pointer-events: none; }
+.fxv-part { position: absolute; opacity: 0; }
+
+/* ---- dome (heroes, 700ms): blue half-sphere rises over the row, light columns lift off ---- */
+.fxv-dome .fxv-part {
+  bottom: 0;
+  left: calc(var(--i) * 17% + 4%);
+  width: 9%;
+  height: 65%;
+  background: linear-gradient(0deg, rgba(76, 201, 255, 0.85), rgba(76, 201, 255, 0));
+  animation: fxv-column 0.4s ease-out calc(var(--i) * 60ms) both;
+}
+.fxv-dome .fxv-part:first-child {
+  left: 4%;
+  width: 92%;
+  height: 96%;
+  box-sizing: border-box;
+  border: 4px solid rgba(190, 238, 255, 0.95);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: radial-gradient(ellipse at 50% 100%, rgba(76, 201, 255, 0.08) 35%, rgba(76, 201, 255, 0.5) 85%, rgba(255, 255, 255, 0.75) 100%);
+  box-shadow: inset 0 0 40px rgba(76, 201, 255, 0.7), 0 0 24px var(--shield-blue);
+  transform-origin: 50% 100%;
+  animation: fxv-dome 0.65s ease-out both;
+}
+
+/* ---- fire-sweep (enemies, 600ms): orange-red flame blobs sweep left to right ---- */
+.fxv-fire-sweep .fxv-part {
+  left: -40%;
+  top: calc(var(--i) * 15% - 5%);
+  width: 40%;
+  height: 48%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 65% 50%, #fff3a8 0%, #ffb02e 25%, #ff5a1f 55%, rgba(210, 30, 10, 0) 75%);
+  animation: fxv-sweep 0.4s ease-in calc(var(--i) * 40ms) both;
+}
+
+/* ---- meteors (enemies, 850ms): part = landing spot; ::before falls in, ::after is the impact flash.
+   First impact at ~170ms, then one more every 55ms. ---- */
+.fxv-meteors .fxv-part {
+  left: calc(var(--i) * 11% + 6%);
+  top: 52%;
+  width: 0;
+  height: 0;
+  opacity: 1;
+}
+.fxv-meteors .fxv-part:nth-child(odd) { top: 30%; }
+.fxv-meteors .fxv-part::before,
+.fxv-meteors .fxv-part::after { content: ''; position: absolute; opacity: 0; }
+.fxv-meteors .fxv-part::before {
+  left: -9px;
+  top: -75px;
+  width: 18px;
+  height: 80px;
+  border-radius: 9px 9px 50% 50%;
+  background: linear-gradient(0deg, #fff 0%, #ffd34d 18%, #ff6a1f 55%, rgba(255, 60, 20, 0) 100%);
+  box-shadow: 0 0 10px #ff8a2e;
+  animation: fxv-meteor-fall 0.17s ease-in calc(var(--i) * 55ms) both;
+}
+.fxv-meteors .fxv-part::after {
+  left: -34px;
+  top: -34px;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #ffe27a 28%, #ff7a2a 58%, rgba(255, 70, 20, 0) 75%);
+  animation: fxv-flash 0.28s ease-out calc(var(--i) * 55ms + 160ms) both;
+}
+
+/* ---- wind (a hero card, 800ms): green wind lines spiral up around the card ---- */
+.fxv-wind .fxv-part {
+  left: -8%;
+  top: calc(82% - var(--i) * 13%);
+  width: 116%;
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(120, 255, 170, 0), #8dffb8 35%, #e8fff0 55%, rgba(120, 255, 170, 0));
+  box-shadow: 0 0 8px rgba(110, 255, 160, 0.8);
+  animation: fxv-wind-a 0.45s ease-in-out calc(var(--i) * 70ms) both;
+}
+.fxv-wind .fxv-part:nth-child(even) { animation-name: fxv-wind-b; }
+
+/* ---- slash (focus target, 450ms): dark diagonal cut, then a hard white flash ---- */
+.fxv-slash .fxv-part:first-child {
+  left: -20%;
+  top: calc(50% - 7px);
+  width: 140%;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, rgba(20, 8, 40, 0), #1a0b33 25%, #05020c 50%, #1a0b33 75%, rgba(20, 8, 40, 0));
+  box-shadow: 0 0 12px #7a3cff, 0 0 3px #fff;
+  animation: fxv-slash 0.3s ease-out both;
+}
+.fxv-slash .fxv-part:last-child {
+  left: -25%;
+  top: -25%;
+  width: 150%;
+  height: 150%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #fff 25%, rgba(255, 255, 255, 0.55) 45%, rgba(255, 255, 255, 0) 70%);
+  animation: fxv-flash-hard 0.25s ease-out 0.16s both;
+}
+
+/* ---- light-wave (heroes, 800ms): gold band sweeps up, sparkles drift upward ---- */
+.fxv-light-wave .fxv-part:first-child,
+.fxv-leaf-wave .fxv-part:first-child {
+  left: 0;
+  top: 100%;
+  width: 100%;
+  height: 50%;
+  animation: fxv-rise 0.6s ease-in-out both;
+}
+.fxv-light-wave .fxv-part:first-child {
+  background: linear-gradient(0deg, rgba(255, 225, 77, 0), rgba(255, 225, 77, 0.65) 45%, rgba(255, 250, 200, 0.9) 55%, rgba(255, 225, 77, 0));
+}
+.fxv-light-wave .fxv-part:nth-child(n + 2) {
+  left: calc(var(--i) * 12% + 4%);
+  bottom: 8%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--glow-gold) 45%, rgba(255, 225, 77, 0) 72%);
+  box-shadow: 0 0 10px var(--glow-gold);
+  animation: fxv-sparkle 0.38s ease-out calc(var(--i) * 60ms) both;
+}
+
+/* ---- leaf-wave (heroes, 800ms): green band sweeps up, leaves drift across ---- */
+.fxv-leaf-wave .fxv-part:first-child {
+  background: linear-gradient(0deg, rgba(47, 224, 122, 0), rgba(47, 224, 122, 0.6) 45%, rgba(190, 255, 205, 0.85) 55%, rgba(47, 224, 122, 0));
+}
+.fxv-leaf-wave .fxv-part:nth-child(n + 2) {
+  left: calc(var(--i) * 14% - 6%);
+  top: calc(var(--i) * 11% + 12%);
+  width: 26px;
+  height: 16px;
+  border-radius: 0 100% 0 100%;
+  background: linear-gradient(135deg, #b9ff8a, #2fe07a 60%, #138a4b);
+  animation: fxv-leaf 0.5s ease-in-out calc(var(--i) * 50ms) both;
+}
+
+/* ---- blizzard (enemies, 850ms): frost layer at the end, slanted snow streaks sweep through ---- */
+.fxv-blizzard .fxv-part {
+  left: calc(var(--i) * 11% - 4%);
+  top: calc(var(--i) * 6% - 8%);
+  width: 5px;
+  height: 40px;
+  border-radius: 3px;
+  background: linear-gradient(0deg, #fff, rgba(190, 230, 255, 0));
+  animation: fxv-snow 0.45s linear calc(var(--i) * 40ms) both;
+}
+.fxv-blizzard .fxv-part:nth-child(3n) {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 30%, rgba(190, 230, 255, 0) 75%);
+}
+.fxv-blizzard .fxv-part:first-child {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at center, rgba(200, 235, 255, 0.12) 35%, rgba(190, 230, 255, 0.6) 100%);
+  box-shadow: inset 0 0 30px rgba(220, 245, 255, 0.9);
+  animation: fxv-frost 0.45s ease-out 0.4s both;
+}
+
+/* ---- burst (card or enemy area, 500ms): white-gold core with a four-line star ---- */
+.fxv-burst .fxv-part:first-child {
+  left: calc(50% - 45px);
+  top: calc(50% - 45px);
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #fff0a0 30%, #ff9a2e 60%, rgba(255, 100, 30, 0) 75%);
+  animation: fxv-flash 0.4s ease-out both;
+}
+.fxv-burst .fxv-part:nth-child(n + 2) {
+  left: calc(50% - 5px);
+  top: 12%;
+  width: 10px;
+  height: 76%;
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgba(255, 240, 160, 0), #fff 50%, rgba(255, 240, 160, 0));
+  box-shadow: 0 0 10px #ffc94d;
+  animation: fxv-ray 0.45s ease-out both;
+}
+
+/* ---- fist (a hero card, 600ms): stone fist slams onto the top of the card, dust bursts out ---- */
+.fxv-fist .fxv-part:first-child {
+  left: calc(50% - 38px);
+  top: -34px;
+  width: 76px;
+  height: 92px;
+  box-sizing: border-box;
+  border: 4px solid #1b140d;
+  border-radius: 26px 26px 18px 18px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 17px, rgba(20, 12, 6, 0.75) 17px 20px) 0 0 / 100% 30% no-repeat,
+    linear-gradient(160deg, #9a8466 0%, #6a5842 50%, #2c241b 100%);
+  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.55);
+  animation: fxv-fist 0.6s ease-in both;
+}
+.fxv-fist .fxv-part:nth-child(n + 2) {
+  left: calc(50% - 11px);
+  top: 36%;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #d9c39a 0%, #a98f63 55%, rgba(120, 95, 60, 0) 78%);
+  animation: fxv-dust 0.4s ease-out 0.2s both;
+}
+
+/* ---- poison-cloud (heroes, 850ms): purple-green fog drops over the row, then thins out ---- */
+.fxv-poison-cloud .fxv-part {
+  left: calc(var(--i) * 14% - 8%);
+  top: 0;
+  width: 34%;
+  height: 90%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(165, 70, 215, 0.9) 0%, rgba(120, 60, 190, 0.6) 40%, rgba(80, 40, 140, 0) 72%);
+  animation: fxv-fog 0.55s ease-in-out calc(var(--i) * 50ms) both;
+}
+.fxv-poison-cloud .fxv-part:nth-child(even) {
+  background: radial-gradient(circle, rgba(120, 220, 80, 0.85) 0%, rgba(80, 170, 70, 0.55) 40%, rgba(40, 110, 60, 0) 72%);
+  height: 75%;
+}
+
+/* ---- shockwave (boss card, 700ms): three red rings expand from the card ---- */
+.fxv-shockwave .fxv-part {
+  left: calc(50% - 40px);
+  top: calc(50% - 40px);
+  width: 80px;
+  height: 80px;
+  box-sizing: border-box;
+  border: 6px solid var(--cast-red);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 45, 45, 0.35), rgba(255, 45, 45, 0) 70%);
+  box-shadow: 0 0 16px var(--cast-red), inset 0 0 14px rgba(255, 120, 90, 0.7);
+  animation: fxv-ring 0.42s ease-out calc(var(--i) * 140ms) both;
+}
+
+/* ---- boss-wave (heroes, 600ms): red pillars slam down across the row ---- */
+.fxv-boss-wave .fxv-part {
+  top: 0;
+  left: calc(var(--i) * 25%);
+  width: 25%;
+  height: 100%;
+  background: linear-gradient(180deg, rgba(255, 45, 45, 0), rgba(255, 45, 45, 0.55) 60%, rgba(255, 190, 170, 0.85));
+  box-shadow: inset 0 0 18px rgba(120, 0, 0, 0.6);
+  transform-origin: 50% 0;
+  animation: fxv-pillar 0.4s ease-in calc(var(--i) * 60ms) both;
+}
+
+@keyframes fxv-column {
+  0% { opacity: 0; transform: translateY(30%) scaleY(0.4); }
+  40% { opacity: 1; transform: translateY(0) scaleY(1); }
+  100% { opacity: 0; transform: translateY(-25%) scaleY(1.1); }
+}
+
+@keyframes fxv-dome {
+  0% { opacity: 0; transform: translateY(40%) scale(0.85); }
+  35% { opacity: 1; transform: translateY(0) scale(1); }
+  75% { opacity: 0.85; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(0) scale(1.04); }
+}
+
+@keyframes fxv-sweep {
+  0% { opacity: 0; transform: translateX(0) scale(0.7); }
+  15% { opacity: 1; transform: translateX(30%) scale(1); }
+  80% { opacity: 1; transform: translateX(240%) scale(1.15); }
+  100% { opacity: 0; transform: translateX(310%) scale(1.2); }
+}
+
+@keyframes fxv-meteor-fall {
+  0% { opacity: 1; transform: translate(260px, -430px) rotate(30deg); }
+  85% { opacity: 1; transform: translate(0, 0) rotate(30deg); }
+  100% { opacity: 0; transform: translate(-10px, 12px) rotate(30deg); }
+}
+
+@keyframes fxv-flash {
+  0% { opacity: 1; transform: scale(0.25); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+
+@keyframes fxv-wind-a {
+  0% { opacity: 0; transform: translate(-45%, 10px) scaleX(0.5); }
+  25% { opacity: 1; transform: translate(40%, -30px) scaleX(1); }
+  60% { opacity: 1; transform: translate(-40%, -75px) scaleX(0.9); }
+  100% { opacity: 0; transform: translate(45%, -125px) scaleX(0.5); }
+}
+
+@keyframes fxv-wind-b {
+  0% { opacity: 0; transform: translate(45%, 10px) scaleX(0.5); }
+  25% { opacity: 1; transform: translate(-40%, -30px) scaleX(1); }
+  60% { opacity: 1; transform: translate(40%, -75px) scaleX(0.9); }
+  100% { opacity: 0; transform: translate(-45%, -125px) scaleX(0.5); }
+}
+
+@keyframes fxv-slash {
+  0% { opacity: 1; transform: rotate(-35deg) scaleX(0); }
+  30% { opacity: 1; transform: rotate(-35deg) scaleX(1); }
+  70% { opacity: 1; transform: rotate(-35deg) scaleX(1); }
+  100% { opacity: 0; transform: rotate(-35deg) scaleX(1.05); }
+}
+
+@keyframes fxv-flash-hard {
+  0% { opacity: 1; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes fxv-rise {
+  0% { opacity: 0; transform: translateY(0); }
+  15% { opacity: 1; transform: translateY(-40%); }
+  85% { opacity: 1; transform: translateY(-215%); }
+  100% { opacity: 0; transform: translateY(-250%); }
+}
+
+@keyframes fxv-sparkle {
+  0% { opacity: 0; transform: translateY(0) scale(0.5); }
+  25% { opacity: 1; transform: translateY(-30px) scale(1); }
+  100% { opacity: 0; transform: translateY(-120px) scale(0.6); }
+}
+
+@keyframes fxv-leaf {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  20% { opacity: 1; transform: translate(30px, -20px) rotate(90deg); }
+  60% { opacity: 1; transform: translate(70px, -10px) rotate(220deg); }
+  100% { opacity: 0; transform: translate(120px, -50px) rotate(330deg); }
+}
+
+@keyframes fxv-snow {
+  0% { opacity: 0; transform: translate(240px, -300px) rotate(30deg); }
+  15% { opacity: 1; transform: translate(190px, -230px) rotate(30deg); }
+  85% { opacity: 1; transform: translate(-190px, 230px) rotate(30deg); }
+  100% { opacity: 0; transform: translate(-240px, 300px) rotate(30deg); }
+}
+
+@keyframes fxv-frost {
+  0% { opacity: 0; }
+  60% { opacity: 0.55; }
+  100% { opacity: 0; }
+}
+
+@keyframes fxv-ray {
+  0% { opacity: 1; transform: rotate(calc(var(--i) * 45deg - 45deg)) scaleY(0.2); }
+  100% { opacity: 0; transform: rotate(calc(var(--i) * 45deg - 45deg)) scaleY(1.15); }
+}
+
+@keyframes fxv-fist {
+  0% { opacity: 0; transform: translateY(-140px) scale(1.3); }
+  30% { opacity: 1; transform: translateY(0) scale(1); }
+  65% { opacity: 1; transform: translateY(2px) scale(1.05); }
+  100% { opacity: 0; transform: translateY(-6px) scale(1); }
+}
+
+@keyframes fxv-dust {
+  0% { opacity: 1; transform: rotate(calc(var(--i) * 72deg)) translateX(0) scale(0.5); }
+  100% { opacity: 0; transform: rotate(calc(var(--i) * 72deg)) translateX(70px) scale(1.8); }
+}
+
+@keyframes fxv-fog {
+  0% { opacity: 0; transform: translateY(-100%) scale(0.6); }
+  45% { opacity: 1; transform: translateY(5%) scale(1.1); }
+  75% { opacity: 0.8; transform: translateY(12%) scale(1.3); }
+  100% { opacity: 0; transform: translateY(20%) scale(1.5); }
+}
+
+@keyframes fxv-ring {
+  0% { opacity: 1; transform: scale(0.3); }
+  100% { opacity: 0; transform: scale(5); }
+}
+
+@keyframes fxv-pillar {
+  0% { opacity: 0; transform: scaleY(0); }
+  40% { opacity: 1; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(1); }
+}
