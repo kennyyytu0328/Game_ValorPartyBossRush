@@ -4,3 +4,7 @@ export const ENRAGE_INTERVAL = 10;
 export const ENRAGE_STEP = 0.1;
 export const BOSS_FREEZE_AS_SLOW = 0.5;
 export const STAGGER_DURATION = 3;
+export const TIMER_EPSILON = 1e-9;
+export const TIME_PRECISION = 1000;
+export const BOSS_ID = 'boss';
+export const BASE_ATTACK_SPEED = 1;
