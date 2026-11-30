@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeSteps, MAX_FRAME_MS, MAX_STEPS_PER_FRAME } from '../../src/ui/battle/loop.js';
+import { computeSteps, consumeHold, MAX_FRAME_MS, MAX_STEPS_PER_FRAME } from '../../src/ui/battle/loop.js';
 
 describe('computeSteps', () => {
   it('累積滿 100 毫秒走一步,餘數留到下一次', () => {
@@ -26,5 +26,17 @@ describe('computeSteps', () => {
   it('負數或非數值的影格時間當作 0', () => {
     expect(computeSteps(0, -50, 1, 1)).toEqual({ steps: 0, accumulatedMs: 0 });
     expect(computeSteps(0, NaN, 1, 1)).toEqual({ steps: 0, accumulatedMs: 0 });
+  });
+});
+
+describe('consumeHold', () => {
+  it('停住的時間先被抵掉,剩下的才前進', () => {
+    expect(consumeHold(400, 100)).toEqual({ holdMs: 300, playMs: 0 });
+    expect(consumeHold(100, 250)).toEqual({ holdMs: 0, playMs: 150 });
+    expect(consumeHold(0, 80)).toEqual({ holdMs: 0, playMs: 80 });
+  });
+  it('不合理的輸入當作 0', () => {
+    expect(consumeHold(NaN, 100)).toEqual({ holdMs: 0, playMs: 100 });
+    expect(consumeHold(200, -5)).toEqual({ holdMs: 200, playMs: 0 });
   });
 });

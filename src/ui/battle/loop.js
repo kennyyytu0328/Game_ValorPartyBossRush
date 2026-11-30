@@ -25,6 +25,14 @@ export function computeSteps(accumulatedMs, frameMs, speed, slowFactor) {
   };
 }
 
+// Frame time first pays off the hold; only what is left may advance the battle.
+export function consumeHold(holdMs, frameMs) {
+  const hold = validMs(holdMs);
+  const frame = validMs(frameMs);
+  const used = Math.min(hold, frame);
+  return { holdMs: hold - used, playMs: frame - used };
+}
+
 export function createBattleLoop({
   initialState, getCommands, onUpdate, onEnd,
 }) {
@@ -33,6 +41,7 @@ export function createBattleLoop({
   let speed = 1;
   let slowFactor = 1;
   let accumulated = 0;
+  let holdMs = 0;
   let lastMs = null;
   let handle = null;
   let running = false;
@@ -63,7 +72,9 @@ export function createBattleLoop({
     const now = nowMs();
     const frameMs = lastMs === null ? 0 : now - lastMs;
     lastMs = now;
-    const next = computeSteps(accumulated, frameMs, speed, slowFactor);
+    const held = consumeHold(holdMs, Math.min(validMs(frameMs), MAX_FRAME_MS));
+    holdMs = held.holdMs;
+    const next = computeSteps(accumulated, held.playMs, speed, slowFactor);
     accumulated = next.accumulatedMs;
     const events = advance(next.steps);
     onUpdate(state, events);
@@ -90,6 +101,7 @@ export function createBattleLoop({
     pause() {
       if (!running || paused) return;
       paused = true;
+      holdMs = 0;
       cancelFrame();
     },
     resume() {
@@ -101,6 +113,11 @@ export function createBattleLoop({
     },
     setSpeed(n) { speed = validMs(n) || 1; },
     setSlowFactor(n) { slowFactor = validMs(n) || 1; },
+    hold(ms) {
+      if (!running || paused || disposed) return;
+      holdMs = Math.max(holdMs, validMs(ms));
+    },
+    isHolding: () => holdMs > 0,
     isPaused: () => paused,
     queue(command) { queued = [...queued, command]; },
     dispose() {
