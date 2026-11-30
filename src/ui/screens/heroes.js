@@ -21,6 +21,7 @@ function skillCard(row, onUpgrade) {
       h('span', { class: 'skill-level', text: `Lv ${row.level}` })),
     h('p', { text: row.desc }),
     h('p', { class: 'dim', text: `冷卻 ${row.cooldown} 秒` }),
+    row.nextText ? h('p', { class: 'skill-next', text: `下一級:${row.nextText}` }) : null,
     h('button', { class: 'btn btn-primary', text: row.canUpgrade ? `升級(${row.cost} 點)` : '升級', disabled: !row.canUpgrade, onClick: onUpgrade }),
     h('p', { class: 'skill-note dim', text: row.blockedText }));
 }
@@ -35,19 +36,22 @@ function detail(app, hero) {
       h('span', { class: `role-tag role-${hero.role}`, text: ROLE_LABEL[hero.role] })));
   const stats = heroStatsAtLevel(hero, save.teamLevel);
   const lockedNote = unlocked ? null : h('p', { class: 'warn', text: `🔒 打贏${bossNameUnlocking('unlockHero', hero.id)}後加入` });
-  const upgrade = (index) => () => {
+  const doUpgrade = (index) => {
     app.updateSave((s) => {
       const result = upgradeSkill(s, hero.id, index);
       return result.ok ? result.save : s;
     });
     app.navigate('heroes', { heroId: hero.id });
   };
+  const upgrade = (row) => () => app.confirm(
+    `花 ${row.cost} 點把【${row.name}】升到 Lv ${row.level + 1}?`,
+    () => doUpgrade(row.skillIndex));
   return h('div', { class: 'hero-detail' },
     head,
     lockedNote,
     h('p', { class: 'hero-stats', text: `血量 ${stats.maxHp}・攻擊 ${stats.atk}` }),
     h('p', { text: `被動「${hero.passive.name}」:${hero.passive.desc}` }),
-    h('div', { class: 'skill-grid' }, ...skillRows(save, hero).map((row) => skillCard(row, upgrade(row.skillIndex)))));
+    h('div', { class: 'skill-grid' }, ...skillRows(save, hero).map((row) => skillCard(row, upgrade(row)))));
 }
 
 export function render(app, params) {

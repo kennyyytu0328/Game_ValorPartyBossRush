@@ -12,6 +12,8 @@ const STAR_SLOTS = [0, 1, 2];
 const NOT_JOINED_TEXT = '還沒加入';
 const POINTS_TEXT = '技能點不夠';
 const MAX_TEXT = '已滿級';
+const PERCENT = 100;
+const MINUS = '−';
 
 // Name of the boss whose first clear grants `value` under rewards[key] (e.g. 'unlockHero').
 export function bossNameUnlocking(key, value) {
@@ -69,6 +71,19 @@ function blockedFor(save, record, level, cost) {
   return '';
 }
 
+const signed = (n) => (n < 0 ? `${MINUS}${-n}` : `+${n}`);
+
+// What the next level gives, read straight from the upgrade entry (empty at max level).
+export function nextLevelText(skill, level) {
+  const upgrade = level >= SKILL_MAX_LEVEL ? null : skill.upgrades[level - 1];
+  if (!upgrade) return '';
+  const parts = [];
+  if (upgrade.powerScale !== undefined) parts.push(`效果 +${Math.round((upgrade.powerScale - 1) * PERCENT)}%`);
+  if (upgrade.cooldownDelta) parts.push(`冷卻 ${signed(upgrade.cooldownDelta)} 秒`);
+  if (upgrade.durationDelta) parts.push(`持續 ${signed(upgrade.durationDelta)} 秒`);
+  return parts.join('、');
+}
+
 export function skillRows(save, heroDef) {
   const record = save.heroes[heroDef.id];
   return heroDef.skills.map((skill, skillIndex) => {
@@ -84,6 +99,7 @@ export function skillRows(save, heroDef) {
       canUpgrade: blockedText === '',
       cost,
       blockedText,
+      nextText: nextLevelText(skill, level),
     };
   });
 }
