@@ -35,9 +35,9 @@ function exportSection(app) {
   const copy = h('button', { class: 'btn', text: '複製', disabled: true });
   const note = h('p', { class: 'dim', text: '' });
   const run = () => {
+    app.updateSave((save) => ({ ...save, lastExportAt: app.now(), dirtySinceExport: false }));
     box.value = exportCode(app.state.save);
     copy.disabled = false;
-    app.updateSave((save) => ({ ...save, lastExportAt: app.now(), dirtySinceExport: false }));
     note.textContent = '存檔碼已產生,請複製起來保管好。';
   };
   copy.addEventListener('click', async () => {
