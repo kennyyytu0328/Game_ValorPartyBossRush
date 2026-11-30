@@ -23,6 +23,9 @@ describe('特效樣式', () => {
   it.each(FILES)('%s 的動畫只改 transform 與 opacity', (file) => {
     for (const prop of keyframeProps(read(file))) expect(ALLOWED.has(prop), `${file}: ${prop}`).toBe(true);
   });
+  it('特效樣式檔確實有動畫可檢查', () => {
+    expect(keyframeProps(read('styles/battle-fx.css')).length).toBeGreaterThan(0);
+  });
   it('共用特效需要的 class 都有定義', () => {
     const css = read('styles/battle-fx.css');
     for (const cls of ['fx-zone', 'shake-light', 'shake-medium', 'shake-heavy', 'shake-heavy-v', 'fx-flash-red', 'fx-vignette',

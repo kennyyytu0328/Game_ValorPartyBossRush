@@ -1,11 +1,12 @@
 /* Shared battle effects: layers, shakes, flashes, cut-in banner, block spark, callout, shards.
    Animations use transform and opacity only. Effect layers never take pointer events. */
 :root {
-  --fx-z: 40;
+  --fx-z: 10;
   --fx-red: 255, 45, 45;
 }
 
 .fx-zone { position: absolute; inset: 0; z-index: var(--fx-z); pointer-events: none; }
+[data-fx="arena"] { overflow: hidden; }
 
 /* Screen shake: applied to .b-arena only (never the top bar, cast bar, coach text or skill bar) */
 .shake-light { animation: shake-light 0.2s linear; }
@@ -23,16 +24,12 @@
 }
 
 /* Red edge glow while the boss casts; the outer opacity is set from JS */
-.fx-vignette {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at center, rgba(var(--fx-red), 0) 55%, rgba(var(--fx-red), 0.7) 100%);
-}
+.fx-vignette { position: absolute; inset: 0; }
 
 .fx-vignette-pulse {
   position: absolute;
   inset: 0;
-  background: inherit;
+  background: radial-gradient(ellipse at center, rgba(var(--fx-red), 0) 55%, rgba(var(--fx-red), 0.7) 100%);
   animation: fx-vignette-pulse 0.6s ease-in-out infinite alternate;
 }
 
