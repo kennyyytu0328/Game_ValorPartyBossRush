@@ -191,7 +191,11 @@ function maybeShowSummonCard(ctx, events) {
 
 function presentStage(ctx, state, events) {
   const { cast } = state.boss;
-  ctx.stage.present(ctx.tracker.read(events, state), state);
+  // Always read: the tracker must remember cast targets even on a frame we do not play.
+  const cues = ctx.tracker.read(events, state);
+  // Paused (e.g. the summon notice card just opened): stay silent so no sound outlives halt().
+  if (ctx.loop.isPaused()) return;
+  ctx.stage.present(cues, state);
   ctx.stage.setThreat(cast ? 1 - cast.remaining / cast.total : null);
 }
 
