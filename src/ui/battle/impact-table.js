@@ -1,0 +1,80 @@
+// 招式對應表:每個英雄大招與魔王招式對應的畫面、聲音、震動。純資料,不碰 DOM 與音訊。
+
+export const ULTIMATE_INDEX = 1;
+export const CUTIN_MS = 400;
+export const HIT_STOP_MS = 120;
+
+export const SHAKES = {
+  light: { px: 3, ms: 200, rank: 1 },
+  medium: { px: 6, ms: 300, rank: 2 },
+  heavy: { px: 12, ms: 400, rank: 3 },
+  'heavy-v': { px: 12, ms: 400, rank: 3 },
+};
+
+// parts:畫面用的子節點數(上限 12);ms:演出長度(上限 900)
+export const VISUALS = {
+  dome: { parts: 6, ms: 700 },
+  'fire-sweep': { parts: 5, ms: 600 },
+  meteors: { parts: 8, ms: 850 },
+  wind: { parts: 6, ms: 800 },
+  slash: { parts: 2, ms: 450 },
+  'light-wave': { parts: 8, ms: 800 },
+  'leaf-wave': { parts: 7, ms: 800 },
+  blizzard: { parts: 10, ms: 850 },
+  burst: { parts: 5, ms: 500 },
+  fist: { parts: 6, ms: 600 },
+  'poison-cloud': { parts: 7, ms: 850 },
+  shockwave: { parts: 3, ms: 700 },
+  'boss-wave': { parts: 4, ms: 600 },
+};
+
+const fx = (visual, zone, sound, shake) => ({ visual, zone, sound, shake });
+
+export const ULTIMATE_FX = {
+  'shield-knight': fx('dome', 'heroes', 'ultShield', 'none'),
+  'flame-swordsman': fx('fire-sweep', 'enemies', 'ultFire', 'medium'),
+  'star-mage': fx('meteors', 'enemies', 'ultMeteor', 'medium'),
+  'gale-ranger': fx('wind', 'self', 'ultWind', 'none'),
+  'shadow-blade': fx('slash', 'target', 'ultSlash', 'medium'),
+  'dawn-priest': fx('light-wave', 'heroes', 'ultBless', 'none'),
+  'forest-guardian': fx('leaf-wave', 'heroes', 'ultNature', 'none'),
+  'frost-queen': fx('blizzard', 'enemies', 'ultBlizzard', 'light'),
+};
+
+export const ABILITY_FX = {
+  'earth-smash': fx('fist', 'target', 'bossBoom', 'heavy-v'),
+  'spore-burst': fx('poison-cloud', 'heroes', 'bossPoison', 'heavy'),
+  'war-cry': fx('shockwave', 'boss', 'bossRoar', 'light'),
+  'call-goblins': fx('none', 'none', 'bossHorn', 'light'),
+};
+
+const hasEffect = (def, type) => (def.effects ?? []).some((e) => e.type === type);
+
+export function isDamaging(def) {
+  return hasEffect(def, 'damage');
+}
+
+export function ultimateFx(heroDef) {
+  const known = ULTIMATE_FX[heroDef.id];
+  if (known) return known;
+  const ult = heroDef.skills[ULTIMATE_INDEX];
+  if (isDamaging(ult)) {
+    return fx('burst', ult.target === 'focus' ? 'target' : 'enemies', 'ultGeneric', 'medium');
+  }
+  const mitigates = (ult.effects ?? []).some((e) => e.type === 'status' && e.kind === 'mitigate');
+  if (hasEffect(ult, 'shield') || mitigates) return ULTIMATE_FX['shield-knight'];
+  if (hasEffect(ult, 'heal') || hasEffect(ult, 'cleanse')) return ULTIMATE_FX['dawn-priest'];
+  return ULTIMATE_FX['gale-ranger'];
+}
+
+export function abilityFx(abilityDef) {
+  const known = ABILITY_FX[abilityDef.id];
+  if (known) return known;
+  if (hasEffect(abilityDef, 'summon')) return ABILITY_FX['call-goblins'];
+  if (isDamaging(abilityDef)) {
+    return abilityDef.target === 'currentTarget'
+      ? ABILITY_FX['earth-smash']
+      : fx('boss-wave', 'heroes', 'bossBoom', 'heavy');
+  }
+  return ABILITY_FX['war-cry'];
+}
