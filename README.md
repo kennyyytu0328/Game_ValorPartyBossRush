@@ -1,72 +1,113 @@
-# 勇氣小隊:魔王討伐(Valor Party: Boss Rush)
+# Valor Party: Boss Rush (勇氣小隊:魔王討伐)
 
-給國小高年級到國中生的原創魔王連戰遊戲。純靜態網頁(HTML / CSS / JS),沒有後端、沒有執行期套件,主要在平板橫向遊玩。
+An original boss-rush party battler for kids aged roughly 10–15. Pick five heroes, read the boss's tells, and use shields, heals and interrupts at the right moment. It is a static web app in plain HTML, CSS and JavaScript with no backend, no framework and no runtime dependencies. It is designed for landscape tablets and laptops.
 
-## 怎麼玩
+The game's interface is in Traditional Chinese. Where this README names something you see on screen, the Chinese label follows in parentheses.
 
-1. 選 5 位英雄組成小隊,先看魔王情報再出發。
-2. 戰鬥中英雄會自動攻擊,你負責在對的時機點技能(防禦、治療、打斷)。
-3. 打贏拿經驗與技能點,回頭補星星、升級技能,挑戰下一隻魔王。
+## How to play
 
-## 本機執行
+1. Pick 5 heroes for your party, and read the boss briefing before you set out.
+2. In battle the heroes attack on their own. Your job is to tap skills at the right moment: defend, heal, interrupt.
+3. Winning gives experience and skill points. Go back for missing stars, upgrade skills, and take on the next boss.
+
+## What's in the game
+
+The first release has chapter one only. After you beat the chapter boss, chapter two shows as "in production" (製作中).
+
+- 8 heroes covering all six roles (tank, fighter, assassin, mage, marksman, support), four female and four male. Six are available from the start and two unlock during chapter one.
+- 3 bosses: Forest Stone Golem (森林石巨人) teaches reading cast bars and shielding, Spore Mushroom King (毒孢蘑菇王) teaches healing and cleansing, and Goblin Chieftain (哥布林大酋長) teaches clearing minions and interrupting.
+- Each boss has 3 stars. Stars only pay out skill points; they never gate progress.
+- Low-frustration design: losing still gives experience, and the result screen explains what went wrong. After 3 losses in a row to the same boss you can turn on Inspire (鼓舞) and Skill Hints (技能提醒).
+- Settings (設定) let you change the sound volume, turn off strong effects (screen shake, flashes, ultimate cut-ins), and have attack skills cast automatically.
+- 3 save slots, with a save code for moving progress between devices.
+
+The characters, bosses and sounds are all original and all live in the code: art is inline SVG and sound is synthesised at runtime with Web Audio. The project has no image or audio files apart from one icon.
+
+## Run locally
+
+You need Node.js (version 22 was used for development).
 
 ```
+git clone https://github.com/kennyyytu0328/Game_ValorPartyBossRush.git
+cd Game_ValorPartyBossRush
 npm install
 npm run dev
 ```
 
-開 http://127.0.0.1:5173/ 即可(只綁本機;要讓同網路的平板連線可加 `-- --host`)。
+Open http://127.0.0.1:5173/. The server binds to this machine only; to let a tablet on the same network connect, add `-- --host`.
 
-## 測試
+## Tests
 
 ```
 npm test
 npm run test:coverage
 ```
 
-## 打包成單一檔案
+## Bundle into a single file
 
 ```
 npm run bundle
 ```
 
-產出 `dist/valor-party.html`(樣式與程式都內嵌),可直接點兩下用瀏覽器開啟,也能用隨身碟或訊息傳給別人。`dist/` 不會進版本控制。
+This writes `dist/valor-party.html` with the styles and scripts inlined. You can double-click it to open it in a browser, or pass it to someone on a USB stick or in a message. `dist/` is not under version control.
 
-## 部署到 GitHub Pages
+## Deploy to GitHub Pages
 
-1. 把專案推到 GitHub。
-2. Settings → Pages → Source 選「Deploy from a branch」,Branch 選 `main`、資料夾選 `/ (root)`,按 Save。
-3. 等一兩分鐘,網址是 `https://<帳號>.github.io/<倉庫名稱>/`。
+GitHub Pages is not enabled for this repo yet. To enable it:
 
-不需要建置。所有資源都用相對路徑,所以子路徑網址可以正常運作。
+1. In this repo go to Settings → Pages → Source, choose "Deploy from a branch", set Branch to `main` and the folder to `/ (root)`, then press Save.
+2. After a minute or two the game will be at `https://kennyyytu0328.github.io/Game_ValorPartyBossRush/`.
 
-注意:發佈到 GitHub Pages 後,任何知道網址的人都能開啟遊戲。專案裡沒有個人資料,也沒有任何金鑰或密碼。
+No build step is needed. Every asset uses a relative path, so the sub-path URL works.
 
-## 在平板上使用
+Note: once the game is published on GitHub Pages, anyone who knows the URL can open it. The project contains no personal data and no keys or passwords.
 
-- iPad(Safari):開啟網址 → 分享 → 加入主畫面。
-- Android(Chrome):選單 → 加到主畫面 / 安裝應用程式。
+## Playing on a tablet
 
-用網址(GitHub Pages 或區域網路)加入主畫面後會以全螢幕開啟;單一檔案版沒有這個效果,只能在瀏覽器裡玩。請把裝置橫放。
+- iPad (Safari): open the URL → Share → Add to Home Screen.
+- Android (Chrome): menu → Add to Home screen / Install app.
 
-已知限制:
+When added to the home screen from a URL (GitHub Pages or the local network), the game opens full screen. The single-file version does not do this and only runs inside the browser. Hold the device in landscape.
 
-- iOS 不使用 SVG 的主畫面圖示;要在 iPad 上有正式圖示,需要另外做一張 PNG(例如 180×180)並改 `index.html` 的 `apple-touch-icon`。
-- 開發期間沒有實機測試平板的觸控與「加入主畫面」,第一次上線前請在實機走一遍。
+Known limitations:
 
-## 存檔
+- iOS does not use SVG home-screen icons. For a proper icon on iPad you need to make a PNG (for example 180×180) and change `apple-touch-icon` in `index.html`.
+- Touch input and "Add to Home Screen" were not tested on a real tablet during development. Walk through them on a real device before the first release.
 
-- 存檔放在各裝置瀏覽器自己的儲存空間,不同裝置不會自動同步。
-- GitHub Pages 網址、區域網路網址和單一檔案版,各自有獨立的存檔(瀏覽器把不同網址視為不同地方),彼此不會自動同步。
-- 要換裝置,或在這三種玩法之間搬進度,用「設定」裡的存檔碼:在舊的地方匯出,在新的地方的存檔位匯入。
-- iPad 的 Safari 可能清除久未使用的網站資料。請加入主畫面,並定期備份存檔碼。
+## Saves
 
-## 新增英雄與魔王
+- Saves live in each device's own browser storage. Devices do not sync with each other.
+- The GitHub Pages URL, the local network URL and the single-file version each have separate saves, because the browser treats different addresses as different places.
+- To change device, or to move progress between those three ways of playing, use the save code in Settings (設定): export it in the old place and import it into a save slot in the new place.
+- Safari on iPad may clear data for sites that have not been used for a while. Add the game to the home screen and back up the save code regularly.
 
-資料都在 `src/data/`:
+## Adding heroes and bosses
 
-- 英雄:`src/data/heroes.js`;圖在 `src/data/art/heroes.js`。
-- 魔王與小怪:`src/data/bosses.js`;圖在 `src/data/art/enemies.js`。
-- 職業、效果、狀態等列舉在 `src/data/vocab.js`;經驗與成長常數在 `src/data/progression.js`。
+All the data is in `src/data/`:
 
-改完先跑 `npm test`(`src/data/validate.js` 會檢查資料結構,技能冷卻與英雄性別平衡也有測試),再用 `npm run sim` 做平衡模擬。
+- Heroes: `src/data/heroes.js`; their art is in `src/data/art/heroes.js`.
+- Bosses and minions: `src/data/bosses.js`; their art is in `src/data/art/enemies.js`.
+- Enumerations such as roles, effects and statuses are in `src/data/vocab.js`; experience and growth constants are in `src/data/progression.js`.
+
+After a change, run `npm test` first (`src/data/validate.js` checks the data structure, and there are also tests for skill cooldowns and hero gender balance), then run `npm run sim` for a balance simulation.
+
+## Project structure
+
+```
+index.html        entry point
+src/data/         heroes, bosses, growth curves (data only)
+src/engine/       battle simulation (pure functions, no rendering; the same seed gives the same result)
+src/game/         party building, stars, loss advice, skill hints, progression
+src/save/         save storage, format validation, save codes
+src/ui/           screens, battle rendering and effects, sound
+styles/           stylesheets
+tests/            Vitest tests
+tools/            dev server, single-file bundler, balance simulation
+docs/superpowers/ design documents and implementation plans (in Chinese)
+```
+
+The only development dependencies are Vitest (tests) and esbuild (the single-file bundle).
+
+## License
+
+[MIT](LICENSE)
