@@ -59,13 +59,17 @@ function dispatch(layer, event, count) {
   switch (event.type) {
     case 'damage': onDamage(layer, event, count); break;
     case 'heal': floatText(layer, count, 'float-heal', `+${event.amount}`); break;
-    case 'shield': floatText(layer, count, 'float-shield', `+${event.amount}`); break;
+    case 'shield':
+      floatText(layer, count, 'float-shield', `+${event.amount}`);
+      flash(layer, 'flash-shield');
+      break;
     case 'unitDown': floatText(layer, count, 'float-info', DOWN_TEXT); break;
     case 'skillUsed': flash(layer, 'flash-cast'); break;
     case 'bossShieldBroken': floatText(layer, count, 'float-info', SHIELD_BROKEN_TEXT); break;
     case 'enrage': floatText(layer, count, 'float-info', ENRAGE_TEXT); break;
     case 'statusApplied':
       if (event.kind === 'stagger') floatText(layer, count, 'float-info', STAGGER_TEXT);
+      if (event.kind === 'atkUp') flash(layer, 'flash-rage');
       break;
     default: break;
   }

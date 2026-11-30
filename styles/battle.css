@@ -433,6 +433,8 @@
 
 .flash-hit { background-color: rgba(255, 255, 255, 0.6); }
 .flash-cast { background-color: rgba(255, 225, 77, 0.5); }
+.flash-shield { background-color: rgba(76, 201, 255, 0.55); }
+.flash-rage { background-color: rgba(255, 45, 45, 0.5); }
 
 @keyframes float-up {
   from { opacity: 1; transform: translate(-50%, 0); }
