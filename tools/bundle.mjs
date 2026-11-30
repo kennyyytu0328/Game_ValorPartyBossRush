@@ -7,8 +7,14 @@ const STYLESHEETS = ['styles/base.css', 'styles/screens.css', 'styles/battle.css
 const ENTRY = 'src/main.js';
 const DEFAULT_OUT = 'dist/valor-party.html';
 
-const escapeScript = (js) => js.replace(/<\/script/gi, '<\/script');
-const escapeStyle = (css) => css.replace(/<\/style/gi, '<\/style');
+// 把 `</tag` 換成 `<\/tag`(保留原本大小寫),避免內嵌時提早結束標籤。
+// 注意:原始碼要寫 '<\\/',因為 JS 字串裡的 '<\/' 就等於 '</',換了等於沒換。
+// 在 JS 字串與 CSS 字串/註解裡,反斜線加 '/' 都等於 '/',語意不變。
+const escapeEndTag = (text, tag) =>
+  text.replace(new RegExp(`</(${tag})`, 'gi'), (_, name) => `<\\/${name}`);
+
+export const escapeScript = (js) => escapeEndTag(js, 'script');
+export const escapeStyle = (css) => escapeEndTag(css, 'style');
 
 const STRIPPED = [
   /[ \t]*<link[^>]+rel=["']manifest["'][^>]*>\r?\n?/gi,
