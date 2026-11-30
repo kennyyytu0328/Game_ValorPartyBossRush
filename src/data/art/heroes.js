@@ -1,0 +1,179 @@
+// Original hero bust portraits. Hard-coded constant SVG strings only (rendered through staticSvg).
+// Gradient ids are prefixed with the hero id so they stay unique when several portraits share a document.
+
+const doc = (name, defs, body) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%" role="img" aria-label="${name}">`
+  + `<defs>${defs}</defs>${body}</svg>`;
+
+const grad = (id, a, b) =>
+  `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">`
+  + `<stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+
+const NECK_SHADE = 'rgba(0,0,0,0.12)';
+
+// Round chibi face centred at (60,50); female gets lashes, male gets brows.
+const face = (skin, eye, female) => `
+<rect x="53" y="66" width="14" height="16" rx="5" fill="${skin}"/><rect x="53" y="66" width="14" height="6" fill="${NECK_SHADE}"/>
+<circle cx="60" cy="50" r="22" fill="${skin}"/>
+<ellipse cx="51" cy="53" rx="3.6" ry="4.6" fill="${eye}"/><ellipse cx="69" cy="53" rx="3.6" ry="4.6" fill="${eye}"/>
+<circle cx="52.2" cy="51.4" r="1.4" fill="#fff"/><circle cx="70.2" cy="51.4" r="1.4" fill="#fff"/>
+${female
+    ? '<path d="M46 49l-3-2M74 49l3-2" stroke="#2a1a24" stroke-width="1.6" stroke-linecap="round"/>'
+    : '<path d="M46 46l9-2M74 46l-9-2" stroke="#2a1a24" stroke-width="2.4" stroke-linecap="round"/>'}
+<ellipse cx="45" cy="60" rx="4" ry="2.4" fill="#ff7a8a" opacity="0.45"/><ellipse cx="75" cy="60" rx="4" ry="2.4" fill="#ff7a8a" opacity="0.45"/>
+<path d="M55 61q5 4.5 10 0" stroke="#7a2e3a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+
+const shieldKnight = doc('聖盾騎士',
+  grad('shield-knight-bg', '#6b8fe0', '#1f2c63') + grad('shield-knight-armor', '#ffffff', '#b9c6d8') + grad('shield-knight-gold', '#ffe08a', '#d9a21f'),
+  `<rect width="120" height="120" fill="url(#shield-knight-bg)"/>
+<circle cx="60" cy="52" r="42" fill="#fff" opacity="0.12"/>
+<path d="M76 38c24-4 28 30 14 48 2-18-6-26-14-28z" fill="#f2c14e"/>
+<path d="M18 120c0-28 16-40 42-40s42 12 42 40z" fill="url(#shield-knight-armor)"/>
+<path d="M34 86c10 8 42 8 52 0" stroke="url(#shield-knight-gold)" stroke-width="5" fill="none" stroke-linecap="round"/>
+<ellipse cx="29" cy="90" rx="15" ry="9" fill="url(#shield-knight-armor)" stroke="url(#shield-knight-gold)" stroke-width="3"/>
+<ellipse cx="91" cy="90" rx="15" ry="9" fill="url(#shield-knight-armor)" stroke="url(#shield-knight-gold)" stroke-width="3"/>
+<path d="M60 90l-6 8h12z" fill="#e8b93c"/>
+${face('#ffd9b8', '#2b3a7a', true)}
+<path d="M38 50c-2-24 12-28 22-28s24 4 22 28c-6-12-14-18-22-18s-16 6-22 18z" fill="#f2c14e"/>
+<path d="M36 44c0-20 14-26 24-26s24 6 24 26l-5-3c-4-8-10-12-19-12s-15 4-19 12z" fill="url(#shield-knight-armor)" stroke="#9fb0c6" stroke-width="1.5"/>
+<path d="M36 44l-3 14 7-4zM84 44l3 14-7-4z" fill="#c9d4e3" stroke="#9fb0c6" stroke-width="1.5"/>
+<path d="M40 38c10-4 30-4 40 0" stroke="url(#shield-knight-gold)" stroke-width="4" fill="none"/>
+<path d="M60 24c-8-14 8-18 16-10-8 0-10 6-10 12z" fill="url(#shield-knight-gold)"/>
+<path d="M8 74h38v28c0 12-19 18-19 18s-19-6-19-18z" fill="url(#shield-knight-armor)" stroke="url(#shield-knight-gold)" stroke-width="4" stroke-linejoin="round"/>
+<rect x="25" y="78" width="4" height="36" fill="url(#shield-knight-gold)"/><rect x="12" y="90" width="30" height="4" fill="url(#shield-knight-gold)"/>`);
+
+const flameSwordsman = doc('烈焰劍士',
+  grad('flame-swordsman-bg', '#c8451f', '#3a0f14') + grad('flame-swordsman-blade', '#fff4d0', '#ff8a2a') + grad('flame-swordsman-hair', '#ff9a2e', '#d1281c'),
+  `<rect width="120" height="120" fill="url(#flame-swordsman-bg)"/>
+<circle cx="60" cy="56" r="40" fill="#ffb23e" opacity="0.18"/>
+<g transform="rotate(32 60 60)"><path d="M92 -4l9 8-3 60-6 6-6-6z" fill="url(#flame-swordsman-blade)" stroke="#8a2210" stroke-width="2"/>
+<path d="M88 66h18v5H88z" fill="#5a2a14"/><path d="M92 66h10v26h-10z" fill="#3b2418"/></g>
+<path d="M18 120c0-28 16-40 42-40s42 12 42 40z" fill="#b8332a"/>
+<path d="M30 120c0-14 8-26 16-30l14 14 14-14c8 4 16 16 16 30z" fill="#6a2418"/>
+<path d="M44 82l16 18 16-18" stroke="#ffb23e" stroke-width="4" fill="none"/>
+<path d="M22 96c0-10 10-16 18-14l-4 14zM98 96c0-10-10-16-18-14l4 14z" fill="#8c5a2e"/>
+${face('#f5c49a', '#3a1a10', false)}
+<path d="M34 54c-8-8-4-22 6-30-2 8 2 12 6 12 0-12 6-22 14-24-2 8 2 14 6 16 4-8 12-12 18-12-2 8 0 12 4 14 6-4 12-4 14-2-6 6-6 12-2 18 6 6 6 14 2 20-2-10-8-14-14-14-8-6-12-12-18-12-10 0-22 6-36 14z" fill="url(#flame-swordsman-hair)"/>
+<path d="M36 34h48v7H36z" fill="#fff4d0"/><path d="M36 34l-8 10 8 0zM84 34l8 10-8 0z" fill="#fff4d0"/>
+<path d="M60 26c-4 6 0 10 0 10s6-4 0-10z" fill="#fff7a8"/>`);
+
+const starMage = doc('星辰魔導師',
+  grad('star-mage-bg', '#3a3f9e', '#0b0f33') + grad('star-mage-hat', '#3a4fd0', '#1a1f6e') + grad('star-mage-orb', '#fff7b0', '#ffb520'),
+  `<rect width="120" height="120" fill="url(#star-mage-bg)"/>
+<path d="M14 24l2 5 5 1-4 4 1 5-4-3-4 3 1-5-4-4 5-1zM100 20l1.5 4 4 .8-3 3 .8 4-3.3-2.4-3.3 2.4.8-4-3-3 4-.8zM104 70l1 3 3 .6-2.2 2.2.6 3-2.4-1.8-2.4 1.8.6-3-2.2-2.2 3-.6z" fill="#ffe27a"/>
+<path d="M14 120c0-28 16-40 46-40s46 12 46 40z" fill="url(#star-mage-hat)"/>
+<path d="M36 90l24 12 24-12" stroke="#ffd34a" stroke-width="4" fill="none"/>
+<circle cx="60" cy="102" r="5" fill="#ffd34a"/>
+<path d="M24 104l2 4 4 .6-3 3 .7 4-3.7-2-3.7 2 .7-4-3-3 4-.6zM96 106l1.6 3.4 3.6.5-2.6 2.6.6 3.6-3.2-1.8-3.2 1.8.6-3.6-2.6-2.6 3.6-.5z" fill="#ffe27a"/>
+${face('#f3c9a5', '#1d2a66', false)}
+<path d="M38 50c-2-12 6-20 22-20s24 8 22 20c-4-6-10-12-22-12s-18 6-22 12z" fill="#2a2f8a"/>
+<path d="M30 40c10-6 50-6 60 0-2 6-14 10-30 10S32 46 30 40z" fill="url(#star-mage-hat)" stroke="#ffd34a" stroke-width="2"/>
+<path d="M42 38C44 22 56 8 78 2c-4 8-4 16-2 26 2 4 0 8-2 10z" fill="url(#star-mage-hat)"/>
+<path d="M44 34c10 4 24 4 34 0" stroke="#ffd34a" stroke-width="4" fill="none"/>
+<path d="M58 22l1.6 3.6 3.8.5-2.8 2.7.7 3.7-3.3-1.9-3.3 1.9.7-3.7-2.8-2.7 3.8-.5z" fill="#ffe27a"/>
+<circle cx="96" cy="92" r="14" fill="url(#star-mage-orb)" opacity="0.4"/>
+<circle cx="96" cy="92" r="9" fill="url(#star-mage-orb)" stroke="#fff" stroke-width="1.5"/>
+<path d="M96 86l1.4 3.4 3.4.4-2.6 2.4.8 3.4-3-1.8-3 1.8.8-3.4-2.6-2.4 3.4-.4z" fill="#fff"/>`);
+
+const galeRanger = doc('疾風遊俠',
+  grad('gale-ranger-bg', '#3fb8a0', '#0d3a3a') + grad('gale-ranger-hood', '#8be04a', '#3d9a2a') + grad('gale-ranger-hair', '#e8a23a', '#a85f1c'),
+  `<rect width="120" height="120" fill="url(#gale-ranger-bg)"/>
+<path d="M0 30c14-4 26 4 40 0M80 18c14 4 26-2 40 2M0 98c18-6 30 4 44 0" stroke="#fff" stroke-width="3" opacity="0.25" fill="none" stroke-linecap="round"/>
+<path d="M74 42c22 4 28 38 6 62 6-20 0-34-6-40z" fill="url(#gale-ranger-hair)"/>
+<path d="M18 120c0-26 16-40 42-40s42 14 42 40z" fill="#c98a3c"/>
+<path d="M30 120c2-14 10-24 30-24s28 10 30 24z" fill="#e8c27a"/>
+<path d="M36 84l24 16 24-16" stroke="url(#gale-ranger-hood)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+<path d="M22 118l22-28M98 118L76 90" stroke="#6a3f1a" stroke-width="4" opacity="0.8"/>
+${face('#ffd9b8', '#14503f', true)}
+<path d="M36 48c0-20 12-28 24-28s24 8 24 28c-4-8-8-14-12-16-6 8-24 8-30 0z" fill="url(#gale-ranger-hair)"/>
+<path d="M32 52c-2-28 14-38 28-38s30 10 28 38l-8-4c0-14-8-22-20-22s-20 8-20 22z" fill="url(#gale-ranger-hood)" stroke="#2e7a22" stroke-width="1.5"/>
+<path d="M82 24l26-16-8 24z" fill="#ff5a4a"/><path d="M82 24l18-10-4 12z" fill="#ffd34a"/>
+<path d="M12 22c-8 24-8 56 0 80" stroke="#6a3f1a" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M12 22l0 80" stroke="#fff" stroke-width="1.2" opacity="0.8"/>
+<path d="M14 98h38" stroke="#9a6a3a" stroke-width="2.4"/><path d="M50 94l10 4-10 4z" fill="#e0e6ee"/><path d="M14 98l-3-4M14 98l-3 4" stroke="#ff5a4a" stroke-width="2"/>`);
+
+const shadowBlade = doc('暗影刀客',
+  grad('shadow-blade-bg', '#6a2fa8', '#150a30') + grad('shadow-blade-hood', '#8a3fd8', '#3a1470') + grad('shadow-blade-steel', '#ffffff', '#9fb0c6'),
+  `<rect width="120" height="120" fill="url(#shadow-blade-bg)"/>
+<circle cx="60" cy="54" r="40" fill="#d36bff" opacity="0.16"/>
+<path d="M16 120c0-26 16-40 44-40s44 14 44 40z" fill="#2a1450"/>
+<path d="M34 84c6 10 46 10 52 0l4 8c-10 12-50 12-60 0z" fill="#d93f9a"/>
+<path d="M60 96l-8 24h16z" fill="#1a0a36"/>
+<circle cx="60" cy="52" r="23" fill="#1a0a36"/>
+<rect x="38" y="48" width="44" height="14" rx="6" fill="#ffd9b8"/>
+<ellipse cx="50" cy="55" rx="4" ry="4.4" fill="#ff3fae"/><ellipse cx="70" cy="55" rx="4" ry="4.4" fill="#ff3fae"/>
+<circle cx="51.2" cy="53.6" r="1.4" fill="#fff"/><circle cx="71.2" cy="53.6" r="1.4" fill="#fff"/>
+<path d="M44 50l7 3M76 50l-7 3" stroke="#1a0a36" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M36 60c4 12 12 18 24 18s20-6 24-18c-6 4-14 6-24 6s-18-2-24-6z" fill="#d93f9a"/>
+<path d="M30 52c-2-26 12-38 30-38s32 12 30 38l-8-2c-2-10-6-18-22-18s-20 8-22 18z" fill="url(#shadow-blade-hood)" stroke="#c88cff" stroke-width="1.5"/>
+<path d="M60 14l-12 8h24z" fill="#3a1470"/>
+<path d="M86 30c6-6 14-6 18 0-8 0-12 4-14 10z" fill="#d93f9a"/>
+<g transform="rotate(-38 28 94)"><path d="M22 52l6-2 6 2 2 40h-16z" fill="url(#shadow-blade-steel)" stroke="#5a4a80" stroke-width="1.5"/><rect x="18" y="92" width="20" height="5" fill="#d93f9a"/><rect x="25" y="97" width="6" height="14" fill="#2a1450"/></g>
+<g transform="rotate(38 92 94)"><path d="M86 52l6-2 6 2 2 40h-16z" fill="url(#shadow-blade-steel)" stroke="#5a4a80" stroke-width="1.5"/><rect x="82" y="92" width="20" height="5" fill="#d93f9a"/><rect x="89" y="97" width="6" height="14" fill="#2a1450"/></g>`);
+
+const dawnPriest = doc('晨光祭司',
+  grad('dawn-priest-bg', '#ffb35a', '#7a2f3a') + grad('dawn-priest-robe', '#fffbe8', '#f6c860') + grad('dawn-priest-halo', '#fff7a8', '#ffb520'),
+  `<rect width="120" height="120" fill="url(#dawn-priest-bg)"/>
+<path d="M60 56L4 20M60 56L28 0M60 56L60 0M60 56L92 0M60 56L116 20" stroke="#fff" stroke-width="7" opacity="0.14" stroke-linecap="round"/>
+<path d="M16 120c0-26 16-40 44-40s44 14 44 40z" fill="url(#dawn-priest-robe)"/>
+<path d="M44 82l16 20 16-20" fill="none" stroke="#e8902a" stroke-width="5" stroke-linejoin="round"/>
+<path d="M60 100v20" stroke="#e8902a" stroke-width="5"/>
+<path d="M22 96c10 4 18 10 22 24M98 96c-10 4-18 10-22 24" stroke="#e8c27a" stroke-width="3" fill="none"/>
+<circle cx="60" cy="100" r="5" fill="#ff7a3a" stroke="#fff" stroke-width="1.5"/>
+${face('#f6cfa8', '#5a3a14', false)}
+<path d="M38 48c0-18 10-26 22-26s22 8 22 26c-4-6-8-12-12-14-8 6-20 6-28 0-2 4-2 10-4 14z" fill="#d89a4a"/>
+<path d="M38 48l-4 12 6-2zM82 48l4 12-6-2z" fill="#d89a4a"/>
+<ellipse cx="60" cy="14" rx="20" ry="6.5" fill="none" stroke="url(#dawn-priest-halo)" stroke-width="5"/>
+<ellipse cx="60" cy="14" rx="20" ry="6.5" fill="none" stroke="#fff" stroke-width="1.4" opacity="0.8"/>
+<rect x="100" y="34" width="5" height="86" rx="2.5" fill="#9a6a3a"/>
+<circle cx="102.5" cy="30" r="12" fill="url(#dawn-priest-halo)" stroke="#fff" stroke-width="2"/>
+<circle cx="102.5" cy="30" r="5" fill="#fff"/>`);
+
+const forestGuardian = doc('森林守護者',
+  grad('forest-guardian-bg', '#5a8a3a', '#14261a') + grad('forest-guardian-bark', '#a8743c', '#5a3a1c') + grad('forest-guardian-moss', '#9fe05a', '#3f8a2a'),
+  `<rect width="120" height="120" fill="url(#forest-guardian-bg)"/>
+<path d="M0 10c10 0 14 8 24 8M96 6c10 4 14 10 24 10M0 106c8-4 14 0 20 6" stroke="#cfe88a" stroke-width="3" opacity="0.3" fill="none" stroke-linecap="round"/>
+<path d="M6 120c0-30 14-42 54-42s54 12 54 42z" fill="url(#forest-guardian-bark)"/>
+<path d="M12 96c-2-14 8-22 22-20 4 6 2 16-6 22zM108 96c2-14-8-22-22-20-4 6-2 16 6 22z" fill="url(#forest-guardian-moss)"/>
+<path d="M34 88l26 10 26-10" stroke="#3a2410" stroke-width="4" fill="none"/>
+<path d="M60 98v22" stroke="#3a2410" stroke-width="4"/>
+<circle cx="60" cy="100" r="5" fill="url(#forest-guardian-moss)" stroke="#3a2410" stroke-width="1.5"/>
+${face('#e0a878', '#1a2a10', false)}
+<path d="M42 62c2 20 8 26 18 26s16-6 18-26c-4 8-10 12-18 12s-14-4-18-12z" fill="#7a4a24"/>
+<path d="M38 48c0-16 8-24 22-24s22 8 22 24c-6-6-12-10-22-10s-16 4-22 10z" fill="#7a4a24"/>
+<path d="M36 40c-8-4-12-14-10-24 4 6 8 8 14 8M84 40c8-4 12-14 10-24-4 6-8 8-14 8" fill="#8c5a2c" stroke="#5a3a1c" stroke-width="2"/>
+<path d="M26 16c-6-2-8-8-6-12 4 2 6 6 6 12zM94 16c6-2 8-8 6-12-4 2-6 6-6 12z" fill="url(#forest-guardian-moss)"/><path d="M30 28l-10-2M33 20l-8-8M90 28l10-2M87 20l8-8" stroke="#5a3a1c" stroke-width="3" stroke-linecap="round"/>
+<path d="M42 28c4-4 12-6 18-6s14 2 18 6c-8-2-12-2-18-2s-10 0-18 2z" fill="url(#forest-guardian-moss)"/>
+<circle cx="92" cy="94" r="22" fill="url(#forest-guardian-bark)" stroke="#3a2410" stroke-width="4"/>
+<circle cx="92" cy="94" r="15" fill="none" stroke="#c89a5a" stroke-width="2"/>
+<path d="M92 80c10 6 10 20 0 28-10-8-10-22 0-28z" fill="url(#forest-guardian-moss)" stroke="#2e6a22" stroke-width="1.5"/>
+<path d="M92 84v22" stroke="#2e6a22" stroke-width="1.5"/>`);
+
+const frostQueen = doc('寒冰女皇',
+  grad('frost-queen-bg', '#7fd0ff', '#1a3f8a') + grad('frost-queen-gown', '#ffffff', '#9fd6ff') + grad('frost-queen-ice', '#e8faff', '#5ac8ff') + grad('frost-queen-hair', '#f0fbff', '#9fd0f0'),
+  `<rect width="120" height="120" fill="url(#frost-queen-bg)"/>
+<path d="M20 20l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM98 56l1.6 5 5 1.6-5 1.6-1.6 5-1.6-5-5-1.6 5-1.6z" fill="#fff" opacity="0.7"/>
+<path d="M34 46c-14 16-14 46-6 70l14-4V60zM86 46c14 16 14 46 6 70l-14-4V60z" fill="url(#frost-queen-hair)"/>
+<path d="M18 120c0-26 16-40 42-40s42 14 42 40z" fill="url(#frost-queen-gown)"/>
+<path d="M30 86l8 12 8-14 14 18 14-18 8 14 8-12" fill="#5ac8ff" opacity="0.55"/>
+<path d="M36 84c8 10 40 10 48 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M60 96l5 8-5 8-5-8z" fill="url(#frost-queen-ice)" stroke="#2f8ad8" stroke-width="1.5"/>
+${face('#fde4d6', '#1f5fc8', true)}
+<path d="M36 52c-2-22 10-32 24-32s26 10 24 32c-4-10-10-18-24-18s-20 8-24 18z" fill="url(#frost-queen-hair)"/>
+<path d="M40 30l-4-18 12 12 6-18 6 18 6-18 6 18 12-12-4 18z" fill="url(#frost-queen-ice)" stroke="#2f8ad8" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M40 30h40" stroke="#fff" stroke-width="3"/>
+<circle cx="60" cy="30" r="3.4" fill="#ff7ad9"/>
+<rect x="99" y="44" width="4" height="76" rx="2" fill="#cfeaff" stroke="#6ab6f0" stroke-width="1"/>
+<path d="M101 16l12 14-12 16-12-16z" fill="url(#frost-queen-ice)" stroke="#2f8ad8" stroke-width="2" stroke-linejoin="round"/>
+<path d="M101 20l5 10-5 12-5-12z" fill="#fff" opacity="0.7"/>`);
+
+export const HERO_ART = {
+  'shield-knight': shieldKnight,
+  'flame-swordsman': flameSwordsman,
+  'star-mage': starMage,
+  'gale-ranger': galeRanger,
+  'shadow-blade': shadowBlade,
+  'dawn-priest': dawnPriest,
+  'forest-guardian': forestGuardian,
+  'frost-queen': frostQueen,
+};

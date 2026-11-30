@@ -28,14 +28,14 @@ function makeStatusRow() {
   return h('div', { class: 'status-row' });
 }
 
-function makeUnitCard(unit, tag, onClick) {
+function makeUnitCard(unit, tag, onClick, minionId) {
   const fx = h('div', { class: 'fx-layer' });
   const hp = makeBar('hp-bar');
   const shield = makeBar('shield-bar is-off');
   const statuses = makeStatusRow();
   const mark = unit.kind === 'hero' ? h('div', { class: 'target-mark', text: '被盯上' }) : null;
-  const pic = unit.kind === 'hero' ? portrait('hero', unit.id) : portrait('boss', unit.def.id ?? '');
-  if (unit.kind === 'minion') pic.firstChild.textContent = [...unit.name][0];
+  const pic = unit.kind === 'hero' ? portrait('hero', unit.id)
+    : unit.kind === 'minion' ? portrait('enemy', minionId, unit.name) : portrait('boss', unit.def.id ?? '');
   const attrs = { 'data-unit': unit.id };
   const body = [mark, pic, h('div', { class: 'unit-name', text: unit.name }), hp.el, shield.el, statuses, fx];
   const el = onClick
@@ -203,12 +203,17 @@ function retireOnFade(view) {
   });
 }
 
+// A minion's art key is its id inside the boss definition's `minions` map (e.g. 'goblin').
+function minionKeyOf(state, unit) {
+  return Object.keys(state.boss.def.minions).find((key) => state.boss.def.minions[key] === unit.def) ?? '';
+}
+
 function updateEnemies(v, state, focusId, onFocus) {
   for (const unit of state.enemies.slice(1)) {
     let view = v.minionViews.get(unit.id);
     if (!view && !unit.alive) continue;
     if (!view) {
-      view = makeUnitCard(unit, 'enemy minion-card', onFocus);
+      view = makeUnitCard(unit, 'enemy minion-card', onFocus, minionKeyOf(state, unit));
       v.minionViews.set(unit.id, view);
       v.enemyArea.append(view.el);
     }

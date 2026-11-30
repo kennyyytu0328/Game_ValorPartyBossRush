@@ -1,0 +1,94 @@
+// Original boss and minion portraits. Hard-coded constant SVG strings only (rendered through staticSvg).
+// Gradient ids are prefixed with the unit id so they stay unique when several portraits share a document.
+
+const doc = (name, defs, body) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%" role="img" aria-label="${name}">`
+  + `<defs>${defs}</defs>${body}</svg>`;
+
+const grad = (id, a, b) =>
+  `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">`
+  + `<stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+
+const stoneGolem = doc('森林石巨人',
+  grad('stone-golem-bg', '#4a6a4a', '#142018') + grad('stone-golem-rock', '#b4bcc4', '#5a6672') + grad('stone-golem-moss', '#a6e060', '#3f8a2a'),
+  `<rect width="120" height="120" fill="url(#stone-golem-bg)"/>
+<path d="M0 20c14 4 20 14 34 12M120 14c-14 6-20 16-34 14" stroke="#9fd68a" stroke-width="3" opacity="0.25" fill="none"/>
+<path d="M2 120l4-34 22-14 32-4 32 4 22 14 4 34z" fill="url(#stone-golem-rock)" stroke="#2e3640" stroke-width="3" stroke-linejoin="round"/>
+<path d="M6 86l-4-22 18-12 12 18zM114 86l4-22-18-12-12 18z" fill="#8a96a4" stroke="#2e3640" stroke-width="3" stroke-linejoin="round"/>
+<path d="M2 66l-2 6 14 4zM118 66l2 6-14 4z" fill="url(#stone-golem-moss)"/>
+<path d="M26 120l8-30 26 8 26-8 8 30z" fill="#6a7682" stroke="#2e3640" stroke-width="2"/>
+<path d="M36 28l12-10h24l12 10 6 26-6 24-8 6H44l-8-6-6-24z" fill="url(#stone-golem-rock)" stroke="#2e3640" stroke-width="3" stroke-linejoin="round"/>
+<path d="M36 28l12-10h24l12 10c-10 6-48 6-60 0z" fill="url(#stone-golem-moss)" stroke="#2e6a22" stroke-width="2"/>
+<path d="M50 16c-2-8 4-12 10-12-2 4 0 8 2 10zM76 20c4-6 12-6 14-2-6 0-8 2-10 6z" fill="url(#stone-golem-moss)"/>
+<path d="M38 44l16 6-16 8zM82 44L66 50l16 8z" fill="#ffd34a" stroke="#2e3640" stroke-width="3" stroke-linejoin="round"/>
+<path d="M42 50l8 2-8 4zM78 50l-8 2 8 4z" fill="#fff7a8"/>
+<path d="M30 40l-8 8 2 10zM90 40l8 8-2 10z" fill="#8a96a4" stroke="#2e3640" stroke-width="2"/>
+<path d="M44 70h32M50 70v8M60 70v8M70 70v8" stroke="#2e3640" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M60 30l-4 10 6 6-4 10" stroke="#2e3640" stroke-width="2" fill="none"/>
+<path d="M30 100l10 6M92 94l-8 8" stroke="#2e3640" stroke-width="2.5"/>
+<path d="M18 112c6-4 10-2 14 2M96 114c6-4 12-2 14 2" stroke="url(#stone-golem-moss)" stroke-width="5" fill="none" stroke-linecap="round"/>`);
+
+const sporeKing = doc('毒孢蘑菇王',
+  grad('spore-king-bg', '#5a2a7a', '#170d26') + grad('spore-king-cap', '#ff5a8a', '#8a1f6a') + grad('spore-king-stem', '#fff1d0', '#d8b888') + grad('spore-king-spore', '#e8ff7a', '#7ad03a'),
+  `<rect width="120" height="120" fill="url(#spore-king-bg)"/>
+<circle cx="60" cy="70" r="48" fill="#9cff5a" opacity="0.1"/>
+<path d="M34 70h52l6 40c0 6-10 10-32 10s-32-4-32-10z" fill="url(#spore-king-stem)" stroke="#6a4a2a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M30 76c-8 4-12 12-10 22 6-2 10-8 14-14zM90 76c8 4 12 12 10 22-6-2-10-8-14-14z" fill="url(#spore-king-stem)" stroke="#6a4a2a" stroke-width="2.5"/>
+<path d="M4 64C4 18 116 18 116 64c0 10-12 14-56 14S4 74 4 64z" fill="url(#spore-king-cap)" stroke="#4a0f3a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M10 66c12 8 28 10 50 10s38-2 50-10" stroke="#4a0f3a" stroke-width="3" fill="none"/>
+<circle cx="28" cy="46" r="9" fill="#fff6c8"/><circle cx="62" cy="32" r="11" fill="#fff6c8"/><circle cx="94" cy="48" r="8" fill="#fff6c8"/>
+<circle cx="46" cy="58" r="5" fill="#fff6c8"/><circle cx="80" cy="60" r="5" fill="#fff6c8"/><circle cx="14" cy="62" r="3.4" fill="#fff6c8"/>
+<path d="M36 30c8-8 18-10 26-10" stroke="#fff" stroke-width="4" opacity="0.5" fill="none" stroke-linecap="round"/>
+<path d="M40 84l14 6M80 84L66 90" stroke="#3a1a0a" stroke-width="3.5" stroke-linecap="round"/>
+<ellipse cx="48" cy="94" rx="5" ry="5.6" fill="#6aff3a" stroke="#1a3a0a" stroke-width="2"/><ellipse cx="72" cy="94" rx="5" ry="5.6" fill="#6aff3a" stroke="#1a3a0a" stroke-width="2"/>
+<circle cx="49" cy="95" r="2.2" fill="#1a3a0a"/><circle cx="73" cy="95" r="2.2" fill="#1a3a0a"/>
+<path d="M48 106q12-8 24 0" stroke="#3a1a0a" stroke-width="3" fill="#6a1a3a" stroke-linecap="round"/>
+<path d="M52 103l2 5 2-5zM64 103l2 5 2-5z" fill="#fff"/>
+<circle cx="12" cy="30" r="5" fill="url(#spore-king-spore)" opacity="0.9"/><circle cx="22" cy="14" r="3" fill="url(#spore-king-spore)"/>
+<circle cx="106" cy="26" r="6" fill="url(#spore-king-spore)" opacity="0.9"/><circle cx="96" cy="10" r="3" fill="url(#spore-king-spore)"/>
+<circle cx="110" cy="92" r="4" fill="url(#spore-king-spore)"/><circle cx="8" cy="100" r="4" fill="url(#spore-king-spore)"/>`);
+
+const goblinChief = doc('哥布林大酋長',
+  grad('goblin-chief-bg', '#b8601f', '#2e1208') + grad('goblin-chief-skin', '#8ae05a', '#4a9a2a') + grad('goblin-chief-horn', '#fff3d0', '#c8a468') + grad('goblin-chief-fur', '#a0663a', '#54301a'),
+  `<rect width="120" height="120" fill="url(#goblin-chief-bg)"/>
+<circle cx="60" cy="56" r="42" fill="#ffb23e" opacity="0.14"/>
+<path d="M60 8L40 30M60 8l20 22M60 6v26M60 8L24 22M60 8l36 14" stroke="#ff5a2a" stroke-width="8" stroke-linecap="round"/>
+<path d="M60 6L50 28M60 6l10 22M60 8L32 26M60 8l28 18" stroke="#ffd34a" stroke-width="4" stroke-linecap="round"/>
+<path d="M4 120c0-26 16-40 56-40s56 14 56 40z" fill="url(#goblin-chief-fur)"/>
+<path d="M14 90l8 4-2 6 8 2-2 8zM106 90l-8 4 2 6-8 2 2 8z" fill="url(#goblin-chief-horn)" stroke="#6a4a1a" stroke-width="2"/>
+<path d="M30 82l30 14 30-14" stroke="url(#goblin-chief-horn)" stroke-width="6" fill="none" stroke-linejoin="round"/>
+<circle cx="60" cy="96" r="6" fill="#ff5a2a" stroke="#ffd34a" stroke-width="2"/>
+<path d="M6 40l22 6 4 20-18 2z" fill="url(#goblin-chief-skin)" stroke="#2e6a1a" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M114 40l-22 6-4 20 18 2z" fill="url(#goblin-chief-skin)" stroke="#2e6a1a" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="60" cy="56" r="28" fill="url(#goblin-chief-skin)" stroke="#2e6a1a" stroke-width="2.5"/>
+<path d="M36 44c4-10 14-14 24-14s20 4 24 14c-8-4-16-6-24-6s-16 2-24 6z" fill="url(#goblin-chief-fur)"/>
+<path d="M30 40l-10-22c8 0 14 6 16 14zM90 40l10-22c-8 0-14 6-16 14z" fill="url(#goblin-chief-horn)" stroke="#6a4a1a" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M38 50l12 4 2 6-14-2zM82 50l-12 4-2 6 14-2z" fill="#ffd34a" stroke="#2e3a10" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="47" cy="56" r="2" fill="#c8281c"/><circle cx="73" cy="56" r="2" fill="#c8281c"/>
+<path d="M32 62l12 2M88 62l-12 2M34 68l10 2M86 68l-10 2" stroke="#c8281c" stroke-width="3" stroke-linecap="round"/>
+<path d="M54 62l6 4 6-4-2 4h-8z" fill="#2e6a1a"/>
+<path d="M44 72q16 10 32 0" stroke="#2a1008" stroke-width="3" fill="#5a1a1a" stroke-linecap="round"/>
+<path d="M46 72l2 -9 4 8zM74 72l-2-9-4 8z" fill="#fff"/>
+<g transform="rotate(-24 98 100)"><path d="M84 94c10-6 22-6 30 0l-4 10c-8-4-16-4-24 0z" fill="url(#goblin-chief-horn)" stroke="#6a4a1a" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M82 92l-6 10 8 6z" fill="#ffd34a" stroke="#6a4a1a" stroke-width="2"/><path d="M100 90v14" stroke="#ffd34a" stroke-width="3"/></g>`);
+
+const goblin = doc('小哥布林',
+  grad('goblin-bg', '#3a6a2a', '#0e1e0e') + grad('goblin-skin', '#a0e66a', '#5aa83a'),
+  `<rect width="120" height="120" fill="url(#goblin-bg)"/>
+<path d="M14 116c0-22 18-30 46-30s46 8 46 30z" fill="#7a4a2a"/>
+<path d="M14 54l26 8 2 18-22-2zM106 54l-26 8-2 18 22-2z" fill="url(#goblin-skin)" stroke="#2e6a1a" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="60" cy="64" r="26" fill="url(#goblin-skin)" stroke="#2e6a1a" stroke-width="2.5"/>
+<path d="M36 50c4-12 14-16 24-16s20 4 24 16c-8-6-16-8-24-8s-16 2-24 8z" fill="#8a5a3a" stroke="#4a2a14" stroke-width="2"/>
+<ellipse cx="49" cy="62" rx="5" ry="6" fill="#fff"/><ellipse cx="71" cy="62" rx="5" ry="6" fill="#fff"/>
+<circle cx="50" cy="63" r="2.6" fill="#2a1008"/><circle cx="72" cy="63" r="2.6" fill="#2a1008"/>
+<path d="M42 54l12 4M78 54l-12 4" stroke="#2a1008" stroke-width="3" stroke-linecap="round"/>
+<path d="M56 68l4 5 4-5z" fill="#3a8a1a"/>
+<path d="M44 78q16 10 32 0z" fill="#5a1a1a" stroke="#2a1008" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M48 79l2 5 3-4zM67 80l3 4 2-5z" fill="#fff"/>`);
+
+export const ENEMY_ART = {
+  'stone-golem': stoneGolem,
+  'spore-king': sporeKing,
+  'goblin-chief': goblinChief,
+  goblin,
+};

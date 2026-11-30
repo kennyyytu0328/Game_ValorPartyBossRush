@@ -150,3 +150,7 @@ button:disabled {
 }
 
 .portrait-enemy { color: var(--color-text); }
+
+/* Vector art portraits: the SVG fills the frame and carries its own background. */
+.portrait-art { overflow: hidden; background: var(--color-surface, #1a2140); padding: 0; }
+.portrait-art svg { display: block; width: 100%; height: 100%; }

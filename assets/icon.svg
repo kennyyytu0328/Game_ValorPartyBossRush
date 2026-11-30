@@ -1,5 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#12182b"/>
-  <path d="M256 56 424 112v128c0 108-70 182-168 216C158 422 88 348 88 240V112z" fill="#2a3558" stroke="#ffb23e" stroke-width="20" stroke-linejoin="round"/>
-  <path d="M256 140l31 66 72 9-53 49 14 71-64-36-64 36 14-71-53-49 72-9z" fill="#ffb23e"/>
+  <defs>
+    <linearGradient id="icon-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3a8a"/><stop offset="1" stop-color="#0e1330"/></linearGradient>
+    <linearGradient id="icon-shield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b8fe0"/><stop offset="1" stop-color="#25348a"/></linearGradient>
+    <linearGradient id="icon-blade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#aebccf"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#icon-bg)"/>
+  <path d="M256 70 408 124v118c0 100-62 168-152 202C166 410 104 342 104 242V124z" fill="url(#icon-shield)" stroke="#ffc83e" stroke-width="22" stroke-linejoin="round"/>
+  <path d="M256 70V444C166 410 104 342 104 242V124z" fill="#fff" opacity="0.1"/>
+  <path d="M236 96h40l8 238-28 24-28-24z" fill="url(#icon-blade)" stroke="#5a6a88" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="176" y="296" width="160" height="26" rx="13" fill="#ffc83e" stroke="#9a6a10" stroke-width="6"/>
+  <rect x="242" y="320" width="28" height="64" rx="8" fill="#8a4a2a"/>
+  <circle cx="256" cy="396" r="18" fill="#ffc83e" stroke="#9a6a10" stroke-width="6"/>
+  <path d="M256 150l11 24 26 3-19 18 5 26-23-13-23 13 5-26-19-18 26-3z" fill="#ffc83e"/>
 </svg>
