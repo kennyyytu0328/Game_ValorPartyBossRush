@@ -1,0 +1,44 @@
+import { describe, it, expect } from 'vitest';
+import { SOUNDS } from '../../src/ui/audio/sounds.js';
+
+const NAMES = ['preview', 'hit', 'hitCrit', 'hurt', 'ultCharge', 'ultShield', 'ultFire', 'ultMeteor', 'ultWind', 'ultSlash',
+  'ultBless', 'ultNature', 'ultBlizzard', 'ultGeneric', 'bossBoom', 'bossPoison', 'bossBlock', 'bossInterrupt', 'bossRoar',
+  'bossHorn', 'windup'];
+const WAVES = ['sine', 'square', 'sawtooth', 'triangle'];
+const FILTERS = ['lowpass', 'highpass', 'bandpass'];
+const length = (sound) => Math.max(...sound.layers.map((l) => l.at + l.dur));
+
+describe('音色表', () => {
+  it('需要的音色都有', () => { expect(Object.keys(SOUNDS).sort()).toEqual([...NAMES].sort()); });
+  it.each(Object.entries(SOUNDS))('%s 的參數在合理範圍', (_name, sound) => {
+    expect(sound.layers.length).toBeGreaterThanOrEqual(1);
+    expect(sound.layers.length).toBeLessThanOrEqual(6);
+    expect(length(sound)).toBeLessThanOrEqual(1.5);
+    for (const layer of sound.layers) {
+      expect(layer.at).toBeGreaterThanOrEqual(0);
+      expect(layer.dur).toBeGreaterThan(0);
+      expect(layer.gain).toBeGreaterThan(0);
+      expect(layer.gain).toBeLessThanOrEqual(1);
+      const range = layer.kind === 'tone' ? layer.freq : layer.cutoff;
+      expect(layer.kind === 'tone' ? WAVES : FILTERS).toContain(layer.kind === 'tone' ? layer.wave : layer.filter);
+      for (const hz of range) {
+        expect(hz).toBeGreaterThanOrEqual(20);
+        expect(hz).toBeLessThanOrEqual(12000);
+      }
+    }
+  });
+  it('普攻的聲音很短、很輕,而且有最小間隔', () => {
+    for (const name of ['hit', 'hitCrit', 'hurt']) {
+      expect(length(SOUNDS[name])).toBeLessThanOrEqual(0.15);
+      expect(SOUNDS[name].minGapMs).toBeGreaterThanOrEqual(60);
+      expect(SOUNDS[name].minGapMs).toBeLessThanOrEqual(150);
+      for (const layer of SOUNDS[name].layers) expect(layer.gain).toBeLessThanOrEqual(0.3);
+    }
+  });
+  it('大招與魔王重擊比普攻大聲', () => {
+    const peak = (name) => Math.max(...SOUNDS[name].layers.map((l) => l.gain));
+    expect(peak('bossBoom')).toBeGreaterThan(peak('hit') * 2);
+    expect(peak('ultFire')).toBeGreaterThan(peak('hit') * 2);
+  });
+  it('preview 的第一個 layer 是 tone', () => { expect(SOUNDS.preview.layers[0].kind).toBe('tone'); });
+});

@@ -1,0 +1,59 @@
+import { vi } from 'vitest';
+
+const param = (value = 0) => ({
+  value,
+  setValueAtTime: vi.fn(),
+  linearRampToValueAtTime: vi.fn(),
+  exponentialRampToValueAtTime: vi.fn(),
+});
+
+const baseNode = () => ({
+  connect: vi.fn((dest) => dest),
+  disconnect: vi.fn(),
+});
+
+export function createFakeContext({ state = 'running' } = {}) {
+  const created = { oscillators: [], sources: [], gains: [], filters: [] };
+  const ctx = {
+    state,
+    currentTime: 0,
+    sampleRate: 44100,
+    destination: {},
+    created,
+    resume: vi.fn(() => {
+      ctx.state = 'running';
+      return Promise.resolve();
+    }),
+    close: vi.fn(),
+    createOscillator: () => {
+      const node = { ...baseNode(), type: 'sine', frequency: param(440), start: vi.fn(), stop: vi.fn() };
+      created.oscillators.push(node);
+      return node;
+    },
+    createBufferSource: () => {
+      const node = { ...baseNode(), buffer: null, loop: false, start: vi.fn(), stop: vi.fn() };
+      created.sources.push(node);
+      return node;
+    },
+    createGain: () => {
+      const node = { ...baseNode(), gain: param(1) };
+      created.gains.push(node);
+      return node;
+    },
+    createBiquadFilter: () => {
+      const node = { ...baseNode(), type: 'lowpass', frequency: param(350), Q: param(1) };
+      created.filters.push(node);
+      return node;
+    },
+    createDynamicsCompressor: () => ({
+      ...baseNode(),
+      threshold: param(-24),
+      knee: param(30),
+      ratio: param(12),
+      attack: param(0.003),
+      release: param(0.25),
+    }),
+    createBuffer: (_channels, length) => ({ getChannelData: () => new Float32Array(length) }),
+  };
+  return ctx;
+}
