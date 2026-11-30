@@ -1,0 +1,105 @@
+import { createNewSave } from '../save/schema.js';
+import { clear, h } from './dom.js';
+import * as menu from './screens/menu.js';
+import * as settings from './screens/settings.js';
+import { makePlaceholder } from './screens/placeholder.js';
+
+const TOAST_MS = 3000;
+const SAVE_FAIL_TEXT = '這次的進度可能無法保存';
+
+export const SCREENS = {
+  menu,
+  map: makePlaceholder('地圖'),
+  bossInfo: makePlaceholder('魔王情報'),
+  party: makePlaceholder('選隊伍'),
+  battle: makePlaceholder('戰鬥'),
+  result: makePlaceholder('結算'),
+  heroes: makePlaceholder('英雄'),
+  settings,
+};
+
+export function slotSummary(loadResult) {
+  if (loadResult.status === 'empty') return { kind: 'empty' };
+  if (loadResult.status !== 'ok') return { kind: 'corrupt' };
+  const records = Object.values(loadResult.save.bosses);
+  return {
+    kind: 'save',
+    level: loadResult.save.teamLevel,
+    clearedCount: records.filter((r) => r.cleared).length,
+    starCount: records.reduce((sum, r) => sum + r.stars.filter(Boolean).length, 0),
+  };
+}
+
+export function createApp(root, { storage, now = Date.now }) {
+  const host = h('div', { class: 'screen-host' });
+  const overlays = h('div', { class: 'overlay-host' });
+  root.append(host, overlays);
+
+  const state = { screen: null, params: {}, slot: null, save: null };
+  let dispose = null;
+
+  function navigate(screen, params = {}) {
+    const target = SCREENS[screen] && (screen === 'menu' || state.save) ? screen : 'menu';
+    if (dispose) dispose();
+    dispose = null;
+    clear(host);
+    state.screen = target;
+    state.params = params;
+    const view = SCREENS[target].render(app, params);
+    dispose = view.dispose ?? null;
+    host.append(view.el);
+  }
+
+  function enter(n, save, screen) {
+    state.slot = n;
+    state.save = save;
+    navigate(screen);
+  }
+
+  function openSlot(n, screen = 'map') {
+    const loaded = storage.loadSlot(n);
+    if (loaded.status !== 'ok') return false;
+    enter(n, loaded.save, screen);
+    return true;
+  }
+
+  function newGame(n) {
+    const save = createNewSave(now());
+    if (!storage.saveSlot(n, save).ok) toast(SAVE_FAIL_TEXT);
+    enter(n, save, 'map');
+  }
+
+  function closeSlot() {
+    state.slot = null;
+    state.save = null;
+    navigate('menu');
+  }
+
+  function updateSave(updater) {
+    if (state.slot === null) return false;
+    state.save = { ...updater(state.save), updatedAt: now() };
+    if (storage.saveSlot(state.slot, state.save).ok) return true;
+    toast(SAVE_FAIL_TEXT);
+    return false;
+  }
+
+  function toast(text) {
+    const el = h('div', { class: 'toast', text, attrs: { role: 'status' } });
+    overlays.append(el);
+    setTimeout(() => el.remove(), TOAST_MS);
+  }
+
+  function confirm(text, onYes) {
+    const close = () => backdrop.remove();
+    const dialog = h('div', { class: 'dialog', attrs: { role: 'dialog', 'aria-modal': 'true' } },
+      h('p', { class: 'dialog-text', text }),
+      h('div', { class: 'dialog-actions' },
+        h('button', { class: 'btn', text: '取消', onClick: close }),
+        h('button', { class: 'btn btn-danger', text: '確定', onClick: () => { close(); onYes(); } })));
+    const backdrop = h('div', { class: 'backdrop' }, dialog);
+    overlays.append(backdrop);
+  }
+
+  const app = { state, storage, now, navigate, openSlot, newGame, closeSlot, updateSave, toast, confirm };
+  return app;
+}

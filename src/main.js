@@ -1,6 +1,5 @@
-const GAME_TITLE = '勇氣小隊:魔王討伐';
+import { createStorage } from './save/storage.js';
+import { createApp } from './ui/app.js';
 
-const app = document.getElementById('app');
-const heading = document.createElement('h1');
-heading.textContent = GAME_TITLE;
-app.append(heading);
+const app = createApp(document.getElementById('app'), { storage: createStorage() });
+app.navigate('menu');
