@@ -106,6 +106,23 @@ describe('createAudio', () => {
   });
 });
 
+describe('輸出鏈', () => {
+  it('音源先過限幅器,再過總音量,最後到輸出', () => {
+    const { audio, ctx } = setup();
+    audio.play('bossBoom');
+    const [compressor] = ctx.created.compressors;
+    const [master] = ctx.created.gains;
+    expect(compressor.threshold.value).toBe(-6);
+    expect(compressor.ratio.value).toBe(20);
+    expect(compressor.connectedTo).toContain(master);
+    expect(master.connectedTo).toContain(ctx.destination);
+    expect(master.connectedTo).not.toContain(compressor);
+    const voiceGains = ctx.created.gains.slice(1);
+    expect(voiceGains.length).toBeGreaterThan(0);
+    for (const gain of voiceGains) expect(gain.connectedTo).toContain(compressor);
+  });
+});
+
 describe('SILENT_AUDIO', () => {
   it('什麼都不做', () => {
     expect(SILENT_AUDIO.play('hit')).toBe(false);

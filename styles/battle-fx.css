@@ -7,6 +7,8 @@
 
 .fx-zone { position: absolute; inset: 0; z-index: var(--fx-z); pointer-events: none; }
 [data-fx="arena"] { overflow: hidden; }
+/* Above cards, target mark and coach arrow (2-3); below floating numbers (5) */
+[data-fx="heroes"], [data-fx="enemies"] { z-index: 4; }
 
 /* Screen shake: applied to .b-arena only (never the top bar, cast bar, coach text or skill bar) */
 .shake-light { animation: shake-light 0.2s linear; }
@@ -93,7 +95,12 @@
 .minion-card { animation: pop-in 0.3s ease-out; }
 
 /* "Strong effects" off: halve the per-skill visuals */
-.fx-soft .fxv { opacity: 0.5; }
+.fx-soft .fxv { opacity: 0.5; animation: fxv-soft-out 0.45s ease-in forwards; }
+
+@keyframes fxv-soft-out {
+  0%, 55% { opacity: 0.5; }
+  100% { opacity: 0; }
+}
 
 @keyframes shake-light {
   0%, 100% { transform: translate(0, 0); }

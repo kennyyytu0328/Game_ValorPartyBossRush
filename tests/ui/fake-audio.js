@@ -8,12 +8,16 @@ const param = (value = 0) => ({
 });
 
 const baseNode = () => ({
-  connect: vi.fn((dest) => dest),
+  connectedTo: [],
+  connect: vi.fn(function connect(dest) {
+    this.connectedTo.push(dest);
+    return dest;
+  }),
   disconnect: vi.fn(),
 });
 
 export function createFakeContext({ state = 'running', rejectResume = false } = {}) {
-  const created = { oscillators: [], sources: [], gains: [], filters: [] };
+  const created = { oscillators: [], sources: [], gains: [], filters: [], compressors: [] };
   const ctx = {
     state,
     currentTime: 0,
@@ -51,14 +55,18 @@ export function createFakeContext({ state = 'running', rejectResume = false } = 
       created.filters.push(node);
       return node;
     },
-    createDynamicsCompressor: () => ({
-      ...baseNode(),
-      threshold: param(-24),
-      knee: param(30),
-      ratio: param(12),
-      attack: param(0.003),
-      release: param(0.25),
-    }),
+    createDynamicsCompressor: () => {
+      const node = {
+        ...baseNode(),
+        threshold: param(-24),
+        knee: param(30),
+        ratio: param(12),
+        attack: param(0.003),
+        release: param(0.25),
+      };
+      created.compressors.push(node);
+      return node;
+    },
     createBuffer: (_channels, length) => ({ getChannelData: () => new Float32Array(length) }),
   };
   return ctx;

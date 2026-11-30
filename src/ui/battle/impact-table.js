@@ -72,9 +72,9 @@ export function abilityFx(abilityDef) {
   if (known) return known;
   if (hasEffect(abilityDef, 'summon')) return ABILITY_FX['call-goblins'];
   if (isDamaging(abilityDef)) {
-    return abilityDef.target === 'currentTarget'
-      ? ABILITY_FX['earth-smash']
-      : fx('boss-wave', 'heroes', 'bossBoom', 'heavy');
+    return abilityDef.target === 'allHeroes'
+      ? fx('boss-wave', 'heroes', 'bossBoom', 'heavy')
+      : ABILITY_FX['earth-smash'];
   }
   return ABILITY_FX['war-cry'];
 }

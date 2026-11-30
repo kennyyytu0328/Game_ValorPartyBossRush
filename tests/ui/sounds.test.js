@@ -41,4 +41,7 @@ describe('音色表', () => {
     expect(peak('ultFire')).toBeGreaterThan(peak('hit') * 2);
   });
   it('preview 的第一個 layer 是 tone', () => { expect(SOUNDS.preview.layers[0].kind).toBe('tone'); });
+  it('ultMeteor 的聲音在畫面消失(0.85 秒)前結束', () => {
+    expect(length(SOUNDS.ultMeteor)).toBeLessThanOrEqual(0.85);
+  });
 });

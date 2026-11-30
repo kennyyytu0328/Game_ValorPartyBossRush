@@ -122,15 +122,16 @@
 .b-arena {
   position: relative;
   flex: 1;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
 }
 
 /* Enemy area */
 .b-enemies {
   position: relative;
-  flex: 1;
+  /* basis is 0px, not 0 or 0%: a percentage basis resolves to content height here */
+  flex: 1 1 0px;
   min-height: 0;
   display: flex;
   align-items: center;
@@ -169,7 +170,7 @@
 .enemy .bar-text { font-size: 11px; }
 
 /* Heroes */
-.b-heroes { position: relative; display: flex; gap: var(--space-4); }
+.b-heroes { position: relative; flex: none; display: flex; gap: var(--space-4); }
 
 .row-group {
   position: relative;

@@ -22,10 +22,10 @@ export const SOUNDS = {
   },
   ultMeteor: {
     layers: [
-      tone('sawtooth', 1400, 120, 0, 0.5, 0.45),
-      tone('sine', 110, 40, 0.5, 0.35, 0.7),
-      tone('sine', 100, 38, 0.7, 0.35, 0.6),
-      tone('sine', 90, 35, 0.9, 0.4, 0.5),
+      tone('sawtooth', 1400, 120, 0, 0.25, 0.45),
+      tone('sine', 110, 40, 0.17, 0.3, 0.7),
+      tone('sine', 100, 38, 0.33, 0.3, 0.6),
+      tone('sine', 90, 35, 0.5, 0.35, 0.5),
     ],
   },
   ultWind: { layers: [noise('bandpass', 300, 3200, 0, 0.7, 0.45), noise('highpass', 800, 2400, 0.1, 0.6, 0.2)] },

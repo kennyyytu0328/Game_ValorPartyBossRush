@@ -55,6 +55,7 @@ describe('招式對應表', () => {
     const ability = (extra) => ({ id: 'new-move', target: 'allHeroes', effects: [{ type: 'damage', power: 1 }], ...extra });
     expect(abilityFx(ability({}))).toMatchObject({ visual: 'boss-wave', zone: 'heroes', shake: 'heavy' });
     expect(abilityFx(ability({ target: 'currentTarget' }))).toEqual(ABILITY_FX['earth-smash']);
+    expect(abilityFx(ability({ target: 'lowestHpBack' }))).toEqual(ABILITY_FX['earth-smash']);
     expect(abilityFx(ability({ target: 'self', effects: [{ type: 'summon', unitId: 'x', count: 2 }] }))).toEqual(ABILITY_FX['call-goblins']);
     expect(abilityFx(ability({ target: 'allEnemies', effects: [{ type: 'status', kind: 'atkUp', value: 1, duration: 5 }] }))).toEqual(ABILITY_FX['war-cry']);
   });

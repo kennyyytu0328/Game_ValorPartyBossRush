@@ -193,9 +193,15 @@ function presentStage(ctx, state, events) {
   const { cast } = state.boss;
   // Always read: the tracker must remember cast targets even on a frame we do not play.
   const cues = ctx.tracker.read(events, state);
-  // Paused (e.g. the summon notice card just opened): stay silent so no sound outlives halt().
-  if (ctx.loop.isPaused()) return;
-  ctx.stage.present(cues, state);
+  // Paused (e.g. the summon notice card just opened): stay silent so no sound outlives halt(),
+  // but keep the cues and play them on the next un-paused frame.
+  if (ctx.loop.isPaused()) {
+    ctx.pendingCues = [...ctx.pendingCues, ...cues];
+    return;
+  }
+  const due = [...ctx.pendingCues, ...cues];
+  ctx.pendingCues = [];
+  ctx.stage.present(due, state);
   ctx.stage.setThreat(cast ? 1 - cast.remaining / cast.total : null);
 }
 
@@ -221,7 +227,11 @@ function makeHandlers(ctx) {
       pruneQueues(ui, state);
       refresh();
       playEvents(ctx.view.el, events);
-      presentStage(ctx, state, events);
+      try {
+        presentStage(ctx, state, events);
+      } catch {
+        /* effects are cosmetic: never stall the battle */
+      }
     },
     onEnd(state) {
       ui.ended = true;
@@ -242,6 +252,7 @@ function createContext(app, boss, params) {
     app, boss, save, endTimer: null, view: null, loop: null, screenEl: null, stage: null,
     strong: resolveStrongFx(save.settings.strongFx, prefersReducedMotion()),
     tracker: createCueTracker(),
+    pendingCues: [],
     firstAttempt: (save.bosses[boss.id]?.attempts ?? 0) === 0,
     coachOn: Boolean(params.useCoach) && assist.offered,
     ui: {

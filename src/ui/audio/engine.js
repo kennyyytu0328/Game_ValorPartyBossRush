@@ -6,6 +6,7 @@ const ATTACK_SEC = 0.005;
 const FLOOR_GAIN = 0.0001;
 const NOISE_SEC = 1.5;
 const TAIL_SEC = 0.02;
+const LIMITER = { threshold: -6, knee: 3, ratio: 20, attack: 0.003, release: 0.15 };
 
 export const SILENT_AUDIO = {
   setVolume() {},
@@ -66,6 +67,7 @@ export function createAudio({ createContext = defaultCreateContext, now = defaul
   let level = 2;
   let ctx = null;
   let master = null;
+  let limiter = null;
   let noiseBuffer = null;
   let failed = false;
   let resuming = false;
@@ -86,15 +88,17 @@ export function createAudio({ createContext = defaultCreateContext, now = defaul
         return null;
       }
       master = created.createGain();
-      const compressor = created.createDynamicsCompressor();
-      master.connect(compressor);
-      compressor.connect(created.destination);
+      limiter = created.createDynamicsCompressor();
+      for (const [name, value] of Object.entries(LIMITER)) limiter[name].value = value;
+      limiter.connect(master);
+      master.connect(created.destination);
       ctx = created;
       applyVolume();
     } catch {
       failed = true;
       ctx = null;
       master = null;
+      limiter = null;
     }
     return ctx;
   }
@@ -105,8 +109,8 @@ export function createAudio({ createContext = defaultCreateContext, now = defaul
     for (const layer of sound.layers) {
       const start = base + layer.at;
       const source = layer.kind === 'tone'
-        ? buildTone(ctx, layer, start, rate, master)
-        : buildNoise(ctx, layer, start, rate, master, noiseBuffer);
+        ? buildTone(ctx, layer, start, rate, limiter)
+        : buildNoise(ctx, layer, start, rate, limiter, noiseBuffer);
       const end = start + layer.dur + TAIL_SEC;
       active.add(source);
       source.onended = () => active.delete(source);
@@ -175,6 +179,7 @@ export function createAudio({ createContext = defaultCreateContext, now = defaul
     }
     ctx = null;
     master = null;
+    limiter = null;
     noiseBuffer = null;
   }
 

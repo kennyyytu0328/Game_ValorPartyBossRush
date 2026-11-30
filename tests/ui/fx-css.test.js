@@ -33,6 +33,9 @@ describe('特效樣式', () => {
       expect(css, cls).toMatch(new RegExp(`\\.${cls}\\b`));
     }
   });
+  it('弱特效模式的畫面會在 450ms 內淡出', () => {
+    expect(read('styles/battle-fx.css')).toMatch(/@keyframes\s+fxv-soft-out/);
+  });
   it('每個招式畫面都有對應的樣式與動畫', () => {
     const css = read('styles/battle-impacts.css');
     expect(css).toMatch(/\.fxv\s*\{[^}]*position:\s*absolute/);
