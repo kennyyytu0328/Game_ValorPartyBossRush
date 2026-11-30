@@ -1,0 +1,41 @@
+import { describe, it, expect } from 'vitest';
+import { getFailureAdvice } from '../../src/game/advice.js';
+import { BOSS_BY_ID } from '../../src/data/bosses.js';
+import { HERO_BY_ID } from '../../src/data/heroes.js';
+
+const log = (over = {}) => ({ abilityUses: [], deaths: [], minHeroHpRatio: 0, minionSeconds: 0, bossShieldsExpired: 0, bossShieldsBroken: 0, healingDone: 0, ...over });
+const result = (over) => ({ bossId: 'x', outcome: 'lose', duration: 60, heroesDowned: 5, partyIds: [], log: log(over) });
+const defs = (...ids) => ids.map((id) => HERO_BY_ID[id]);
+const chief = BOSS_BY_ID['goblin-chief'];
+const cry = (time, outcome) => ({ abilityId: 'war-cry', time, outcome });
+const death = (time, cause) => ({ heroId: 'h', time, cause });
+
+describe('getFailureAdvice', () => {
+  it('關鍵招式沒被應對,且隊上有人能應對:點出時間、招式與該留的技能', () => {
+    const text = getFailureAdvice(result({ abilityUses: [cry(10.2, 'hit'), cry(26, 'hit')], deaths: [death(40, 'attack')] }), chief, defs('shadow-blade', 'shield-knight'));
+    expect(text).toContain('第 10 秒');
+    expect(text).toContain('【狂暴戰吼】');
+    expect(text).toContain('暗影刀客');
+    expect(text).toContain('【瞬步斷法】');
+  });
+  it('隊上沒人能應對:建議換英雄', () => {
+    const text = getFailureAdvice(result({ abilityUses: [cry(10, 'hit')], deaths: [death(40, 'attack')] }), chief, defs('shield-knight', 'star-mage'));
+    expect(text).toContain('打斷');
+    expect(text).toContain('換');
+  });
+  it('招式都有應對時不怪罪招式', () => {
+    const text = getFailureAdvice(result({ abilityUses: [cry(10, 'interrupted')], minionSeconds: 60, deaths: [death(40, 'minion')] }), chief, defs('shadow-blade'));
+    expect(text).toContain('小怪');
+  });
+  it('護盾沒打破', () => {
+    expect(getFailureAdvice(result({ bossShieldsExpired: 1, deaths: [death(40, 'attack')] }), chief, defs('shadow-blade'))).toContain('護盾');
+  });
+  it('被磨死且沒有補師:建議帶治療', () => {
+    const text = getFailureAdvice(result({ deaths: [death(30, 'dot'), death(40, 'attack')] }), chief, defs('shield-knight', 'star-mage'));
+    expect(text).toContain('治療');
+  });
+  it('其他情況給通用鼓勵,而且一定回傳非空字串', () => {
+    expect(getFailureAdvice(result({}), chief, [])).toContain('再試一次');
+    expect(getFailureAdvice(result({ deaths: [death(30, 'dot')] }), chief, defs('dawn-priest')).length).toBeGreaterThan(0);
+  });
+});
