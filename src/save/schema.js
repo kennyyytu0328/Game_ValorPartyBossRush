@@ -1,10 +1,18 @@
 import { HEROES } from '../data/heroes.js';
 import { BOSSES } from '../data/bosses.js';
+import { CHAPTER_LEVEL_CAPS, SKILL_MAX_LEVEL } from '../data/progression.js';
+import { xpToNext } from '../game/progression.js';
+import { PARTY_SIZE } from '../game/party.js';
 
 export const SAVE_VERSION = 1;
 const START_LEVEL = 1;
 const START_SKILL_LEVEL = 1;
 const DEFAULT_SPEED = 1;
+const ALLOWED_SPEEDS = [1, 1.5];
+const MAX_SKILL_POINTS = 999;
+const MAX_COUNTER = 9999;
+const STAR_COUNT = 3;
+const MIN_COUNT = 0;
 
 function newBossRecord() {
   return { cleared: false, stars: [false, false, false], lossStreak: 0, attempts: 0 };
@@ -30,4 +38,95 @@ export function createNewSave(now) {
     lastParty: null,
     settings: { speed: DEFAULT_SPEED, autoCast: false },
   };
+}
+
+const has = (obj, key) => Object.hasOwn(obj, key);
+
+function isPlainObject(value) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+function field(obj, key) {
+  return isPlainObject(obj) && has(obj, key) ? obj[key] : undefined;
+}
+
+function clampInt(value, min, max, fallback) {
+  if (!Number.isInteger(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
+}
+
+function timeOr(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
+function boolOr(value, fallback) {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+function sanitizeHero(raw, base) {
+  const rawLevels = field(raw, 'skillLevels');
+  const skillLevels = base.skillLevels.map((fallback, i) => (
+    Array.isArray(rawLevels) ? clampInt(rawLevels[i], START_SKILL_LEVEL, SKILL_MAX_LEVEL, fallback) : fallback
+  ));
+  return { unlocked: base.unlocked || field(raw, 'unlocked') === true, skillLevels };
+}
+
+function sanitizeBoss(raw, base) {
+  const rawStars = field(raw, 'stars');
+  const validStars = Array.isArray(rawStars) && rawStars.length === STAR_COUNT
+    && rawStars.every((star) => typeof star === 'boolean');
+  return {
+    cleared: boolOr(field(raw, 'cleared'), base.cleared),
+    stars: validStars ? [rawStars[0], rawStars[1], rawStars[2]] : [...base.stars],
+    lossStreak: clampInt(field(raw, 'lossStreak'), MIN_COUNT, MAX_COUNTER, base.lossStreak),
+    attempts: clampInt(field(raw, 'attempts'), MIN_COUNT, MAX_COUNTER, base.attempts),
+  };
+}
+
+function sanitizeRecords(rawMap, baseMap, sanitizeOne) {
+  const out = {};
+  for (const id of Object.keys(baseMap)) {
+    out[id] = sanitizeOne(field(rawMap, id), baseMap[id]);
+  }
+  return out;
+}
+
+function sanitizeParty(raw, heroIds) {
+  if (!Array.isArray(raw) || raw.length !== PARTY_SIZE) return null;
+  const known = raw.every((id) => typeof id === 'string' && heroIds.includes(id));
+  return known && new Set(raw).size === PARTY_SIZE ? [...raw] : null;
+}
+
+function sanitizeSettings(raw, base) {
+  const speed = field(raw, 'speed');
+  return {
+    speed: ALLOWED_SPEEDS.includes(speed) ? speed : base.speed,
+    autoCast: boolOr(field(raw, 'autoCast'), base.autoCast),
+  };
+}
+
+export function sanitizeSave(raw, now) {
+  if (!isPlainObject(raw) || typeof field(raw, 'version') !== 'number') return { ok: false, reason: 'invalid' };
+  if (raw.version > SAVE_VERSION) return { ok: false, reason: 'version' };
+  const base = createNewSave(now);
+  const maxLevel = Math.max(...CHAPTER_LEVEL_CAPS);
+  const teamLevel = clampInt(field(raw, 'teamLevel'), START_LEVEL, maxLevel, base.teamLevel);
+  const save = {
+    version: SAVE_VERSION,
+    createdAt: timeOr(field(raw, 'createdAt'), now),
+    updatedAt: timeOr(field(raw, 'updatedAt'), now),
+    lastExportAt: timeOr(field(raw, 'lastExportAt'), null),
+    dirtySinceExport: boolOr(field(raw, 'dirtySinceExport'), base.dirtySinceExport),
+    teamLevel,
+    xp: clampInt(field(raw, 'xp'), 0, xpToNext(teamLevel) - 1, base.xp),
+    skillPoints: clampInt(field(raw, 'skillPoints'), 0, MAX_SKILL_POINTS, base.skillPoints),
+    heroes: sanitizeRecords(field(raw, 'heroes'), base.heroes, sanitizeHero),
+    bosses: sanitizeRecords(field(raw, 'bosses'), base.bosses, sanitizeBoss),
+    features: { skillUpgrade: boolOr(field(field(raw, 'features'), 'skillUpgrade'), base.features.skillUpgrade) },
+    lastParty: sanitizeParty(field(raw, 'lastParty'), Object.keys(base.heroes)),
+    settings: sanitizeSettings(field(raw, 'settings'), base.settings),
+  };
+  return { ok: true, save };
 }

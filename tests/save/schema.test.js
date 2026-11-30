@@ -1,0 +1,66 @@
+import { describe, it, expect } from 'vitest';
+import { createNewSave, sanitizeSave, SAVE_VERSION } from '../../src/save/schema.js';
+import { CHAPTER_LEVEL_CAPS } from '../../src/data/progression.js';
+
+const fresh = () => createNewSave(100);
+const clean = (raw) => sanitizeSave(raw, 500);
+
+describe('sanitizeSave', () => {
+  it('合格的存檔原樣通過', () => { expect(clean(fresh())).toEqual({ ok: true, save: fresh() }); });
+  it.each([[null], [undefined], [42], ['text'], [[]], [{}], [{ version: 'one' }]])('%j 不合格', (raw) => {
+    expect(clean(raw)).toEqual({ ok: false, reason: 'invalid' });
+  });
+  it('版本比目前新時拒絕', () => {
+    expect(clean({ ...fresh(), version: SAVE_VERSION + 1 })).toEqual({ ok: false, reason: 'version' });
+  });
+  it('缺少的欄位補預設值', () => {
+    const { save } = clean({ version: 1, teamLevel: 4 });
+    expect(save.teamLevel).toBe(4);
+    expect(save.heroes['shield-knight']).toEqual({ unlocked: true, skillLevels: [1, 1] });
+    expect(save.bosses['stone-golem'].stars).toEqual([false, false, false]);
+    expect(save.settings).toEqual({ speed: 1, autoCast: false });
+  });
+  it('數值被夾回合理範圍', () => {
+    const raw = { ...fresh(), teamLevel: 9999, xp: -5, skillPoints: 1e9 };
+    raw.heroes = { ...raw.heroes, 'shield-knight': { unlocked: true, skillLevels: [99, 0] } };
+    const { save } = clean(raw);
+    expect(save.teamLevel).toBe(Math.max(...CHAPTER_LEVEL_CAPS));
+    expect(save.xp).toBe(0);
+    expect(save.skillPoints).toBe(999);
+    expect(save.heroes['shield-knight'].skillLevels).toEqual([3, 1]);
+  });
+  it('型別不對的欄位用預設值', () => {
+    const raw = { ...fresh(), teamLevel: '5', skillPoints: NaN, settings: { speed: 3, autoCast: 'yes' }, lastParty: 'abc', createdAt: 'x' };
+    const { save } = clean(raw);
+    expect(save.teamLevel).toBe(1);
+    expect(save.skillPoints).toBe(0);
+    expect(save.settings).toEqual({ speed: 1, autoCast: false });
+    expect(save.lastParty).toBeNull();
+    expect(save.createdAt).toBe(500);
+  });
+  it('丟掉不認得的英雄與魔王,起始英雄一律解鎖', () => {
+    const raw = fresh();
+    raw.heroes = { ...raw.heroes, hacker: { unlocked: true, skillLevels: [3, 3] }, 'shield-knight': { unlocked: false, skillLevels: [1, 1] } };
+    raw.bosses = { ...raw.bosses, 'secret-boss': { cleared: true, stars: [true, true, true], lossStreak: 0, attempts: 1 } };
+    const { save } = clean(raw);
+    expect(save.heroes.hacker).toBeUndefined();
+    expect(save.bosses['secret-boss']).toBeUndefined();
+    expect(save.heroes['shield-knight'].unlocked).toBe(true);
+  });
+  it('含不認得英雄的 lastParty 清為 null;stars 形狀不對時全為 false', () => {
+    const raw = { ...fresh(), lastParty: ['shield-knight', 'flame-swordsman', 'star-mage', 'gale-ranger', 'nobody'] };
+    raw.bosses = { ...raw.bosses, 'stone-golem': { cleared: true, stars: [true, 'yes'], lossStreak: -3, attempts: 2.5 } };
+    const { save } = clean(raw);
+    expect(save.lastParty).toBeNull();
+    expect(save.bosses['stone-golem']).toEqual({ cleared: true, stars: [false, false, false], lossStreak: 0, attempts: 0 });
+  });
+  it('__proto__ 與 constructor 不會污染結果', () => {
+    const raw = JSON.parse('{"version":1,"__proto__":{"polluted":true},"heroes":{"__proto__":{"unlocked":true},"constructor":{"unlocked":true}}}');
+    const { ok, save } = clean(raw);
+    expect(ok).toBe(true);
+    expect(save.polluted).toBeUndefined();
+    expect({}.polluted).toBeUndefined();
+    expect(Object.hasOwn(save.heroes, 'constructor')).toBe(false);
+    expect(Object.keys(save.heroes)).toHaveLength(8);
+  });
+});
