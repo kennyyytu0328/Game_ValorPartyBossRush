@@ -7,6 +7,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 5173;
 const HOST = process.argv.includes('--host') ? '0.0.0.0' : '127.0.0.1';
 
+// Only these top-level entries are served; everything else (.git, docs, tests, ...) is 404.
+const SERVED_ENTRIES = ['index.html', 'manifest.webmanifest', 'assets', 'styles', 'src'];
+
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -26,6 +29,7 @@ async function resolveFile(urlPath) {
   const pathname = decodeURIComponent(urlPath.split('?')[0]);
   const target = resolve(join(ROOT, pathname));
   if (target !== ROOT && !target.startsWith(ROOT + sep)) return { status: 403 };
+  if (target !== ROOT && !SERVED_ENTRIES.includes(target.slice(ROOT.length + 1).split(sep)[0])) return { status: 404 };
   const info = await stat(target).catch(() => null);
   if (!info) return { status: 404 };
   return { status: 200, file: info.isDirectory() ? join(target, 'index.html') : target };
