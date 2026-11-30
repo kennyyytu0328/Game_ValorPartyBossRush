@@ -1,7 +1,7 @@
 import { BOSS_BY_ID } from '../../data/bosses.js';
 import { ROLES, ROLE_LABEL, RESPONSE_LABEL } from '../../data/vocab.js';
 import { INSPIRE_PER_STACK } from '../../data/progression.js';
-import { PARTY_SIZE, usableLastParty } from '../../game/party.js';
+import { PARTY_SIZE, orderParty, usableLastParty } from '../../game/party.js';
 import { clear, h } from '../dom.js';
 import { portrait } from '../portrait.js';
 import { assistOptions, bossNameUnlocking, partyScreenModel } from '../view-models.js';
@@ -27,7 +27,8 @@ function rosterCard(row, onToggle) {
 }
 
 function slots(model) {
-  const picked = model.roster.filter((r) => r.selected);
+  const rowById = Object.fromEntries(model.roster.map((r) => [r.heroId, r]));
+  const picked = orderParty(model.roster.filter((r) => r.selected).map((r) => r.heroId)).map((id) => rowById[id]);
   const cells = [];
   for (let i = 0; i < PARTY_SIZE; i += 1) {
     const row = picked[i];

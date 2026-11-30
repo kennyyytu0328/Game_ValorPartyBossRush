@@ -1,6 +1,6 @@
-import { HERO_BY_ID } from '../data/heroes.js';
+import { HEROES, HERO_BY_ID } from '../data/heroes.js';
 import { BOSS_BY_ID } from '../data/bosses.js';
-import { ROLES } from '../data/vocab.js';
+import { ROLES, ROLE_ROW, ROLE_TARGET_PRIORITY } from '../data/vocab.js';
 import { GROWTH_PER_LEVEL, INSPIRE_PER_STACK } from '../data/progression.js';
 
 export const PARTY_SIZE = 5;
@@ -39,9 +39,28 @@ export function usableLastParty(save) {
   return validateParty(save, save.lastParty).ok ? [...save.lastParty] : null;
 }
 
+const ROW_ORDER = { front: 0, back: 1 };
+
+function orderKey(id) {
+  const def = HERO_BY_ID[id];
+  return [ROW_ORDER[ROLE_ROW[def.role]], ROLE_TARGET_PRIORITY[def.role], HEROES.indexOf(def)];
+}
+
+// 前排在前、再依被魔王鎖定的優先順序、再依名冊順序;未知 id 保持原順序排在最後
+export function orderParty(partyIds) {
+  const known = partyIds.filter((id) => HERO_BY_ID[id]);
+  const unknown = partyIds.filter((id) => !HERO_BY_ID[id]);
+  const sorted = [...known].sort((a, b) => {
+    const ka = orderKey(a);
+    const kb = orderKey(b);
+    return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2];
+  });
+  return [...sorted, ...unknown];
+}
+
 export function buildBattleConfig({ save, bossId, partyIds, inspireStacks, seed }) {
   const inspire = 1 + INSPIRE_PER_STACK * inspireStacks;
-  const heroes = partyIds.map((id) => {
+  const heroes = orderParty(partyIds).map((id) => {
     const def = HERO_BY_ID[id];
     const stats = heroStatsAtLevel(def, save.teamLevel);
     return {
