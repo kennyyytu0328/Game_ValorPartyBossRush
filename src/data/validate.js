@@ -203,6 +203,22 @@ function validateAbility(ability, minionIds) {
   return errors.map((m) => `${ability.id}: ${m}`);
 }
 
+function validatePhases(def, abilities) {
+  const { phases } = def;
+  const errors = [];
+  if (phases !== undefined) {
+    const valid = Array.isArray(phases) && phases.length > 0
+      && phases.every((p, i) => isNum(p) && p > 0 && p <= 1 && (i === 0 || p < phases[i - 1]));
+    need(errors, valid, 'phases 必須是介於 0 與 1、由大到小遞減的數字陣列');
+  }
+  const count = Array.isArray(phases) ? phases.length : 1;
+  for (const a of abilities) {
+    if (a?.phase === undefined) continue;
+    need(errors, isPositiveInt(a.phase) && a.phase <= count, `${a.id}: phase 不可超過階段數 ${count}`);
+  }
+  return errors;
+}
+
 function validateMinions(minions) {
   if (!minions || typeof minions !== 'object') return ['缺少 minions'];
   const errors = [];
@@ -272,7 +288,7 @@ export function validateBoss(def, heroIds) {
   need(errors, abilities.length > 0, '魔王至少要有一個招式');
   const minionIds = Object.keys(def.minions ?? {});
   abilities.forEach((a) => errors.push(...validateAbility(a, minionIds)));
-  errors.push(...validateMinions(def.minions), ...validateStar3(def.star3, abilities.map((a) => a?.id)),
+  errors.push(...validatePhases(def, abilities), ...validateMinions(def.minions), ...validateStar3(def.star3, abilities.map((a) => a?.id)),
     ...validateRewards(def.rewards, heroIds));
   return errors;
 }

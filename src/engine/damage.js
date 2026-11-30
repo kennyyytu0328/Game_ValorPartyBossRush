@@ -1,4 +1,5 @@
-import { ENRAGE_STEP } from './constants.js';
+import { BOSS_ID, ENRAGE_STEP } from './constants.js';
+import { absorbWithBossShield } from './boss-shield.js';
 import { attackMultipliers, mitigationBonus, rollCrit } from './passives.js';
 import { statusValue } from './statuses.js';
 import { findUnit } from './targeting.js';
@@ -22,9 +23,12 @@ function trackHeroHp(state, target) {
   state.log.minHeroHpRatio = Math.min(state.log.minHeroHpRatio, target.hp / target.maxHp);
 }
 
-function damageEvent(state, { sourceId, targetId, amount, damageType, crit }) {
+function damageEvent(state, {
+  sourceId, targetId, amount, damageType, crit, immune,
+}) {
   const event = { type: 'damage', time: state.time, sourceId, targetId, amount, damageType };
   if (crit) event.crit = true;
+  if (immune) event.immune = true;
   return event;
 }
 
@@ -32,7 +36,13 @@ export function applyDamage(state, spec) {
   const target = findUnit(state, spec.targetId);
   if (!target || !target.alive) return [];
   const events = [damageEvent(state, spec)];
-  target.hp = Math.max(0, target.hp - absorbWithShield(target, spec.amount));
+  let { amount } = spec;
+  if (target.id === BOSS_ID) {
+    const absorbed = absorbWithBossShield(state, amount);
+    amount = absorbed.remaining;
+    events.push(...absorbed.events);
+  }
+  target.hp = Math.max(0, target.hp - absorbWithShield(target, amount));
   trackHeroHp(state, target);
   if (target.hp > 0) return events;
   target.alive = false;
@@ -73,6 +83,20 @@ function vulnerableMultiplier(target, damageType) {
   return 1 + (status?.value ?? 0);
 }
 
+function isImmune(target, damageType) {
+  return target.statuses.some((s) => s.kind === 'immune' && (!s.damageType || s.damageType === damageType));
+}
+
+// 前排英雄打到帶 reflect 的目標時,自己吃 dealt × value 的反彈傷害。
+// 反彈走 source 為空的結算,所以不會再被反彈,也不會觸發吸血
+function reflectedDamage(work, { source, target, dealt, damageType }) {
+  const ratio = statusValue(target, 'reflect');
+  if (source?.kind !== 'hero' || source.row !== 'front' || ratio <= 0 || dealt <= 0) return [];
+  return dealDamage(work, {
+    target: source, atk: dealt * ratio, power: 1, damageType, cause: 'attack',
+  }).events;
+}
+
 // 造成傷害的一方(有 source 時)的倍率:atkUp、被動、暴擊
 function outgoing(work, source, target) {
   if (!source) return { mults: [], crit: false };
@@ -93,8 +117,11 @@ export function dealDamage(work, { source = null, target, atk, power, damageType
     mitigation: effectiveMitigation(target, damageType),
     multipliers: [...multipliers, vulnerableMultiplier(target, damageType), ...out.mults],
   });
+  const immune = isImmune(target, damageType);
+  const dealt = immune ? 0 : amount;
   const events = applyDamage(work, {
-    sourceId: source?.id, targetId: target.id, amount, damageType, cause, crit: out.crit,
+    sourceId: source?.id, targetId: target.id, amount: dealt, damageType, cause, crit: out.crit, immune,
   });
-  return { events, amount };
+  events.push(...reflectedDamage(work, { source, target, dealt, damageType }));
+  return { events, amount: dealt };
 }

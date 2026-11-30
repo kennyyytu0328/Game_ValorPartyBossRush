@@ -30,7 +30,27 @@ function markFired(work, ability, threshold) {
   work.boss.firedThresholds = { ...work.boss.firedThresholds, [ability.id]: [...fired, threshold] };
 }
 
+// 有 phases 的魔王只有目前階段的招式生效;沒有 phases 則全部生效
+function isActive(work, ability) {
+  return !work.boss.def.phases || (ability.phase ?? 1) === work.boss.phase;
+}
+
+// phases[0] 是階段 1 的起點(100%);血量比例低於 phases[n](n ≥ 1)時進入階段 n + 1,階段只增不減
+function tickPhase(work) {
+  const { phases } = work.boss.def;
+  if (!phases) return [];
+  const boss = findUnit(work, BOSS_ID);
+  const ratio = boss.hp / boss.maxHp;
+  const events = [];
+  while (work.boss.phase < phases.length && ratio < phases[work.boss.phase]) {
+    work.boss.phase += 1;
+    events.push({ type: 'phase', time: work.time, phase: work.boss.phase });
+  }
+  return events;
+}
+
 function isDue(work, ability) {
+  if (!isActive(work, ability)) return false;
   if (ability.trigger.type === 'interval') return work.boss.timers[ability.id] <= TIMER_EPSILON;
   return pendingThreshold(work, ability) !== undefined;
 }
@@ -42,7 +62,11 @@ function nextDueAbility(work) {
 
 function tickTimers(work, dt) {
   const timers = {};
-  for (const [id, t] of Object.entries(work.boss.timers)) timers[id] = Math.max(0, t - dt);
+  for (const ability of work.boss.def.abilities) {
+    const t = work.boss.timers[ability.id];
+    if (t === undefined) continue;
+    timers[ability.id] = isActive(work, ability) ? Math.max(0, t - dt) : t;
+  }
   work.boss.timers = timers;
 }
 
@@ -93,7 +117,7 @@ function tickCast(work, dt) {
 // 步驟 3 的前半:軟狂暴、招式觸發、讀條。之後由 step 決定魔王是否普攻(讀條中不普攻)
 export function tickBoss(work, dt) {
   if (!findUnit(work, BOSS_ID).alive) return [];
-  const events = tickEnrage(work);
+  const events = [...tickEnrage(work), ...tickPhase(work)];
   if (work.boss.cast) return [...events, ...tickCast(work, dt)];
   tickTimers(work, dt);
   const ability = nextDueAbility(work);

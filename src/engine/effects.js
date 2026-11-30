@@ -1,4 +1,6 @@
-import { BOSS_ID, DEFAULT_DAMAGE_TYPE, STAGGER_DURATION } from './constants.js';
+import {
+  BOSS_FREEZE_AS_SLOW, BOSS_ID, DEFAULT_DAMAGE_TYPE, STAGGER_DURATION,
+} from './constants.js';
 import { applyHeal, applyShield, dealDamage } from './damage.js';
 import { addStatus, hasStatus, removeCleansable } from './statuses.js';
 import { createMinion } from './state.js';
@@ -50,12 +52,19 @@ function buildStatus(source, effect) {
   return status;
 }
 
+// 魔王不吃控場:凍結在套用時就換成同時間的緩速
+function bossSafeEffect(target, effect) {
+  if (effect.kind !== 'freeze' || target.kind !== 'boss') return effect;
+  return { ...effect, kind: 'slow', value: BOSS_FREEZE_AS_SLOW };
+}
+
 function statusEffect(work, source, targets, effect) {
   return targets.map((target) => {
-    addStatus(target, buildStatus(source, effect));
+    const applied = bossSafeEffect(target, effect);
+    addStatus(target, buildStatus(source, applied));
     return {
       type: 'statusApplied', time: work.time, sourceId: source.id, targetId: target.id,
-      kind: effect.kind, value: effect.value,
+      kind: applied.kind, value: applied.value,
     };
   });
 }
@@ -96,12 +105,21 @@ function summonEffect(work, source, targets, effect) {
   return [{ type: 'summon', time: work.time, sourceId: source.id, unitIds: spawned.map((u) => u.id) }];
 }
 
+// 新護盾取代舊的;cause 記下是哪個招式立的,到期懲罰擊倒英雄時當死因
+function bossShieldEffect(work, source, targets, effect, cause) {
+  return targets.filter((t) => t.id === BOSS_ID).map((boss) => {
+    const hp = Math.round(boss.maxHp * effect.percentMaxHp);
+    work.boss.shield = { hp, max: hp, remaining: effect.duration, onExpire: effect.onExpire, cause };
+    return { type: 'bossShieldUp', time: work.time, sourceId: source.id, targetId: boss.id, amount: hp };
+  });
+}
+
 const HANDLERS = {
   damage: damageEffect, heal: healEffect, shield: shieldEffect, status: statusEffect, cleanse: cleanseEffect,
-  interrupt: interruptEffect, summon: summonEffect,
+  interrupt: interruptEffect, summon: summonEffect, bossShield: bossShieldEffect,
 };
 
-// bossShield 由 Task 7 加入;遇到先略過。cause 是擊倒英雄時記入 log.deaths 的死因
+// cause 是擊倒英雄時記入 log.deaths 的死因
 export function applyEffects(work, { source, targets, effects, cause = 'attack' }) {
   const events = [];
   for (const effect of effects) {

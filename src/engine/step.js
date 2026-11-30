@@ -2,6 +2,7 @@ import {
   AUTO_ATTACK_POWER, BOSS_ID, TIMER_EPSILON, TIME_PRECISION,
 } from './constants.js';
 import { tickBoss } from './boss.js';
+import { tickBossShield } from './boss-shield.js';
 import { dealDamage } from './damage.js';
 import { attackSpeed, onHeroAttack } from './passives.js';
 import { castSkill, tickCooldowns } from './skills.js';
@@ -114,7 +115,7 @@ export function step(state, dt, commands = []) {
   const events = [];
   applyCommands(work, commands, events);
   // 2. 狀態每秒結算與到期、冷卻與護盾倒數
-  events.push(...tickStatuses(work, dt));
+  events.push(...tickStatuses(work, dt), ...tickBossShield(work, dt));
   tickCooldowns(work, dt);
   bossPhase(work, dt, events);
   minionPhase(work, dt, events);
