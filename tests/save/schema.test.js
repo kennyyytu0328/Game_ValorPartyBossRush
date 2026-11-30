@@ -18,7 +18,7 @@ describe('sanitizeSave', () => {
     expect(save.teamLevel).toBe(4);
     expect(save.heroes['shield-knight']).toEqual({ unlocked: true, skillLevels: [1, 1] });
     expect(save.bosses['stone-golem'].stars).toEqual([false, false, false]);
-    expect(save.settings).toEqual({ speed: 1, autoCast: false });
+    expect(save.settings).toEqual({ speed: 1, autoCast: false, sound: 2, strongFx: 'auto' });
   });
   it('數值被夾回合理範圍', () => {
     const raw = { ...fresh(), teamLevel: 9999, xp: -5, skillPoints: 1e9 };
@@ -34,9 +34,19 @@ describe('sanitizeSave', () => {
     const { save } = clean(raw);
     expect(save.teamLevel).toBe(1);
     expect(save.skillPoints).toBe(0);
-    expect(save.settings).toEqual({ speed: 1, autoCast: false });
+    expect(save.settings).toEqual({ speed: 1, autoCast: false, sound: 2, strongFx: 'auto' });
     expect(save.lastParty).toBeNull();
     expect(save.createdAt).toBe(500);
+  });
+  it('音效與強烈特效:合格的值保留,不合格的值用預設', () => {
+    const keep = clean({ ...fresh(), settings: { speed: 1.5, autoCast: true, sound: 0, strongFx: 'off' } }).save;
+    expect(keep.settings).toEqual({ speed: 1.5, autoCast: true, sound: 0, strongFx: 'off' });
+    for (const sound of [7, -1, 1.5, '2', null]) {
+      expect(clean({ ...fresh(), settings: { sound } }).save.settings.sound).toBe(2);
+    }
+    for (const strongFx of ['yes', true, 1, null]) {
+      expect(clean({ ...fresh(), settings: { strongFx } }).save.settings.strongFx).toBe('auto');
+    }
   });
   it('丟掉不認得的英雄與魔王,起始英雄一律解鎖', () => {
     const raw = fresh();

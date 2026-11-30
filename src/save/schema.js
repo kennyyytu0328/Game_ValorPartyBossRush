@@ -9,6 +9,10 @@ const START_LEVEL = 1;
 const START_SKILL_LEVEL = 1;
 const DEFAULT_SPEED = 1;
 const ALLOWED_SPEEDS = [1, 1.5];
+export const SOUND_LEVELS = [0, 1, 2, 3];
+export const STRONG_FX_MODES = ['auto', 'on', 'off'];
+const DEFAULT_SOUND = 2;
+const DEFAULT_STRONG_FX = 'auto';
 const MAX_SKILL_POINTS = 999;
 const MAX_COUNTER = 9999;
 const STAR_COUNT = 3;
@@ -36,7 +40,7 @@ export function createNewSave(now) {
     bosses: Object.fromEntries(BOSSES.map((boss) => [boss.id, newBossRecord()])),
     features: { skillUpgrade: false },
     lastParty: null,
-    settings: { speed: DEFAULT_SPEED, autoCast: false },
+    settings: { speed: DEFAULT_SPEED, autoCast: false, sound: DEFAULT_SOUND, strongFx: DEFAULT_STRONG_FX },
   };
 }
 
@@ -101,9 +105,13 @@ function sanitizeParty(raw, heroIds) {
 
 function sanitizeSettings(raw, base) {
   const speed = field(raw, 'speed');
+  const sound = field(raw, 'sound');
+  const strongFx = field(raw, 'strongFx');
   return {
     speed: ALLOWED_SPEEDS.includes(speed) ? speed : base.speed,
     autoCast: boolOr(field(raw, 'autoCast'), base.autoCast),
+    sound: SOUND_LEVELS.includes(sound) ? sound : base.sound,
+    strongFx: STRONG_FX_MODES.includes(strongFx) ? strongFx : base.strongFx,
   };
 }
 
