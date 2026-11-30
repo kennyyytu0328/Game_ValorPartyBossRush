@@ -13,7 +13,7 @@ const DOWN_TEXT = '倒下';
 const STAGGER_TEXT = '打斷!';
 const ENRAGE_TEXT = '狂暴!';
 
-function layerOf(viewEl, unitId) {
+export function layerOf(viewEl, unitId) {
   if (unitId === undefined) return null;
   const unit = viewEl.querySelector(`[data-unit="${CSS.escape(unitId)}"]`);
   return unit ? unit.querySelector('.fx-layer') : null;

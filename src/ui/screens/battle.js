@@ -16,6 +16,10 @@ import { SUMMON_CARD_TEXT, showNoticeCard, showTutorial } from '../battle/tutori
 import {
   COACH_SLOW_FACTOR, COACH_SLOW_MAX_MS, MAX_FRAME_MS, createBattleLoop,
 } from '../battle/loop.js';
+import { createStage } from '../battle/stage.js';
+import { createCueTracker } from '../battle/cues.js';
+import { ULTIMATE_INDEX } from '../battle/impact-table.js';
+import { prefersReducedMotion, resolveStrongFx } from '../fx-settings.js';
 import { assistOptions } from '../view-models.js';
 
 const TUTORIAL_BOSS_ID = 'stone-golem';
@@ -134,6 +138,7 @@ function makeInputHandlers(ctx, refresh) {
       ui.queued = new Set([...ui.queued, key]);
       ctx.loop.queue({ type: 'cast', heroId, skillIndex });
       ctx.coach.release();
+      if (skillIndex === ULTIMATE_INDEX) ctx.stage.announceUltimate(heroId);
       refresh();
     },
     onFocus(enemyId) {
@@ -154,6 +159,7 @@ function makeInputHandlers(ctx, refresh) {
         ctx.loop.resume();
       } else {
         ctx.loop.pause();
+        ctx.stage.halt();
       }
       refresh();
     },
@@ -164,6 +170,7 @@ function makeInputHandlers(ctx, refresh) {
     autoPause() {
       if (ui.ended || ctx.loop.isPaused()) return;
       ctx.loop.pause();
+      ctx.stage.halt();
       refresh();
     },
   };
@@ -175,10 +182,17 @@ function maybeShowSummonCard(ctx, events) {
   if (ui.summonCardShown || !ctx.firstAttempt || !events.some((e) => e.type === 'summon')) return;
   ui.summonCardShown = true;
   loop.pause();
+  ctx.stage.halt();
   showNoticeCard(ctx.screenEl, SUMMON_CARD_TEXT, () => {
     ui.lastTick = null;
     loop.resume();
   });
+}
+
+function presentStage(ctx, state, events) {
+  const { cast } = state.boss;
+  ctx.stage.present(ctx.tracker.read(events, state), state);
+  ctx.stage.setThreat(cast ? 1 - cast.remaining / cast.total : null);
 }
 
 function makeHandlers(ctx) {
@@ -203,6 +217,7 @@ function makeHandlers(ctx) {
       pruneQueues(ui, state);
       refresh();
       playEvents(ctx.view.el, events);
+      presentStage(ctx, state, events);
     },
     onEnd(state) {
       ui.ended = true;
@@ -220,7 +235,9 @@ function createContext(app, boss, params) {
     save, bossId: boss.id, partyIds: params.partyIds, inspireStacks, seed: Math.floor(Date.now()),
   }));
   const ctx = {
-    app, boss, save, endTimer: null, view: null, loop: null, screenEl: null,
+    app, boss, save, endTimer: null, view: null, loop: null, screenEl: null, stage: null,
+    strong: resolveStrongFx(save.settings.strongFx, prefersReducedMotion()),
+    tracker: createCueTracker(),
     firstAttempt: (save.bosses[boss.id]?.attempts ?? 0) === 0,
     coachOn: Boolean(params.useCoach) && assist.offered,
     ui: {
@@ -246,6 +263,9 @@ export function render(app, params) {
     onUpdate: on.onUpdate,
     onEnd: on.onEnd,
   });
+  ctx.stage = createStage({
+    viewEl: ctx.view.el, audio: app.audio, loop: ctx.loop, strong: ctx.strong,
+  });
   ctx.loop.setSpeed(ctx.ui.speed);
   const detach = attachAutoPause(on.autoPause);
   const el = h('section', { class: 'screen battle-screen' }, ctx.view.el);
@@ -263,6 +283,7 @@ export function render(app, params) {
       clearTimeout(ctx.endTimer);
       ctx.loop.dispose();
       detach();
+      ctx.stage.dispose();
       ctx.view.dispose();
     },
   };
