@@ -15,7 +15,7 @@ function tickEnrage(work) {
   const stacks = enrageStacksAt(work.time);
   if (stacks <= work.boss.enrageStacks) return [];
   work.boss.enrageStacks = stacks;
-  return [{ type: 'enrage', time: work.time, stacks }];
+  return [{ type: 'enrage', time: work.time, stacks, targetId: BOSS_ID }];
 }
 
 function pendingThreshold(work, ability) {
