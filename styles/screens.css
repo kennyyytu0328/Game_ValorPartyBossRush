@@ -13,10 +13,87 @@
 
 .screen-head h1 { margin: 0; }
 
-/* Main menu */
+/* Main menu & 3D Home Title Screen */
 .menu {
   padding-top: var(--space-4);
   text-align: center;
+}
+
+.home-screen {
+  position: relative;
+  max-width: 1400px;
+  height: calc(100vh - 2 * var(--space-3));
+  height: calc(100dvh - 2 * var(--space-3));
+  padding: var(--space-4);
+  border-radius: 16px;
+  border: 2px solid rgba(130, 175, 255, 0.3);
+  background: #0f162d;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-3d-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.home-3d-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 15, 32, 0.62) 0%, rgba(10, 15, 32, 0.08) 38%, rgba(10, 15, 32, 0.08) 65%, rgba(10, 15, 32, 0.78) 100%);
+  pointer-events: none;
+}
+
+.home-content {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.home-modal-host {
+  position: relative;
+  z-index: 60;
+}
+
+.home-layout {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.home-top-banner {
+  padding-top: var(--space-1);
+}
+
+.home-bottom-dock {
+  width: min(760px, 100%);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 18px;
+  background: rgba(11, 17, 36, 0.72);
+  border: 1.5px solid rgba(255, 200, 90, 0.35);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(8px);
+}
+
+.home-badge {
+  display: inline-block;
+  margin-bottom: var(--space-1);
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 200, 90, 0.55);
+  color: #ffe28a;
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+  letter-spacing: 0.08em;
 }
 
 .game-title {
@@ -27,6 +104,93 @@
   letter-spacing: 0.04em;
   text-shadow: 0 4px 0 #7a3f00, 0 0 24px rgba(255, 178, 62, 0.45);
 }
+
+.home-title {
+  margin-bottom: 4px;
+  font-size: 46px;
+}
+
+.home-tagline {
+  margin: 0;
+  color: #f1f5f9;
+  font-size: var(--font-size-md);
+  font-weight: 700;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.home-play-btn {
+  min-width: 220px;
+  padding: 12px 30px;
+  font-size: 22px;
+  border-radius: 14px;
+  letter-spacing: 0.05em;
+}
+
+.home-sub-btn {
+  min-width: 140px;
+  background: rgba(28, 38, 70, 0.88);
+  border-color: rgba(130, 175, 255, 0.45);
+}
+
+.home-save-hint {
+  margin: var(--space-2) 0 0;
+  color: #cbd5e1;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.home-slots-head {
+  background: rgba(11, 17, 36, 0.72);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 12px;
+  border: 1px solid rgba(130, 175, 255, 0.3);
+  backdrop-filter: blur(8px);
+}
+
+.slots-heading {
+  font-size: var(--font-size-xl);
+  color: var(--color-accent);
+}
+
+.howto-dialog {
+  width: min(600px, 100%);
+  text-align: left;
+}
+
+.howto-title {
+  color: var(--color-accent);
+  font-size: var(--font-size-lg);
+  margin-bottom: var(--space-3);
+}
+
+.howto-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.howto-item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(130, 175, 255, 0.25);
+}
+
+.howto-icon { font-size: 26px; line-height: 1.2; }
+.howto-item strong { display: block; color: #ffe28a; margin-bottom: 2px; }
+.howto-item p { margin: 0; font-size: var(--font-size-sm); color: #dbeafe; }
 
 .banner-warn {
   margin: 0 auto var(--space-4);
@@ -713,7 +877,22 @@
 /* Compact phone landscape auto-fit for non-battle screens */
 @media (max-height: 520px) {
   .menu { padding-top: 6px; }
-  .game-title { font-size: 28px; margin-bottom: 10px; }
+  .home-screen {
+    height: calc(100dvh - 8px);
+    padding: 8px;
+    border-radius: 10px;
+  }
+  .home-bottom-dock {
+    padding: 8px 12px;
+    border-radius: 12px;
+  }
+  .home-badge { margin-bottom: 2px; padding: 1px 8px; font-size: 10px; }
+  .game-title, .home-title { font-size: 24px; margin-bottom: 2px; }
+  .home-tagline { font-size: 11px; }
+  .home-actions { gap: 8px; }
+  .home-play-btn { min-width: 160px; padding: 6px 18px; font-size: 15px; }
+  .home-sub-btn { min-width: 106px; font-size: 12px; }
+  .home-save-hint { margin-top: 4px; font-size: 10px; }
   .slot-row { gap: 10px; }
   .slot-card { min-height: 165px; padding: 10px; }
 

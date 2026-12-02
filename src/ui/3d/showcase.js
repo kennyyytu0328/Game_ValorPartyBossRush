@@ -582,3 +582,91 @@ export function createTurntableShowcase({ container, kind, id }) {
     },
   };
 }
+
+// ---- 4. 3D Epic Home / Title Screen Showcase (5 Heroes facing Magma Dragon) ----
+export function createTitleShowcase({ container }) {
+  const renderer = initRenderer(container, 'showcase-canvas title-3d-canvas');
+  if (!renderer) return { active: false, dispose() {} };
+
+  const scene = new Scene();
+  scene.background = new Color(0x0f162d);
+  scene.fog = new FogExp2(0x0f162d, 0.024);
+
+  const camera = new PerspectiveCamera(40, 16 / 9, 0.5, 80);
+  camera.position.set(0, 6.4, 13.5);
+  camera.lookAt(0, 1.8, -1.2);
+
+  addBaseLights(scene, 0xff7b29);
+
+  // Arena floor & glowing arcane battle circle
+  const floor = new Mesh(
+    new CircleGeometry(16, 48),
+    new MeshStandardMaterial({ color: 0x1b2944, roughness: 0.88, flatShading: true }),
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const runeRing = new Mesh(
+    new RingGeometry(4.8, 5.2, 48),
+    new MeshBasicMaterial({
+      color: 0xffb733, transparent: true, opacity: 0.42, side: DoubleSide, blending: AdditiveBlending, depthWrite: false,
+    }),
+  );
+  runeRing.rotation.x = -Math.PI / 2;
+  runeRing.position.y = 0.03;
+  scene.add(runeRing);
+
+  // Decorative background rocks/spires framing the scene
+  const rockMat = new MeshStandardMaterial({ color: 0x2a3654, roughness: 0.88, flatShading: true });
+  for (const [x, z, s] of [[-9.5, -5.5, 1.8], [9.5, -5.5, 1.8], [-11, 1.5, 1.4], [11, 1.5, 1.4]]) {
+    const rock = new Mesh(new DodecahedronGeometry(s, 0), rockMat);
+    rock.position.set(x, s * 0.55, z);
+    scene.add(rock);
+  }
+
+  // Towering 3D Magma Dragon looming in the background
+  const dragonDef = BOSS_BY_ID['magma-dragon'];
+  const dragon = createEnemyModel({ id: 'magma-dragon', kind: 'boss', def: dragonDef }, 'magma-dragon');
+  dragon.root.position.set(0, 0, -4.6);
+  dragon.root.scale.setScalar(1.22);
+  scene.add(dragon.root);
+
+  // 5 iconic starter heroes standing in heroic V-formation facing the dragon
+  const heroSpecs = [
+    ['shield-knight', -1.5, 2.2],
+    ['flame-swordsman', 1.5, 2.2],
+    ['star-mage', -3.4, 3.6],
+    ['gale-ranger', 0, 3.9],
+    ['dawn-priest', 3.4, 3.6],
+  ];
+  const heroes = [];
+  heroSpecs.forEach(([id, x, z], i) => {
+    const def = HERO_BY_ID[id];
+    if (!def) return;
+    const rig = createHeroModel(def);
+    rig.root.position.set(x, 0, z);
+    rig.root.rotation.y = Math.PI;
+    scene.add(rig.root);
+    heroes.push({ rig, phase: i * 1.15 });
+  });
+
+  const embers = makeParticles(0xffb733, 64, 22, 16, 6.5);
+  scene.add(embers.points);
+
+  const stop = startLoop(container, renderer, camera, (dt, t) => {
+    runeRing.rotation.z = t * 0.12;
+    camera.position.x = Math.sin(t * 0.28) * 2.2;
+    camera.position.y = 6.2 + Math.cos(t * 0.22) * 0.35;
+    camera.lookAt(0, 1.75, -1.2);
+    animateRigIdle(dragon, t, 0);
+    // Subtle majestic dragon wing flap
+    dragon.leftArm.rotation.z = Math.sin(t * 2.2) * 0.22;
+    dragon.rightArm.rotation.z = -Math.sin(t * 2.2) * 0.22;
+    for (const h of heroes) animateRigIdle(h.rig, t, h.phase);
+    updateParticles(embers, dt, t);
+    renderer.render(scene, camera);
+  });
+
+  return { active: true, dispose: stop };
+}
