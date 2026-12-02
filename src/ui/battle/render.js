@@ -61,13 +61,16 @@ function makeSkillGroup(hero, onCast) {
 
 function makeCastBox() {
   const name = h('strong', { class: 'cast-name' });
+  const badge = h('span', { class: 'cast-badge' });
   const hint = h('span', { class: 'cast-hint' });
   const secs = h('span', { class: 'cast-secs' });
   const fill = h('div', { class: 'cast-fill' });
   const el = h('div', { class: 'cast-box is-off' },
-    h('div', { class: 'cast-head' }, h('div', { class: 'cast-text' }, name, hint), secs),
+    h('div', { class: 'cast-head' },
+      h('div', { class: 'cast-text' }, h('div', { class: 'cast-title-row' }, name, badge), hint),
+      secs),
     h('div', { class: 'cast-track' }, fill));
-  return { el, name, hint, secs, fill };
+  return { el, name, badge, hint, secs, fill };
 }
 
 function makeBannerBox() {
@@ -247,6 +250,8 @@ function updateEnemies(v, state, focusId, onFocus, coachId, scene3d) {
 function updateCastBox(v, cast, ability) {
   const { cache, castBox } = v;
   setText(cache, 'castname', castBox.name, ability.name);
+  setText(cache, 'castbadge', castBox.badge, ability.interruptible ? '⚡ 可打斷' : '🛡 不可打斷');
+  setClass(cache, 'castbadgecls', castBox.badge, ability.interruptible ? 'cast-badge can-interrupt' : 'cast-badge no-interrupt');
   setText(cache, 'casthint', castBox.hint, ability.hint);
   const secs = Math.max(0, Math.ceil(cast.remaining * 10) / 10).toFixed(1);
   setText(cache, 'castsecs', castBox.secs, `${secs} 秒`);
@@ -271,27 +276,37 @@ function updateCast(v, state, banner) {
   }
 }
 
-function skillFlags(hero, key, cooling, ctx) {
+function castBonusOf(hero, skillIndex, bossCasting) {
+  if (!bossCasting || !hero.alive || hero.cooldowns[skillIndex] > 0) return 0;
+  const eff = hero.def.skills[skillIndex]?.effects?.find((e) => e.bonusIfCasting > 1);
+  return eff ? eff.bonusIfCasting : 0;
+}
+
+function skillFlags(hero, key, cooling, ctx, castBonus) {
   return [
     cooling || !hero.alive ? 'cooling' : '',
     !cooling && hero.alive && ctx.respond.has(key) ? 'respond' : '',
+    castBonus > 1 ? 'bonus-window' : '',
     ctx.coach === key ? 'coach' : '',
     ctx.queued?.has(key) ? 'queued' : '',
   ].filter(Boolean);
 }
 
-function skillNote(hero, cd, queued) {
+function skillNote(hero, cd, queued, castBonus) {
   if (!hero.alive) return DOWN_TEXT;
   if (queued) return QUEUED_TEXT;
-  return cd > 0 ? `${Math.ceil(cd)} 秒` : '';
+  if (cd > 0) return `${Math.ceil(cd)} 秒`;
+  if (castBonus > 1) return `⚡重創 x${castBonus}`;
+  return '';
 }
 
 function patchSkillButton(cache, btn, hero, i, ctx) {
   const key = `${hero.id}:${i}`;
   const cd = hero.cooldowns[i];
   const cooling = cd > 0;
-  setClass(cache, `sk:${key}`, btn.el, ['skill-btn', ...skillFlags(hero, key, cooling, ctx)].join(' '));
-  setText(cache, `skn:${key}`, btn.note, skillNote(hero, cd, ctx.queued?.has(key) ?? false));
+  const castBonus = castBonusOf(hero, i, ctx.bossCasting);
+  setClass(cache, `sk:${key}`, btn.el, ['skill-btn', ...skillFlags(hero, key, cooling, ctx, castBonus)].join(' '));
+  setText(cache, `skn:${key}`, btn.note, skillNote(hero, cd, ctx.queued?.has(key) ?? false, castBonus));
   const off = cooling || !hero.alive;
   if (cache.get(`skd:${key}`) !== off) {
     cache.set(`skd:${key}`, off);
@@ -303,7 +318,7 @@ function updateHeroes(v, state, extras, bossTarget) {
   const respond = new Set((extras.responseSkills ?? []).map((r) => `${r.heroId}:${r.skillIndex}`));
   const prompt = extras.coachPrompt;
   const coach = prompt && prompt.kind !== 'focus' ? `${prompt.heroId}:${prompt.skillIndex}` : '';
-  const ctx = { respond, coach, queued: extras.queued };
+  const ctx = { respond, coach, queued: extras.queued, bossCasting: Boolean(state.boss.cast) };
   for (const hero of state.heroes) {
     const view = v.heroViews.get(hero.id);
     patchUnit(v.cache, view.card, hero, null);
