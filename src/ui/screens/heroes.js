@@ -1,5 +1,5 @@
 import { HEROES, HERO_BY_ID } from '../../data/heroes.js';
-import { ROLE_LABEL } from '../../data/vocab.js';
+import { ROLE_DESC, ROLE_LABEL, ROLE_ROW } from '../../data/vocab.js';
 import { heroStatsAtLevel } from '../../game/party.js';
 import { upgradeSkill } from '../../game/progression.js';
 import { h } from '../dom.js';
@@ -60,12 +60,15 @@ function skillCard(row, onUpgrade, bossName) {
 function detail(app, hero, stageBox, guide) {
   const save = app.state.save;
   const unlocked = Boolean(save.heroes[hero.id]?.unlocked);
+  const rowLabel = ROLE_ROW[hero.role] === 'front' ? '前排' : '後排';
   const head = h('div', { class: 'hero-head' },
     stageBox,
     h('div', { class: 'hero-meta' },
       h('h2', { text: hero.name }),
-      h('span', { class: `role-tag role-${hero.role}`, text: ROLE_LABEL[hero.role] }),
-      h('p', { class: 'dim', text: '左右拖曳可旋轉 3D 模型' })));
+      h('div', { class: 'hero-role-line' },
+        h('span', { class: `role-tag role-${hero.role}`, text: `${ROLE_LABEL[hero.role]}・${rowLabel}` })),
+      h('p', { class: 'role-desc', text: ROLE_DESC[hero.role] }),
+      h('p', { class: 'dim drag-hint', text: '左右拖曳可旋轉 3D 模型' })));
   const stats = heroStatsAtLevel(hero, save.teamLevel);
   const lockedNote = unlocked ? null : h('p', { class: 'warn', text: `🔒 打贏${bossNameUnlocking('unlockHero', hero.id)}後加入` });
   const doUpgrade = (index) => {

@@ -1,5 +1,6 @@
 import { BOSS_BY_ID } from '../../data/bosses.js';
-import { ROLES, ROLE_LABEL, RESPONSE_LABEL } from '../../data/vocab.js';
+import { HERO_BY_ID } from '../../data/heroes.js';
+import { ROLES, ROLE_DESC, ROLE_LABEL, ROLE_SHORT, RESPONSE_LABEL } from '../../data/vocab.js';
 import { INSPIRE_PER_STACK } from '../../data/progression.js';
 import { PARTY_SIZE, orderParty, usableLastParty } from '../../game/party.js';
 import { clear, h } from '../dom.js';
@@ -15,6 +16,7 @@ function rosterCard(row, onToggle) {
     portrait('hero', row.heroId),
     h('strong', { text: row.name }),
     h('span', { class: `role-tag role-${row.role}`, text: row.roleLabel }),
+    h('span', { class: 'role-short', text: ROLE_SHORT[row.role] }),
   ];
   if (!row.unlocked) {
     const boss = bossNameUnlocking('unlockHero', row.heroId);
@@ -65,6 +67,18 @@ function needsLine(boss) {
     h('p', { class: 'dim', text: `必備:${required}` }));
 }
 
+function roleTipBox(lastHeroId) {
+  const hero = HERO_BY_ID[lastHeroId];
+  if (!hero) {
+    return h('div', { class: 'party-role-tip' },
+      h('strong', { text: '💡 組隊小提示' }),
+      h('p', { text: '點選英雄即可查看職業分工。建議帶 1 坦克＋1 輔助，再依魔王特性搭配輸出與打斷！' }));
+  }
+  return h('div', { class: 'party-role-tip' },
+    h('strong', { text: `💡 ${hero.name}（${ROLE_LABEL[hero.role]}）` }),
+    h('p', { text: ROLE_DESC[hero.role] }));
+}
+
 function sidePanel(boss, model, state, assist, draw, start) {
   const missing = model.missingRequired.map((r) => RESPONSE_LABEL[r]);
   return h('div', { class: 'party-side' },
@@ -72,6 +86,7 @@ function sidePanel(boss, model, state, assist, draw, start) {
     needsLine(boss),
     slots(model),
     distribution(model),
+    roleTipBox(state.lastClicked),
     state.hint ? h('p', { class: 'warn', text: state.hint }) : null,
     missing.length > 0 ? h('p', { class: 'warn', text: `這隊沒有人會${missing.join('、')},確定要這樣上場嗎?` }) : null,
     assistPanel(assist, state, draw),
@@ -82,11 +97,12 @@ function sidePanel(boss, model, state, assist, draw, start) {
 export function render(app, params) {
   const boss = BOSS_BY_ID[params.bossId];
   const save = app.state.save;
-  const state = { selected: usableLastParty(save) ?? [], useInspire: true, useCoach: true, hint: '' };
+  const state = { selected: usableLastParty(save) ?? [], useInspire: true, useCoach: true, hint: '', lastClicked: null };
   const assist = assistOptions(save, params.bossId);
   const body = h('div', { class: 'party-body' });
 
   const onToggle = (id) => {
+    state.lastClicked = id;
     const has = state.selected.includes(id);
     if (!has && state.selected.length >= PARTY_SIZE) {
       state.hint = FULL_HINT;

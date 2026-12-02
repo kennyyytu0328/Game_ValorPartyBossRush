@@ -383,6 +383,45 @@
   font-weight: 800;
 }
 
+.role-short {
+  color: var(--color-text-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.role-desc {
+  margin: 6px 0 4px;
+  color: #e2e8f0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.drag-hint {
+  margin: 0;
+  font-size: 13px;
+}
+
+.party-role-tip {
+  margin-bottom: var(--space-2);
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(130, 175, 255, 0.35);
+  background: rgba(15, 23, 42, 0.72);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.party-role-tip strong {
+  display: block;
+  margin-bottom: 2px;
+  color: #ffe28a;
+}
+
+.party-role-tip p {
+  margin: 0;
+  color: #dbeafe;
+}
+
 .party-side {
   padding: var(--space-3);
   border: 2px solid var(--color-border);
