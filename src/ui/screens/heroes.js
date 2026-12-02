@@ -5,6 +5,7 @@ import { upgradeSkill } from '../../game/progression.js';
 import { h } from '../dom.js';
 import { portrait } from '../portrait.js';
 import { bossNameUnlocking, skillRows } from '../view-models.js';
+import { createTurntableShowcase } from '../3d/showcase.js';
 
 function rosterButton(app, hero, unlocked, active) {
   return h('button', {
@@ -26,14 +27,15 @@ function skillCard(row, onUpgrade) {
     h('p', { class: 'skill-note dim', text: row.blockedText }));
 }
 
-function detail(app, hero) {
+function detail(app, hero, stageBox) {
   const save = app.state.save;
   const unlocked = Boolean(save.heroes[hero.id]?.unlocked);
   const head = h('div', { class: 'hero-head' },
-    portrait('hero', hero.id),
+    stageBox,
     h('div', { class: 'hero-meta' },
       h('h2', { text: hero.name }),
-      h('span', { class: `role-tag role-${hero.role}`, text: ROLE_LABEL[hero.role] })));
+      h('span', { class: `role-tag role-${hero.role}`, text: ROLE_LABEL[hero.role] }),
+      h('p', { class: 'dim', text: '左右拖曳可旋轉 3D 模型' })));
   const stats = heroStatsAtLevel(hero, save.teamLevel);
   const lockedNote = unlocked ? null : h('p', { class: 'warn', text: `🔒 打贏${bossNameUnlocking('unlockHero', hero.id)}後加入` });
   const doUpgrade = (index) => {
@@ -57,6 +59,10 @@ function detail(app, hero) {
 export function render(app, params) {
   const save = app.state.save;
   const hero = HERO_BY_ID[params.heroId] ?? HEROES[0];
+  const stageBox = h('div', { class: 'turntable-3d-box' });
+  const showcase = createTurntableShowcase({ container: stageBox, kind: 'hero', id: hero.id });
+  if (!showcase.active) stageBox.replaceWith(portrait('hero', hero.id));
+  const visual = showcase.active ? stageBox : portrait('hero', hero.id);
   const el = h('section', { class: 'screen heroes' },
     h('div', { class: 'screen-head' },
       h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') }),
@@ -64,6 +70,6 @@ export function render(app, params) {
       h('div', { class: 'stat-chip' }, h('span', { class: 'stat-label', text: '技能點' }), h('strong', { text: String(save.skillPoints) }))),
     h('div', { class: 'heroes-grid' },
       h('div', { class: 'hero-list' }, ...HEROES.map((x) => rosterButton(app, x, Boolean(save.heroes[x.id]?.unlocked), x.id === hero.id))),
-      detail(app, hero)));
-  return { el };
+      detail(app, hero, visual)));
+  return { el, dispose: () => showcase.dispose() };
 }

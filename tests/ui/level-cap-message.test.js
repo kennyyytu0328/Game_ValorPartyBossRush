@@ -5,7 +5,15 @@ import { levelCap } from '../../src/game/progression.js';
 
 const withBoss = (cleared, level) => {
   const save = createNewSave(0);
-  return { ...save, teamLevel: level ?? save.teamLevel, bosses: { ...save.bosses, 'goblin-chief': { ...save.bosses['goblin-chief'], cleared } } };
+  return {
+    ...save,
+    teamLevel: level ?? save.teamLevel,
+    bosses: {
+      ...save.bosses,
+      'goblin-chief': { ...save.bosses['goblin-chief'], cleared },
+      'magma-dragon': { ...save.bosses['magma-dragon'], cleared },
+    },
+  };
 };
 
 describe('levelCapMessage', () => {

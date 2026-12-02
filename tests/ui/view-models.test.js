@@ -9,11 +9,11 @@ const cleared = (save, id) => ({ ...save, bosses: { ...save.bosses, [id]: { clea
 
 describe('mapNodes', () => {
   it('新存檔:第一隻開放,其餘鎖定', () => {
-    expect(mapNodes(createNewSave(0)).map((n) => n.status)).toEqual(['open', 'locked', 'locked']);
+    expect(mapNodes(createNewSave(0)).map((n) => n.status)).toEqual(['open', 'locked', 'locked', 'locked', 'locked', 'locked']);
   });
   it('打贏後標為 cleared 並開放下一隻', () => {
     const nodes = mapNodes(cleared(createNewSave(0), 'stone-golem'));
-    expect(nodes.map((n) => n.status)).toEqual(['cleared', 'open', 'locked']);
+    expect(nodes.map((n) => n.status)).toEqual(['cleared', 'open', 'locked', 'locked', 'locked', 'locked']);
     expect(nodes[0].stars).toEqual([true, false, false]);
   });
 });
@@ -35,7 +35,7 @@ describe('partyScreenModel', () => {
     const row = (id) => m.roster.find((r) => r.heroId === id);
     expect(row('shield-knight')).toMatchObject({ unlocked: true, selected: true, roleLabel: '坦克' });
     expect(row('frost-queen')).toMatchObject({ unlocked: false, selected: false });
-    expect(m.roster).toHaveLength(8);
+    expect(m.roster).toHaveLength(12);
   });
 });
 

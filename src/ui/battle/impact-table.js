@@ -39,6 +39,10 @@ export const ULTIMATE_FX = {
   'dawn-priest': fx('light-wave', 'heroes', 'ultBless', 'none'),
   'forest-guardian': fx('leaf-wave', 'heroes', 'ultNature', 'none'),
   'frost-queen': fx('blizzard', 'enemies', 'ultBlizzard', 'light'),
+  'thunder-valkyrie': fx('burst', 'target', 'ultGeneric', 'medium'),
+  'starlight-bard': fx('light-wave', 'heroes', 'ultBless', 'none'),
+  'storm-duelist': fx('slash', 'target', 'ultSlash', 'medium'),
+  'ember-gunner': fx('fire-sweep', 'enemies', 'ultFire', 'medium'),
 };
 
 export const ABILITY_FX = {
@@ -46,6 +50,12 @@ export const ABILITY_FX = {
   'spore-burst': fx('poison-cloud', 'heroes', 'bossPoison', 'heavy'),
   'war-cry': fx('shockwave', 'boss', 'bossRoar', 'light'),
   'call-goblins': fx('none', 'none', 'bossHorn', 'light'),
+  'magma-shell': fx('shockwave', 'boss', 'bossRoar', 'light'),
+  'molten-slam': fx('fist', 'target', 'bossBoom', 'heavy-v'),
+  'summon-imps': fx('none', 'none', 'bossHorn', 'light'),
+  'inferno-chant': fx('boss-wave', 'heroes', 'bossBoom', 'heavy'),
+  'dragon-breath': fx('boss-wave', 'heroes', 'bossBoom', 'heavy'),
+  'dragon-roar': fx('shockwave', 'boss', 'bossRoar', 'light'),
 };
 
 const hasEffect = (def, type) => (def.effects ?? []).some((e) => e.type === type);

@@ -3,7 +3,7 @@ import { SOUNDS } from '../../src/ui/audio/sounds.js';
 
 const NAMES = ['preview', 'hit', 'hitCrit', 'hurt', 'ultCharge', 'ultShield', 'ultFire', 'ultMeteor', 'ultWind', 'ultSlash',
   'ultBless', 'ultNature', 'ultBlizzard', 'ultGeneric', 'bossBoom', 'bossPoison', 'bossBlock', 'bossInterrupt', 'bossRoar',
-  'bossHorn', 'windup'];
+  'bossHorn', 'windup', 'heal', 'shield', 'shatter', 'uiTap', 'bgmKick', 'bgmBass', 'bgmArp'];
 const WAVES = ['sine', 'square', 'sawtooth', 'triangle'];
 const FILTERS = ['lowpass', 'highpass', 'bandpass'];
 const length = (sound) => Math.max(...sound.layers.map((l) => l.at + l.dur));

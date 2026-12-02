@@ -141,15 +141,16 @@ export function createAudio({ createContext = defaultCreateContext, now = defaul
     }
   }
 
-  function play(name, { rate = 1 } = {}) {
+  function play(name, { rate = 1, jitter = 0 } = {}) {
     const sound = SOUNDS[name];
     if (!sound || level === 0) return false;
     if (!ensureContext() || (ctx.state !== 'running' && !resuming)) return false;
     const at = now();
     const last = lastPlayed.get(name);
     if (sound.minGapMs && last !== undefined && at - last < sound.minGapMs) return false;
+    const finalRate = jitter > 0 ? rate * (1 + (Math.random() * 2 - 1) * jitter) : rate;
     try {
-      schedule(sound, rate);
+      schedule(sound, finalRate);
     } catch {
       return false;
     }

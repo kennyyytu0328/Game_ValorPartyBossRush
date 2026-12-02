@@ -71,6 +71,6 @@ describe('sanitizeSave', () => {
     expect(save.polluted).toBeUndefined();
     expect({}.polluted).toBeUndefined();
     expect(Object.hasOwn(save.heroes, 'constructor')).toBe(false);
-    expect(Object.keys(save.heroes)).toHaveLength(8);
+    expect(Object.keys(save.heroes)).toHaveLength(12);
   });
 });

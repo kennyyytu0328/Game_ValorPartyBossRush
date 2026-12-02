@@ -167,6 +167,56 @@ ${face('#fde4d6', '#1f5fc8', true)}
 <path d="M101 16l12 14-12 16-12-16z" fill="url(#frost-queen-ice)" stroke="#2f8ad8" stroke-width="2" stroke-linejoin="round"/>
 <path d="M101 20l5 10-5 12-5-12z" fill="#fff" opacity="0.7"/>`);
 
+const thunderValkyrie = doc('雷霆女武神',
+  grad('thunder-valkyrie-bg', '#4a3d9c', '#121030') + grad('thunder-valkyrie-armor', '#ffe066', '#d97706') + grad('thunder-valkyrie-hair', '#fff3a8', '#e5a930'),
+  `<rect width="120" height="120" fill="url(#thunder-valkyrie-bg)"/>
+<path d="M18 14l-6 18h10l-8 20 20-26h-10l6-12zM96 18l-5 14h8l-6 16 16-20h-8l5-10z" fill="#ffe066" opacity="0.5"/>
+<path d="M16 120c0-26 16-40 44-40s44 14 44 40z" fill="#2e3a78"/>
+<path d="M26 92l34 14 34-14v28H26z" fill="url(#thunder-valkyrie-armor)"/>
+${face('#ffe2c6', '#1e3a8a', true)}
+<path d="M34 52c0-22 12-30 26-30s26 8 26 30c-6-10-14-16-26-16s-20 6-26 16z" fill="url(#thunder-valkyrie-hair)"/>
+<path d="M26 34l-14-14 8 20 12-2zM94 34l14-14-8 20-12-2z" fill="#fff7cc" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/>
+<path d="M36 32h48l-6-10H42z" fill="url(#thunder-valkyrie-armor)" stroke="#7c2d12" stroke-width="1.5"/>
+<rect x="92" y="56" width="6" height="60" rx="2" fill="#7c4a1e"/>
+<rect x="82" y="42" width="26" height="18" rx="4" fill="#cbd5e1" stroke="#ffe066" stroke-width="2"/>`);
+
+const starlightBard = doc('星輝詩人',
+  grad('starlight-bard-bg', '#7b3fa8', '#1f1042') + grad('starlight-bard-robe', '#f472b6', '#9d174d') + grad('starlight-bard-hair', '#fda4af', '#db2777'),
+  `<rect width="120" height="120" fill="url(#starlight-bard-bg)"/>
+<circle cx="24" cy="28" r="3" fill="#ffe066"/><circle cx="96" cy="22" r="4" fill="#a5f3fc"/><circle cx="102" cy="72" r="3" fill="#ffe066"/>
+<path d="M16 120c0-26 16-40 44-40s44 14 44 40z" fill="url(#starlight-bard-robe)"/>
+<path d="M38 84l22 16 22-16" stroke="#ffe066" stroke-width="4" fill="none"/>
+${face('#ffe6d4', '#7e22ce', true)}
+<path d="M34 52c-2-22 12-32 26-32s28 10 26 32c-4-10-12-16-26-16s-22 6-26 16z" fill="url(#starlight-bard-hair)"/>
+<path d="M34 30c12-10 40-10 52 0l-6-12c-12-6-28-6-40 0z" fill="#4c1d95" stroke="#ffe066" stroke-width="2"/>
+<path d="M84 68c14 0 22 10 22 24s-8 24-22 24c-8 0-12-6-12-14V82c0-8 4-14 12-14z" fill="none" stroke="#ffe066" stroke-width="4"/>
+<path d="M82 72v40M88 72v40M94 74v36" stroke="#fff7cc" stroke-width="1.5"/>`);
+
+const stormDuelist = doc('疾雷雙刃',
+  grad('storm-duelist-bg', '#1e40af', '#0b1026') + grad('storm-duelist-coat', '#38bdf8', '#1d4ed8') + grad('storm-duelist-hair', '#e0f2fe', '#60a5fa'),
+  `<rect width="120" height="120" fill="url(#storm-duelist-bg)"/>
+<path d="M12 22l22 14-14 10 20 14" stroke="#7dd3fc" stroke-width="3" fill="none" opacity="0.5"/>
+<path d="M16 120c0-26 16-40 44-40s44 14 44 40z" fill="url(#storm-duelist-coat)"/>
+<path d="M40 82l20 18 20-18" stroke="#0f172a" stroke-width="5" fill="none"/>
+${face('#f7d4b2', '#0284c7', false)}
+<path d="M32 50l6-24 14 10 10-18 10 16 16-10 4 26c-8-10-16-14-30-14s-22 4-30 14z" fill="url(#storm-duelist-hair)"/>
+<path d="M14 66l24 44M106 66l-24 44" stroke="#7dd3fc" stroke-width="5" stroke-linecap="round"/>
+<path d="M14 66l24 44M106 66l-24 44" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`);
+
+const emberGunner = doc('炎砲火槍手',
+  grad('ember-gunner-bg', '#9a3412', '#260b07') + grad('ember-gunner-coat', '#ea580c', '#7c2d12') + grad('ember-gunner-hair', '#451a03', '#1c0a00'),
+  `<rect width="120" height="120" fill="url(#ember-gunner-bg)"/>
+<circle cx="96" cy="28" r="14" fill="#fb923c" opacity="0.35"/>
+<path d="M16 120c0-26 16-40 44-40s44 14 44 40z" fill="url(#ember-gunner-coat)"/>
+<path d="M36 82l24 14 24-14" stroke="#fbbf24" stroke-width="4" fill="none"/>
+${face('#f4cca4', '#7c2d12', false)}
+<path d="M34 48c0-20 12-28 26-28s26 8 26 28c-8-8-16-12-26-12s-18 4-26 12z" fill="url(#ember-gunner-hair)"/>
+<rect x="36" y="34" width="48" height="10" rx="4" fill="#92400e" stroke="#fbbf24" stroke-width="1.5"/>
+<circle cx="48" cy="39" r="5" fill="#38bdf8" stroke="#fbbf24" stroke-width="2"/>
+<circle cx="72" cy="39" r="5" fill="#38bdf8" stroke="#fbbf24" stroke-width="2"/>
+<rect x="78" y="80" width="36" height="14" rx="4" fill="#334155" stroke="#fbbf24" stroke-width="2"/>
+<circle cx="114" cy="87" r="6" fill="#ff7a29"/>`);
+
 export const HERO_ART = {
   'shield-knight': shieldKnight,
   'flame-swordsman': flameSwordsman,
@@ -176,4 +226,8 @@ export const HERO_ART = {
   'dawn-priest': dawnPriest,
   'forest-guardian': forestGuardian,
   'frost-queen': frostQueen,
+  'thunder-valkyrie': thunderValkyrie,
+  'starlight-bard': starlightBard,
+  'storm-duelist': stormDuelist,
+  'ember-gunner': emberGunner,
 };

@@ -38,6 +38,7 @@ export function mapNodes(save) {
     else if (isBossUnlocked(save, boss.id)) status = 'open';
     return {
       bossId: boss.id,
+      chapter: boss.chapter,
       stage: boss.stage,
       name: boss.name,
       status,

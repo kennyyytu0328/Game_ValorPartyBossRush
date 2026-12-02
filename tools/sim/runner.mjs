@@ -17,6 +17,9 @@ export const DEFAULT_PARTIES = {
   'stone-golem': ['shield-knight', 'flame-swordsman', 'star-mage', 'gale-ranger', 'dawn-priest'],
   'spore-king': ['shield-knight', 'flame-swordsman', 'star-mage', 'shadow-blade', 'dawn-priest'],
   'goblin-chief': ['shield-knight', 'star-mage', 'shadow-blade', 'dawn-priest', 'frost-queen'],
+  'lava-colossus': ['shield-knight', 'thunder-valkyrie', 'gale-ranger', 'shadow-blade', 'dawn-priest'],
+  'flame-shaman': ['shield-knight', 'thunder-valkyrie', 'star-mage', 'frost-queen', 'starlight-bard'],
+  'magma-dragon': ['shield-knight', 'thunder-valkyrie', 'storm-duelist', 'frost-queen', 'dawn-priest'],
 };
 
 function buildSave({ level, partyIds, skillLevels }) {

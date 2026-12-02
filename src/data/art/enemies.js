@@ -86,9 +86,53 @@ const goblin = doc('小哥布林',
 <path d="M44 78q16 10 32 0z" fill="#5a1a1a" stroke="#2a1008" stroke-width="2.5" stroke-linejoin="round"/>
 <path d="M48 79l2 5 3-4zM67 80l3 4 2-5z" fill="#fff"/>`);
 
+const lavaColossus = doc('熔岩巨像',
+  grad('lava-colossus-bg', '#7f1d1d', '#1c0808') + grad('lava-colossus-rock', '#475569', '#1e293b') + grad('lava-colossus-magma', '#fde047', '#ea580c'),
+  `<rect width="120" height="120" fill="url(#lava-colossus-bg)"/>
+<path d="M4 120l8-36 22-14h52l22 14 8 36z" fill="url(#lava-colossus-rock)" stroke="#0f172a" stroke-width="3"/>
+<path d="M36 26l14-12h20l14 12 8 28-8 22H36l-8-22z" fill="url(#lava-colossus-rock)" stroke="#0f172a" stroke-width="3"/>
+<path d="M24 36l-14-18 20 4zM96 36l14-18-20 4z" fill="url(#lava-colossus-magma)"/>
+<path d="M40 46l16 6-16 6zM80 46L64 52l16 6z" fill="#fef08a"/>
+<path d="M54 88l6-12 6 12-6 12z" fill="url(#lava-colossus-magma)"/>
+<path d="M34 78l16 14M86 78L70 92M60 22v16" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/>`);
+
+const flameShaman = doc('烈焰祭司',
+  grad('flame-shaman-bg', '#9a3412', '#1f0909') + grad('flame-shaman-robe', '#dc2626', '#7f1d1d') + grad('flame-shaman-fire', '#fef08a', '#f97316'),
+  `<rect width="120" height="120" fill="url(#flame-shaman-bg)"/>
+<path d="M60 6c14 16 26 24 22 44H38C34 30 46 22 60 6z" fill="url(#flame-shaman-fire)" opacity="0.55"/>
+<path d="M12 120c2-28 18-44 48-44s46 16 48 44z" fill="url(#flame-shaman-robe)"/>
+<path d="M30 68c0-26 14-44 30-44s30 18 30 44l-12 14H42z" fill="#450a0a" stroke="#fbbf24" stroke-width="2.5"/>
+<path d="M44 52l12 4-12 6zM76 52l-12 4 12 6z" fill="#fde047"/>
+<circle cx="96" cy="46" r="12" fill="url(#flame-shaman-fire)"/>
+<rect x="94" y="56" width="4" height="60" fill="#fbbf24"/>`);
+
+const magmaDragon = doc('熔岩魔龍',
+  grad('magma-dragon-bg', '#b91c1c', '#180505') + grad('magma-dragon-scale', '#334155', '#0f172a') + grad('magma-dragon-fire', '#fef08a', '#ef4444'),
+  `<rect width="120" height="120" fill="url(#magma-dragon-bg)"/>
+<path d="M4 52L26 22l14 34L6 78zM116 52L94 22 80 56l34 22z" fill="#7f1d1d" stroke="#f97316" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M32 30L16 6l26 16zM88 30L104 6 78 22z" fill="#fbbf24" stroke="#7c2d12" stroke-width="2"/>
+<path d="M30 42l16-14h28l16 14-8 38-22 14-22-14z" fill="url(#magma-dragon-scale)" stroke="#f97316" stroke-width="2.5"/>
+<path d="M40 50l14 6-14 6zM80 50l-14 6 14 6z" fill="#fef08a"/>
+<path d="M44 74q16 12 32 0" stroke="#fb923c" stroke-width="4" fill="#991b1b"/>
+<path d="M50 74l4 8 4-8zM62 74l4 8 4-8z" fill="#fff"/>
+<path d="M36 96l24 14 24-14v24H36z" fill="url(#magma-dragon-fire)"/>`);
+
+const emberImp = doc('火焰小鬼',
+  grad('ember-imp-bg', '#7c2d12', '#1c0905') + grad('ember-imp-body', '#fb923c', '#dc2626'),
+  `<rect width="120" height="120" fill="url(#ember-imp-bg)"/>
+<path d="M30 34l-14-18 22 8zM90 34l14-18-22 8z" fill="#fde047" stroke="#7c2d12" stroke-width="2"/>
+<circle cx="60" cy="64" r="28" fill="url(#ember-imp-body)" stroke="#7c2d12" stroke-width="2.5"/>
+<path d="M42 56l14 6-14 4zM78 56l-14 6 14 4z" fill="#fef08a"/>
+<path d="M46 76q14 10 28 0z" fill="#450a0a"/>
+<path d="M52 77l3 5 3-5zM62 77l3 5 3-5z" fill="#fff"/>`);
+
 export const ENEMY_ART = {
   'stone-golem': stoneGolem,
   'spore-king': sporeKing,
   'goblin-chief': goblinChief,
   goblin,
+  'lava-colossus': lavaColossus,
+  'flame-shaman': flameShaman,
+  'magma-dragon': magmaDragon,
+  'ember-imp': emberImp,
 };

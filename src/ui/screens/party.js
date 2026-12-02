@@ -5,6 +5,7 @@ import { PARTY_SIZE, orderParty, usableLastParty } from '../../game/party.js';
 import { clear, h } from '../dom.js';
 import { portrait } from '../portrait.js';
 import { assistOptions, bossNameUnlocking, partyScreenModel } from '../view-models.js';
+import { createPartyShowcase } from '../3d/showcase.js';
 
 const FULL_HINT = '已經選滿 5 隻了,先點一隻取消';
 const PERCENT = 100;
@@ -103,12 +104,18 @@ export function render(app, params) {
     useCoach: assist.offered && state.useCoach,
   });
 
+  const stageBox = h('div', { class: 'party-3d-stage' },
+    h('span', { class: 'showcase-badge', text: '3D 隊伍集結・左右拖曳旋轉' }));
+  const showcase = createPartyShowcase({ container: stageBox, bossId: boss.id });
+  if (!showcase.active) stageBox.style.display = 'none';
+
   function draw() {
     const model = partyScreenModel(save, boss, state.selected);
     clear(body);
     body.append(
       h('div', { class: 'roster-grid' }, ...model.roster.map((row) => rosterCard(row, onToggle))),
       sidePanel(boss, model, state, assist, draw, start));
+    showcase.setParty(state.selected);
   }
 
   draw();
@@ -116,6 +123,7 @@ export function render(app, params) {
     h('div', { class: 'screen-head' },
       h('button', { class: 'btn', text: '回情報', onClick: () => app.navigate('bossInfo', { bossId: boss.id }) }),
       h('h1', { text: `選隊伍:${boss.name}` })),
+    stageBox,
     body);
-  return { el };
+  return { el, dispose: () => showcase.dispose() };
 }

@@ -213,7 +213,23 @@ function minionKeyOf(state, unit) {
   return Object.keys(state.boss.def.minions).find((key) => state.boss.def.minions[key] === unit.def) ?? '';
 }
 
-function updateEnemies(v, state, focusId, onFocus, coachId) {
+function positionEnemyCard3d(v, cardEl, unitId, scene3d) {
+  if (!scene3d?.active) return;
+  const pt = scene3d.projectUnit(unitId);
+  if (!pt) return;
+  const areaRect = v.enemyArea.getBoundingClientRect();
+  const screenRect = scene3d.canvas.getBoundingClientRect();
+  if (!areaRect.width || !screenRect.width) return;
+  const rawX = pt.x + screenRect.left - areaRect.left;
+  const rawY = pt.y + screenRect.top - areaRect.top;
+  const x = Math.round(Math.max(70, Math.min(areaRect.width - 70, rawX)));
+  const y = Math.round(Math.max(26, Math.min(areaRect.height - 8, rawY)));
+  cardEl.style.left = `${x}px`;
+  cardEl.style.top = `${y}px`;
+}
+
+function updateEnemies(v, state, focusId, onFocus, coachId, scene3d) {
+  positionEnemyCard3d(v, v.bossCard.el, state.enemies[0].id, scene3d);
   for (const unit of state.enemies.slice(1)) {
     let view = v.minionViews.get(unit.id);
     if (!view && !unit.alive) continue;
@@ -223,6 +239,7 @@ function updateEnemies(v, state, focusId, onFocus, coachId) {
       v.enemyArea.append(view.el);
     }
     patchUnit(v.cache, view, unit, focusId, coachId);
+    positionEnemyCard3d(v, view.el, unit.id, scene3d);
     if (!unit.alive) retireOnFade(view);
   }
 }
@@ -317,7 +334,7 @@ export function createBattleView(handlers) {
     const focusId = extras.focusId ?? getFocus(state).id;
     const prompt = extras.coachPrompt;
     updateBossBar(v, state, focusId);
-    updateEnemies(v, state, focusId, handlers.onFocus, prompt?.kind === 'focus' ? prompt.enemyId : null);
+    updateEnemies(v, state, focusId, handlers.onFocus, prompt?.kind === 'focus' ? prompt.enemyId : null, extras.scene3d);
     updateCast(v, state, extras.banner);
     updateHeroes(v, state, extras, getBossTarget(state)?.id ?? null);
     updateControls(v, extras);

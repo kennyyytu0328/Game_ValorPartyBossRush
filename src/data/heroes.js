@@ -109,6 +109,50 @@ export const HEROES = [
         effects: [{ type: 'damage', power: 1.8, damageType: 'magic' }, status('freeze', 0, 3)] }),
     ],
   },
+  {
+    id: 'thunder-valkyrie', name: '雷霆女武神', role: 'fighter', gender: 'f', starter: false,
+    base: { hp: 1120, atk: 58, mitigation: 0.18, attackInterval: 1.8, damageType: 'physical' },
+    passive: { type: 'lowHpMitigation', name: '不屈雷鎧', desc: '血越少,受到的傷害越低', maxBonus: 0.25 },
+    skills: [
+      small({ name: '雷鳴重擊', desc: '重錘敲下並打斷魔王施法', cooldown: 11, target: 'focus', responds: ['interrupt'],
+        effects: [{ type: 'damage', power: 1.7, damageType: 'physical' }, { type: 'interrupt' }] }),
+      ultimate({ name: '天雷制裁', desc: '落雷重創目標並讓它破甲', cooldown: 22, target: 'focus', responds: ['burst'],
+        effects: [{ type: 'damage', power: 3.4, damageType: 'physical' }, status('vulnerable', 0.25, 6, { damageType: 'physical' })] }),
+    ],
+  },
+  {
+    id: 'starlight-bard', name: '星輝詩人', role: 'support', gender: 'f', starter: false,
+    base: { hp: 780, atk: 38, mitigation: 0, attackInterval: 1.9, damageType: 'magic' },
+    passive: { type: 'healOnAttack', name: '治療旋律', desc: '攻擊時順便治療隊友', percentMaxHp: 0.03 },
+    skills: [
+      small({ name: '護盾小調', desc: '幫血最少的隊友上盾補血', cooldown: 8, target: 'lowestAlly', responds: ['mitigate', 'heal'],
+        effects: [{ type: 'shield', percentMaxHp: 0.22, duration: 5 }, { type: 'heal', percentMaxHp: 0.14 }] }),
+      ultimate({ name: '勇氣交響', desc: '全隊加攻加速並回復生命', cooldown: 24, target: 'allAllies', responds: ['burst', 'heal'],
+        effects: [status('atkUp', 0.35, 7), status('haste', 0.35, 7), { type: 'heal', percentMaxHp: 0.18 }] }),
+    ],
+  },
+  {
+    id: 'storm-duelist', name: '疾雷雙刃', role: 'assassin', gender: 'm', starter: false,
+    base: { hp: 820, atk: 78, mitigation: 0.05, attackInterval: 1.4, damageType: 'physical' },
+    passive: { type: 'crit', name: '電光一閃', desc: '有機會造成雙倍傷害', chance: 0.22, mult: 2 },
+    skills: [
+      small({ name: '雷光連斬', desc: '快速斬擊目標兩次', cooldown: 7, target: 'focus', auto: true,
+        effects: [{ type: 'damage', power: 1.15, damageType: 'physical', hits: 2 }] }),
+      ultimate({ name: '破盾絕斬', desc: '極速重斬,對施法中更痛', cooldown: 20, target: 'focus', responds: ['burst'],
+        effects: [{ type: 'damage', power: 4.0, damageType: 'physical', bonusIfCasting: 1.5 }] }),
+    ],
+  },
+  {
+    id: 'ember-gunner', name: '炎砲火槍手', role: 'marksman', gender: 'm', starter: false,
+    base: { hp: 740, atk: 68, mitigation: 0, attackInterval: 1.6, damageType: 'physical' },
+    passive: { type: 'bonusVsMinions', name: '火砲專家', desc: '對小怪造成更多傷害', mult: 1.5 },
+    skills: [
+      small({ name: '爆裂榴彈', desc: '發射榴彈炸傷所有敵人', cooldown: 8, target: 'allEnemies', auto: true, responds: ['aoe'],
+        effects: [{ type: 'damage', power: 1.35, damageType: 'physical' }] }),
+      ultimate({ name: '烈焰齊射', desc: '猛烈砲火轟炸全場並破甲', cooldown: 22, target: 'allEnemies', responds: ['aoe', 'burst'],
+        effects: [{ type: 'damage', power: 2.4, damageType: 'physical' }, status('vulnerable', 0.2, 6, { damageType: 'physical' })] }),
+    ],
+  },
 ];
 
 export const HERO_BY_ID = Object.fromEntries(HEROES.map((hero) => [hero.id, hero]));

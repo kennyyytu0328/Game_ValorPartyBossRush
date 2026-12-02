@@ -2,6 +2,7 @@ import { BOSS_BY_ID } from '../../data/bosses.js';
 import { ROLE_LABEL, RESPONSE_LABEL } from '../../data/vocab.js';
 import { h } from '../dom.js';
 import { portrait } from '../portrait.js';
+import { createTurntableShowcase } from '../3d/showcase.js';
 
 const list = (items) => h('ul', { class: 'info-list' }, ...items.map((text) => h('li', { text })));
 
@@ -21,6 +22,10 @@ export function render(app, params) {
   }
   const save = app.state.save;
   const { info } = boss;
+  const stageBox = h('div', { class: 'turntable-3d-box turntable-boss' },
+    h('span', { class: 'showcase-badge', text: '拖曳旋轉 3D' }));
+  const showcase = createTurntableShowcase({ container: stageBox, kind: 'boss', id: boss.id });
+  const visual = showcase.active ? stageBox : portrait('enemy', boss.id);
   const el = h('section', { class: 'screen boss-info' },
     h('div', { class: 'screen-head' },
       h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') }),
@@ -28,7 +33,7 @@ export function render(app, params) {
       h('button', { class: 'btn btn-primary', text: '選隊伍', onClick: () => app.navigate('party', { bossId: boss.id }) })),
     h('div', { class: 'info-grid' },
       h('div', { class: 'info-side' },
-        portrait('enemy', boss.id),
+        visual,
         h('p', { class: 'level-line', text: `建議等級 ${boss.recommendedLevel}` }),
         levelNote(save, boss)),
       h('div', { class: 'info-main' },
@@ -37,5 +42,5 @@ export function render(app, params) {
         section('必備能力', h('p', { text: info.required.map((r) => RESPONSE_LABEL[r]).join('、') })),
         section('小提示', list(info.tips)),
         section('第三顆星', h('p', { text: boss.star3.label })))));
-  return { el };
+  return { el, dispose: () => showcase.dispose() };
 }

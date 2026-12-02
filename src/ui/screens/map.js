@@ -1,10 +1,14 @@
 import { levelCap, xpToNext } from '../../game/progression.js';
-import { h } from '../dom.js';
+import { clear, h } from '../dom.js';
 import { portrait } from '../portrait.js';
 import { levelCapMessage, mapNodes } from '../view-models.js';
+import { createMapShowcase } from '../3d/showcase.js';
 
-const CHAPTER_TITLE = '迷霧森林';
-const LOCKED_CHAPTER_TEXT = '熔岩地穴・製作中';
+const CHAPTERS = [
+  { id: 1, title: '第一章・迷霧森林' },
+  { id: 2, title: '第二章・熔岩地穴' },
+];
+const LOCKED_CHAPTER_TEXT = '第三章・寒霜雪原・製作中';
 const STATUS_TEXT = { locked: '先打贏前一隻', open: '可以挑戰', cleared: '已通關' };
 const STAR_FULL = '★';
 const STAR_EMPTY = '☆';
@@ -56,12 +60,56 @@ function nodeCard(app, node) {
   locked ? null : h('span', { class: 'dim node-level', text: `建議等級 ${node.recommendedLevel}` }));
 }
 
-export function render(app) {
+export function render(app, params = {}) {
   const save = app.state.save;
+  const allNodes = mapNodes(save);
+  const ch2Open = allNodes.some((n) => n.chapter === 2 && n.status !== 'locked');
+  let activeChapter = params.chapter ?? (ch2Open ? 2 : 1);
+  let showcase = null;
+
+  const tabsRow = h('div', { class: 'chapter-tabs' });
+  const stageBox = h('div', { class: 'map-3d-stage' });
+  const nodeRow = h('div', { class: 'node-row' });
+
+  function drawChapter() {
+    if (showcase) showcase.dispose();
+    showcase = null;
+    clear(tabsRow);
+    for (const ch of CHAPTERS) {
+      tabsRow.append(h('button', {
+        class: `btn chapter-tab${ch.id === activeChapter ? ' active' : ''}`,
+        text: ch.title,
+        attrs: { 'aria-pressed': ch.id === activeChapter },
+        onClick: () => {
+          if (activeChapter === ch.id) return;
+          activeChapter = ch.id;
+          drawChapter();
+        },
+      }));
+    }
+
+    const nodes = allNodes.filter((n) => n.chapter === activeChapter);
+    clear(stageBox);
+    stageBox.style.display = '';
+    stageBox.append(h('span', { class: 'showcase-badge', text: '3D 地圖・點魔王直接挑戰' }));
+    showcase = createMapShowcase({
+      container: stageBox,
+      nodes,
+      chapter: activeChapter,
+      onSelect: (bossId) => app.navigate('bossInfo', { bossId }),
+    });
+    if (!showcase.active) stageBox.style.display = 'none';
+
+    clear(nodeRow);
+    nodeRow.append(...nodes.map((n) => nodeCard(app, n)));
+  }
+
+  drawChapter();
   const el = h('section', { class: 'screen map' },
     topBar(app, save),
-    h('h1', { class: 'chapter-title', text: CHAPTER_TITLE }),
-    h('div', { class: 'node-row' }, ...mapNodes(save).map((n) => nodeCard(app, n))),
+    tabsRow,
+    stageBox,
+    nodeRow,
     h('div', { class: 'chapter-locked', text: LOCKED_CHAPTER_TEXT }));
-  return { el };
+  return { el, dispose: () => showcase?.dispose() };
 }

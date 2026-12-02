@@ -17,6 +17,9 @@ import {
   COACH_SLOW_FACTOR, COACH_SLOW_MAX_MS, MAX_FRAME_MS, createBattleLoop,
 } from '../battle/loop.js';
 import { createStage } from '../battle/stage.js';
+import { createBattleScene } from '../3d/battle-scene.js';
+import { createBattleBgm } from '../audio/bgm.js';
+import { getBossTarget, getFocus } from '../../engine/targeting.js';
 import { createCueTracker } from '../battle/cues.js';
 import { ULTIMATE_INDEX } from '../battle/impact-table.js';
 import { prefersReducedMotion, resolveStrongFx } from '../fx-settings.js';
@@ -115,6 +118,7 @@ function viewExtras(ctx) {
     banner: ui.banner && ui.state.time < ui.banner.until ? ui.banner : null,
     queued: ui.queued,
     focusId: ui.pendingFocus ?? undefined,
+    scene3d: ctx.scene3d,
   };
 }
 
@@ -139,6 +143,7 @@ function makeInputHandlers(ctx, refresh) {
       ctx.loop.queue({ type: 'cast', heroId, skillIndex });
       ctx.coach.release();
       if (skillIndex === ULTIMATE_INDEX) ctx.stage.announceUltimate(heroId);
+      else ctx.app.audio.play('uiTap');
       refresh();
     },
     onFocus(enemyId) {
@@ -207,7 +212,20 @@ function presentStage(ctx, state, events) {
 
 function makeHandlers(ctx) {
   const { app, boss, ui, coachOn } = ctx;
-  const refresh = () => ctx.view.update(ui.state, viewExtras(ctx));
+  const refresh = () => {
+    const extras = viewExtras(ctx);
+    ctx.view.update(ui.state, extras);
+    ctx.bgm?.setPaused(ctx.loop.isPaused() || ui.ended);
+    const bossUnit = ui.state.enemies[0];
+    if (bossUnit) ctx.bgm?.setIntense(bossUnit.hp / bossUnit.maxHp < 0.35 || Boolean(ui.state.boss.cast));
+    if (ctx.scene3d?.active) {
+      ctx.scene3d.setPaused(ctx.loop.isPaused());
+      ctx.scene3d.syncState(ui.state, {
+        focusId: extras.focusId ?? getFocus(ui.state).id,
+        bossTargetId: getBossTarget(ui.state)?.id ?? null,
+      });
+    }
+  };
   const frameElapsed = () => {
     const now = globalThis.performance.now();
     const ms = ui.lastTick === null ? 0 : Math.min(now - ui.lastTick, MAX_FRAME_MS);
@@ -227,6 +245,12 @@ function makeHandlers(ctx) {
       pruneQueues(ui, state);
       refresh();
       playEvents(ctx.view.el, events);
+      if (ctx.scene3d?.active) ctx.scene3d.handleEvents(events);
+      for (const ev of events) {
+        if (ev.type === 'heal' && ev.amount > 0) app.audio.play('heal', { jitter: 0.06 });
+        else if (ev.type === 'shield') app.audio.play('shield', { jitter: 0.05 });
+        else if (ev.type === 'bossShieldBroken') app.audio.play('shatter');
+      }
       try {
         presentStage(ctx, state, events);
       } catch {
@@ -278,27 +302,35 @@ export function render(app, params) {
     onUpdate: on.onUpdate,
     onEnd: on.onEnd,
   });
+  const el = h('section', { class: 'screen battle-screen' }, ctx.view.el);
+  ctx.screenEl = el;
+  ctx.scene3d = createBattleScene({
+    container: el, bossId: boss.id, onFocus: on.onFocus, strong: ctx.strong,
+  });
+  if (ctx.scene3d.active) ctx.view.el.classList.add('is-3d');
+  ctx.bgm = createBattleBgm({ audio: app.audio, chapter: boss.chapter });
   ctx.stage = createStage({
-    viewEl: ctx.view.el, audio: app.audio, loop: ctx.loop, strong: ctx.strong,
+    viewEl: ctx.view.el, audio: app.audio, loop: ctx.loop, strong: ctx.strong, scene3d: ctx.scene3d,
   });
   ctx.loop.setSpeed(ctx.ui.speed);
   const detach = attachAutoPause(on.autoPause);
-  const el = h('section', { class: 'screen battle-screen' }, ctx.view.el);
-  ctx.screenEl = el;
   on.refresh();
 
   if (boss.id === TUTORIAL_BOSS_ID && ctx.save.bosses[boss.id].attempts === 0) {
-    showTutorial(el, () => ctx.loop.start());
+    showTutorial(el, () => { ctx.loop.start(); ctx.bgm.start(); });
   } else {
     ctx.loop.start();
+    ctx.bgm.start();
   }
   return {
     el,
     dispose() {
       clearTimeout(ctx.endTimer);
+      ctx.bgm?.dispose();
       ctx.loop.dispose();
       detach();
       ctx.stage.dispose();
+      ctx.scene3d?.dispose();
       ctx.view.dispose();
     },
   };

@@ -52,4 +52,15 @@ export const SOUNDS = {
   bossRoar: { layers: [tone('sawtooth', 110, 70, 0, 0.8, 0.7), tone('sawtooth', 114, 74, 0, 0.8, 0.5), noise('lowpass', 800, 300, 0, 0.7, 0.35)] },
   bossHorn: { layers: [tone('sawtooth', 196, 196, 0, 0.45, 0.45), tone('sawtooth', 294, 294, 0.4, 0.7, 0.5)] },
   windup: { layers: [tone('sine', 90, 70, 0, 0.12, 0.35)] },
+
+  // 輔助與互動回饋
+  heal: { minGapMs: 120, layers: [tone('sine', 587, 880, 0, 0.14, 0.22), tone('triangle', 880, 1175, 0.08, 0.18, 0.18)] },
+  shield: { minGapMs: 120, layers: [tone('triangle', 440, 660, 0, 0.14, 0.25), tone('sine', 880, 1320, 0.05, 0.2, 0.2)] },
+  shatter: { minGapMs: 150, layers: [noise('highpass', 4200, 8500, 0, 0.22, 0.45), tone('triangle', 1400, 380, 0, 0.24, 0.35)] },
+  uiTap: { minGapMs: 50, layers: [tone('sine', 640, 820, 0, 0.05, 0.16)] },
+
+  // 輕量動態戰鬥節奏 BGM 合成音色
+  bgmKick: { layers: [tone('sine', 110, 42, 0, 0.11, 0.12)] },
+  bgmBass: { layers: [tone('triangle', 110, 108, 0, 0.18, 0.08)] },
+  bgmArp: { layers: [tone('sine', 440, 440, 0, 0.14, 0.055)] },
 };

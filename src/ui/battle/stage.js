@@ -19,7 +19,7 @@ const OPACITY_STEPS = 100;
 
 const zoneOf = (viewEl, name) => viewEl.querySelector(`[data-fx="${name}"]`);
 
-export function createStage({ viewEl, audio, loop, strong, now = () => globalThis.performance.now() }) {
+export function createStage({ viewEl, audio, loop, strong, scene3d = null, now = () => globalThis.performance.now() }) {
   const timers = new Set();
   let banner = null;
   let cutInActive = false;
@@ -99,17 +99,38 @@ export function createStage({ viewEl, audio, loop, strong, now = () => globalThi
     flashNode(zoneOf(viewEl, 'cast'), shards, SHATTER_MS);
   }
 
-  function execute(plan) {
-    if (plan.sound) audio.play(plan.sound, { rate: plan.rate });
-    if (plan.shake !== 'none') startShake(plan.shake);
+  const JITTER_SOUNDS = new Set(['hit', 'hitCrit', 'hurt']);
+
+  function execute(plan, cue) {
+    if (plan.sound) {
+      const jitter = JITTER_SOUNDS.has(plan.sound) ? 0.09 : 0;
+      audio.play(plan.sound, { rate: plan.rate, jitter });
+    }
+    if (plan.shake !== 'none') {
+      startShake(plan.shake);
+      const def = SHAKES[plan.shake];
+      if (def) scene3d?.shake(def.px * 0.032, def.ms);
+    }
     if (plan.holdMs > 0) loop.hold(plan.holdMs);
     if (plan.flash) flashNode(zoneOf(viewEl, 'arena'), h('div', { class: 'fx-flash-red' }), FLASH_MS);
-    if (plan.visual) playVisualPlan(plan.visual);
+    if (plan.visual) {
+      playVisualPlan(plan.visual);
+      scene3d?.playVisual(plan.visual.name, {
+        targetId: plan.visual.unitIds?.[0] ?? cue?.targetIds?.[0],
+        casterId: cue?.heroId,
+      });
+    }
     if (plan.callout) {
       flashNode(zoneOf(viewEl, 'heroes'), h('div', { class: 'fx-callout', text: plan.callout }), CALLOUT_MS);
     }
-    for (const id of plan.sparks) flashNode(layerOf(viewEl, id), h('div', { class: 'fx-block' }), BLOCK_MS);
-    if (plan.shatter) showShards();
+    for (const id of plan.sparks) {
+      flashNode(layerOf(viewEl, id), h('div', { class: 'fx-block' }), BLOCK_MS);
+      scene3d?.playBlock(id);
+    }
+    if (plan.shatter) {
+      showShards();
+      scene3d?.playInterrupt();
+    }
   }
 
   const isPlayable = (cue, state) => {
@@ -124,7 +145,7 @@ export function createStage({ viewEl, audio, loop, strong, now = () => globalThi
       abilityDef: (id) => state.boss.def.abilities.find((a) => a.id === id),
     };
     for (const cue of cues) {
-      if (isPlayable(cue, state)) execute(planCue(cue, ctx));
+      if (isPlayable(cue, state)) execute(planCue(cue, ctx), cue);
     }
   }
 
@@ -135,6 +156,7 @@ export function createStage({ viewEl, audio, loop, strong, now = () => globalThi
     banner = showCutIn(zoneOf(viewEl, 'arena'), {
       heroId, skillName: hero.skills[ULTIMATE_INDEX].name, role: hero.role, ms: CUTIN_MS,
     });
+    scene3d?.pulseUltimate(heroId);
     loop.hold(plan.holdMs);
     audio.play(plan.sound);
     cutInActive = true;
@@ -151,6 +173,7 @@ export function createStage({ viewEl, audio, loop, strong, now = () => globalThi
   }
 
   function setThreat(progress) {
+    scene3d?.setThreat(progress);
     if (progress === null) {
       lastPulse = null;
       writeVignette(0);

@@ -80,7 +80,115 @@ export const BOSSES = [
       type: 'allAbilityUsesCountered', abilityId: 'war-cry', outcome: 'interrupted',
       label: '每一次狂暴戰吼都打斷',
     },
-    rewards: { xp: 220, skillPoints: 2, liftsLevelCap: true },
+    rewards: { xp: 220, skillPoints: 2, unlockHero: 'thunder-valkyrie', liftsLevelCap: true },
+  },
+  {
+    id: 'lava-colossus', name: '熔岩巨像', stage: '2-1', chapter: 2, chapterBoss: false, recommendedLevel: 6,
+    base: { hp: 33000, atk: 188, attackInterval: 2.4, mitigation: { physical: 0.1, magic: 0.1 }, damageType: 'physical' },
+    info: {
+      traits: ['熔岩巨像會張開滾燙護盾,沒打破就會爆炸。', '它的熔岩重錘會重擊前排坦克。'],
+      recommendedRoles: ['tank', 'assassin', 'marksman'],
+      required: ['mitigate', 'burst'],
+      tips: ['巨像開盾時,集中爆發技能打破護盾。', '看到熔岩重錘讀條,立刻讓坦克開減傷。'],
+    },
+    abilities: [
+      {
+        id: 'magma-shell', name: '熔岩護盾', hint: '巨像開盾了!快用爆發打破護盾',
+        trigger: { type: 'interval', every: 18, first: 10 },
+        castTime: 0, interruptible: false, target: 'self',
+        responds: ['burst'],
+        effects: [{
+          type: 'bossShield', percentMaxHp: 0.04, duration: 7,
+          onExpire: [{ type: 'damage', power: 1.5, damageType: 'magic' }],
+        }],
+      },
+      {
+        id: 'molten-slam', name: '熔岩重錘', hint: '重錘砸向前排!讓坦克開護盾',
+        trigger: { type: 'interval', every: 15, first: 14 },
+        castTime: 3, interruptible: false, target: 'currentTarget',
+        responds: ['mitigate'], effects: [{ type: 'damage', power: 5.5 }],
+      },
+    ],
+    minions: {},
+    star3: {
+      type: 'allAbilityUsesCountered', abilityId: 'molten-slam', outcome: 'mitigated',
+      label: '每次熔岩重錘都用護盾或減傷擋住',
+    },
+    rewards: { xp: 280, skillPoints: 2, unlockHero: 'starlight-bard' },
+  },
+  {
+    id: 'flame-shaman', name: '烈焰祭司', stage: '2-2', chapter: 2, chapterBoss: false, recommendedLevel: 7,
+    base: { hp: 36500, atk: 168, attackInterval: 2.3, mitigation: { physical: 0.05, magic: 0.1 }, damageType: 'magic' },
+    info: {
+      traits: ['烈焰祭司會召喚火焰小鬼干擾隊伍。', '它的烈焰咒語會燒傷全隊,必須打斷。'],
+      recommendedRoles: ['assassin', 'mage', 'support'],
+      required: ['interrupt', 'aoe'],
+      tips: ['火焰小鬼出現時,用範圍技能快速清掉。', '看到烈焰咒語讀條,馬上用打斷阻止。'],
+    },
+    abilities: [
+      {
+        id: 'summon-imps', name: '召喚火鬼', hint: '火焰小鬼來了!集火並用範圍技能清場',
+        trigger: { type: 'hpBelow', thresholds: [0.7, 0.35] },
+        castTime: 0, interruptible: false, target: 'self',
+        responds: ['aoe'], effects: [{ type: 'summon', unitId: 'ember-imp', count: 2 }],
+      },
+      {
+        id: 'inferno-chant', name: '烈焰咒語', hint: '祭司正在吟唱!快用打斷技能阻止',
+        trigger: { type: 'interval', every: 16, first: 10 },
+        castTime: 3, interruptible: true, target: 'allHeroes',
+        responds: ['interrupt'],
+        effects: [
+          { type: 'damage', power: 1.8, damageType: 'magic' },
+          status('dot', 0.25, 6, { cleansable: true, damageType: 'magic' }),
+        ],
+      },
+    ],
+    minions: {
+      'ember-imp': { name: '火焰小鬼', hp: 700, atk: 65, attackInterval: 2.0, damageType: 'magic' },
+    },
+    star3: {
+      type: 'allAbilityUsesCountered', abilityId: 'inferno-chant', outcome: 'interrupted',
+      label: '每一次烈焰咒語都打斷',
+    },
+    rewards: { xp: 340, skillPoints: 2, unlockHero: 'storm-duelist' },
+  },
+  {
+    id: 'magma-dragon', name: '熔岩魔龍', stage: '2-3', chapter: 2, chapterBoss: true, recommendedLevel: 9,
+    base: { hp: 46000, atk: 160, attackInterval: 2.4, mitigation: { physical: 0.1, magic: 0.1 }, damageType: 'physical' },
+    info: {
+      traits: ['熔岩地穴的終極魔王,會噴出灼熱龍炎燒傷全隊。', '它的滅世龍吼會強化自己並展開護盾。'],
+      recommendedRoles: ['tank', 'support', 'assassin'],
+      required: ['mitigate', 'heal', 'interrupt'],
+      tips: ['龍炎吐息來襲時,開全隊護盾並準備補血。', '看到滅世龍吼讀條,務必用打斷技能阻止。'],
+    },
+    abilities: [
+      {
+        id: 'dragon-breath', name: '龍炎吐息', hint: '全隊龍炎來襲!開護盾並準備補血',
+        trigger: { type: 'interval', every: 16, first: 11 },
+        castTime: 3, interruptible: false, target: 'allHeroes',
+        responds: ['mitigate', 'heal'],
+        effects: [
+          { type: 'damage', power: 1.35, damageType: 'magic' },
+          status('dot', 0.2, 6, { cleansable: true, damageType: 'magic' }),
+        ],
+      },
+      {
+        id: 'dragon-roar', name: '滅世龍吼', hint: '魔龍要狂吼強化了!快用打斷阻止',
+        trigger: { type: 'interval', every: 20, first: 16 },
+        castTime: 3, interruptible: true, target: 'allEnemies',
+        responds: ['interrupt'],
+        effects: [
+          status('atkUp', 0.8, 10),
+          {
+            type: 'bossShield', percentMaxHp: 0.045, duration: 7,
+            onExpire: [{ type: 'damage', power: 1.6, damageType: 'magic' }],
+          },
+        ],
+      },
+    ],
+    minions: {},
+    star3: { type: 'minHeroHpRatioAtLeast', threshold: 0.3, label: '沒有英雄的血量低於 30%' },
+    rewards: { xp: 450, skillPoints: 3, unlockHero: 'ember-gunner', liftsLevelCap: true },
   },
 ];
 
