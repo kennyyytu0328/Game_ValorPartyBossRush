@@ -6,9 +6,13 @@ export const BOSSES = [
     base: { hp: 26000, atk: 150, attackInterval: 2.5, mitigation: { physical: 0.1, magic: 0.1 }, damageType: 'physical' },
     info: {
       traits: ['石巨人又大又硬,打起來很久。', '它會舉起拳頭,重重砸向前排。'],
-      recommendedRoles: ['tank', 'support'],
+      recommendedRoles: ['tank', 'support', 'assassin'],
       required: ['mitigate'],
-      tips: ['看到它舉拳,就讓坦克開護盾。', '擋住重擊,就能拿到第三顆星。'],
+      tips: [
+        '看到「大地重擊」(不可打斷)讀條,就讓坦克開護盾扛住。',
+        '刺客趁它讀條時用「背刺」能打出雙倍重創!',
+        '每次重擊都用護盾或減傷擋住,就能拿到第三顆星。',
+      ],
     },
     abilities: [
       {
@@ -30,9 +34,13 @@ export const BOSSES = [
     base: { hp: 32000, atk: 78, attackInterval: 2.5, mitigation: { physical: 0.1, magic: 0 }, damageType: 'physical' },
     info: {
       traits: ['蘑菇王會噴出毒孢子,全隊都會中毒。', '中毒的英雄會一直慢慢掉血。'],
-      recommendedRoles: ['support', 'tank'],
+      recommendedRoles: ['support', 'tank', 'mage'],
       required: ['heal'],
-      tips: ['毒孢子噴出前,先準備好補血。', '有解毒技能的話,用它清掉中毒。'],
+      tips: [
+        '毒孢子噴出前,先準備好補血。',
+        '剛加入的森林守護者(坦克)與晨光祭司的大招都能幫全隊解毒!',
+        '蘑菇王怕魔法攻擊,帶法師打得更快。',
+      ],
     },
     abilities: [
       {
@@ -55,9 +63,13 @@ export const BOSSES = [
     base: { hp: 35000, atk: 175, attackInterval: 2.2, mitigation: { physical: 0.05, magic: 0.05 }, damageType: 'physical' },
     info: {
       traits: ['大酋長血少時會吹號角,叫小哥布林來幫忙。', '它的戰吼會讓全場敵人變得更兇。'],
-      recommendedRoles: ['assassin', 'mage'],
+      recommendedRoles: ['assassin', 'mage', 'tank'],
       required: ['interrupt', 'aoe'],
-      tips: ['小哥布林來了,點牠們集火,再用範圍技能。', '看到它要戰吼,趕快用打斷技能。', '戰吼被打斷,戰鬥就輕鬆很多。'],
+      tips: [
+        '小哥布林來了,點牠們集火,再用法師(星辰魔導師/寒冰女皇)的範圍技能清場。',
+        '看到「狂暴戰吼」(可打斷)讀條,趕快用暗影刀客的「瞬步斷法」阻止!',
+        '每次戰吼都成功打斷,就能拿到第三顆星。',
+      ],
     },
     abilities: [
       {
@@ -89,7 +101,11 @@ export const BOSSES = [
       traits: ['熔岩巨像會張開滾燙護盾,沒打破就會爆炸。', '它的熔岩重錘會重擊前排坦克。'],
       recommendedRoles: ['tank', 'assassin', 'marksman'],
       required: ['mitigate', 'burst'],
-      tips: ['巨像開盾時,集中爆發技能打破護盾。', '看到熔岩重錘讀條,立刻讓坦克開減傷。'],
+      tips: [
+        '巨像展開「熔岩護盾」時,集中刺客與射手的爆發技能打破護盾,避免爆炸!',
+        '看到「熔岩重錘」(不可打斷)讀條,立刻讓坦克開護盾或減傷扛住。',
+        '剛加入的雷霆女武神(戰士)能破甲,搭配物理隊友破盾更快。',
+      ],
     },
     abilities: [
       {
@@ -121,9 +137,13 @@ export const BOSSES = [
     base: { hp: 36500, atk: 168, attackInterval: 2.3, mitigation: { physical: 0.05, magic: 0.1 }, damageType: 'magic' },
     info: {
       traits: ['烈焰祭司會召喚火焰小鬼干擾隊伍。', '它的烈焰咒語會燒傷全隊,必須打斷。'],
-      recommendedRoles: ['assassin', 'mage', 'support'],
+      recommendedRoles: ['assassin', 'fighter', 'mage'],
       required: ['interrupt', 'aoe'],
-      tips: ['火焰小鬼出現時,用範圍技能快速清掉。', '看到烈焰咒語讀條,馬上用打斷阻止。'],
+      tips: [
+        '火焰小鬼出現時,用法師的範圍大招快速清掉。',
+        '看到「烈焰咒語」(可打斷)讀條,馬上用暗影刀客(刺客)或雷霆女武神(戰士)打斷!',
+        '剛加入的星輝詩人(輔助)能幫全隊加攻加速並補血。',
+      ],
     },
     abilities: [
       {
@@ -159,7 +179,11 @@ export const BOSSES = [
       traits: ['熔岩地穴的終極魔王,會噴出灼熱龍炎燒傷全隊。', '它的滅世龍吼會強化自己並展開護盾。'],
       recommendedRoles: ['tank', 'support', 'assassin'],
       required: ['mitigate', 'heal', 'interrupt'],
-      tips: ['龍炎吐息來襲時,開全隊護盾並準備補血。', '看到滅世龍吼讀條,務必用打斷技能阻止。'],
+      tips: [
+        '「龍炎吐息」(不可打斷)來襲時,讓坦克開全隊護盾、輔助準備補血或解毒。',
+        '看到「滅世龍吼」(可打斷)讀條,務必用暗影刀客或雷霆女武神打斷,阻止牠加攻開盾!',
+        '剛加入的疾雷雙刃(刺客)單體輸出最高,趁魔龍讀條放大招最痛。',
+      ],
     },
     abilities: [
       {
