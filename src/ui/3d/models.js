@@ -17,6 +17,7 @@ import {
   SphereGeometry,
   TorusGeometry,
 } from './vendor/three-slim.js';
+import { createLiquidTexture, createSurfaceTexture } from './textures.js';
 
 const ROLE_RING = {
   tank: 0x3b82f6,
@@ -82,6 +83,10 @@ const HERO_STYLE = {
 function mat(color, opts = {}) {
   return new MeshStandardMaterial({
     color,
+    map: opts.map ?? null,
+    bumpMap: opts.bumpMap ?? null,
+    bumpScale: opts.bumpScale ?? 0.06,
+    emissiveMap: opts.emissiveMap ?? null,
     roughness: opts.roughness ?? 0.62,
     metalness: opts.metalness ?? 0.15,
     flatShading: opts.flat ?? true,
@@ -276,8 +281,9 @@ export function createHeroModel(hero) {
   const flashMeshes = [];
   const orbitals = [];
 
-  const armorMat = mat(style.armor);
-  const trimMat = mat(style.trim, { metalness: 0.45, roughness: 0.38 });
+  const armorTex = createSurfaceTexture('armor');
+  const armorMat = mat(style.armor, { map: armorTex, bumpMap: armorTex, bumpScale: 0.03, roughness: 0.48, metalness: 0.28 });
+  const trimMat = mat(style.trim, { map: armorTex, metalness: 0.55, roughness: 0.32 });
   const capeMat = mat(style.cape, { roughness: 0.85 });
   const skinMat = mat(style.skin, { roughness: 0.72, flat: false });
   const hairMat = mat(style.hair, { roughness: 0.7 });
@@ -364,8 +370,10 @@ export function createHeroModel(hero) {
 }
 
 function buildStoneGolem(body, flashMeshes, orbitals) {
-  const stoneMat = mat(0x6e7b7e, { roughness: 0.9 });
-  const mossMat = mat(0x4a8f49, { roughness: 0.85 });
+  const stoneTex = createSurfaceTexture('moss-stone');
+  const leafTex = createSurfaceTexture('foliage');
+  const stoneMat = mat(0x9aa8ad, { map: stoneTex, bumpMap: stoneTex, bumpScale: 0.12, roughness: 0.88 });
+  const mossMat = mat(0x8be08a, { map: leafTex, bumpMap: leafTex, bumpScale: 0.08, roughness: 0.82 });
   const coreMat = mat(0xffb703, { emissive: 0xff8800, emissiveIntensity: 1.4, roughness: 0.25 });
 
   // Massive legs
@@ -519,7 +527,10 @@ function buildGoblinMinion(body, flashMeshes) {
 }
 
 function buildLavaColossus(body, flashMeshes, orbitals) {
-  const obsidianMat = mat(0x334155, { roughness: 0.82, metalness: 0.25 });
+  const magmaTex = createSurfaceTexture('magma-rock');
+  const obsidianMat = mat(0xd8d0dc, {
+    map: magmaTex, bumpMap: magmaTex, bumpScale: 0.12, emissive: 0xff5500, emissiveMap: magmaTex, emissiveIntensity: 0.5, roughness: 0.75, metalness: 0.25,
+  });
   const magmaMat = mat(0xff6b2b, { emissive: 0xff4500, emissiveIntensity: 1.5, roughness: 0.2 });
 
   addPart(body, new BoxGeometry(0.75, 0.95, 0.75), obsidianMat, -0.68, 0.48, 0, 0, 0, 0, flashMeshes);
@@ -583,22 +594,30 @@ function buildFlameShaman(body, flashMeshes, orbitals) {
 }
 
 function buildMagmaDragon(body, flashMeshes, orbitals) {
-  const scaleMat = mat(0x1e293b, { roughness: 0.58, metalness: 0.35 });
-  const wingMat = mat(0x991b1b, { emissive: 0x7f1d1d, emissiveIntensity: 0.45, roughness: 0.65 });
-  const magmaMat = mat(0xff6b2b, { emissive: 0xff3b00, emissiveIntensity: 1.5, roughness: 0.25 });
-  const hornMat = mat(0xfbbf24, { metalness: 0.55, roughness: 0.35 });
+  const scaleTex = createSurfaceTexture('dragon-scale');
+  const lavaTex = createLiquidTexture('lava');
+  const scaleMat = mat(0x94a3b8, {
+    map: scaleTex, bumpMap: scaleTex, bumpScale: 0.12, roughness: 0.48, metalness: 0.42,
+  });
+  const wingMat = mat(0xdc2626, {
+    map: lavaTex, emissive: 0xb91c1c, emissiveMap: lavaTex, emissiveIntensity: 0.65, roughness: 0.55,
+  });
+  const magmaMat = mat(0xffffff, {
+    map: lavaTex, emissive: 0xff5500, emissiveMap: lavaTex, emissiveIntensity: 1.35, roughness: 0.25,
+  });
+  const hornMat = mat(0xffd15c, { metalness: 0.65, roughness: 0.28 });
 
-  addPart(body, new DodecahedronGeometry(1.38, 0), scaleMat, 0, 1.65, -0.1, 0.2, 0, 0, flashMeshes);
-  addPart(body, new SphereGeometry(0.92, 8, 8), magmaMat, 0, 1.48, 0.62);
+  addPart(body, new DodecahedronGeometry(1.38, 1), scaleMat, 0, 1.65, -0.1, 0.2, 0, 0, flashMeshes);
+  addPart(body, new SphereGeometry(0.92, 10, 10), magmaMat, 0, 1.48, 0.62);
   addPart(body, new CapsuleGeometry(0.32, 0.65, 4, 6), scaleMat, -0.78, 0.5, 0.25, 0, 0, 0, flashMeshes);
   addPart(body, new CapsuleGeometry(0.32, 0.65, 4, 6), scaleMat, 0.78, 0.5, 0.25, 0, 0, 0, flashMeshes);
   addPart(body, new ConeGeometry(0.45, 2.2, 6), scaleMat, 0, 0.95, -1.75, -1.25, 0, 0, flashMeshes);
-  addPart(body, new CylinderGeometry(0.48, 0.65, 1.05, 7), scaleMat, 0, 2.75, 0.45, 0.35, 0, 0, flashMeshes);
-  addPart(body, new BoxGeometry(1.02, 0.76, 1.25), scaleMat, 0, 3.35, 0.92, 0.1, 0, 0, flashMeshes);
-  addPart(body, new ConeGeometry(0.18, 1.15, 5), hornMat, -0.42, 4.02, 0.45, -0.45, 0, 0.35);
-  addPart(body, new ConeGeometry(0.18, 1.15, 5), hornMat, 0.42, 4.02, 0.45, -0.45, 0, -0.35);
-  addPart(body, new SphereGeometry(0.13, 6, 6), mat(0xfef08a, { emissive: 0xffe066, emissiveIntensity: 1.7 }), -0.34, 3.45, 1.48);
-  addPart(body, new SphereGeometry(0.13, 6, 6), mat(0xfef08a, { emissive: 0xffe066, emissiveIntensity: 1.7 }), 0.34, 3.45, 1.48);
+  addPart(body, new CylinderGeometry(0.48, 0.65, 1.05, 8), scaleMat, 0, 2.75, 0.45, 0.35, 0, 0, flashMeshes);
+  addPart(body, new BoxGeometry(1.02, 0.76, 1.35), scaleMat, 0, 3.35, 0.95, 0.1, 0, 0, flashMeshes);
+  addPart(body, new ConeGeometry(0.18, 1.25, 6), hornMat, -0.44, 4.08, 0.42, -0.48, 0, 0.35);
+  addPart(body, new ConeGeometry(0.18, 1.25, 6), hornMat, 0.44, 4.08, 0.42, -0.48, 0, -0.35);
+  addPart(body, new SphereGeometry(0.14, 7, 7), mat(0xfef08a, { emissive: 0xffe066, emissiveIntensity: 1.8 }), -0.34, 3.45, 1.56);
+  addPart(body, new SphereGeometry(0.14, 7, 7), mat(0xfef08a, { emissive: 0xffe066, emissiveIntensity: 1.8 }), 0.34, 3.45, 1.56);
 
   for (let i = 0; i < 3; i += 1) {
     const a = (i / 3) * Math.PI * 2;
@@ -608,16 +627,19 @@ function buildMagmaDragon(body, flashMeshes, orbitals) {
     orbitals.push(ember);
   }
 
+  // Sculpted 2-segment bat-like fiery wings with dark armored leading edge
   const rightArm = new Group();
   rightArm.position.set(-1.1, 2.35, -0.2);
-  addPart(rightArm, new BoxGeometry(2.15, 1.25, 0.14), wingMat, -1.05, 0.45, -0.25, 0.25, -0.35, 0.35, flashMeshes);
-  addPart(rightArm, new BoxGeometry(2.25, 0.16, 0.18), scaleMat, -1.05, 1.08, -0.25, 0.25, -0.35, 0.35);
+  addPart(rightArm, new BoxGeometry(1.6, 1.15, 0.12), wingMat, -0.82, 0.42, -0.22, 0.22, -0.32, 0.32, flashMeshes);
+  addPart(rightArm, new ConeGeometry(0.75, 1.45, 4), wingMat, -1.95, 0.72, -0.48, 0.22, -0.32, 1.22, flashMeshes);
+  addPart(rightArm, new BoxGeometry(2.35, 0.16, 0.18), hornMat, -1.1, 1.05, -0.25, 0.22, -0.32, 0.32);
   body.add(rightArm);
 
   const leftArm = new Group();
   leftArm.position.set(1.1, 2.35, -0.2);
-  addPart(leftArm, new BoxGeometry(2.15, 1.25, 0.14), wingMat, 1.05, 0.45, -0.25, 0.25, 0.35, -0.35, flashMeshes);
-  addPart(leftArm, new BoxGeometry(2.25, 0.16, 0.18), scaleMat, 1.05, 1.08, -0.25, 0.25, 0.35, -0.35);
+  addPart(leftArm, new BoxGeometry(1.6, 1.15, 0.12), wingMat, 0.82, 0.42, -0.22, 0.22, 0.32, -0.32, flashMeshes);
+  addPart(leftArm, new ConeGeometry(0.75, 1.45, 4), wingMat, 1.95, 0.72, -0.48, 0.22, 0.32, -1.22, flashMeshes);
+  addPart(leftArm, new BoxGeometry(2.35, 0.16, 0.18), hornMat, 1.1, 1.05, -0.25, 0.22, 0.32, -0.32);
   body.add(leftArm);
 
   return { leftArm, rightArm, headHeight: 4.55, radius: 2.15 };

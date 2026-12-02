@@ -37,6 +37,7 @@ const EXPORTS = [
   'Points',
   'PointsMaterial',
   'Raycaster',
+  'RepeatWrapping',
   'RingGeometry',
   'SRGBColorSpace',
   'Scene',

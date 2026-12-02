@@ -27,7 +27,13 @@ import {
   SphereGeometry,
   TorusGeometry,
 } from './vendor/three-slim.js';
-import { createArenaGroundTexture, createGlowTexture } from './textures.js';
+import {
+  createArenaBumpTexture,
+  createArenaGroundTexture,
+  createGlowTexture,
+  createLiquidTexture,
+  createSurfaceTexture,
+} from './textures.js';
 
 const ENV_PRESETS = {
   'stone-golem': {
@@ -135,9 +141,12 @@ function addShadowMesh(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
 function buildCrystalLantern(x, z, glowHex) {
   const g = new Group();
   g.position.set(x, 0, z);
-  const stoneMat = new MeshStandardMaterial({ color: 0x6d7c8f, roughness: 0.82, flatShading: true });
+  const stoneTex = createSurfaceTexture('stone');
+  const stoneMat = new MeshStandardMaterial({
+    color: 0x8a99ad, map: stoneTex, bumpMap: stoneTex, bumpScale: 0.06, roughness: 0.78, flatShading: true,
+  });
   const glowMat = new MeshStandardMaterial({
-    color: glowHex, emissive: glowHex, emissiveIntensity: 1.3, roughness: 0.25,
+    color: glowHex, emissive: glowHex, emissiveIntensity: 1.35, roughness: 0.2,
   });
   addShadowMesh(g, new CylinderGeometry(0.28, 0.42, 0.35, 6), stoneMat, 0, 0.17, 0);
   addShadowMesh(g, new CylinderGeometry(0.14, 0.22, 1.35, 6), stoneMat, 0, 0.95, 0);
@@ -151,11 +160,20 @@ function buildCrystalLantern(x, z, glowHex) {
   return { group: g, crystal };
 }
 
-function buildRockCluster(x, z, scale, colorHex, mossHex) {
+function buildRockCluster(x, z, scale, colorHex, mossHex, texKind = 'moss-stone') {
   const g = new Group();
   g.position.set(x, 0, z);
-  const rockMat = new MeshStandardMaterial({ color: colorHex, roughness: 0.88, flatShading: true });
-  const mossMat = new MeshStandardMaterial({ color: mossHex, roughness: 0.85, flatShading: true });
+  const rockTex = createSurfaceTexture(texKind);
+  const rockMat = new MeshStandardMaterial({
+    color: colorHex, map: rockTex, bumpMap: rockTex, bumpScale: 0.1, roughness: 0.85, flatShading: true,
+  });
+  const mossMat = new MeshStandardMaterial({
+    color: mossHex,
+    emissive: texKind === 'magma-rock' ? mossHex : 0x000000,
+    emissiveIntensity: texKind === 'magma-rock' ? 0.55 : 0,
+    roughness: 0.78,
+    flatShading: true,
+  });
   addShadowMesh(g, new DodecahedronGeometry(0.95 * scale, 0), rockMat, 0, 0.45 * scale, 0, 0.2, 0.5, 0.1);
   addShadowMesh(g, new DodecahedronGeometry(0.62 * scale, 0), rockMat, 0.7 * scale, 0.3 * scale, 0.35 * scale, 0.4, 1.1, 0.2);
   addShadowMesh(g, new DodecahedronGeometry(0.45 * scale, 0), mossMat, -0.45 * scale, 0.65 * scale, 0.2 * scale, 0.1, 0.3, 0.5);
@@ -165,9 +183,10 @@ function buildRockCluster(x, z, scale, colorHex, mossHex) {
 function buildStylizedTree(x, z, scale = 1) {
   const g = new Group();
   g.position.set(x, 0, z);
-  const trunkMat = new MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9, flatShading: true });
-  const leafMatA = new MeshStandardMaterial({ color: 0x2e8b57, roughness: 0.78, flatShading: true });
-  const leafMatB = new MeshStandardMaterial({ color: 0x45b36b, roughness: 0.75, flatShading: true });
+  const leafTex = createSurfaceTexture('foliage');
+  const trunkMat = new MeshStandardMaterial({ color: 0x6b4b38, roughness: 0.9, flatShading: true });
+  const leafMatA = new MeshStandardMaterial({ color: 0xb8f0c8, map: leafTex, bumpMap: leafTex, bumpScale: 0.08, roughness: 0.78, flatShading: true });
+  const leafMatB = new MeshStandardMaterial({ color: 0xd9ffe2, map: leafTex, bumpMap: leafTex, bumpScale: 0.08, roughness: 0.74, flatShading: true });
   addShadowMesh(g, new CylinderGeometry(0.18 * scale, 0.32 * scale, 1.8 * scale, 6), trunkMat, 0, 0.9 * scale, 0);
   addShadowMesh(g, new DodecahedronGeometry(1.15 * scale, 0), leafMatA, 0, 2.2 * scale, 0, 0.2, 0.4, 0.1);
   addShadowMesh(g, new DodecahedronGeometry(0.85 * scale, 0), leafMatB, 0.5 * scale, 2.75 * scale, 0.2 * scale, 0.5, 0.2, 0.3);
@@ -289,9 +308,12 @@ export function buildArenaEnvironment(scene, bossId) {
   spellLight.position.set(0, 3.5, 0);
   root.add(spellLight);
 
-  // Painted battleground disc
+  // 1024px Hand-painted battleground disc with carved flagstone bump relief
   const groundTex = createArenaGroundTexture(bossId);
-  const groundMat = new MeshStandardMaterial({ map: groundTex, roughness: 0.9, metalness: 0.04 });
+  const groundBump = createArenaBumpTexture();
+  const groundMat = new MeshStandardMaterial({
+    map: groundTex, bumpMap: groundBump, bumpScale: 0.14, roughness: 0.86, metalness: 0.06,
+  });
   const ground = new Mesh(new CircleGeometry(14.5, 48), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
@@ -313,16 +335,20 @@ export function buildArenaEnvironment(scene, bossId) {
   runeRing.position.y = 0.02;
   root.add(runeRing);
 
-  // Shimmering water / spore stream / lava river along back-right edge
+  // Flowing animated water / spore stream / lava river along back-right edge
   const isLava = bossId === 'goblin-chief' || bossId === 'lava-colossus' || bossId === 'flame-shaman' || bossId === 'magma-dragon';
+  const liquidKind = isLava ? 'lava' : bossId === 'spore-king' ? 'spore' : 'water';
+  const liquidTex = createLiquidTexture(liquidKind);
   const waterMat = new MeshStandardMaterial({
-    color: preset.waterColor,
+    color: 0xffffff,
+    map: liquidTex,
     emissive: preset.waterColor,
-    emissiveIntensity: isLava ? 1.05 : 0.25,
+    emissiveMap: liquidTex,
+    emissiveIntensity: isLava ? 1.1 : 0.35,
     roughness: 0.18,
     metalness: 0.25,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.92,
   });
   const stream = new Mesh(new PlaneGeometry(18, 3.4), waterMat);
   stream.rotation.x = -Math.PI / 2;
@@ -380,7 +406,7 @@ export function buildArenaEnvironment(scene, bossId) {
       [-9.0, -5.5, 1.7], [-5.2, -9.0, 1.9], [5.4, -8.8, 1.9], [9.2, -5.0, 1.65],
       [-9.8, 1.4, 1.45], [9.8, 1.6, 1.45], [0, -10.2, 2.1],
     ];
-    for (const [x, z, s] of rockSpots) root.add(buildRockCluster(x, z, s, spireColor, glowAccent));
+    for (const [x, z, s] of rockSpots) root.add(buildRockCluster(x, z, s, 0xd8d0d8, glowAccent, 'magma-rock'));
 
     const brazierSpots = [[-6.0, -3.8], [6.0, -3.8], [-6.8, 3.0], [6.8, 3.0]];
     for (const [x, z] of brazierSpots) {
@@ -442,6 +468,7 @@ export function buildArenaEnvironment(scene, bossId) {
     },
     update(dt, time) {
       runeRing.rotation.z = time * 0.14;
+      liquidTex.offset.x = (liquidTex.offset.x + dt * (isLava ? 0.1 : 0.18)) % 1;
       for (let i = 0; i < animatedCrystals.length; i += 1) {
         const c = animatedCrystals[i];
         c.position.y = 1.95 + Math.sin(time * 2.4 + i * 1.4) * 0.12;

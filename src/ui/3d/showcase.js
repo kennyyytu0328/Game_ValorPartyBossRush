@@ -38,7 +38,13 @@ import {
 import { HERO_BY_ID } from '../../data/heroes.js';
 import { BOSS_BY_ID } from '../../data/bosses.js';
 import { orderParty } from '../../game/party.js';
-import { createGlowTexture } from './textures.js';
+import {
+  createArenaBumpTexture,
+  createArenaGroundTexture,
+  createGlowTexture,
+  createSurfaceTexture,
+  createTitleFloorTexture,
+} from './textures.js';
 import { createEnemyModel, createHeroModel } from './models.js';
 
 const ROLE_COLOR = {
@@ -202,22 +208,29 @@ export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
 
   addBaseLights(scene, isLava ? 0xff6b2b : 0x5ce6ff);
 
-  // Stylized floating island floor
+  // Stylized textured island floor
+  const floorTex = createArenaGroundTexture(isLava ? 'magma-dragon' : 'stone-golem');
+  const floorBump = createArenaBumpTexture();
   const floor = new Mesh(
     new PlaneGeometry(34, 16),
-    new MeshStandardMaterial({ color: isLava ? 0x3d1917 : 0x244736, roughness: 0.92, flatShading: true }),
+    new MeshStandardMaterial({ map: floorTex, bumpMap: floorBump, bumpScale: 0.1, roughness: 0.88 }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
 
   // Decorative background trees/rocks or volcanic basalt/magma spires
-  const rockMat = new MeshStandardMaterial({ color: isLava ? 0x332229 : 0x5b6b78, roughness: 0.9, flatShading: true });
+  const rockTex = createSurfaceTexture(isLava ? 'magma-rock' : 'moss-stone');
+  const leafTex = createSurfaceTexture('foliage');
+  const rockMat = new MeshStandardMaterial({
+    color: isLava ? 0xd8c8d0 : 0x9aa8b4, map: rockTex, bumpMap: rockTex, bumpScale: 0.1, roughness: 0.88, flatShading: true,
+  });
   const topMat = new MeshStandardMaterial({
-    color: isLava ? 0xff5a1f : 0x2e8b57,
+    color: isLava ? 0xff6b2b : 0xb8f0c8,
+    map: isLava ? rockTex : leafTex,
     emissive: isLava ? 0xff3b00 : 0x000000,
-    emissiveIntensity: isLava ? 0.6 : 0,
-    roughness: 0.8,
+    emissiveIntensity: isLava ? 0.65 : 0,
+    roughness: 0.78,
     flatShading: true,
   });
   for (const [x, z, s] of [[-9.5, -3.5, 1.1], [-3.2, -4.6, 1.2], [3.2, -4.6, 1.2], [9.5, -3.5, 1.1]]) {
@@ -598,31 +611,50 @@ export function createTitleShowcase({ container }) {
 
   addBaseLights(scene, 0xff7b29);
 
-  // Arena floor & glowing arcane battle circle
+  // 1024px Grand Obsidian & Gold Arcane Sanctuary floor with bump relief
+  const titleTex = createTitleFloorTexture();
+  const titleBump = createArenaBumpTexture();
   const floor = new Mesh(
     new CircleGeometry(16, 48),
-    new MeshStandardMaterial({ color: 0x1b2944, roughness: 0.88, flatShading: true }),
+    new MeshStandardMaterial({ map: titleTex, bumpMap: titleBump, bumpScale: 0.14, roughness: 0.78, metalness: 0.14 }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
 
   const runeRing = new Mesh(
-    new RingGeometry(4.8, 5.2, 48),
+    new RingGeometry(4.8, 5.25, 48),
     new MeshBasicMaterial({
-      color: 0xffb733, transparent: true, opacity: 0.42, side: DoubleSide, blending: AdditiveBlending, depthWrite: false,
+      color: 0xffc847, transparent: true, opacity: 0.5, side: DoubleSide, blending: AdditiveBlending, depthWrite: false,
     }),
   );
   runeRing.rotation.x = -Math.PI / 2;
   runeRing.position.y = 0.03;
   scene.add(runeRing);
 
-  // Decorative background rocks/spires framing the scene
-  const rockMat = new MeshStandardMaterial({ color: 0x2a3654, roughness: 0.88, flatShading: true });
-  for (const [x, z, s] of [[-9.5, -5.5, 1.8], [9.5, -5.5, 1.8], [-11, 1.5, 1.4], [11, 1.5, 1.4]]) {
+  // Textured volcanic basalt spires & glowing golden rune pillars framing the sanctuary
+  const spireTex = createSurfaceTexture('magma-rock');
+  const rockMat = new MeshStandardMaterial({
+    color: 0xcfc2cc, map: spireTex, bumpMap: spireTex, bumpScale: 0.12, emissive: 0xff4500, emissiveMap: spireTex, emissiveIntensity: 0.42, roughness: 0.82, flatShading: true,
+  });
+  for (const [x, z, s] of [[-9.5, -5.5, 1.9], [9.5, -5.5, 1.9], [-11, 1.5, 1.5], [11, 1.5, 1.5]]) {
     const rock = new Mesh(new DodecahedronGeometry(s, 0), rockMat);
     rock.position.set(x, s * 0.55, z);
+    rock.castShadow = true;
     scene.add(rock);
+  }
+  const pillarMat = new MeshStandardMaterial({ color: 0x5c6b8a, map: createSurfaceTexture('stone'), roughness: 0.75, flatShading: true });
+  const crystalMat = new MeshStandardMaterial({ color: 0x5ce6ff, emissive: 0x38bdf8, emissiveIntensity: 1.4, roughness: 0.2 });
+  const crystals = [];
+  for (const [x, z] of [[-6.8, -1.8], [6.8, -1.8], [-6.2, 3.2], [6.2, 3.2]]) {
+    const p = new Mesh(new CylinderGeometry(0.22, 0.34, 1.9, 6), pillarMat);
+    p.position.set(x, 0.95, z);
+    p.castShadow = true;
+    scene.add(p);
+    const c = new Mesh(new DodecahedronGeometry(0.32, 0), crystalMat);
+    c.position.set(x, 2.35, z);
+    scene.add(c);
+    crystals.push(c);
   }
 
   // Towering 3D Magma Dragon looming in the background
@@ -664,6 +696,10 @@ export function createTitleShowcase({ container }) {
     dragon.leftArm.rotation.z = Math.sin(t * 2.2) * 0.22;
     dragon.rightArm.rotation.z = -Math.sin(t * 2.2) * 0.22;
     for (const h of heroes) animateRigIdle(h.rig, t, h.phase);
+    for (let i = 0; i < crystals.length; i += 1) {
+      crystals[i].position.y = 2.35 + Math.sin(t * 2.4 + i) * 0.14;
+      crystals[i].rotation.y = t * 1.2 + i;
+    }
     updateParticles(embers, dt, t);
     renderer.render(scene, camera);
   });
