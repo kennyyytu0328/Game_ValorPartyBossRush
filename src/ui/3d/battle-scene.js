@@ -23,11 +23,11 @@ import { buildArenaEnvironment } from './environments.js';
 import { createEnemyModel, createHeroModel } from './models.js';
 import { createVfxManager } from './vfx.js';
 
-const CAMERA_BASE = new Vector3(0, 10.6, 14.4);
-const CAMERA_LOOK = new Vector3(0, 0.75, 0.45);
+const CAMERA_BASE = new Vector3(0, 12.2, 16.8);
+const CAMERA_LOOK = new Vector3(0, 0.65, 0.25);
 
 const MINION_SLOTS = [
-  [-3.2, -1.2], [3.2, -1.2], [-2.0, -0.4], [2.0, -0.4], [-4.2, -2.2], [4.2, -2.2],
+  [-3.8, -2.5], [3.8, -2.5], [-2.3, -1.6], [2.3, -1.6], [-4.8, -3.5], [4.8, -3.5],
 ];
 
 const STATUS_AURA_COLOR = {
@@ -73,8 +73,8 @@ function layoutHeroes(heroes) {
     const start = -((list.length - 1) * spacing) / 2;
     list.forEach((h, i) => map.set(h.id, new Vector3(start + i * spacing, 0, z)));
   };
-  spread(front, 0.95, 2.25);
-  spread(back, 2.55, 2.25);
+  spread(front, 1.75, 2.65);
+  spread(back, 3.75, 2.75);
   return map;
 }
 
@@ -241,7 +241,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
         const rig = createEnemyModel(enemy, state.boss.def.id);
         let pos;
         if (enemy.kind === 'boss') {
-          pos = new Vector3(0, 0, -2.2);
+          pos = new Vector3(0, 0, -4.2);
         } else {
           const slot = MINION_SLOTS[minionSlotIdx % MINION_SLOTS.length];
           minionSlotIdx += 1;
@@ -299,15 +299,15 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
       const progress = Math.max(0.05, Math.min(1, 1 - cast.remaining / cast.total));
       const ability = state.boss.def.abilities.find((a) => a.id === cast.abilityId);
       telegraphGroup.visible = true;
-      let radius = 4.2;
+      let radius = 4.6;
       let cx = 0;
-      let cz = 1.75;
+      let cz = 2.65;
       if (ability?.target === 'currentTarget' && cast.targetIds?.[0]) {
         const tUnit = units.get(cast.targetIds[0]);
         if (tUnit) { cx = tUnit.basePos.x; cz = tUnit.basePos.z; }
-        radius = 1.65;
+        radius = 1.75;
       } else if (ability?.target === 'allEnemies' || ability?.target === 'self') {
-        cx = 0; cz = -2.2; radius = 2.8;
+        cx = 0; cz = -4.2; radius = 3.0;
       }
       telegraphGroup.position.set(cx, 0, cz);
       telegraphBorder.scale.set(radius, radius, 1);
@@ -344,7 +344,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
           if (dst) {
             if (src.rig.ranged) {
               const pStyle = PROJ_STYLE[src.id] ?? 'orb';
-              vfx.spawnProjectile(src.basePos, dst.basePos, src.rig.projColor, src.kind === 'boss' ? 0.34 : 0.2, 0.26, pStyle);
+              vfx.spawnProjectile(src.basePos, dst.basePos, src.rig.projColor, src.kind === 'boss' ? 0.34 : 0.2, 0.36, pStyle);
             } else {
               vfx.spawnSlash(dst.basePos, ev.crit ? 0xffe066 : src.rig.projColor, src.kind === 'boss' ? 1.55 : 0.95);
             }

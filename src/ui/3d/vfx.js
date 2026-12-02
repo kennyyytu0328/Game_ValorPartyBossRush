@@ -249,23 +249,23 @@ export function createVfxManager(scene) {
   }
 
   function playUltimateVisual(name, { heroPositions = [], enemyPositions = [], targetPos = null, casterPos = null }) {
-    const enemyCenter = enemyPositions[0] ?? new Vector3(0, 0, -2.2);
-    const heroCenter = new Vector3(0, 0, 1.8);
+    const enemyCenter = enemyPositions[0] ?? new Vector3(0, 0, -4.2);
+    const heroCenter = new Vector3(0, 0, 2.65);
 
     switch (name) {
       case 'dome': {
         const mat = new MeshBasicMaterial({
           color: 0x5cd6ff, transparent: true, opacity: 0.45, side: DoubleSide, blending: AdditiveBlending, depthWrite: false, wireframe: true,
         });
-        const dome = new Mesh(new IcosahedronGeometry(5.6, 2), mat);
-        dome.position.set(0, 0.4, 1.8);
+        const dome = new Mesh(new IcosahedronGeometry(5.8, 2), mat);
+        dome.position.set(0, 0.4, 2.65);
         addEffect(dome, 0.85, (t) => {
           const s = 0.2 + 0.95 * (1 - (1 - t) * (1 - t));
           dome.scale.set(s, s * 0.65, s);
           dome.rotation.y = t * 1.4;
           mat.opacity = 0.5 * (1 - t);
         });
-        spawnRing(0, 1.8, 0xffe066, 0.8, 6.2, 0.75);
+        spawnRing(0, 2.65, 0xffe066, 0.8, 6.4, 0.75);
         break;
       }
       case 'fire-sweep': {
@@ -342,7 +342,7 @@ export function createVfxManager(scene) {
       case 'leaf-wave': {
         const color = name === 'leaf-wave' ? 0x5cf09a : 0xffe066;
         for (const p of heroPositions) spawnHealPillar(p, color);
-        spawnRing(0, 1.8, color, 0.8, 6.4, 0.75);
+        spawnRing(0, 2.65, color, 0.8, 6.4, 0.75);
         break;
       }
       case 'fist': {
@@ -358,8 +358,8 @@ export function createVfxManager(scene) {
             color: i % 2 === 0 ? 0x6eff8d : 0x9b5de5, transparent: true, opacity: 0.62, depthWrite: false,
           });
           const puff = new Mesh(new SphereGeometry(0.65, 8, 8), mat);
-          const ox = (Math.random() - 0.5) * 6.5;
-          const oz = 0.8 + Math.random() * 2.4;
+          const ox = (Math.random() - 0.5) * 7.0;
+          const oz = 1.6 + Math.random() * 2.4;
           puff.position.set(ox, 0.6, oz);
           addEffect(puff, 0.9, (t) => {
             puff.position.y = 0.6 + t * 2.0;
@@ -367,7 +367,7 @@ export function createVfxManager(scene) {
             mat.opacity = 0.65 * (1 - t);
           });
         }
-        spawnRing(0, 1.8, 0x6eff8d, 0.8, 6.5, 0.75);
+        spawnRing(0, 2.65, 0x6eff8d, 0.8, 6.6, 0.75);
         break;
       }
       case 'shockwave':
