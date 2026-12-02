@@ -127,6 +127,7 @@ export function render(app, params = {}) {
           app.storage.available ? null : h('p', { class: 'banner-warn', text: NO_STORAGE_TEXT }),
           h('div', { class: 'home-actions' },
             h('button', { class: 'btn btn-primary home-play-btn', text: primaryLabel, onClick: primaryAction }),
+            h('button', { class: 'btn home-coop-btn', text: '👥 多人組隊', onClick: () => app.navigate('coop') }),
             h('button', { class: 'btn home-sub-btn', text: '💾 切換存檔', onClick: () => { showSlots = true; draw(); } }),
             h('button', { class: 'btn home-sub-btn', text: '📖 玩法說明', onClick: () => { howtoOpen = true; drawModal(); } })),
           h('p', { class: 'home-save-hint', text: saveHint }))));

@@ -8,4 +8,9 @@ document.addEventListener('click', unlockAudio, { passive: true });
 document.addEventListener('touchend', unlockAudio, { passive: true });
 
 const app = createApp(document.getElementById('app'), { storage: createStorage(), audio });
-app.navigate('menu');
+const joinCode = new URLSearchParams(globalThis.location?.search ?? '').get('join');
+if (joinCode) {
+  app.navigate('coop', { joinCode });
+} else {
+  app.navigate('menu');
+}

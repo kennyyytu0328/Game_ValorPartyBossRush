@@ -528,6 +528,7 @@
 
 .battle.is-3d .b-top,
 .battle.is-3d .b-skills,
+.battle.is-3d .coop-ping-bar,
 .battle.is-3d .coach-text,
 .battle.is-3d .pause-card,
 .battle.is-3d .tutorial-layer {
@@ -908,4 +909,88 @@
   .float-crit {
     font-size: 26px;
   }
+}
+
+/* Co-op Battle Ownership & Quick Ping Bar */
+.skill-owner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.skill-owner-tag {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.skill-owner-tag:empty {
+  display: none;
+}
+
+.skill-group.is-mine {
+  border-color: #facc15;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.42);
+}
+
+.skill-group.is-mine .skill-owner-tag {
+  background: #facc15;
+  color: #1e1b08;
+}
+
+.skill-group.is-other {
+  border-color: var(--owner-color, #38bdf8);
+  opacity: 0.72;
+}
+
+.skill-group.is-other .skill-owner-tag {
+  background: rgba(56, 189, 248, 0.25);
+  color: #e0f2fe;
+}
+
+.skill-group.is-ai .skill-owner-tag {
+  background: rgba(148, 163, 184, 0.24);
+  color: #cbd5e1;
+}
+
+.skill-btn.locked-other {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.coop-ping-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px 6px;
+  z-index: 6;
+  pointer-events: auto;
+}
+
+.coop-ping-bar.is-off {
+  display: none;
+}
+
+.coop-ping-btn {
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  color: #f8fafc;
+}
+
+.coop-ping-btn:hover {
+  border-color: #facc15;
+  background: rgba(30, 41, 59, 0.95);
+}
+
+@media (max-height: 520px) {
+  .coop-ping-btn { padding: 2px 7px; font-size: 11px; }
+  .skill-owner-tag { font-size: 10px; padding: 0 4px; }
 }

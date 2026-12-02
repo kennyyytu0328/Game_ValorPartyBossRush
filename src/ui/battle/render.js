@@ -1,6 +1,7 @@
 // Battle view: the DOM is built once from the first state, then update() patches text, widths and classes in place.
 // All text goes through h() (textContent); there is no innerHTML here.
 import { getBossTarget, getFocus } from '../../engine/targeting.js';
+import { canPlayerControlHero } from '../../net/protocol.js';
 import { clear, h } from '../dom.js';
 import { portrait } from '../portrait.js';
 
@@ -53,10 +54,11 @@ function makeSkillButton(hero, skillIndex, onCast) {
 
 function makeSkillGroup(hero, onCast) {
   const buttons = [0, 1].map((i) => makeSkillButton(hero, i, onCast));
+  const ownerTag = h('span', { class: 'skill-owner-tag' });
   const el = h('div', { class: 'skill-group' },
-    h('div', { class: 'skill-owner', text: hero.name }),
+    h('div', { class: 'skill-owner' }, h('span', { text: hero.name }), ownerTag),
     h('div', { class: 'skill-pair' }, ...buttons.map((b) => b.el)));
-  return { el, buttons };
+  return { el, buttons, ownerTag };
 }
 
 function makeCastBox() {
@@ -150,11 +152,13 @@ function buildPauseLayer({ onPause, onLeave }) {
 function buildShell(v, handlers) {
   v.enemyArea = h('div', { class: 'b-enemies' }, fxZone('enemies'));
   v.coachText = h('div', { class: 'coach-text is-off' });
+  v.pingBar = h('div', { class: 'coop-ping-bar is-off' });
   v.skillBar = h('div', { class: 'b-skills' });
   v.pauseLayer = buildPauseLayer(handlers);
   return h('div', { class: 'battle' },
     buildTop(v, handlers), buildCastRow(v),
-    h('div', { class: 'b-arena' }, v.enemyArea, buildHeroRow(v), fxZone('arena')), v.coachText, v.skillBar, v.pauseLayer);
+    h('div', { class: 'b-arena' }, v.enemyArea, buildHeroRow(v), fxZone('arena')),
+    v.coachText, v.pingBar, v.skillBar, v.pauseLayer);
 }
 
 // Heroes and the boss card are created once from the first state.
@@ -300,18 +304,39 @@ function skillNote(hero, cd, queued, castBonus) {
   return '';
 }
 
-function patchSkillButton(cache, btn, hero, i, ctx) {
+function patchSkillButton(cache, btn, hero, i, ctx, lockedByOther = false) {
   const key = `${hero.id}:${i}`;
   const cd = hero.cooldowns[i];
   const cooling = cd > 0;
-  const castBonus = castBonusOf(hero, i, ctx.bossCasting);
-  setClass(cache, `sk:${key}`, btn.el, ['skill-btn', ...skillFlags(hero, key, cooling, ctx, castBonus)].join(' '));
+  const castBonus = lockedByOther ? 0 : castBonusOf(hero, i, ctx.bossCasting);
+  const flags = skillFlags(hero, key, cooling, ctx, castBonus);
+  if (lockedByOther) flags.push('locked-other');
+  setClass(cache, `sk:${key}`, btn.el, ['skill-btn', ...flags].join(' '));
   setText(cache, `skn:${key}`, btn.note, skillNote(hero, cd, ctx.queued?.has(key) ?? false, castBonus));
-  const off = cooling || !hero.alive;
+  const off = lockedByOther || cooling || !hero.alive;
   if (cache.get(`skd:${key}`) !== off) {
     cache.set(`skd:${key}`, off);
     btn.el.disabled = off;
   }
+}
+
+function patchCoopOwner(cache, view, hero, coopInfo) {
+  if (!coopInfo) {
+    setClass(cache, `sg:${hero.id}`, view.skills.el, 'skill-group');
+    setText(cache, `sgo:${hero.id}`, view.skills.ownerTag, '');
+    return false;
+  }
+  const { assignments, myId, isHost, players } = coopInfo;
+  const ownerId = assignments?.[hero.id] ?? null;
+  const isMine = ownerId === myId;
+  const controllable = canPlayerControlHero(assignments, myId, hero.id, isHost);
+  const owner = ownerId ? players.find((p) => p.id === ownerId) : null;
+  const cls = isMine ? 'skill-group is-mine' : !controllable ? 'skill-group is-other' : 'skill-group is-ai';
+  const tag = isMine ? '⭐ 你' : owner ? `👤 ${owner.name}` : '🤖 AI';
+  setClass(cache, `sg:${hero.id}`, view.skills.el, cls);
+  setText(cache, `sgo:${hero.id}`, view.skills.ownerTag, tag);
+  if (owner?.color) view.skills.el.style.setProperty('--owner-color', owner.color);
+  return !controllable;
 }
 
 function updateHeroes(v, state, extras, bossTarget) {
@@ -323,7 +348,8 @@ function updateHeroes(v, state, extras, bossTarget) {
     const view = v.heroViews.get(hero.id);
     patchUnit(v.cache, view.card, hero, null);
     setClass(v.cache, `mark:${hero.id}`, view.card.mark, bossTarget === hero.id ? 'target-mark' : 'target-mark is-off');
-    view.skills.buttons.forEach((btn, i) => patchSkillButton(v.cache, btn, hero, i, ctx));
+    const lockedByOther = patchCoopOwner(v.cache, view, hero, extras.coopInfo);
+    view.skills.buttons.forEach((btn, i) => patchSkillButton(v.cache, btn, hero, i, ctx, lockedByOther));
   }
 }
 
@@ -332,10 +358,29 @@ function updateControls(v, extras) {
   v.speedNow = extras.speed;
   setText(cache, 'speed', v.speedBtn, `${extras.speed}x`);
   setText(cache, 'pausebtn', v.pauseBtn, extras.paused ? '繼續' : '暫停');
-  setClass(cache, 'pause', v.pauseLayer, extras.paused ? 'pause-layer' : 'pause-layer is-off');
+  const guestReadOnly = Boolean(extras.coopInfo && !extras.coopInfo.isHost);
+  if (cache.get('ctlguest') !== guestReadOnly) {
+    cache.set('ctlguest', guestReadOnly);
+    v.speedBtn.disabled = guestReadOnly;
+    v.pauseBtn.disabled = guestReadOnly;
+  }
+  setClass(cache, 'pause', v.pauseLayer, extras.paused && !guestReadOnly ? 'pause-layer' : 'pause-layer is-off');
   const prompt = extras.coachPrompt;
   setClass(cache, 'coach', v.coachText, prompt ? 'coach-text' : 'coach-text is-off');
   if (prompt) setText(cache, 'coachtext', v.coachText, prompt.text);
+
+  const hasPings = Boolean(extras.coopInfo?.pings?.length);
+  setClass(cache, 'pingbar', v.pingBar, hasPings ? 'coop-ping-bar' : 'coop-ping-bar is-off');
+  if (hasPings && !v.pingsBuilt) {
+    v.pingsBuilt = true;
+    for (const p of extras.coopInfo.pings) {
+      v.pingBar.append(h('button', {
+        class: 'btn coop-ping-btn',
+        text: p.label,
+        onClick: () => extras.coopInfo.onPing?.(p.id),
+      }));
+    }
+  }
 }
 
 export function createBattleView(handlers) {

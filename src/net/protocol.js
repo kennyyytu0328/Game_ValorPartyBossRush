@@ -1,0 +1,110 @@
+// Pure Co-op protocol helpers: room codes, state serialization/hydration, ownership rules, and quick pings.
+import { BOSS_BY_ID } from '../data/bosses.js';
+import { HERO_BY_ID } from '../data/heroes.js';
+
+export const ROOM_PREFIX = 'vpbr-';
+export const CODE_LENGTH = 5;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export const PLAYER_COLORS = [
+  '#facc15', '#38bdf8', '#fb7185', '#4ade80', '#c084fc',
+];
+
+export const QUICK_PINGS = [
+  { id: 'interrupt', label: '⚡ 快打斷！' },
+  { id: 'shield', label: '🛡 開護盾！' },
+  { id: 'heal', label: '💚 要補血！' },
+  { id: 'focus', label: '🎯 打小怪！' },
+  { id: 'nice', label: '👍 漂亮！' },
+];
+
+export function generateRoomCode(rand = Math.random) {
+  let code = '';
+  for (let i = 0; i < CODE_LENGTH; i += 1) {
+    code += CODE_CHARS[Math.floor(rand() * CODE_CHARS.length)];
+  }
+  return code;
+}
+
+export function normalizeRoomCode(raw) {
+  return String(raw ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+}
+
+export function roomPeerId(code) {
+  return `${ROOM_PREFIX}${normalizeRoomCode(code)}`;
+}
+
+function stripHero(hero) {
+  const { def: _def, ...rest } = hero;
+  return rest;
+}
+
+function findMinionKey(bossDef, unitDef) {
+  if (!bossDef?.minions) return '';
+  return Object.keys(bossDef.minions).find((key) => bossDef.minions[key] === unitDef) ?? '';
+}
+
+function stripEnemy(enemy, bossDef) {
+  const { def, ...rest } = enemy;
+  if (enemy.kind === 'minion') {
+    return { ...rest, minionKey: findMinionKey(bossDef, def) };
+  }
+  return rest;
+}
+
+// Convert a live engine state into a compact JSON-serializable snapshot (no static `.def` trees).
+export function serializeState(state) {
+  const bossDef = state.boss.def;
+  const { def: _bossDef, ...bossRest } = state.boss;
+  return {
+    bossId: bossDef.id,
+    time: state.time,
+    seed: state.seed,
+    heroes: state.heroes.map(stripHero),
+    enemies: state.enemies.map((e) => stripEnemy(e, bossDef)),
+    focusId: state.focusId,
+    nextMinionId: state.nextMinionId,
+    boss: bossRest,
+    log: state.log,
+    outcome: state.outcome,
+  };
+}
+
+// Reattach static hero/boss/minion `.def` references so the snapshot works with all UI/3D/engine readers.
+export function hydrateState(snap) {
+  const bossDef = BOSS_BY_ID[snap.bossId];
+  if (!bossDef) return null;
+  return {
+    time: snap.time,
+    seed: snap.seed,
+    heroes: snap.heroes.map((h) => ({ ...h, def: HERO_BY_ID[h.id] })),
+    enemies: snap.enemies.map((e) => {
+      if (e.kind === 'boss') return { ...e, def: bossDef };
+      const { minionKey, ...rest } = e;
+      return { ...rest, def: bossDef.minions?.[minionKey] ?? null };
+    }),
+    focusId: snap.focusId,
+    nextMinionId: snap.nextMinionId,
+    boss: { ...snap.boss, def: bossDef },
+    log: snap.log,
+    outcome: snap.outcome,
+  };
+}
+
+// A player can control any hero assigned to them; Host can also intervene on unassigned (AI) heroes.
+export function canPlayerControlHero(assignments, playerId, heroId, isHost) {
+  const owner = assignments?.[heroId] ?? null;
+  if (owner === playerId) return true;
+  if (isHost && owner === null) return true;
+  return false;
+}
+
+export function sanitizeAssignments(partyIds, assignments, validPlayerIds) {
+  const valid = new Set(validPlayerIds);
+  const next = {};
+  for (const heroId of partyIds) {
+    const owner = assignments?.[heroId] ?? null;
+    next[heroId] = owner && valid.has(owner) ? owner : null;
+  }
+  return next;
+}

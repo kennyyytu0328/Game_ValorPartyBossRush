@@ -4,6 +4,10 @@ import { HERO_BY_ID } from '../../data/heroes.js';
 import { createBattle } from '../../engine/state.js';
 import { summarize } from '../../engine/result.js';
 import { getAutoCastCommands } from '../../game/assist.js';
+import { getCoopAiCommands } from '../../net/coop-ai.js';
+import {
+  QUICK_PINGS, canPlayerControlHero, hydrateState, serializeState,
+} from '../../net/protocol.js';
 import { getCoachPrompt, getResponseSkills } from '../../game/coach.js';
 import { getFailureAdvice } from '../../game/advice.js';
 import { buildBattleConfig, validateParty } from '../../game/party.js';
@@ -96,16 +100,37 @@ function createCoachControl(setSlow) {
   };
 }
 
-function finishBattle(app, boss, state) {
+function finishBattle(app, boss, state, coopMode = null) {
   const result = summarize(state);
   const stars = evaluateStars(result, boss);
-  const applied = applyBattleResult(app.state.save, boss, result, stars, app.now());
-  app.updateSave(() => applied.save);
+  let summary = null;
+  if (app.state.save && app.state.slot !== null) {
+    const applied = applyBattleResult(app.state.save, boss, result, stars, app.now());
+    app.updateSave(() => applied.save);
+    summary = applied.summary;
+  }
+  if (coopMode === 'host') {
+    app.coop.hostSendBattleEnd({ snap: serializeState(state), result, stars, bossId: boss.id });
+  }
   const advice = result.outcome === 'win' ? null
     : getFailureAdvice(result, boss, result.partyIds.map((id) => HERO_BY_ID[id]));
   app.navigate('result', {
-    bossId: boss.id, result, stars, summary: applied.summary, advice,
+    bossId: boss.id, result, stars, summary, advice, coopMode,
   });
+}
+
+function buildCoopInfo(app, coopMode) {
+  if (!coopMode || !app.coop) return null;
+  const st = app.coop.getState();
+  if (!st.room) return null;
+  return {
+    isHost: coopMode === 'host',
+    myId: st.myId,
+    assignments: st.room.assignments,
+    players: st.room.players,
+    pings: QUICK_PINGS,
+    onPing: (pingId) => app.coop.sendPing(pingId),
+  };
 }
 
 function viewExtras(ctx) {
@@ -119,6 +144,7 @@ function viewExtras(ctx) {
     queued: ui.queued,
     focusId: ui.pendingFocus ?? undefined,
     scene3d: ctx.scene3d,
+    coopInfo: buildCoopInfo(ctx.app, ctx.coopMode),
   };
 }
 
@@ -139,6 +165,10 @@ function makeInputHandlers(ctx, refresh) {
       const hero = ui.state.heroes.find((x) => x.id === heroId);
       const key = `${heroId}:${skillIndex}`;
       if (ui.ended || !hero?.alive || hero.cooldowns[skillIndex] > 0 || ui.queued.has(key)) return;
+      if (ctx.coopMode) {
+        const st = ctx.app.coop.getState();
+        if (!canPlayerControlHero(st.room?.assignments, st.myId, heroId, ctx.coopMode === 'host')) return;
+      }
       ui.queued = new Set([...ui.queued, key]);
       ctx.loop.queue({ type: 'cast', heroId, skillIndex });
       ctx.coach.release();
@@ -153,12 +183,14 @@ function makeInputHandlers(ctx, refresh) {
       refresh();
     },
     onSpeed(n) {
+      if (ctx.coopMode === 'guest') return;
       ui.speed = n;
       ctx.loop.setSpeed(n);
+      if (ctx.coopMode === 'host') ctx.app.coop.hostSendControl({ paused: ctx.loop.isPaused(), speed: ui.speed });
       refresh();
     },
     togglePause() {
-      if (ui.ended) return;
+      if (ui.ended || ctx.coopMode === 'guest') return;
       if (ctx.loop.isPaused()) {
         ui.lastTick = null;
         ctx.loop.resume();
@@ -166,14 +198,29 @@ function makeInputHandlers(ctx, refresh) {
         ctx.loop.pause();
         ctx.stage.halt();
       }
+      if (ctx.coopMode === 'host') ctx.app.coop.hostSendControl({ paused: ctx.loop.isPaused(), speed: ui.speed });
       refresh();
     },
     onLeave() {
       if (ui.ended) return;
+      if (ctx.coopMode === 'host') {
+        ctx.app.confirm('結束這場組隊戰鬥並回到房間？', () => {
+          ctx.app.coop.hostReturnToLobby();
+          ctx.app.navigate('coop');
+        });
+        return;
+      }
+      if (ctx.coopMode === 'guest') {
+        ctx.app.confirm('離開戰鬥並退出組隊房間？', () => {
+          ctx.app.coop.leave();
+          ctx.app.navigate('coop');
+        });
+        return;
+      }
       ctx.app.confirm(LEAVE_TEXT, () => ctx.app.navigate('map'));
     },
     autoPause() {
-      if (ui.ended || ctx.loop.isPaused()) return;
+      if (ui.ended || ctx.coopMode || ctx.loop.isPaused()) return;
       ctx.loop.pause();
       ctx.stage.halt();
       refresh();
@@ -256,52 +303,108 @@ function makeHandlers(ctx) {
       } catch {
         /* effects are cosmetic: never stall the battle */
       }
+      if (ctx.coopMode === 'host') {
+        app.coop.hostSendTick(serializeState(state), events, {
+          paused: ctx.loop.isPaused(),
+          speed: ui.speed,
+        });
+      }
     },
     onEnd(state) {
       ui.ended = true;
-      ctx.endTimer = setTimeout(() => finishBattle(app, boss, state), RESULT_DELAY_MS);
+      ctx.endTimer = setTimeout(() => finishBattle(app, boss, state, ctx.coopMode), RESULT_DELAY_MS);
     },
     ...makeInputHandlers(ctx, refresh),
   };
 }
 
+function createRemoteLoop(app, getPaused) {
+  return {
+    start() {},
+    pause() {},
+    resume() {},
+    setSpeed() {},
+    setSlowFactor() {},
+    hold() {},
+    isHolding: () => false,
+    isPaused: () => getPaused(),
+    queue(cmd) { app.coop.sendBattleCmd(cmd); },
+    dispose() {},
+  };
+}
+
 function createContext(app, boss, params) {
-  const { save } = app.state;
-  const assist = assistOptions(save, boss.id);
-  const inspireStacks = params.useInspire ? assist.inspireStacks : 0;
-  const initial = createBattle(buildBattleConfig({
-    save, bossId: boss.id, partyIds: params.partyIds, inspireStacks, seed: Math.floor(Date.now()),
-  }));
+  const coopMode = params.coopMode ?? null;
+  const save = app.state.save;
+  const assist = save ? assistOptions(save, boss.id) : { offered: false, inspireStacks: 0 };
+  const inspireStacks = !coopMode && params.useInspire ? assist.inspireStacks : 0;
+  const initial = coopMode === 'guest'
+    ? hydrateState(params.initialSnap)
+    : createBattle(buildBattleConfig({
+      save, bossId: boss.id, partyIds: params.partyIds, inspireStacks, seed: Math.floor(Date.now()),
+    }));
   const ctx = {
-    app, boss, save, endTimer: null, view: null, loop: null, screenEl: null, stage: null,
-    strong: resolveStrongFx(save.settings.strongFx, prefersReducedMotion()),
+    app, boss, save, coopMode, endTimer: null, view: null, loop: null, screenEl: null, stage: null,
+    strong: resolveStrongFx(save?.settings?.strongFx ?? 'auto', prefersReducedMotion()),
     tracker: createCueTracker(),
     pendingCues: [],
-    firstAttempt: (save.bosses[boss.id]?.attempts ?? 0) === 0,
-    coachOn: Boolean(params.useCoach) && assist.offered,
+    firstAttempt: !coopMode && (save?.bosses?.[boss.id]?.attempts ?? 0) === 0,
+    coachOn: !coopMode && Boolean(params.useCoach) && assist.offered,
     ui: {
-      state: initial, banner: null, prompt: null, queued: new Set(), pendingFocus: null, speed: save.settings.speed, ended: false, lastTick: null,
-      summonCardShown: false,
+      state: initial, banner: null, prompt: null, queued: new Set(), pendingFocus: null,
+      speed: coopMode === 'guest' ? (params.initialSpeed ?? 1) : (save?.settings?.speed ?? 1),
+      ended: false, lastTick: null, summonCardShown: false,
     },
   };
   ctx.coach = createCoachControl((factor) => ctx.loop.setSlowFactor(factor));
   return ctx;
 }
 
+function makeHostCommandProvider(ctx) {
+  return (state) => {
+    const st = ctx.app.coop.getState();
+    const assignments = st.room?.assignments ?? {};
+    const aiHeroIds = state.heroes.filter((h) => !assignments[h.id]).map((h) => h.id);
+    const cmds = getCoopAiCommands(state, aiHeroIds);
+    if (ctx.save?.settings?.autoCast) {
+      const hostOwned = new Set(state.heroes.filter((h) => assignments[h.id] === st.myId).map((h) => h.id));
+      for (const c of getAutoCastCommands(state)) {
+        if (hostOwned.has(c.heroId)) cmds.push(c);
+      }
+    }
+    return cmds;
+  };
+}
+
 export function render(app, params) {
+  const coopMode = params.coopMode ?? null;
   const boss = BOSS_BY_ID[params.bossId];
-  if (!canStart(app.state.save, boss, params.partyIds)) return bounceToMap(app);
+  if (coopMode === 'guest') {
+    if (!boss || !params.initialSnap) return bounceToMap(app);
+  } else if (!canStart(app.state.save, boss, params.partyIds)) {
+    return bounceToMap(app);
+  }
   const ctx = createContext(app, boss, params);
+  if (!ctx.ui.state) return bounceToMap(app);
   const on = makeHandlers(ctx);
   ctx.view = createBattleView({
     onCast: on.onCast, onFocus: on.onFocus, onPause: on.togglePause, onSpeed: on.onSpeed, onLeave: on.onLeave,
   });
-  ctx.loop = createBattleLoop({
-    initialState: ctx.ui.state,
-    getCommands: (state) => (ctx.save.settings.autoCast ? getAutoCastCommands(state) : []),
-    onUpdate: on.onUpdate,
-    onEnd: on.onEnd,
-  });
+
+  let remotePaused = false;
+  if (coopMode === 'guest') {
+    ctx.loop = createRemoteLoop(app, () => remotePaused);
+  } else {
+    ctx.loop = createBattleLoop({
+      initialState: ctx.ui.state,
+      getCommands: coopMode === 'host'
+        ? makeHostCommandProvider(ctx)
+        : (state) => (ctx.save.settings.autoCast ? getAutoCastCommands(state) : []),
+      onUpdate: on.onUpdate,
+      onEnd: on.onEnd,
+    });
+  }
+
   const el = h('section', { class: 'screen battle-screen' }, ctx.view.el);
   ctx.screenEl = el;
   ctx.scene3d = createBattleScene({
@@ -314,9 +417,70 @@ export function render(app, params) {
   });
   ctx.loop.setSpeed(ctx.ui.speed);
   const detach = attachAutoPause(on.autoPause);
+
+  let unsubCoop = null;
+  if (coopMode && app.coop) {
+    unsubCoop = app.coop.subscribe((ev) => {
+      if (ev.type === 'ping') {
+        app.toast(`${ev.from}：${ev.label}`);
+        return;
+      }
+      if (ev.type === 'notice') {
+        app.toast(ev.text);
+        on.refresh();
+        return;
+      }
+      if (coopMode === 'host') {
+        if (ev.type === 'remoteCmd' && ev.cmd) {
+          ctx.loop.queue(ev.cmd);
+          if (ev.cmd.type === 'cast' && ev.cmd.skillIndex === ULTIMATE_INDEX) {
+            ctx.stage.announceUltimate(ev.cmd.heroId);
+          }
+        } else if (ev.type === 'roomUpdate') {
+          on.refresh();
+        }
+        return;
+      }
+      // Guest events
+      if (ev.type === 'battleTick' && ev.snap) {
+        remotePaused = ev.paused;
+        ctx.ui.speed = ev.speed;
+        const nextState = hydrateState(ev.snap);
+        if (nextState) on.onUpdate(nextState, ev.events);
+      } else if (ev.type === 'battleControl') {
+        remotePaused = ev.paused;
+        ctx.ui.speed = ev.speed;
+        on.refresh();
+      } else if (ev.type === 'battleEnd') {
+        ctx.ui.ended = true;
+        ctx.endTimer = setTimeout(() => {
+          app.navigate('result', {
+            bossId: ev.bossId ?? boss.id,
+            result: ev.result,
+            stars: ev.stars,
+            summary: null,
+            advice: null,
+            coopMode: 'guest',
+          });
+        }, RESULT_DELAY_MS);
+      } else if (ev.type === 'returnToLobby') {
+        app.navigate('coop');
+      } else if (ev.type === 'disconnected') {
+        app.toast(ev.text);
+        app.navigate('coop');
+      }
+    });
+  }
+
   on.refresh();
 
-  if (boss.id === TUTORIAL_BOSS_ID && ctx.save.bosses[boss.id].attempts === 0) {
+  if (coopMode === 'host') {
+    app.coop.hostStartBattle(serializeState(ctx.ui.state), ctx.ui.speed);
+    ctx.loop.start();
+    ctx.bgm.start();
+  } else if (coopMode === 'guest') {
+    ctx.bgm.start();
+  } else if (boss.id === TUTORIAL_BOSS_ID && ctx.save.bosses[boss.id].attempts === 0) {
     showTutorial(el, () => { ctx.loop.start(); ctx.bgm.start(); });
   } else {
     ctx.loop.start();
@@ -325,6 +489,7 @@ export function render(app, params) {
   return {
     el,
     dispose() {
+      unsubCoop?.();
       clearTimeout(ctx.endTimer);
       ctx.bgm?.dispose();
       ctx.loop.dispose();

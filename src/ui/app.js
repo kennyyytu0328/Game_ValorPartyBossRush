@@ -1,4 +1,5 @@
 import { createNewSave } from '../save/schema.js';
+import { createCoopSession } from '../net/coop.js';
 import { clear, h } from './dom.js';
 import { SILENT_AUDIO } from './audio/engine.js';
 import * as menu from './screens/menu.js';
@@ -9,6 +10,7 @@ import * as party from './screens/party.js';
 import * as heroes from './screens/heroes.js';
 import * as battle from './screens/battle.js';
 import * as result from './screens/result.js';
+import * as coopScreen from './screens/coop.js';
 
 const TOAST_MS = 3000;
 const SAVE_FAIL_TEXT = '這次的進度可能無法保存';
@@ -22,6 +24,7 @@ export const SCREENS = {
   result,
   heroes,
   settings,
+  coop: coopScreen,
 };
 
 export function slotSummary(loadResult) {
@@ -36,7 +39,7 @@ export function slotSummary(loadResult) {
   };
 }
 
-export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO }) {
+export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO, coop = createCoopSession() }) {
   const host = h('div', { class: 'screen-host' });
   const overlays = h('div', { class: 'overlay-host' });
   root.append(host, overlays);
@@ -44,8 +47,14 @@ export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO 
   const state = { screen: null, params: {}, slot: null, save: null };
   let dispose = null;
 
+  function canOpenWithoutSave(screen, params) {
+    if (screen === 'menu' || screen === 'coop') return true;
+    if ((screen === 'battle' || screen === 'result') && params?.coopMode) return true;
+    return false;
+  }
+
   function navigate(screen, params = {}) {
-    const target = SCREENS[screen] && (screen === 'menu' || state.save) ? screen : 'menu';
+    const target = SCREENS[screen] && (canOpenWithoutSave(screen, params) || state.save) ? screen : 'menu';
     if (dispose) dispose();
     dispose = null;
     clear(host);
@@ -117,6 +126,6 @@ export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO 
     overlays.append(backdrop);
   }
 
-  const app = { state, storage, now, audio, navigate, openSlot, newGame, closeSlot, updateSave, toast, confirm };
+  const app = { state, storage, now, audio, coop, navigate, openSlot, newGame, closeSlot, updateSave, toast, confirm };
   return app;
 }

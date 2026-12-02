@@ -37,6 +37,7 @@ function topBar(app, save) {
     xpBar(save),
     chip('技能點', save.skillPoints),
     h('div', { class: 'bar-actions' },
+      h('button', { class: 'btn', text: '👥 組隊', onClick: () => app.navigate('coop') }),
       h('button', { class: 'btn', text: '英雄', onClick: () => app.navigate('heroes') }),
       h('button', { class: 'btn', text: '設定', onClick: () => app.navigate('settings') }),
       h('button', { class: 'btn', text: '回主選單', onClick: () => app.closeSlot() })));
