@@ -163,3 +163,29 @@ button:disabled {
 /* Vector art portraits: the SVG fills the frame and carries its own background. */
 .portrait-art { overflow: hidden; background: var(--color-surface, #1a2140); padding: 0; }
 .portrait-art svg { display: block; width: 100%; height: 100%; }
+
+/* Compact phone landscape auto-fit (does not affect tablets or laptops) */
+@media (max-height: 520px) {
+  :root {
+    --font-size-sm: 11px;
+    --font-size-md: 13px;
+    --font-size-lg: 16px;
+    --font-size-xl: 22px;
+    --space-1: 2px;
+    --space-2: 4px;
+    --space-3: 8px;
+    --space-4: 12px;
+    --space-5: 16px;
+    --touch-min: 34px;
+    --portrait-size: 52px;
+    --portrait-size-lg: 104px;
+  }
+
+  #app {
+    padding: 4px max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left));
+  }
+
+  button {
+    padding: 4px 10px;
+  }
+}

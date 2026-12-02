@@ -709,3 +709,44 @@
   font-weight: 700;
   pointer-events: none;
 }
+
+/* Compact phone landscape auto-fit for non-battle screens */
+@media (max-height: 520px) {
+  .menu { padding-top: 6px; }
+  .game-title { font-size: 28px; margin-bottom: 10px; }
+  .slot-row { gap: 10px; }
+  .slot-card { min-height: 165px; padding: 10px; }
+
+  .map-bar { padding: 6px 8px; margin-bottom: 8px; }
+  .stat-chip { min-width: 58px; }
+  .chapter-tabs { gap: 8px; margin-bottom: 6px; }
+  .chapter-tab { padding: 4px 12px; font-size: 14px; }
+  .map-3d-stage { height: 130px; margin-bottom: 8px; }
+  .node-row { gap: 8px; margin-bottom: 8px; }
+  .node-card { padding: 6px; gap: 3px; }
+  .node-card .portrait { width: 52px; height: 52px; }
+  .chapter-locked { padding: 8px; font-size: 13px; }
+
+  .info-grid { grid-template-columns: 160px 1fr; gap: 10px; }
+  .turntable-3d-box.turntable-boss { width: 140px; height: 140px; }
+
+  .party-3d-stage { height: 125px; margin-bottom: 8px; }
+  .party-body { grid-template-columns: 1fr 270px; gap: 10px; }
+  .roster-grid { gap: 6px; }
+  .roster-card { min-height: 108px; padding: 4px; }
+  .roster-card .portrait { width: 44px; height: 44px; }
+  .role-short { font-size: 10px; }
+  .party-side { padding: 8px; }
+  .party-slots { gap: 4px; margin-bottom: 6px; }
+  .party-slot { min-height: 58px; font-size: 10px; }
+  .party-slot .portrait { width: 30px; height: 30px; }
+  .party-role-tip { padding: 5px 8px; font-size: 11px; }
+
+  .upgrade-guide { padding: 6px 8px; margin-bottom: 8px; }
+  .guide-pick-btn { min-height: 28px; padding: 2px 8px; font-size: 11px; }
+  .heroes-grid { grid-template-columns: 175px 1fr; gap: 10px; }
+  .hero-list { max-height: calc(100dvh - 140px); gap: 4px; }
+  .turntable-3d-box { width: 110px; height: 110px; }
+  .role-desc { font-size: 12px; margin: 3px 0; }
+  .skill-card { padding: 8px; gap: 4px; }
+}
