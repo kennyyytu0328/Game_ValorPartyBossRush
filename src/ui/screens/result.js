@@ -1,8 +1,10 @@
-// Result screen: a pure view of its params plus the current save.
+// Result screen: rewards, stars, advice, and WoW Recount-style per-hero combat analytics & MVP awards.
 import { BOSS_BY_ID } from '../../data/bosses.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
+import { ROLE_LABEL } from '../../data/vocab.js';
+import { buildBattleReport } from '../../engine/result.js';
 import { assistsOffered } from '../../game/progression.js';
-import { h } from '../dom.js';
+import { clear, h } from '../dom.js';
 import { portrait } from '../portrait.js';
 
 const STAR_SLOTS = [0, 1, 2];
@@ -10,6 +12,16 @@ const SECOND_STAR_TEXT = '沒有英雄倒下';
 const FEATURE_TEXT = { skillUpgrade: '技能升級開放了!' };
 const CHAPTER_CLEAR_TEXT = '第一章通關!第二章製作中,先回去挑戰三星吧';
 const ASSIST_HINT = '下次可以開啟鼓舞或技能提醒';
+
+const REPORT_TABS = [
+  { id: 'dps', label: '⚔ 輸出 (DPS)' },
+  { id: 'hps', label: '💚 治療 & 護盾' },
+  { id: 'tank', label: '🛡 承傷 & 打斷' },
+];
+
+const fmtNum = (n) => Math.round(n).toLocaleString('en-US');
+const fmtRate = (n) => (n >= 100 ? `${Math.round(n)}/秒` : `${n.toFixed(1)}/秒`);
+const fmtPct = (ratio) => `${Math.round(ratio * 100)}%`;
 
 function starRow(stars, boss) {
   const conditions = ['', SECOND_STAR_TEXT, boss.star3.label];
@@ -65,6 +77,126 @@ function loseBody(params, save) {
   ];
 }
 
+function coopOwnerLabel(app, coopMode, heroId) {
+  if (!coopMode || !app.coop) return null;
+  const st = app.coop.getState();
+  const room = st.room;
+  if (!room) return null;
+  const ownerId = room.assignments?.[heroId] ?? null;
+  if (!ownerId) return { text: '🤖 AI', cls: 'owner-ai' };
+  if (ownerId === st.myId) return { text: '⭐ 你', cls: 'owner-mine' };
+  const player = room.players.find((p) => p.id === ownerId);
+  return { text: `👤 ${player?.name ?? '隊友'}`, cls: 'owner-other' };
+}
+
+function metricForTab(row, tab) {
+  if (tab === 'dps') {
+    const critPart = row.maxCrit > 0
+      ? `💥 最高暴擊 ${fmtNum(row.maxCrit)} (${row.crits}次)`
+      : row.maxHit > 0 ? `最高單擊 ${fmtNum(row.maxHit)}` : '尚無暴擊';
+    return {
+      value: row.damage,
+      primary: `${fmtNum(row.damage)} (${fmtRate(row.dps)})`,
+      share: fmtPct(row.damageShare),
+      detail: critPart,
+      barClass: 'bar-dps',
+    };
+  }
+  if (tab === 'hps') {
+    const bits = [];
+    if (row.healing > 0) bits.push(`補血 ${fmtNum(row.healing)} (${fmtRate(row.hps)})`);
+    if (row.shielding > 0) bits.push(`護盾 ${fmtNum(row.shielding)}`);
+    if (row.cleanses > 0) bits.push(`✨ 驅散 ${row.cleanses} 次`);
+    return {
+      value: row.supportTotal,
+      primary: row.supportTotal > 0 ? `${fmtNum(row.supportTotal)}` : '0',
+      share: fmtPct(row.supportShare),
+      detail: bits.length > 0 ? bits.join('・') : '無治療/護盾紀錄',
+      barClass: 'bar-hps',
+    };
+  }
+  const bits = [
+    `⚡ 打斷 ${row.interrupts} 次`,
+    `擊殺 ${row.kills}`,
+    row.alive ? '✅ 存活' : '💀 倒下',
+  ];
+  return {
+    value: row.damageTaken,
+    primary: `承傷 ${fmtNum(row.damageTaken)}`,
+    share: fmtPct(row.takenShare),
+    detail: bits.join('・'),
+    barClass: 'bar-tank',
+  };
+}
+
+function buildCombatReport(app, result, coopMode) {
+  const report = result?.report
+    ?? (result?.partyIds ? buildBattleReport(result.partyIds, result.duration, result.log?.heroStats) : null);
+  if (!report || !report.heroes?.length) return null;
+
+  let activeTab = 'dps';
+  const tabRow = h('div', { class: 'report-tabs' });
+  const listEl = h('div', { class: 'report-list' });
+
+  function drawReport() {
+    clear(tabRow);
+    clear(listEl);
+
+    for (const tab of REPORT_TABS) {
+      tabRow.append(h('button', {
+        class: `btn report-tab${tab.id === activeTab ? ' active' : ''}`,
+        text: tab.label,
+        onClick: () => { activeTab = tab.id; drawReport(); },
+      }));
+    }
+
+    const items = report.heroes
+      .map((row) => ({ row, metric: metricForTab(row, activeTab) }))
+      .sort((a, b) => b.metric.value - a.metric.value || b.row.score - a.row.score);
+    const maxVal = Math.max(1, ...items.map((x) => x.metric.value));
+
+    for (const { row, metric } of items) {
+      const heroDef = HERO_BY_ID[row.heroId];
+      const owner = coopOwnerLabel(app, coopMode, row.heroId);
+      const fill = h('div', { class: `report-bar-fill ${metric.barClass}` });
+      fill.style.width = `${Math.max(metric.value > 0 ? 4 : 0, Math.round((metric.value / maxVal) * 100))}%`;
+
+      const badges = row.badges.map((b) => h('span', { class: `award-badge tone-${b.tone}`, text: b.label }));
+      const isMvp = row.heroId === report.mvpId;
+
+      listEl.append(h('div', { class: `report-row${isMvp ? ' is-mvp' : ''}${row.alive ? '' : ' is-down'}` },
+        portrait('hero', row.heroId),
+        h('div', { class: 'report-main' },
+          h('div', { class: 'report-head' },
+            h('div', { class: 'report-identity' },
+              h('strong', { class: 'report-name', text: heroDef?.name ?? row.heroId }),
+              h('span', { class: 'report-role', text: ROLE_LABEL[heroDef?.role] ?? '' }),
+              owner ? h('span', { class: `report-owner ${owner.cls}`, text: owner.text }) : null,
+              ...badges),
+            h('div', { class: 'report-nums' },
+              h('strong', { text: metric.primary }),
+              h('span', { class: 'dim', text: metric.share }))),
+          h('div', { class: 'report-bar-track' }, fill),
+          h('div', { class: 'report-sub', text: metric.detail }))));
+    }
+  }
+
+  drawReport();
+
+  const summaryStrip = h('div', { class: 'report-totals' },
+    h('span', { text: `⏱ 歷時 ${report.duration.toFixed(1)} 秒` }),
+    h('span', { text: `⚔ 全隊總傷 ${fmtNum(report.totalDamage)}` }),
+    report.totalHealing > 0 ? h('span', { text: `💚 總治療 ${fmtNum(report.totalHealing)}` }) : null,
+    report.totalInterrupts > 0 ? h('span', { text: `⚡ 打斷 ${report.totalInterrupts} 次` }) : null);
+
+  return h('section', { class: 'report-panel' },
+    h('div', { class: 'report-panel-head' },
+      h('h2', { text: '📊 戰後數據分析' }),
+      summaryStrip),
+    tabRow,
+    listEl);
+}
+
 export function render(app, params) {
   const boss = BOSS_BY_ID[params?.bossId];
   const coopMode = params?.coopMode ?? null;
@@ -106,10 +238,13 @@ export function render(app, params) {
     ];
   }
 
-  const el = h('section', { class: 'screen result' },
-    h('div', { class: 'result-card' },
-      h('p', { class: 'result-boss', text: `${boss.stage} ${boss.name}` }),
-      ...(won ? winBody(params, boss, save) : loseBody(params, save)),
-      h('div', { class: 'result-actions' }, ...(won || coopMode ? buttons : [...buttons].reverse()))));
+  const reportPanel = buildCombatReport(app, params.result, coopMode);
+  const summaryCard = h('div', { class: 'result-card' },
+    h('p', { class: 'result-boss', text: `${boss.stage} ${boss.name}` }),
+    ...(won ? winBody(params, boss, save) : loseBody(params, save)),
+    h('div', { class: 'result-actions' }, ...(won || coopMode ? buttons : [...buttons].reverse())));
+
+  const el = h('section', { class: `screen result${reportPanel ? ' has-report' : ''}` },
+    h('div', { class: 'result-layout' }, summaryCard, reportPanel));
   return { el, dispose: () => unsub?.() };
 }

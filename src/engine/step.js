@@ -35,10 +35,15 @@ function copyBoss(boss) {
 }
 
 function copyLog(log) {
+  const heroStats = {};
+  if (log.heroStats) {
+    for (const [id, st] of Object.entries(log.heroStats)) heroStats[id] = { ...st };
+  }
   return {
     ...log,
     abilityUses: log.abilityUses.map((u) => ({ ...u })),
     deaths: log.deaths.map((d) => ({ ...d })),
+    heroStats,
   };
 }
 

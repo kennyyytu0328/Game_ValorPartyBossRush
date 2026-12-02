@@ -45,18 +45,38 @@ function initialTimers(def) {
   return timers;
 }
 
-function initialLog() {
+function emptyHeroStat() {
+  return {
+    damage: 0,
+    maxHit: 0,
+    maxCrit: 0,
+    crits: 0,
+    healing: 0,
+    shielding: 0,
+    damageTaken: 0,
+    interrupts: 0,
+    cleanses: 0,
+    kills: 0,
+    deaths: 0,
+  };
+}
+
+function initialLog(heroList) {
+  const heroStats = {};
+  for (const h of heroList) heroStats[h.id] = emptyHeroStat();
   return {
     abilityUses: [], deaths: [], minHeroHpRatio: 1, minionSeconds: 0,
     bossShieldsExpired: 0, bossShieldsBroken: 0, healingDone: 0,
+    heroStats,
   };
 }
 
 export function createBattle({ seed, heroes, boss }) {
+  const heroUnits = heroes.map(createHero);
   return {
     time: 0,
     seed,
-    heroes: heroes.map(createHero),
+    heroes: heroUnits,
     enemies: [createBossUnit(boss)],
     focusId: BOSS_ID,
     nextMinionId: 1,
@@ -64,7 +84,7 @@ export function createBattle({ seed, heroes, boss }) {
       def: boss, phase: 1, timers: initialTimers(boss), firedThresholds: {},
       cast: null, shield: null, enrageStacks: 0,
     },
-    log: initialLog(),
+    log: initialLog(heroUnits),
     outcome: null,
   };
 }

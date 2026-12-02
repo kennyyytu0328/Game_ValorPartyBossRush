@@ -45,7 +45,7 @@ function shieldEffect(work, source, targets, effect) {
 function buildStatus(source, effect) {
   const status = {
     kind: effect.kind, value: effect.value, remaining: effect.duration,
-    cleansable: effect.cleansable ?? false, sourceAtk: source.atk,
+    cleansable: effect.cleansable ?? false, sourceAtk: source.atk, sourceId: source.id,
   };
   if (effect.damageType) status.damageType = effect.damageType;
   else if (effect.kind === 'dot') status.damageType = source.damageType;
@@ -70,9 +70,14 @@ function statusEffect(work, source, targets, effect) {
 }
 
 function cleanseEffect(work, source, targets) {
-  return targets.flatMap((target) => removeCleansable(target).map((s) => ({
-    type: 'statusExpired', time: work.time, sourceId: source.id, targetId: target.id, kind: s.kind,
-  })));
+  return targets.flatMap((target) => {
+    const removed = removeCleansable(target);
+    const st = work.log?.heroStats?.[source.id];
+    if (st && removed.length > 0) st.cleanses += removed.length;
+    return removed.map((s) => ({
+      type: 'statusExpired', time: work.time, sourceId: source.id, targetId: target.id, kind: s.kind,
+    }));
+  });
 }
 
 // 只有正在讀條且該招可打斷時才有作用:取消讀條、不結算效果,並讓魔王陷入 stagger。
@@ -85,11 +90,13 @@ function interruptEffect(work, source) {
   if (!ability?.interruptible) return [];
   work.boss.cast = null;
   work.log.abilityUses.push({ abilityId: cast.abilityId, time: work.time, outcome: 'interrupted' });
+  const st = work.log?.heroStats?.[source.id];
+  if (st) st.interrupts += 1;
   addStatus(boss, {
     kind: 'stagger', value: 0, remaining: STAGGER_DURATION, cleansable: false, sourceAtk: source.atk,
   });
   return [
-    { type: 'castEnd', time: work.time, abilityId: cast.abilityId, interrupted: true },
+    { type: 'castEnd', time: work.time, abilityId: cast.abilityId, interrupted: true, sourceId: source.id },
     { type: 'statusApplied', time: work.time, sourceId: source.id, targetId: boss.id, kind: 'stagger', value: 0 },
   ];
 }

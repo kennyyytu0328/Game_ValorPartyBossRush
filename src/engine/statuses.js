@@ -27,10 +27,11 @@ function perSecondEffect(work, unit, status) {
     return dealDamage(work, {
       target: unit, atk: status.sourceAtk, power: status.value,
       damageType: status.damageType ?? DEFAULT_DAMAGE_TYPE, cause: 'dot',
+      sourceIdOverride: status.sourceId,
     }).events;
   }
   if (status.kind === 'regen') {
-    return applyHeal(work, { targetId: unit.id, amount: Math.round(unit.maxHp * status.value) });
+    return applyHeal(work, { sourceId: status.sourceId, targetId: unit.id, amount: Math.round(unit.maxHp * status.value) });
   }
   return [];
 }

@@ -37,6 +37,20 @@ export function applyDamage(state, spec) {
   if (!target || !target.alive) return [];
   const events = [damageEvent(state, spec)];
   let { amount } = spec;
+  const stats = state.log?.heroStats;
+  if (stats && amount > 0) {
+    const srcStat = spec.sourceId ? stats[spec.sourceId] : null;
+    if (srcStat && target.side === 'enemy') {
+      srcStat.damage += amount;
+      if (amount > srcStat.maxHit) srcStat.maxHit = amount;
+      if (spec.crit) {
+        srcStat.crits += 1;
+        if (amount > srcStat.maxCrit) srcStat.maxCrit = amount;
+      }
+    }
+    const tgtStat = target.side === 'hero' ? stats[target.id] : null;
+    if (tgtStat) tgtStat.damageTaken += amount;
+  }
   if (target.id === BOSS_ID) {
     const absorbed = absorbWithBossShield(state, amount);
     amount = absorbed.remaining;
@@ -47,8 +61,12 @@ export function applyDamage(state, spec) {
   if (target.hp > 0) return events;
   target.alive = false;
   events.push({ type: 'unitDown', time: state.time, sourceId: spec.sourceId, targetId: target.id });
+  if (target.side === 'enemy' && spec.sourceId && stats?.[spec.sourceId]) {
+    stats[spec.sourceId].kills += 1;
+  }
   if (target.side === 'hero') {
     state.log.deaths.push({ heroId: target.id, time: state.time, cause: spec.cause ?? 'attack' });
+    if (stats?.[target.id]) stats[target.id].deaths += 1;
   }
   return events;
 }
@@ -60,7 +78,11 @@ export function applyHeal(state, { sourceId, targetId, amount }) {
   const healed = Math.min(amount, target.maxHp - target.hp);
   if (healed <= 0) return [];
   target.hp += healed;
-  if (target.side === 'hero') state.log.healingDone += healed;
+  if (target.side === 'hero') {
+    state.log.healingDone += healed;
+    const srcStat = sourceId ? state.log?.heroStats?.[sourceId] : null;
+    if (srcStat) srcStat.healing += healed;
+  }
   return [{ type: 'heal', time: state.time, sourceId, targetId, amount: healed }];
 }
 
@@ -69,6 +91,10 @@ export function applyShield(state, { sourceId, targetId, amount, duration }) {
   const target = findUnit(state, targetId);
   if (!target || !target.alive) return [];
   target.shield = { hp: amount, remaining: duration };
+  if (target.side === 'hero' && sourceId && amount > 0) {
+    const srcStat = state.log?.heroStats?.[sourceId];
+    if (srcStat) srcStat.shielding += amount;
+  }
   return [{ type: 'shield', time: state.time, sourceId, targetId, amount }];
 }
 
@@ -108,7 +134,7 @@ function outgoing(work, source, target) {
 }
 
 // 完整的傷害結算:各層倍率相乘、最後四捨五入一次。source 可省略(持續傷害)
-export function dealDamage(work, { source = null, target, atk, power, damageType, cause, multipliers = [] }) {
+export function dealDamage(work, { source = null, target, atk, power, damageType, cause, multipliers = [], sourceIdOverride = null }) {
   if (!target.alive) return { events: [], amount: 0 };
   const out = outgoing(work, source, target);
   const amount = computeDamage({
@@ -120,7 +146,7 @@ export function dealDamage(work, { source = null, target, atk, power, damageType
   const immune = isImmune(target, damageType);
   const dealt = immune ? 0 : amount;
   const events = applyDamage(work, {
-    sourceId: source?.id, targetId: target.id, amount: dealt, damageType, cause, crit: out.crit, immune,
+    sourceId: source?.id ?? sourceIdOverride ?? undefined, targetId: target.id, amount: dealt, damageType, cause, crit: out.crit, immune,
   });
   events.push(...reflectedDamage(work, { source, target, dealt, damageType }));
   return { events, amount: dealt };
