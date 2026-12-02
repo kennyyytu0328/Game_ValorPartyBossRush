@@ -532,17 +532,21 @@
   top: 26%;
   transform: translate(-50%, -100%);
   pointer-events: auto;
-  min-width: 104px;
-  min-height: 28px;
-  padding: 2px 10px;
-  border-radius: 10px;
-  background: rgba(12, 18, 38, 0.65);
+  min-width: 88px;
+  min-height: 0;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(12, 18, 38, 0.68);
   border: 2px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
   backdrop-filter: blur(6px);
 }
 
 .battle.is-3d .b-enemies .enemy .portrait {
+  display: none;
+}
+
+.battle.is-3d .b-enemies .enemy .status-row:empty {
   display: none;
 }
 
@@ -552,9 +556,27 @@
   box-shadow: 0 0 14px rgba(255, 210, 77, 0.55);
 }
 
-.battle.is-3d .b-enemies .boss-card {
-  min-width: 140px;
-  background: rgba(24, 14, 34, 0.65);
+/* Boss name & HP live in the top bar; keep the 3D boss anchor transparent so it never blocks the boss's face */
+.battle.is-3d .b-enemies .boss-card,
+.battle.is-3d .b-enemies .boss-card.focused {
+  min-width: 120px;
+  min-height: 24px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.battle.is-3d .b-enemies .boss-card .unit-name {
+  display: none;
+}
+
+.battle.is-3d .b-enemies .boss-card .status-row {
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: rgba(12, 18, 38, 0.72);
+  border: 1px solid rgba(255, 210, 90, 0.35);
 }
 
 .battle.is-3d .b-heroes {
