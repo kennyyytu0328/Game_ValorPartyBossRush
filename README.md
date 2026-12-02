@@ -12,28 +12,28 @@ The game's interface is in Traditional Chinese. Where this README names somethin
 2. In battle the heroes attack on their own. Your job is to tap skills at the right moment: defend, heal, interrupt.
 3. Winning gives experience and skill points. Go back for missing stars, upgrade skills, and take on the next boss.
 
-## Co-op Multiplayer (多人組隊連線・支援家用 Wi-Fi 與遠端)
+## Co-op Multiplayer (多人組隊)
 
-Up to **5 players** can team up in real time directly on GitHub Pages — no backend server or installation needed! It uses browser **WebRTC P2P** (via bundled PeerJS): after a 1–2 second pairing handshake, devices on the same home Wi-Fi automatically communicate directly over your local network for ultra-low latency.
+Up to **5 players** can team up in real time directly on GitHub Pages — no backend server or installation needed. It uses browser **WebRTC P2P** (via bundled PeerJS): after a 1–2 second pairing handshake, devices on the same home Wi-Fi automatically communicate directly over your local network for ultra-low latency.
 
-### 多人組隊遊玩步驟（親子 / 朋友同樂）
+### How to play together (Home Wi-Fi or Remote)
 
-1. **開啟遊戲網址**：所有玩家的手機、平板或電腦都打開 https://kennyyytu0328.github.io/Game_ValorPartyBossRush/ 。
-2. **房主建立房間**：
-   - 在首頁（或地圖上方列）點擊 **`👥 多人組隊`** → 輸入暱稱 → 點擊 **`建立組隊房間`**。
-   - 系統會產生一組 **5 碼房間代碼**（例如 `VP7K3`），可按 **`📋 複製房號`** 或 **`🔗 複製邀請連結`** 分享給隊友。
-   - 房主可選擇要挑戰的魔王，並可按 **`🔄 更換出戰英雄`** 調整 5 人陣容。
-3. **隊友加入房間**：
-   - 點擊 **`👥 多人組隊`** → 輸入暱稱與 5 碼房號 → 點擊 **`加入房間`**（或直接點開房主的邀請連結 `?join=房號`）。
-   - **隊友裝置完全不需要存檔**即可直接加入。
-4. **自由認領英雄 & 智慧 AI 補位**：
-   - 在房間內點擊 5 張英雄卡片即可**認領 / 取消認領**該英雄的操作權（每人可認領 1～多隻）。
-   - 未滿 5 位真人玩家時，沒人認領的英雄會自動交由 **`🤖 智慧 AI`** 控管（會自動施放小招，並在適當時機幫開打斷、補血、護盾或解狀態大招），**房主在戰鬥中也可隨時手動介入**。
-   - 即使只有 1 人也可以開房搭配 4 位智慧 AI 練手；若隊友中途斷線，其英雄會自動轉交給 AI 接手，戰鬥不中斷。
-5. **同步開戰！**：
-   - 房主按下 **`⚔ 開始討伐！`** 後，所有裝置同步進入 3D 戰場。
-   - 戰鬥中自己操控的英雄技能組會顯示金色高亮 **`⭐ 你`**，隊友的英雄會顯示 **`👤 隊友名稱`** 並防誤觸鎖定。
-   - 戰場上方提供一鍵快捷喊話（`⚡ 快打斷！`、`🛡 開護盾！`、`💚 要補血！`、`🎯 打小怪！`、`👍 漂亮！`），點擊即可即時通知全隊。
+1. **Open the game**: Every player opens https://kennyyytu0328.github.io/Game_ValorPartyBossRush/ on their phone, tablet, or laptop.
+2. **Host creates a room**:
+   - On the home screen (or map top bar), tap **Co-op** (`👥 多人組隊`) → enter a nickname → tap **Create Room** (`建立組隊房間`).
+   - A **5-character room code** (e.g., `VP7K3`) appears. Share it via **Copy Code** (`📋 複製房號`) or **Copy Invite Link** (`🔗 複製邀請連結`).
+   - The host picks the target boss and can swap the 5-hero squad via **Change Heroes** (`🔄 更換出戰英雄`).
+3. **Guests join the room**:
+   - Tap **Co-op** (`👥 多人組隊`) → enter a nickname and the 5-character room code → tap **Join Room** (`加入房間`), or simply open the host's invite link (`?join=CODE`).
+   - **No local save is required** on guest devices.
+4. **Claim heroes & smart AI fill**:
+   - Click any of the 5 hero cards in the lobby to **claim or unclaim** control (each player can claim one or more heroes).
+   - Unclaimed slots are automatically controlled by **Smart AI** (`🤖 智慧 AI`), which casts both basic skills and tactical ultimates (saving interrupts for interruptible casts, healing/shielding when HP is low or during boss nukes, and cleansing debuffs). The **host can still manually intervene** on AI slots during battle.
+   - Works with 1 player + 4 AI too; if a guest disconnects mid-battle, their hero seamlessly reverts to AI so the fight never stalls.
+5. **Start the fight**:
+   - When the host taps **Start Battle** (`⚔ 開始討伐！`), all devices launch into the 3D arena in sync.
+   - Your own hero skill groups are highlighted in gold (**You** / `⭐ 你`), while teammates' heroes show their name (**Teammate** / `👤 隊友名稱`) and are locked to prevent accidental clicks.
+   - Use the one-tap quick ping bar (`⚡ 快打斷！`, `🛡 開護盾！`, `💚 要補血！`, `🎯 打小怪！`, `👍 漂亮！`) to coordinate with your squad in real time.
 
 ## What's in the game
 
