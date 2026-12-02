@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mapNodes, partyScreenModel, assistOptions, skillRows } from '../../src/ui/view-models.js';
+import { mapNodes, partyScreenModel, assistOptions, skillRows, upgradeRecommendations } from '../../src/ui/view-models.js';
 import { createNewSave } from '../../src/save/schema.js';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
@@ -89,5 +89,36 @@ describe('skillRows for locked hero', () => {
     const rows = skillRows(save, HERO_BY_ID['frost-queen']);
     expect(rows).toHaveLength(2);
     expect(rows.every((r) => !r.canUpgrade && r.blockedText === '還沒加入')).toBe(true);
+  });
+});
+
+describe('upgradeRecommendations', () => {
+  it('新存檔針對 1-1 森林石巨人推薦減傷技能(聖盾騎士)', () => {
+    const guide = upgradeRecommendations(createNewSave(0));
+    expect(guide.targetBoss.id).toBe('stone-golem');
+    expect(guide.heroIds.has('shield-knight')).toBe(true);
+    expect(guide.skillKeys.has('shield-knight:0')).toBe(true);
+    expect(guide.picks.length).toBeGreaterThan(0);
+  });
+  it('打贏石巨人後改推薦克制 1-2 毒孢蘑菇王的治療與淨化技能', () => {
+    const base = cleared(createNewSave(0), 'stone-golem');
+    const save = { ...base, heroes: { ...base.heroes, 'forest-guardian': { unlocked: true, skillLevels: [1, 1] } } };
+    const guide = upgradeRecommendations(save);
+    expect(guide.targetBoss.id).toBe('spore-king');
+    expect(guide.heroIds.has('dawn-priest')).toBe(true);
+    expect(guide.heroIds.has('forest-guardian')).toBe(true);
+  });
+  it('已滿級的技能不再列入推薦', () => {
+    const base = createNewSave(0);
+    const save = { ...base, heroes: { ...base.heroes, 'shield-knight': { unlocked: true, skillLevels: [3, 3] } } };
+    const guide = upgradeRecommendations(save);
+    expect(guide.heroIds.has('shield-knight')).toBe(false);
+  });
+  it('全關卡通關後 targetBoss 為 null', () => {
+    const base = createNewSave(0);
+    const bosses = Object.fromEntries(Object.entries(base.bosses).map(([id, b]) => [id, { ...b, cleared: true }]));
+    const guide = upgradeRecommendations({ ...base, bosses });
+    expect(guide.targetBoss).toBeNull();
+    expect(guide.picks).toEqual([]);
   });
 });

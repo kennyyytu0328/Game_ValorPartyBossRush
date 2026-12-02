@@ -4,22 +4,52 @@ import { heroStatsAtLevel } from '../../game/party.js';
 import { upgradeSkill } from '../../game/progression.js';
 import { h } from '../dom.js';
 import { portrait } from '../portrait.js';
-import { bossNameUnlocking, skillRows } from '../view-models.js';
+import { bossNameUnlocking, skillRows, upgradeRecommendations } from '../view-models.js';
 import { createTurntableShowcase } from '../3d/showcase.js';
 
-function rosterButton(app, hero, unlocked, active) {
+function rosterButton(app, hero, unlocked, active, recommended) {
   return h('button', {
-    class: `hero-tab${active ? ' active' : ''}${unlocked ? '' : ' locked'}`,
+    class: `hero-tab${active ? ' active' : ''}${unlocked ? '' : ' locked'}${recommended ? ' has-rec' : ''}`,
     attrs: { 'aria-pressed': active },
     onClick: () => app.navigate('heroes', { heroId: hero.id }),
-  }, h('span', { class: `role-dot role-${hero.role}` }), h('span', { text: unlocked ? hero.name : `🔒 ${hero.name}` }));
+  },
+  h('span', { class: `role-dot role-${hero.role}` }),
+  h('span', { class: 'hero-tab-name', text: unlocked ? hero.name : `🔒 ${hero.name}` }),
+  recommended ? h('span', { class: 'rec-pill', text: '推薦' }) : null);
 }
 
-function skillCard(row, onUpgrade) {
-  return h('article', { class: 'skill-card' },
+function guideBanner(app, guide, currentHeroId) {
+  if (!guide.targetBoss) {
+    return h('div', { class: 'upgrade-guide' },
+      h('strong', { class: 'guide-title', text: '★ 全關卡已通關！可自由強化你最喜歡的英雄技能。' }));
+  }
+  const needText = guide.needs.map((n) => n.label).join('、');
+  const head = h('div', { class: 'guide-head' },
+    h('strong', { class: 'guide-title', text: `★ 升級指引：下一關【${guide.targetBoss.stage} ${guide.targetBoss.name}】建議優先強化：${needText}` }),
+    h('span', { class: 'guide-tip', text: '升到 Lv 3 多數反制招可減 1 秒冷卻' }));
+  const picks = guide.picks.length > 0
+    ? h('div', { class: 'guide-picks' }, ...guide.picks.map((p) => h('button', {
+      class: `btn guide-pick-btn${p.heroId === currentHeroId ? ' active' : ''}`,
+      text: `${p.heroName}・${p.skillName}（${p.tags.join('/')}）`,
+      onClick: () => app.navigate('heroes', { heroId: p.heroId }),
+    })))
+    : h('p', { class: 'dim guide-done', text: '對應此魔王的關鍵技能都已經滿級了，可自由強化輸出大招！' });
+  return h('div', { class: 'upgrade-guide' }, head, picks);
+}
+
+function skillCard(row, onUpgrade, bossName) {
+  const tags = row.tags?.length
+    ? h('div', { class: 'skill-tags' }, ...row.tags.map((t) => h('span', { class: 'skill-tag', text: t })))
+    : null;
+  const recNote = bossName
+    ? h('div', { class: 'skill-rec-badge', text: `★ 克制【${bossName}】・推薦優先升級` })
+    : null;
+  return h('article', { class: `skill-card${bossName ? ' recommended' : ''}` },
+    recNote,
     h('div', { class: 'skill-head' },
       h('strong', { text: row.name }),
       h('span', { class: 'skill-level', text: `Lv ${row.level}` })),
+    tags,
     h('p', { text: row.desc }),
     h('p', { class: 'dim', text: `冷卻 ${row.cooldown} 秒` }),
     row.nextText ? h('p', { class: 'skill-next', text: `下一級:${row.nextText}` }) : null,
@@ -27,7 +57,7 @@ function skillCard(row, onUpgrade) {
     h('p', { class: 'skill-note dim', text: row.blockedText }));
 }
 
-function detail(app, hero, stageBox) {
+function detail(app, hero, stageBox, guide) {
   const save = app.state.save;
   const unlocked = Boolean(save.heroes[hero.id]?.unlocked);
   const head = h('div', { class: 'hero-head' },
@@ -53,11 +83,15 @@ function detail(app, hero, stageBox) {
     lockedNote,
     h('p', { class: 'hero-stats', text: `血量 ${stats.maxHp}・攻擊 ${stats.atk}` }),
     h('p', { text: `被動「${hero.passive.name}」:${hero.passive.desc}` }),
-    h('div', { class: 'skill-grid' }, ...skillRows(save, hero).map((row) => skillCard(row, upgrade(row)))));
+    h('div', { class: 'skill-grid' }, ...skillRows(save, hero).map((row) => {
+      const isRec = guide.skillKeys.has(`${hero.id}:${row.skillIndex}`);
+      return skillCard(row, upgrade(row), isRec ? guide.targetBoss.name : null);
+    })));
 }
 
 export function render(app, params) {
   const save = app.state.save;
+  const guide = upgradeRecommendations(save);
   const hero = HERO_BY_ID[params.heroId] ?? HEROES[0];
   const stageBox = h('div', { class: 'turntable-3d-box' });
   const showcase = createTurntableShowcase({ container: stageBox, kind: 'hero', id: hero.id });
@@ -68,8 +102,11 @@ export function render(app, params) {
       h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') }),
       h('h1', { text: '英雄' }),
       h('div', { class: 'stat-chip' }, h('span', { class: 'stat-label', text: '技能點' }), h('strong', { text: String(save.skillPoints) }))),
+    guideBanner(app, guide, hero.id),
     h('div', { class: 'heroes-grid' },
-      h('div', { class: 'hero-list' }, ...HEROES.map((x) => rosterButton(app, x, Boolean(save.heroes[x.id]?.unlocked), x.id === hero.id))),
-      detail(app, hero, visual)));
+      h('div', { class: 'hero-list' }, ...HEROES.map((x) => rosterButton(
+        app, x, Boolean(save.heroes[x.id]?.unlocked), x.id === hero.id, guide.heroIds.has(x.id),
+      ))),
+      detail(app, hero, visual, guide)));
   return { el, dispose: () => showcase.dispose() };
 }

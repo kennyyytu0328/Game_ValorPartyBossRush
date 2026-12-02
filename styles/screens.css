@@ -439,13 +439,115 @@
   align-items: start;
 }
 
-.hero-list { display: flex; flex-direction: column; gap: var(--space-2); }
+.hero-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: calc(100vh - 230px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
 
 .hero-tab {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   text-align: left;
+  font-weight: 700;
+}
+
+.hero-tab-name { flex: 1; min-width: 0; }
+
+.rec-pill {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background-color: var(--color-accent);
+  color: var(--color-accent-text);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.upgrade-guide {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid rgba(255, 198, 92, 0.55);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(64, 44, 14, 0.72), rgba(26, 34, 62, 0.88));
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.guide-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.guide-title {
+  color: #ffe28a;
+  font-size: var(--font-size-md);
+}
+
+.guide-tip {
+  color: var(--color-text-dim);
+  font-size: var(--font-size-sm);
+}
+
+.guide-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.guide-pick-btn {
+  min-height: 38px;
+  padding: 4px 12px;
+  font-size: var(--font-size-sm);
+  border-color: rgba(255, 200, 90, 0.55);
+  background: rgba(34, 44, 78, 0.85);
+}
+
+.guide-pick-btn.active {
+  background: linear-gradient(180deg, #ffca5c, #f09c1a);
+  color: var(--color-accent-text);
+  border-color: #ffd980;
+}
+
+.guide-done { margin: 0; font-size: var(--font-size-sm); }
+
+.skill-card.recommended {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 18px rgba(255, 178, 62, 0.25);
+}
+
+.skill-rec-badge {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background-color: rgba(255, 178, 62, 0.2);
+  border: 1px solid var(--color-accent);
+  color: #ffe28a;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.skill-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.skill-tag {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background-color: rgba(96, 165, 250, 0.2);
+  border: 1px solid rgba(130, 175, 255, 0.45);
+  color: #dbeafe;
+  font-size: 12px;
   font-weight: 700;
 }
 

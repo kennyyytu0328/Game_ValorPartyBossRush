@@ -1,7 +1,7 @@
 // Pure view-models for the map, party, and hero screens. No DOM, no mutation.
 import { BOSSES } from '../data/bosses.js';
 import { HEROES } from '../data/heroes.js';
-import { ROLE_LABEL } from '../data/vocab.js';
+import { RESPONSE_LABEL, ROLE_LABEL } from '../data/vocab.js';
 import { SKILL_MAX_LEVEL, SKILL_UPGRADE_COST } from '../data/progression.js';
 import { PARTY_SIZE, partyCoverage, roleDistribution, validateParty } from '../game/party.js';
 import { assistsOffered, inspireStacksFor, isBossUnlocked, levelCap } from '../game/progression.js';
@@ -104,6 +104,7 @@ export function skillRows(save, heroDef) {
       skillIndex,
       name: skill.name,
       desc: skill.desc,
+      tags: skill.responds.map((r) => RESPONSE_LABEL[r]).filter(Boolean),
       level,
       cooldown: resolveSkill(skill, level).cooldown,
       canUpgrade: blockedText === '',
@@ -112,4 +113,53 @@ export function skillRows(save, heroDef) {
       nextText: nextLevelText(skill, level),
     };
   });
+}
+
+// Suggests which unlocked hero skills best counter the player's next un-cleared boss.
+export function upgradeRecommendations(save) {
+  const boss = BOSSES.find((b) => !save.bosses[b.id]?.cleared) ?? null;
+  if (!boss) {
+    return { targetBoss: null, needs: [], heroIds: new Set(), skillKeys: new Set(), picks: [] };
+  }
+  const required = new Set(boss.info.required);
+  const needKinds = [...new Set([
+    ...boss.info.required,
+    ...boss.abilities.flatMap((a) => a.responds),
+  ])];
+  const needSet = new Set(needKinds);
+  const inLastParty = new Set(save.lastParty ?? []);
+
+  const scored = [];
+  for (const hero of HEROES) {
+    const rec = save.heroes[hero.id];
+    if (!rec?.unlocked) continue;
+    hero.skills.forEach((skill, skillIndex) => {
+      const level = rec.skillLevels[skillIndex] ?? 1;
+      if (level >= SKILL_MAX_LEVEL) return;
+      const matched = skill.responds.filter((r) => needSet.has(r));
+      if (matched.length === 0) return;
+      const reqHits = matched.filter((r) => required.has(r)).length;
+      const score = reqHits * 10 + matched.length * 3 + (inLastParty.has(hero.id) ? 2 : 0) - level;
+      scored.push({
+        heroId: hero.id,
+        heroName: hero.name,
+        skillIndex,
+        skillName: skill.name,
+        level,
+        tags: matched.map((r) => RESPONSE_LABEL[r]).filter(Boolean),
+        score,
+      });
+    });
+  }
+  scored.sort((a, b) => b.score - a.score);
+
+  const heroIds = new Set(scored.map((x) => x.heroId));
+  const skillKeys = new Set(scored.map((x) => `${x.heroId}:${x.skillIndex}`));
+  return {
+    targetBoss: { id: boss.id, stage: boss.stage, name: boss.name },
+    needs: needKinds.map((kind) => ({ kind, label: RESPONSE_LABEL[kind] ?? kind })),
+    heroIds,
+    skillKeys,
+    picks: scored.slice(0, 4),
+  };
 }
