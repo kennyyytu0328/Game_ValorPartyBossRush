@@ -1127,16 +1127,20 @@
 }
 
 .combo-btn.is-ready {
-  background: linear-gradient(135deg, rgba(250, 204, 21, 0.24), rgba(249, 115, 22, 0.28));
-  border-color: #facc15;
-  color: #fef9c3;
-  box-shadow: 0 0 14px rgba(250, 204, 21, 0.42);
+  background: linear-gradient(135deg, #facc15, #f97316);
+  border-color: #fef08a;
+  color: #1c1004;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.7);
   animation: comboReadyGlow 1.6s ease-in-out infinite;
 }
 
+.combo-btn.is-ready .combo-note {
+  color: #431407;
+  font-weight: 900;
+}
+
 .combo-btn.is-ready:hover {
-  transform: translateY(-1px) scale(1.02);
-  box-shadow: 0 0 20px rgba(250, 204, 21, 0.65);
+  transform: translateY(-1px) scale(1.03);
 }
 
 .combo-btn.is-waiting {
@@ -1160,8 +1164,8 @@
 }
 
 @keyframes comboReadyGlow {
-  0%, 100% { transform: scale(1); opacity: 0.94; }
-  50% { transform: scale(1.02); opacity: 1; }
+  0%, 100% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.55); }
+  50% { box-shadow: 0 0 26px rgba(250, 204, 21, 0.95), 0 0 6px rgba(254, 240, 138, 0.9); }
 }
 
 @keyframes comboPartnerPulse {
