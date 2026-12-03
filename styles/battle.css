@@ -118,6 +118,27 @@
   border: 1px solid rgba(255, 200, 200, 0.45);
   color: #ffd6d6;
 }
+.cast-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 4px;
+}
+.cast-act-label {
+  font-size: 13px;
+  font-weight: 900;
+  color: #fff;
+  white-space: nowrap;
+}
+.cast-act-pill {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.25;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  animation: pulse 0.55s ease-in-out infinite alternate;
+}
 .cast-hint { font-size: var(--font-size-md); color: #ffd6d6; font-weight: 700; }
 .cast-secs { flex: none; font-size: 30px; font-weight: 900; color: var(--glow-gold); }
 .cast-track { height: 12px; margin-top: 4px; border-radius: 6px; background-color: #1a0408; overflow: hidden; }

@@ -95,24 +95,42 @@ function makeSkillGroup(hero, onCast) {
   return { el, buttons, ownerTag };
 }
 
+function paintActionBadges(cache, key, row, responds = []) {
+  const sig = responds.join(',');
+  if (cache.get(key) === sig) return;
+  cache.set(key, sig);
+  clear(row);
+  const badges = responds.map((r) => SKILL_BADGE_MAP[r]).filter(Boolean);
+  if (badges.length === 0) return;
+  row.append(
+    h('span', { class: 'cast-act-label', text: '快按' }),
+    ...badges.map((b) => h('span', { class: `cast-act-pill ${b.cls}`, text: b.label })),
+  );
+}
+
 function makeCastBox() {
   const name = h('strong', { class: 'cast-name' });
   const badge = h('span', { class: 'cast-badge' });
+  const actions = h('span', { class: 'cast-actions' });
   const hint = h('span', { class: 'cast-hint' });
   const secs = h('span', { class: 'cast-secs' });
   const fill = h('div', { class: 'cast-fill' });
   const el = h('div', { class: 'cast-box is-off' },
     h('div', { class: 'cast-head' },
-      h('div', { class: 'cast-text' }, h('div', { class: 'cast-title-row' }, name, badge), hint),
+      h('div', { class: 'cast-text' }, h('div', { class: 'cast-title-row' }, name, badge, actions), hint),
       secs),
     h('div', { class: 'cast-track' }, fill));
-  return { el, name, badge, hint, secs, fill };
+  return { el, name, badge, actions, hint, secs, fill };
 }
 
 function makeBannerBox() {
   const name = h('strong', { class: 'cast-name' });
+  const actions = h('span', { class: 'cast-actions' });
   const hint = h('span', { class: 'cast-hint' });
-  return { el: h('div', { class: 'banner-box is-off' }, name, hint), name, hint };
+  const el = h('div', { class: 'banner-box is-off' },
+    h('div', { class: 'cast-title-row' }, name, actions),
+    hint);
+  return { el, name, actions, hint };
 }
 
 function setBar(cache, key, bar, value, max, label) {
@@ -290,6 +308,7 @@ function updateCastBox(v, cast, ability) {
   setText(cache, 'castname', castBox.name, ability.name);
   setText(cache, 'castbadge', castBox.badge, ability.interruptible ? '⚡ 可打斷' : '🛡 不可打斷');
   setClass(cache, 'castbadgecls', castBox.badge, ability.interruptible ? 'cast-badge can-interrupt' : 'cast-badge no-interrupt');
+  paintActionBadges(cache, 'castact', castBox.actions, ability.responds);
   setText(cache, 'casthint', castBox.hint, ability.hint);
   const secs = Math.max(0, Math.ceil(cast.remaining * 10) / 10).toFixed(1);
   setText(cache, 'castsecs', castBox.secs, `${secs} 秒`);
@@ -310,6 +329,7 @@ function updateCast(v, state, banner) {
   setClass(cache, 'banner', v.bannerBox.el, show ? 'banner-box' : 'banner-box is-off');
   if (show) {
     setText(cache, 'bannername', v.bannerBox.name, banner.name);
+    paintActionBadges(cache, 'banneract', v.bannerBox.actions, banner.responds);
     setText(cache, 'bannerhint', v.bannerBox.hint, banner.hint);
   }
 }
