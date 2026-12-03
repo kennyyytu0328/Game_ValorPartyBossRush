@@ -39,7 +39,7 @@ function makeUnitCard(unit, tag, onClick, minionId) {
   const mark = unit.kind === 'hero' ? h('div', { class: 'target-mark', text: '被盯上' }) : null;
   const pic = unit.kind === 'hero' ? portrait('hero', unit.id)
     : unit.kind === 'minion' ? portrait('enemy', minionId, unit.name) : portrait('boss', unit.def.id ?? '');
-  const attrs = { 'data-unit': unit.id };
+  const attrs = unit.kind === 'hero' ? { 'data-unit': unit.id, 'data-role': unit.role } : { 'data-unit': unit.id };
   const body = [mark, pic, h('div', { class: 'unit-name', text: unit.name }), hp.el, shield.el, statuses, fx];
   const el = onClick
     ? h('button', { class: `unit ${tag}`, attrs, onClick: () => onClick(unit.id) }, ...body)
@@ -91,7 +91,7 @@ function makeSkillButton(hero, skillIndex, onCast) {
 function makeSkillGroup(hero, onCast) {
   const buttons = [0, 1].map((i) => makeSkillButton(hero, i, onCast));
   const ownerTag = h('span', { class: 'skill-owner-tag' });
-  const el = h('div', { class: 'skill-group' },
+  const el = h('div', { class: 'skill-group', attrs: { 'data-role': hero.role } },
     h('div', { class: 'skill-owner' }, h('span', { text: hero.name }), ownerTag),
     h('div', { class: 'skill-pair' }, ...buttons.map((b) => b.el)));
   return { el, buttons, ownerTag };

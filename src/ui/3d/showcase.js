@@ -46,15 +46,7 @@ import {
   createTitleFloorTexture,
 } from './textures.js';
 import { createEnemyModel, createHeroModel } from './models.js';
-
-const ROLE_COLOR = {
-  tank: 0x3b82f6,
-  fighter: 0xef4444,
-  assassin: 0xa855f7,
-  mage: 0x06b6d4,
-  marksman: 0x22c55e,
-  support: 0xf59e0b,
-};
+import { HUB_SCENE, ROLE_HEX, chapterScene, roleBackdrop } from './palette.js';
 
 const BOSS_THEME = {
   'stone-golem': { floor: 0x3b7346, ring: 0x5ce6ff, light: 0xffe6a3 },
@@ -201,7 +193,7 @@ export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
 
   const isLava = chapter === 2;
   const isFrost = chapter === 3;
-  const skyHex = isLava ? 0x260c10 : isFrost ? 0x0c1e36 : 0x132036;
+  const skyHex = chapterScene(chapter).sky;
   const scene = new Scene();
   scene.background = new Color(skyHex);
   scene.fog = new FogExp2(skyHex, 0.032);
@@ -391,9 +383,10 @@ export function createPartyShowcase({ container, bossId }) {
   if (!renderer) return { active: false, setParty() {}, dispose() {} };
 
   const theme = BOSS_THEME[bossId] ?? BOSS_THEME['stone-golem'];
+  const backdrop = chapterScene(BOSS_BY_ID[bossId]?.chapter);
   const scene = new Scene();
-  scene.background = new Color(0x131a30);
-  scene.fog = new FogExp2(0x131a30, 0.04);
+  scene.background = new Color(backdrop.sky);
+  scene.fog = new FogExp2(backdrop.sky, 0.04);
 
   const camera = new PerspectiveCamera(35, 2.4, 0.5, 50);
   camera.position.set(0, 4.4, 8.6);
@@ -404,7 +397,7 @@ export function createPartyShowcase({ container, bossId }) {
   // Glowing circular staging platform
   const stage = new Mesh(
     new CylinderGeometry(4.8, 5.2, 0.35, 32),
-    new MeshStandardMaterial({ color: 0x222d4f, roughness: 0.75, flatShading: true }),
+    new MeshStandardMaterial({ color: backdrop.stage, roughness: 0.75, flatShading: true }),
   );
   stage.position.y = -0.18;
   stage.receiveShadow = true;
@@ -519,9 +512,10 @@ export function createTurntableShowcase({ container, kind, id }) {
     return { active: false, dispose() {} };
   }
 
-  const accent = isHero ? (ROLE_COLOR[def.role] ?? 0x60a5fa) : (BOSS_THEME[id]?.ring ?? 0xff7043);
+  const accent = isHero ? (ROLE_HEX[def.role] ?? 0x60a5fa) : (BOSS_THEME[id]?.ring ?? 0xff7043);
+  const backdrop = isHero ? roleBackdrop(def.role) : chapterScene(def.chapter);
   const scene = new Scene();
-  scene.background = new Color(0x131b33);
+  scene.background = new Color(backdrop.sky);
 
   const camera = new PerspectiveCamera(34, 1, 0.5, 40);
   if (isHero) {
@@ -540,7 +534,7 @@ export function createTurntableShowcase({ container, kind, id }) {
   const r = isHero ? 1.25 : 2.3;
   const base = new Mesh(
     new CylinderGeometry(r, r * 1.15, 0.28, 24),
-    new MeshStandardMaterial({ color: 0x243154, roughness: 0.7, flatShading: true }),
+    new MeshStandardMaterial({ color: backdrop.stage, roughness: 0.7, flatShading: true }),
   );
   base.position.y = -0.14;
   base.receiveShadow = true;
@@ -606,8 +600,8 @@ export function createTitleShowcase({ container }) {
   if (!renderer) return { active: false, dispose() {} };
 
   const scene = new Scene();
-  scene.background = new Color(0x0f162d);
-  scene.fog = new FogExp2(0x0f162d, 0.024);
+  scene.background = new Color(HUB_SCENE.sky);
+  scene.fog = new FogExp2(HUB_SCENE.sky, 0.024);
 
   const camera = new PerspectiveCamera(40, 16 / 9, 0.5, 80);
   camera.position.set(0, 6.4, 13.5);

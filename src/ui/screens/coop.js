@@ -313,7 +313,7 @@ export function render(app, params = {}) {
         });
       return h('button', {
         class: `coop-roster-chip${on ? ' on' : ''}`,
-        attrs: { title: heroSkillSummary(hero) },
+        attrs: { title: heroSkillSummary(hero), 'data-role': hero.role },
         onClick: () => toggleHero(hero.id),
       },
       portrait('hero', hero.id),
@@ -352,7 +352,7 @@ export function render(app, params = {}) {
 
       const card = h('button', {
         class: `coop-hero-slot ${ownerClass}`,
-        attrs: { title: heroSkillSummary(hero) },
+        attrs: { title: heroSkillSummary(hero), ...(hero ? { 'data-role': hero.role } : {}) },
         disabled: !canClick,
         onClick: () => {
           inspectedHeroId = heroId;

@@ -305,7 +305,7 @@ export function render(app, params) {
     ...(won ? winBody(params, boss, save) : loseBody(params, save)),
     h('div', { class: 'result-actions' }, ...(won || coopMode ? buttons : [...buttons].reverse())));
 
-  const el = h('section', { class: `screen result${reportPanel ? ' has-report' : ''}` },
+  const el = h('section', { class: `screen result${reportPanel ? ' has-report' : ''}`, attrs: { 'data-chapter': boss.chapter } },
     h('div', { class: 'result-layout' }, summaryCard, reportPanel));
   return { el, dispose: () => unsub?.() };
 }

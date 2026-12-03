@@ -443,7 +443,7 @@ export function render(app, params) {
     });
   }
 
-  const el = h('section', { class: 'screen battle-screen' }, ctx.view.el);
+  const el = h('section', { class: 'screen battle-screen', attrs: { 'data-chapter': boss.chapter } }, ctx.view.el);
   ctx.screenEl = el;
   ctx.scene3d = createBattleScene({
     container: el, bossId: boss.id, onFocus: on.onFocus, strong: ctx.strong,

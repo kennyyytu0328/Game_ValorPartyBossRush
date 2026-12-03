@@ -37,7 +37,7 @@ export function render(app, params) {
     h('span', { class: 'showcase-badge', text: '拖曳旋轉 3D' }));
   const showcase = createTurntableShowcase({ container: stageBox, kind: 'boss', id: boss.id });
   const visual = showcase.active ? stageBox : portrait('enemy', boss.id);
-  const el = h('section', { class: 'screen boss-info' },
+  const el = h('section', { class: 'screen boss-info', attrs: { 'data-chapter': boss.chapter } },
     h('div', { class: 'screen-head' },
       h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') }),
       h('h1', { text: `${boss.stage} ${boss.name}` }),

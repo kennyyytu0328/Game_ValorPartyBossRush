@@ -422,13 +422,13 @@ export function createTitleFloorTexture() {
     const cy = size / 2;
 
     const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, size * 0.52);
-    bg.addColorStop(0, '#2a3457');
-    bg.addColorStop(0.55, '#18213d');
-    bg.addColorStop(1, '#0b1022');
+    bg.addColorStop(0, '#34306e');
+    bg.addColorStop(0.55, '#1d1b47');
+    bg.addColorStop(1, '#0d0c24');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, size, size);
 
-    const theme = { slabLight: '#4b5b8a', slabMid: '#2c395e', slabDark: '#101629' };
+    const theme = { slabLight: '#5a57a6', slabMid: '#35336e', slabDark: '#13122e' };
     drawCarvedFlagstoneRing(ctx, cx, cy, 120, 210, 16, theme, rand);
     drawCarvedFlagstoneRing(ctx, cx, cy, 220, 320, 24, theme, rand);
     drawCarvedFlagstoneRing(ctx, cx, cy, 330, 430, 32, theme, rand);

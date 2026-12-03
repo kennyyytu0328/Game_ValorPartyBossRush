@@ -458,7 +458,7 @@
   padding: var(--space-4) var(--space-5);
   border: 3px solid var(--color-accent);
   border-radius: 14px;
-  background-color: #1d2640;
+  background-color: var(--color-surface);
   pointer-events: auto;
 }
 
@@ -485,7 +485,7 @@
   padding: var(--space-4) var(--space-5);
   border: 3px solid var(--color-accent);
   border-radius: 14px;
-  background-color: #1d2640;
+  background-color: var(--color-surface);
   text-align: center;
 }
 
@@ -588,8 +588,8 @@
 .battle.is-3d .b-top {
   padding: 6px 10px;
   border-radius: 12px;
-  background: rgba(10, 16, 34, 0.74);
-  border: 1px solid rgba(255, 200, 90, 0.28);
+  background: rgba(var(--well-rgb), 0.74);
+  border: 1px solid rgba(var(--theme-rgb), 0.45);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38);
   backdrop-filter: blur(8px);
 }
@@ -626,7 +626,7 @@
   min-height: 0;
   padding: 2px 8px;
   border-radius: 8px;
-  background: rgba(12, 18, 38, 0.68);
+  background: rgba(var(--well-rgb), 0.68);
   border: 2px solid rgba(255, 255, 255, 0.22);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
   backdrop-filter: blur(6px);
@@ -665,7 +665,7 @@
 .battle.is-3d .b-enemies .boss-card .status-row {
   padding: 2px 6px;
   border-radius: 8px;
-  background: rgba(12, 18, 38, 0.72);
+  background: rgba(var(--well-rgb), 0.72);
   border: 1px solid rgba(255, 210, 90, 0.35);
 }
 
@@ -680,7 +680,7 @@
 .battle.is-3d .row-group::before {
   padding: 0 6px;
   border-radius: 4px;
-  background: rgba(10, 16, 34, 0.7);
+  background: rgba(var(--well-rgb), 0.7);
   color: #dbe4ff;
   font-size: 12px;
 }
@@ -690,8 +690,8 @@
   align-items: center;
   gap: 2px 6px;
   padding: 4px 7px;
-  background: rgba(11, 18, 38, 0.78);
-  border: 1.5px solid rgba(130, 165, 255, 0.3);
+  background: rgba(var(--well-rgb), 0.78);
+  border: 1.5px solid rgba(var(--theme-rgb), 0.3);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
   backdrop-filter: blur(8px);
 }
@@ -744,8 +744,8 @@
 .battle.is-3d .b-skills {
   padding: 6px 8px;
   border-radius: 12px;
-  background: rgba(9, 14, 30, 0.82);
-  border: 1px solid rgba(130, 165, 255, 0.26);
+  background: rgba(var(--well-rgb), 0.82);
+  border: 1px solid rgba(var(--theme-rgb), 0.26);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
   backdrop-filter: blur(10px);
 }
@@ -1030,7 +1030,7 @@
   font-size: 12px;
   font-weight: 800;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.82);
+  background: rgba(var(--well-rgb), 0.82);
   border: 1px solid rgba(148, 163, 184, 0.4);
   color: #f8fafc;
 }
@@ -1072,7 +1072,7 @@
   padding: 5px 14px 5px 8px;
   border-radius: 999px;
   border: 2px solid rgba(148, 163, 184, 0.4);
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(var(--well-rgb), 0.85);
   color: #e2e8f0;
   cursor: pointer;
   transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;

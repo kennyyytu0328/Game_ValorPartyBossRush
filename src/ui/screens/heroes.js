@@ -10,7 +10,7 @@ import { createTurntableShowcase } from '../3d/showcase.js';
 function rosterButton(app, hero, unlocked, active, recommended) {
   return h('button', {
     class: `hero-tab${active ? ' active' : ''}${unlocked ? '' : ' locked'}${recommended ? ' has-rec' : ''}`,
-    attrs: { 'aria-pressed': active },
+    attrs: { 'aria-pressed': active, 'data-role': hero.role },
     onClick: () => app.navigate('heroes', { heroId: hero.id }),
   },
   h('span', { class: `role-dot role-${hero.role}` }),
@@ -81,7 +81,7 @@ function detail(app, hero, stageBox, guide) {
   const upgrade = (row) => () => app.confirm(
     `花 ${row.cost} 點把【${row.name}】升到 Lv ${row.level + 1}?`,
     () => doUpgrade(row.skillIndex));
-  return h('div', { class: 'hero-detail' },
+  return h('div', { class: 'hero-detail', attrs: { 'data-role': hero.role } },
     head,
     lockedNote,
     h('p', { class: 'hero-stats', text: `血量 ${stats.maxHp}・攻擊 ${stats.atk}` }),
@@ -104,7 +104,7 @@ export function render(app, params) {
     h('div', { class: 'screen-head' },
       h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') }),
       h('h1', { text: '英雄' }),
-      h('div', { class: 'stat-chip' }, h('span', { class: 'stat-label', text: '技能點' }), h('strong', { text: String(save.skillPoints) }))),
+      h('div', { class: 'stat-chip stat-skill' }, h('span', { class: 'stat-label', text: '技能點' }), h('strong', { text: String(save.skillPoints) }))),
     guideBanner(app, guide, hero.id),
     h('div', { class: 'heroes-grid' },
       h('div', { class: 'hero-list' }, ...HEROES.map((x) => rosterButton(

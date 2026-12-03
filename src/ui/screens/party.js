@@ -33,11 +33,11 @@ function rosterCard(row, selected, onToggle) {
   ];
   if (!row.unlocked) {
     const boss = bossNameUnlocking('unlockHero', row.heroId);
-    return h('div', { class: 'roster-card locked' }, ...body, h('span', { class: 'lock-text', text: `🔒 打贏${boss}後加入` }));
+    return h('div', { class: 'roster-card locked', attrs: { 'data-role': row.role } }, ...body, h('span', { class: 'lock-text', text: `🔒 打贏${boss}後加入` }));
   }
   return h('button', {
     class: `roster-card${row.selected ? ' selected' : ''}`,
-    attrs: { 'aria-pressed': row.selected },
+    attrs: { 'aria-pressed': row.selected, 'data-role': row.role },
     onClick: () => onToggle(row.heroId),
   }, ...body, row.selected ? h('span', { class: 'pick-mark', text: '已選' }) : null);
 }
@@ -49,7 +49,7 @@ function slots(model) {
   for (let i = 0; i < PARTY_SIZE; i += 1) {
     const row = picked[i];
     cells.push(row
-      ? h('div', { class: 'party-slot filled' }, portrait('hero', row.heroId), h('span', { text: row.name }))
+      ? h('div', { class: 'party-slot filled', attrs: { 'data-role': row.role } }, portrait('hero', row.heroId), h('span', { text: row.name }))
       : h('div', { class: 'party-slot empty', text: '空位' }));
   }
   return h('div', { class: 'party-slots' }, ...cells);
@@ -176,7 +176,7 @@ export function render(app, params) {
   }
 
   draw();
-  const el = h('section', { class: 'screen party' },
+  const el = h('section', { class: 'screen party', attrs: { 'data-chapter': boss.chapter } },
     h('div', { class: 'screen-head' },
       h('button', { class: 'btn', text: '回情報', onClick: () => app.navigate('bossInfo', { bossId: boss.id }) }),
       h('h1', { text: `選隊伍:${boss.name}` })),

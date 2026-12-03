@@ -24,11 +24,11 @@ function xpBar(save) {
     capped ? h('p', { class: 'cap-hint', text: levelCapMessage(save) }) : null);
 }
 
-function chip(label, value, helpBtn = null) {
+function chip(label, value, helpBtn = null, modifier = '') {
   const head = helpBtn
     ? h('span', { class: 'stat-label-row' }, h('span', { class: 'stat-label', text: label }), helpBtn)
     : h('span', { class: 'stat-label', text: label });
-  return h('div', { class: 'stat-chip' }, head, h('strong', { text: String(value) }));
+  return h('div', { class: `stat-chip${modifier ? ` ${modifier}` : ''}` }, head, h('strong', { text: String(value) }));
 }
 
 function topBar(app, save, onToggleLevelHelp, helpOpen) {
@@ -46,7 +46,7 @@ function topBar(app, save, onToggleLevelHelp, helpOpen) {
   return h('header', { class: 'map-bar' },
     chip('隊伍等級', save.teamLevel, helpBtn),
     xpBar(save),
-    chip('技能點', save.skillPoints),
+    chip('技能點', save.skillPoints, null, 'stat-skill'),
     h('div', { class: 'bar-actions' },
       h('button', { class: 'btn', text: '👥 組隊', onClick: () => app.navigate('coop') }),
       h('button', { class: 'btn', text: '英雄', onClick: () => app.navigate('heroes') }),
@@ -109,12 +109,13 @@ export function render(app, params = {}) {
   function drawChapter() {
     if (showcase) showcase.dispose();
     showcase = null;
+    el.setAttribute('data-chapter', String(activeChapter));
     clear(tabsRow);
     for (const ch of chapters) {
       tabsRow.append(h('button', {
         class: `btn chapter-tab${ch.id === activeChapter ? ' active' : ''}`,
         text: ch.title,
-        attrs: { 'aria-pressed': ch.id === activeChapter },
+        attrs: { 'aria-pressed': ch.id === activeChapter, 'data-chapter': ch.id },
         onClick: () => {
           if (activeChapter === ch.id) return;
           activeChapter = ch.id;
@@ -139,13 +140,13 @@ export function render(app, params = {}) {
     nodeRow.append(...nodes.map((n) => nodeCard(app, n)));
   }
 
-  drawHeader();
-  drawChapter();
   const el = h('section', { class: 'screen map' },
     headerSlot,
     tabsRow,
     stageBox,
     nodeRow,
     h('div', { class: 'chapter-locked', text: upcomingChapterBanner() }));
+  drawHeader();
+  drawChapter();
   return { el, dispose: () => showcase?.dispose() };
 }

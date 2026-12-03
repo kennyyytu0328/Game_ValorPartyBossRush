@@ -1,10 +1,23 @@
 :root {
-  --color-bg: #12182b;
-  --color-surface: #1d2640;
-  --color-surface-raised: #2a3558;
-  --color-border: #3d4a75;
+  /* Hub palette (title, saves, heroes, settings, co-op): arcane indigo. Chapter screens override these in themes.css. */
+  --color-bg: #14142e;
+  --color-surface: #1f2046;
+  --color-surface-raised: #2c2e62;
+  --color-border: #474b8c;
   --color-text: #eef1fb;
-  --color-text-dim: #aab3d1;
+  --color-text-dim: #b3b7de;
+  --color-skill: #dba6ff;
+  --theme-accent: #a9b4ff;
+  --theme-accent-hi: #c3caff;
+  --theme-accent-lo: #7f8cf0;
+  --theme-ink: #10112e;
+  --theme-rgb: 150, 160, 255;
+  --well-rgb: 13, 13, 34;
+  --card-a: rgba(40, 42, 92, 0.92);
+  --card-b: rgba(22, 22, 52, 0.96);
+  --page-top: #2b2a6b;
+  --page-mid: #17173a;
+  --page-bottom: #0a0a1f;
   --color-accent: #ffb23e;
   --color-accent-text: #1b1300;
   --color-danger: #ff6b6b;
@@ -34,7 +47,7 @@ html, body {
 }
 
 body {
-  background: radial-gradient(circle at 50% 0%, #233363 0%, #141c36 52%, #0a0f20 100%);
+  background: radial-gradient(circle at 50% 0%, var(--page-top) 0%, var(--page-mid) 52%, var(--page-bottom) 100%);
   background-attachment: fixed;
   color: var(--color-text);
   font-family: var(--font-body);

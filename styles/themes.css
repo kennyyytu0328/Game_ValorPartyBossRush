@@ -1,0 +1,236 @@
+/* Chapter and role colour. Loaded last so these rules win over base, screens and battle.
+   Hub defaults live in base.css :root. Gold (--color-accent) stays reserved for primary actions, stars and rewards.
+   3D backdrops mirror these values in src/ui/3d/palette.js. */
+
+/* ---- Chapter palettes: set on .screen[data-chapter] and on each chapter tab ---- */
+
+/* Chapter 1, Mist Forest: emerald and moss */
+.screen[data-chapter="1"],
+.chapter-tab[data-chapter="1"] {
+  --color-bg: #0b1f1c;
+  --color-surface: #14302b;
+  --color-surface-raised: #1e453d;
+  --color-border: #3b7a69;
+  --color-text-dim: #a9d1c4;
+  --theme-accent: #6ee7b0;
+  --theme-accent-hi: #9af2c8;
+  --theme-accent-lo: #34c98a;
+  --theme-ink: #052218;
+  --theme-rgb: 110, 231, 176;
+  --well-rgb: 7, 22, 20;
+  --card-a: rgba(26, 62, 54, 0.92);
+  --card-b: rgba(12, 32, 30, 0.96);
+  --battle-bg-top: #14302b;
+  --battle-bg-bottom: #06130f;
+}
+
+/* Chapter 2, Lava Cavern: ember and basalt */
+.screen[data-chapter="2"],
+.chapter-tab[data-chapter="2"] {
+  --color-bg: #1f0e0f;
+  --color-surface: #331a1a;
+  --color-surface-raised: #4b2623;
+  --color-border: #8d4c3c;
+  --color-text-dim: #e0bfb0;
+  --theme-accent: #ff9a5c;
+  --theme-accent-hi: #ffb787;
+  --theme-accent-lo: #f0692e;
+  --theme-ink: #2b0d02;
+  --theme-rgb: 255, 154, 92;
+  --well-rgb: 24, 9, 10;
+  --card-a: rgba(68, 33, 30, 0.92);
+  --card-b: rgba(36, 16, 18, 0.96);
+  --battle-bg-top: #331a1a;
+  --battle-bg-bottom: #110607;
+}
+
+/* Chapter 3, Frost Tundra: glacier cyan and steel */
+.screen[data-chapter="3"],
+.chapter-tab[data-chapter="3"] {
+  --color-bg: #0a1d30;
+  --color-surface: #12304d;
+  --color-surface-raised: #1b4469;
+  --color-border: #3f7fb0;
+  --color-text-dim: #b4d4ec;
+  --theme-accent: #8be0ff;
+  --theme-accent-hi: #b5ecff;
+  --theme-accent-lo: #43bdf0;
+  --theme-ink: #04202f;
+  --theme-rgb: 139, 224, 255;
+  --well-rgb: 6, 20, 36;
+  --card-a: rgba(28, 64, 100, 0.92);
+  --card-b: rgba(12, 32, 56, 0.96);
+  --battle-bg-top: #12304d;
+  --battle-bg-bottom: #061322;
+}
+
+/* Page backdrop follows the chapter on screen. Kept as separate rules: a browser without :has() drops only these. */
+body:has(.screen[data-chapter="1"]) {
+  --page-top: #1c5547;
+  --page-mid: #0f2a27;
+  --page-bottom: #06130f;
+}
+
+body:has(.screen[data-chapter="2"]) {
+  --page-top: #5c2420;
+  --page-mid: #2b1214;
+  --page-bottom: #110607;
+}
+
+body:has(.screen[data-chapter="3"]) {
+  --page-top: #1f5a86;
+  --page-mid: #0f2f4f;
+  --page-bottom: #061322;
+}
+
+/* Tabs keep their own chapter colour while inactive, so the row reads as a legend. */
+.chapter-tab[data-chapter] {
+  background-color: var(--color-surface);
+}
+
+.screen[data-chapter] .boss-name {
+  color: var(--theme-accent-hi);
+}
+
+/* ---- Role palettes: any element carrying data-role ---- */
+[data-role="tank"] {
+  --role: var(--role-tank);
+  --role-soft: #a9cbff;
+  --role-mid: #2552b0;
+  --role-deep: #16306b;
+  --role-rgb: 59, 130, 246;
+}
+
+[data-role="fighter"] {
+  --role: var(--role-fighter);
+  --role-soft: #ffb3b3;
+  --role-mid: #a52626;
+  --role-deep: #5c1717;
+  --role-rgb: 239, 68, 68;
+}
+
+[data-role="assassin"] {
+  --role: var(--role-assassin);
+  --role-soft: #dfc0ff;
+  --role-mid: #6d2fb3;
+  --role-deep: #3d1a66;
+  --role-rgb: 168, 85, 247;
+}
+
+[data-role="mage"] {
+  --role: var(--role-mage);
+  --role-soft: #9aecf8;
+  --role-mid: #0a7186;
+  --role-deep: #064a59;
+  --role-rgb: 6, 182, 212;
+}
+
+[data-role="marksman"] {
+  --role: var(--role-marksman);
+  --role-soft: #a2f2bd;
+  --role-mid: #167239;
+  --role-deep: #0d4a25;
+  --role-rgb: 34, 197, 94;
+}
+
+[data-role="support"] {
+  --role: var(--role-support);
+  --role-soft: #ffd896;
+  --role-mid: #8a5708;
+  --role-deep: #5a3806;
+  --role-rgb: 245, 158, 11;
+}
+
+/* Party select */
+.roster-card[data-role] {
+  border-color: rgba(var(--role-rgb), 0.55);
+  background:
+    linear-gradient(165deg, rgba(var(--role-rgb), 0.28), rgba(var(--role-rgb), 0) 58%),
+    linear-gradient(165deg, var(--card-a), var(--card-b));
+}
+
+.roster-card[data-role].selected {
+  border-color: var(--color-good);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36), 0 2px 14px rgba(95, 212, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.roster-card[data-role].selected:not(:disabled):hover {
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45), 0 2px 14px rgba(95, 212, 138, 0.3);
+}
+
+.party-slot.filled[data-role] {
+  border-color: var(--role);
+  background-color: rgba(var(--role-rgb), 0.16);
+}
+
+/* Heroes */
+.hero-tab[data-role].active {
+  border-color: var(--role);
+  background: linear-gradient(90deg, var(--role-deep), var(--color-surface));
+}
+
+.hero-detail[data-role] {
+  border-color: rgba(var(--role-rgb), 0.5);
+  background:
+    linear-gradient(180deg, rgba(var(--role-rgb), 0.18), rgba(var(--role-rgb), 0) 240px),
+    var(--color-surface);
+}
+
+.hero-detail[data-role] .hero-meta h2 {
+  color: var(--role-soft);
+}
+
+.hero-detail[data-role] .turntable-3d-box {
+  border-color: rgba(var(--role-rgb), 0.55);
+}
+
+/* Skill points have their own hue wherever they appear */
+.stat-chip.stat-skill strong {
+  color: var(--color-skill);
+}
+
+/* Co-op lobby */
+.coop-hero-slot[data-role],
+.coop-roster-chip[data-role] {
+  background:
+    linear-gradient(165deg, rgba(var(--role-rgb), 0.26), rgba(var(--role-rgb), 0) 60%),
+    linear-gradient(165deg, var(--card-a), var(--card-b));
+}
+
+.coop-roster-chip[data-role].on {
+  background:
+    linear-gradient(165deg, rgba(var(--role-rgb), 0.26), rgba(var(--role-rgb), 0) 60%),
+    linear-gradient(165deg, rgba(34, 197, 94, 0.22), rgba(34, 197, 94, 0.12)),
+    linear-gradient(165deg, var(--card-a), var(--card-b));
+}
+
+/* Battle HUD: each hero's card and skill pair wear the hero's role colour.
+   :where() keeps specificity at .skill-btn level so disabled, queued, respond and bonus-window states still win. */
+.battle.is-3d .hero-card[data-role] {
+  border-color: rgba(var(--role-rgb), 0.6);
+}
+
+.hero-card[data-role] .unit-name,
+.skill-group[data-role] .skill-owner > span:first-child {
+  color: var(--role-soft);
+}
+
+:where(.skill-group[data-role]) .skill-btn {
+  border-color: var(--role);
+  background: linear-gradient(180deg, var(--role-mid), var(--role-deep));
+}
+
+.battle.is-3d .skill-group[data-role] .skill-btn:not(:disabled):hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 6px 14px rgba(var(--role-rgb), 0.5);
+}
+
+/* Browser surfaces follow the palette too */
+::selection {
+  background-color: rgba(var(--theme-rgb), 0.45);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 3px solid var(--theme-accent-hi);
+  outline-offset: 2px;
+}
