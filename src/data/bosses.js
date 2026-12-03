@@ -6,11 +6,11 @@ export const BOSSES = [
     base: { hp: 26000, atk: 150, attackInterval: 2.5, mitigation: { physical: 0.22, magic: 0 }, damageType: 'physical' },
     info: {
       traits: ['石巨人又大又硬,打起來很久。', '它會舉起拳頭,重重砸向前排。'],
-      recommendedRoles: ['tank', 'support', 'assassin'],
+      recommendedRoles: ['tank', 'support', 'mage'],
       required: ['mitigate'],
       tips: [
         '看到「大地重擊」(不可打斷)讀條,就讓坦克開護盾扛住。',
-        '刺客趁它讀條時用「背刺」能打出雙倍重創!',
+        '石巨人怕魔法攻擊,帶星辰魔導師打得更快;刺客趁讀條用「背刺」也能重創它!',
         '每次重擊都用護盾或減傷擋住,就能拿到第三顆星。',
       ],
     },
@@ -99,12 +99,12 @@ export const BOSSES = [
     base: { hp: 33000, atk: 200, attackInterval: 2.4, mitigation: { physical: 0.26, magic: 0 }, damageType: 'physical' },
     info: {
       traits: ['熔岩巨像會張開滾燙護盾,沒打破就會爆炸。', '它的熔岩重錘會重擊前排坦克。'],
-      recommendedRoles: ['tank', 'assassin', 'marksman'],
+      recommendedRoles: ['tank', 'mage', 'assassin'],
       required: ['mitigate', 'burst'],
       tips: [
-        '巨像展開「熔岩護盾」時,集中刺客與射手的爆發技能打破護盾,避免爆炸!',
+        '巨像展開「熔岩護盾」時,集中法師與刺客的爆發技能打破護盾,避免爆炸!',
         '看到「熔岩重錘」(不可打斷)讀條,立刻讓坦克開護盾或減傷扛住。',
-        '剛加入的雷霆女武神(戰士)能破甲,搭配物理隊友破盾更快。',
+        '熔岩巨像很怕魔法,帶星辰魔導師搭配寒冰女皇打起來特別痛!',
       ],
     },
     abilities: [
@@ -137,12 +137,12 @@ export const BOSSES = [
     base: { hp: 36500, atk: 168, attackInterval: 2.3, mitigation: { physical: 0, magic: 0.28 }, damageType: 'magic' },
     info: {
       traits: ['烈焰祭司會召喚火焰小鬼干擾隊伍。', '它的烈焰咒語會燒傷全隊,必須打斷。'],
-      recommendedRoles: ['assassin', 'fighter', 'mage'],
+      recommendedRoles: ['assassin', 'fighter', 'marksman'],
       required: ['interrupt', 'aoe'],
       tips: [
-        '火焰小鬼出現時,用法師的範圍大招快速清掉。',
+        '火焰小鬼出現時,用烈焰劍士或法師的範圍大招快速清掉。',
         '看到「烈焰咒語」(可打斷)讀條,馬上用暗影刀客(刺客)或雷霆女武神(戰士)打斷!',
-        '剛加入的星輝詩人(輔助)能幫全隊加攻加速並補血。',
+        '祭司本體怕物理攻擊,剛加入的星輝詩人(輔助)能幫全隊加攻加速。',
       ],
     },
     abilities: [
@@ -224,7 +224,7 @@ export const BOSSES = [
       tips: [
         '看到「雪崩重錘」(不可打斷)讀條,立刻讓坦克開護盾或減傷扛住。',
         '「刺骨寒風」會讓全隊凍傷緩速,準備好群體補血與驅散!',
-        '剛加入的炎砲火槍手(射手)破甲後搭配爆發能加快擊殺速度。',
+        '寒霜雪怪怕魔法攻擊,讓星辰魔導師配寒冰女皇聯手輸出最有效!',
       ],
     },
     abilities: [

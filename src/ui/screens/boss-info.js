@@ -14,9 +14,11 @@ function weaknessText(boss) {
   const phys = Math.round((boss.base.mitigation.physical ?? 0) * 100);
   const mag = Math.round((boss.base.mitigation.magic ?? 0) * 100);
   const diff = phys - mag;
-  if (diff >= 10) return '✨ 怕魔法攻擊！刀劍弓箭傷害比較低，帶法師打最痛';
-  if (diff <= -10) return '⚔ 怕物理攻擊！魔法傷害比較低，帶戰士、刺客或射手打最痛';
-  return '⚖ 物理和魔法都有效，自由挑選喜歡的輸出隊友！';
+  const hasMinions = Object.keys(boss.minions ?? {}).length > 0;
+  const minionNote = hasMinions ? '（小怪不挑傷害類型，照常帶範圍技能清場即可！）' : '';
+  if (diff >= 10) return `✨ 魔王本體怕魔法攻擊！刀劍弓箭打魔王傷害比較低，帶法師打最痛${minionNote}`;
+  if (diff <= -10) return `⚔ 魔王本體怕物理攻擊！魔法打魔王傷害比較低，帶戰士、刺客或射手打最痛${minionNote}`;
+  return '⚖ 物理和魔法打魔王都有效，自由挑選喜歡的輸出隊友！';
 }
 
 function levelNote(save, boss) {
@@ -47,7 +49,7 @@ export function render(app, params) {
         levelNote(save, boss)),
       h('div', { class: 'info-main' },
         section('特色', list(info.traits)),
-        section('弱點', h('p', { text: weaknessText(boss) })),
+        section('魔王弱點', h('p', { text: weaknessText(boss) })),
         section('推薦職業', h('p', { text: info.recommendedRoles.map((r) => ROLE_LABEL[r]).join('、') })),
         section('必備能力', h('p', { text: info.required.map((r) => RESPONSE_LABEL[r]).join('、') })),
         section('小提示', list(info.tips)),
