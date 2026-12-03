@@ -48,7 +48,7 @@ export const HEROES = [
     base: { hp: 700, atk: 80, mitigation: 0, attackInterval: 2.0, damageType: 'magic' },
     passive: { type: 'bonusVsMinions', name: '星光獵手', desc: '對小怪造成更多傷害', mult: 1.5 },
     skills: [
-      small({ name: '星火彈', desc: '星火攻擊並讓目標魔法易傷', cooldown: 7, target: 'focus', auto: true,
+      small({ name: '星火彈', desc: '星火攻擊,讓目標更怕魔法', cooldown: 7, target: 'focus', auto: true,
         effects: [{ type: 'damage', power: 2.3, damageType: 'magic' }, status('vulnerable', 0.2, 6, { damageType: 'magic' })] }),
       ultimate({ name: '隕石雨', desc: '隕石砸向全場並減速', cooldown: 22, target: 'allEnemies', responds: ['aoe'],
         effects: [{ type: 'damage', power: 2.6, damageType: 'magic' }, status('slow', 0.3, 5)] }),
@@ -103,7 +103,7 @@ export const HEROES = [
     base: { hp: 700, atk: 78, mitigation: 0, attackInterval: 2.0, damageType: 'magic' },
     passive: { type: 'bonusVsControlled', name: '冰封獵殺', desc: '對被控制的敵人傷害更高', mult: 1.3 },
     skills: [
-      small({ name: '冰槍', desc: '射出冰槍傷害並緩速目標', cooldown: 8, target: 'focus', auto: true,
+      small({ name: '冰槍', desc: '射出冰槍攻擊並讓目標變慢', cooldown: 8, target: 'focus', auto: true,
         effects: [{ type: 'damage', power: 2.7, damageType: 'magic' }, status('slow', 0.2, 4)] }),
       ultimate({ name: '暴風雪', desc: '暴風雪傷害全場並冰凍', cooldown: 25, target: 'allEnemies', responds: ['aoe'],
         effects: [{ type: 'damage', power: 1.8, damageType: 'magic' }, status('freeze', 0, 3)] }),

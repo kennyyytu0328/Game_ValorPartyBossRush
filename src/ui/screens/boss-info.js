@@ -10,16 +10,13 @@ function section(title, ...children) {
   return h('section', { class: 'info-block' }, h('h2', { text: title }), ...children);
 }
 
-function resistanceText(boss) {
+function weaknessText(boss) {
   const phys = Math.round((boss.base.mitigation.physical ?? 0) * 100);
   const mag = Math.round((boss.base.mitigation.magic ?? 0) * 100);
   const diff = phys - mag;
-  const tag = diff >= 10
-    ? '✨ 弱點：魔法攻擊（推薦法師與魔法易傷）'
-    : diff <= -10
-      ? '⚔ 弱點：物理攻擊（推薦物理破甲隊）'
-      : '⚖ 物魔均衡（物理隊或魔法隊皆可）';
-  return `物理減傷 ${phys}%・魔法減傷 ${mag}%｜${tag}`;
+  if (diff >= 10) return '✨ 怕魔法攻擊！刀劍弓箭傷害比較低，帶法師打最痛';
+  if (diff <= -10) return '⚔ 怕物理攻擊！魔法傷害比較低，帶戰士、刺客或射手打最痛';
+  return '⚖ 物理和魔法都有效，自由挑選喜歡的輸出隊友！';
 }
 
 function levelNote(save, boss) {
@@ -50,7 +47,7 @@ export function render(app, params) {
         levelNote(save, boss)),
       h('div', { class: 'info-main' },
         section('特色', list(info.traits)),
-        section('抗性與弱點', h('p', { text: resistanceText(boss) })),
+        section('弱點', h('p', { text: weaknessText(boss) })),
         section('推薦職業', h('p', { text: info.recommendedRoles.map((r) => ROLE_LABEL[r]).join('、') })),
         section('必備能力', h('p', { text: info.required.map((r) => RESPONSE_LABEL[r]).join('、') })),
         section('小提示', list(info.tips)),
