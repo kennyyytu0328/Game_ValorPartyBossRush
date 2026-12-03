@@ -1,6 +1,6 @@
 import { BOSS_BY_ID } from '../../data/bosses.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
-import { ROLES, ROLE_DESC, ROLE_LABEL, ROLE_SHORT, RESPONSE_LABEL } from '../../data/vocab.js';
+import { ROLES, ROLE_LABEL, ROLE_SHORT, RESPONSE_LABEL } from '../../data/vocab.js';
 import { INSPIRE_PER_STACK } from '../../data/progression.js';
 import { PARTY_SIZE, orderParty, usableLastParty } from '../../game/party.js';
 import { clear, h } from '../dom.js';
@@ -67,16 +67,25 @@ function needsLine(boss) {
     h('p', { class: 'dim', text: `必備:${required}` }));
 }
 
+function heroTags(hero) {
+  const unique = [...new Set(hero.skills.flatMap((s) => s.responds))];
+  return unique.map((r) => RESPONSE_LABEL[r]).filter(Boolean);
+}
+
 function roleTipBox(lastHeroId) {
   const hero = HERO_BY_ID[lastHeroId];
   if (!hero) {
     return h('div', { class: 'party-role-tip' },
       h('strong', { text: '💡 組隊小提示' }),
-      h('p', { text: '點選英雄即可查看職業分工。建議帶 1 坦克＋1 輔助，再依魔王特性搭配輸出與打斷！' }));
+      h('p', { text: '點選英雄即可查看技能與擅長能力。建議帶 1 坦克＋1 輔助，再依魔王特性搭配輸出與打斷！' }));
   }
+  const tags = heroTags(hero);
+  const tagText = tags.length > 0 ? `｜擅長：${tags.join('、')}` : '';
+  const [small, ult] = hero.skills;
   return h('div', { class: 'party-role-tip' },
-    h('strong', { text: `💡 ${hero.name}（${ROLE_LABEL[hero.role]}）` }),
-    h('p', { text: ROLE_DESC[hero.role] }));
+    h('strong', { text: `💡 ${hero.name}（${ROLE_LABEL[hero.role]}）${tagText}` }),
+    h('p', { text: `小招「${small.name}」：${small.desc}` }),
+    h('p', { text: `大招「${ult.name}」：${ult.desc}` }));
 }
 
 function sidePanel(boss, model, state, assist, draw, start) {
