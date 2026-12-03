@@ -48,6 +48,16 @@ describe('狀態', () => {
     ] })) };
     expect(step(poisoned, 0.1, [cast('c')]).state.heroes[0].statuses.map((s) => s.kind)).toEqual(['mitigate']);
   });
+  it('物理與魔法 vulnerable 可並存且各自只放大對應傷害', () => {
+    const pv = hero('pv', { effects: [{ type: 'status', kind: 'vulnerable', value: 0.2, duration: 6, damageType: 'physical' }] }, idle);
+    const mv = hero('mv', { effects: [{ type: 'status', kind: 'vulnerable', value: 0.25, duration: 6, damageType: 'magic' }] }, idle);
+    const phys = hero('p', { effects: [{ type: 'damage', power: 2 }] }, idle);
+    const magic = hero('m', { effects: [{ type: 'damage', power: 2, damageType: 'magic' }] }, idle);
+    const { state } = run(battle({ heroes: [pv, mv, phys, magic] }), 0.4, {
+      0: [cast('pv')], 0.1: [cast('mv')], 0.2: [cast('p')], 0.3: [cast('m')],
+    });
+    expect(state.enemies[0].hp).toBe(10000 - 120 - 125);
+  });
   it('同種狀態以新的取代舊的', () => {
     const a = hero('a', { cooldown: 7, effects: [{ type: 'status', kind: 'slow', value: 0.3, duration: 10 }] }, idle);
     const { state } = run(battle({ heroes: [a] }), 7.2, { 0: [cast('a')], 7.1: [cast('a')] });

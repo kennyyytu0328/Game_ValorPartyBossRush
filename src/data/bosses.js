@@ -3,7 +3,7 @@ const status = (kind, value, duration, extra = {}) => ({ type: 'status', kind, v
 export const BOSSES = [
   {
     id: 'stone-golem', name: '森林石巨人', stage: '1-1', chapter: 1, chapterBoss: false, recommendedLevel: 1,
-    base: { hp: 26000, atk: 150, attackInterval: 2.5, mitigation: { physical: 0.1, magic: 0.1 }, damageType: 'physical' },
+    base: { hp: 26000, atk: 150, attackInterval: 2.5, mitigation: { physical: 0.22, magic: 0 }, damageType: 'physical' },
     info: {
       traits: ['石巨人又大又硬,打起來很久。', '它會舉起拳頭,重重砸向前排。'],
       recommendedRoles: ['tank', 'support', 'assassin'],
@@ -31,7 +31,7 @@ export const BOSSES = [
   },
   {
     id: 'spore-king', name: '毒孢蘑菇王', stage: '1-2', chapter: 1, chapterBoss: false, recommendedLevel: 2,
-    base: { hp: 32000, atk: 78, attackInterval: 2.5, mitigation: { physical: 0.1, magic: 0 }, damageType: 'physical' },
+    base: { hp: 32000, atk: 78, attackInterval: 2.5, mitigation: { physical: 0.2, magic: 0 }, damageType: 'physical' },
     info: {
       traits: ['蘑菇王會噴出毒孢子,全隊都會中毒。', '中毒的英雄會一直慢慢掉血。'],
       recommendedRoles: ['support', 'tank', 'mage'],
@@ -60,7 +60,7 @@ export const BOSSES = [
   },
   {
     id: 'goblin-chief', name: '哥布林大酋長', stage: '1-3', chapter: 1, chapterBoss: true, recommendedLevel: 4,
-    base: { hp: 35000, atk: 175, attackInterval: 2.2, mitigation: { physical: 0.05, magic: 0.05 }, damageType: 'physical' },
+    base: { hp: 35000, atk: 175, attackInterval: 2.2, mitigation: { physical: 0, magic: 0.22 }, damageType: 'physical' },
     info: {
       traits: ['大酋長血少時會吹號角,叫小哥布林來幫忙。', '它的戰吼會讓全場敵人變得更兇。'],
       recommendedRoles: ['assassin', 'mage', 'tank'],
@@ -96,7 +96,7 @@ export const BOSSES = [
   },
   {
     id: 'lava-colossus', name: '熔岩巨像', stage: '2-1', chapter: 2, chapterBoss: false, recommendedLevel: 6,
-    base: { hp: 33000, atk: 188, attackInterval: 2.4, mitigation: { physical: 0.1, magic: 0.1 }, damageType: 'physical' },
+    base: { hp: 33000, atk: 200, attackInterval: 2.4, mitigation: { physical: 0.26, magic: 0 }, damageType: 'physical' },
     info: {
       traits: ['熔岩巨像會張開滾燙護盾,沒打破就會爆炸。', '它的熔岩重錘會重擊前排坦克。'],
       recommendedRoles: ['tank', 'assassin', 'marksman'],
@@ -134,7 +134,7 @@ export const BOSSES = [
   },
   {
     id: 'flame-shaman', name: '烈焰祭司', stage: '2-2', chapter: 2, chapterBoss: false, recommendedLevel: 7,
-    base: { hp: 36500, atk: 168, attackInterval: 2.3, mitigation: { physical: 0.05, magic: 0.1 }, damageType: 'magic' },
+    base: { hp: 36500, atk: 168, attackInterval: 2.3, mitigation: { physical: 0, magic: 0.28 }, damageType: 'magic' },
     info: {
       traits: ['烈焰祭司會召喚火焰小鬼干擾隊伍。', '它的烈焰咒語會燒傷全隊,必須打斷。'],
       recommendedRoles: ['assassin', 'fighter', 'mage'],
@@ -216,7 +216,7 @@ export const BOSSES = [
   },
   {
     id: 'frost-yeti', name: '寒霜雪怪', stage: '3-1', chapter: 3, chapterBoss: false, recommendedLevel: 11,
-    base: { hp: 43000, atk: 212, attackInterval: 2.4, mitigation: { physical: 0.12, magic: 0.08 }, damageType: 'physical' },
+    base: { hp: 43000, atk: 212, attackInterval: 2.4, mitigation: { physical: 0.28, magic: 0 }, damageType: 'physical' },
     info: {
       traits: ['寒霜雪怪力大無窮,會高舉雙拳引發雪崩重擊前排。', '牠吹出的刺骨寒風會讓全隊凍傷並緩速。'],
       recommendedRoles: ['tank', 'support', 'mage'],
@@ -255,7 +255,7 @@ export const BOSSES = [
   },
   {
     id: 'ice-lich', name: '冰霜巫妖', stage: '3-2', chapter: 3, chapterBoss: false, recommendedLevel: 12,
-    base: { hp: 44000, atk: 238, attackInterval: 2.3, mitigation: { physical: 0.08, magic: 0.14 }, damageType: 'magic' },
+    base: { hp: 44000, atk: 238, attackInterval: 2.3, mitigation: { physical: 0, magic: 0.3 }, damageType: 'magic' },
     info: {
       traits: ['冰霜巫妖會召喚寒霜冰靈並張開寒冰結界。', '牠的極凍詛咒會重創全隊,必須及時打斷。'],
       recommendedRoles: ['assassin', 'fighter', 'marksman'],

@@ -105,8 +105,10 @@ function effectiveMitigation(target, damageType) {
 }
 
 function vulnerableMultiplier(target, damageType) {
-  const status = target.statuses.find((s) => s.kind === 'vulnerable' && (!s.damageType || s.damageType === damageType));
-  return 1 + (status?.value ?? 0);
+  const best = target.statuses
+    .filter((s) => s.kind === 'vulnerable' && (!s.damageType || s.damageType === damageType))
+    .reduce((max, s) => Math.max(max, s.value ?? 0), 0);
+  return 1 + best;
 }
 
 function isImmune(target, damageType) {

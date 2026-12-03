@@ -4,7 +4,8 @@ import { applyHeal, dealDamage } from './damage.js';
 // 以下三個函式會修改傳入的單位;只用在 step 的工作副本上
 export function addStatus(unit, status) {
   const fresh = { ...status, tickTimer: STATUS_TICK_INTERVAL };
-  unit.statuses = [...unit.statuses.filter((s) => s.kind !== status.kind), fresh];
+  const sameSlot = (s) => s.kind === status.kind && (s.damageType ?? null) === (status.damageType ?? null);
+  unit.statuses = [...unit.statuses.filter((s) => !sameSlot(s)), fresh];
   return unit;
 }
 
