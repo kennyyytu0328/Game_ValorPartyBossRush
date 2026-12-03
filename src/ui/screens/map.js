@@ -6,6 +6,7 @@ import { levelCapMessage, mapNodes } from '../view-models.js';
 import { createMapShowcase } from '../3d/showcase.js';
 
 const STATUS_TEXT = { locked: '先打贏前一隻', open: '可以挑戰', cleared: '已通關' };
+const LEVEL_HELP_TITLE = '打魔王拿經驗值就能全隊一起升級，每升 1 級所有英雄的血量與攻擊力都會變強！';
 const STAR_FULL = '★';
 const STAR_EMPTY = '☆';
 const PERCENT = 100;
@@ -23,13 +24,27 @@ function xpBar(save) {
     capped ? h('p', { class: 'cap-hint', text: levelCapMessage(save) }) : null);
 }
 
-function chip(label, value) {
-  return h('div', { class: 'stat-chip' }, h('span', { class: 'stat-label', text: label }), h('strong', { text: String(value) }));
+function chip(label, value, helpBtn = null) {
+  const head = helpBtn
+    ? h('span', { class: 'stat-label-row' }, h('span', { class: 'stat-label', text: label }), helpBtn)
+    : h('span', { class: 'stat-label', text: label });
+  return h('div', { class: 'stat-chip' }, head, h('strong', { text: String(value) }));
 }
 
-function topBar(app, save) {
+function topBar(app, save, onToggleLevelHelp, helpOpen) {
+  const helpBtn = h('button', {
+    class: `help-dot${helpOpen ? ' active' : ''}`,
+    text: '?',
+    attrs: {
+      type: 'button',
+      title: LEVEL_HELP_TITLE,
+      'aria-label': '隊伍等級說明',
+      'aria-expanded': String(helpOpen),
+    },
+    onClick: onToggleLevelHelp,
+  });
   return h('header', { class: 'map-bar' },
-    chip('隊伍等級', save.teamLevel),
+    chip('隊伍等級', save.teamLevel, helpBtn),
     xpBar(save),
     chip('技能點', save.skillPoints),
     h('div', { class: 'bar-actions' },
@@ -37,6 +52,18 @@ function topBar(app, save) {
       h('button', { class: 'btn', text: '英雄', onClick: () => app.navigate('heroes') }),
       h('button', { class: 'btn', text: '設定', onClick: () => app.navigate('settings') }),
       h('button', { class: 'btn', text: '回主選單', onClick: () => app.closeSlot() })));
+}
+
+function levelHelpBox(save, onClose) {
+  const cap = levelCap(save);
+  return h('div', { class: 'level-help-box', attrs: { role: 'note' } },
+    h('div', { class: 'level-help-body' },
+      h('strong', { text: '💡 什麼是隊伍等級？' }),
+      h('ul', { class: 'level-help-list' },
+        h('li', { text: '怎麼升級：打魔王就能拿到經驗值（打輸也會拿到一點！），也可以重打前面的魔王練等。' }),
+        h('li', { text: '升級效果：全隊共用同一個等級！每升 1 級，所有英雄的血量和攻擊力都會一起變強，新夥伴加入也會直接跟上。' }),
+        h('li', { text: `等級上限：目前最高可升到 ${cap} 級，打贏章節魔王就能再提高上限！` }))),
+    h('button', { class: 'btn', text: '知道了', onClick: onClose }));
 }
 
 function nodeCard(app, node) {
@@ -63,10 +90,21 @@ export function render(app, params = {}) {
   const chapters = playableChapters();
   let activeChapter = params.chapter ?? latestUnlockedChapter(allNodes, chapters[0]?.id ?? 1);
   let showcase = null;
+  let showLevelHelp = false;
 
+  const headerSlot = h('div', { class: 'map-header-slot' });
   const tabsRow = h('div', { class: 'chapter-tabs' });
   const stageBox = h('div', { class: 'map-3d-stage' });
   const nodeRow = h('div', { class: 'node-row' });
+
+  function drawHeader() {
+    clear(headerSlot);
+    const toggle = () => { showLevelHelp = !showLevelHelp; drawHeader(); };
+    headerSlot.append(topBar(app, save, toggle, showLevelHelp));
+    if (showLevelHelp) {
+      headerSlot.append(levelHelpBox(save, () => { showLevelHelp = false; drawHeader(); }));
+    }
+  }
 
   function drawChapter() {
     if (showcase) showcase.dispose();
@@ -101,9 +139,10 @@ export function render(app, params = {}) {
     nodeRow.append(...nodes.map((n) => nodeCard(app, n)));
   }
 
+  drawHeader();
   drawChapter();
   const el = h('section', { class: 'screen map' },
-    topBar(app, save),
+    headerSlot,
     tabsRow,
     stageBox,
     nodeRow,

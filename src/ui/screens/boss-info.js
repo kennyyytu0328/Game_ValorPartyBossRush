@@ -23,7 +23,7 @@ function weaknessText(boss) {
 
 function levelNote(save, boss) {
   if (save.teamLevel >= boss.recommendedLevel) return null;
-  return h('p', { class: 'warn', text: `建議先升到 ${boss.recommendedLevel} 級` });
+  return h('p', { class: 'warn', text: `建議先升到 ${boss.recommendedLevel} 級（可重打前面的魔王賺經驗練等）` });
 }
 
 export function render(app, params) {
