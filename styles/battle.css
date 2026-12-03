@@ -313,6 +313,35 @@
 .sk-name { font-size: var(--font-size-md); font-weight: 800; }
 .sk-note { min-height: 16px; font-size: var(--font-size-sm); font-weight: 700; color: #ffe9b0; }
 
+.sk-badges {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  display: inline-flex;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.sk-badge {
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+.skb-interrupt { background: #ffe066; color: #1b1300; }
+.skb-mitigate { background: #38bdf8; color: #082032; }
+.skb-heal { background: #4ade80; color: #052e16; }
+.skb-cleanse { background: #2dd4bf; color: #042f2e; }
+.skb-aoe { background: #fb923c; color: #2b1000; }
+.skb-ctrl { background: #7dd3fc; color: #082f49; }
+.skb-burst { background: #e879f9; color: #2e0538; }
+
+.skill-btn:disabled .sk-badge { opacity: 0.55; }
+
 .skill-btn:disabled {
   opacity: 1;
   border-color: #2e3556;

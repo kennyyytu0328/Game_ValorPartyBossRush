@@ -45,10 +45,44 @@ function makeUnitCard(unit, tag, onClick, minionId) {
   return { el, hp, shield, statuses, mark };
 }
 
+const SKILL_BADGE_MAP = {
+  interrupt: { label: '斷', cls: 'skb-interrupt' },
+  mitigate: { label: '盾', cls: 'skb-mitigate' },
+  heal: { label: '補', cls: 'skb-heal' },
+  cleanse: { label: '解', cls: 'skb-cleanse' },
+  aoe: { label: '群', cls: 'skb-aoe' },
+  burst: { label: '爆', cls: 'skb-burst' },
+};
+
+function skillBadgesFor(skill) {
+  const badges = [];
+  const hasControl = (skill.effects ?? []).some((e) => e.type === 'status' && (e.kind === 'freeze' || e.kind === 'slow'));
+  for (const r of skill.responds ?? []) {
+    if (r === 'aoe' && hasControl) {
+      badges.push({ label: '群控', cls: 'skb-ctrl' });
+    } else if (SKILL_BADGE_MAP[r]) {
+      badges.push(SKILL_BADGE_MAP[r]);
+    }
+  }
+  if (badges.length === 0 && hasControl) {
+    badges.push({ label: '控', cls: 'skb-ctrl' });
+  }
+  return badges.slice(0, 2);
+}
+
 function makeSkillButton(hero, skillIndex, onCast) {
-  const name = h('span', { class: 'sk-name', text: hero.def.skills[skillIndex].name });
+  const skill = hero.def.skills[skillIndex];
+  const badges = skillBadgesFor(skill);
+  const badgeRow = badges.length > 0
+    ? h('span', { class: 'sk-badges' }, ...badges.map((b) => h('span', { class: `sk-badge ${b.cls}`, text: b.label })))
+    : null;
+  const name = h('span', { class: 'sk-name', text: skill.name });
   const note = h('span', { class: 'sk-note' });
-  const el = h('button', { class: 'skill-btn', onClick: () => onCast(hero.id, skillIndex) }, name, note);
+  const el = h('button', {
+    class: 'skill-btn',
+    attrs: { title: `${skill.name}：${skill.desc}` },
+    onClick: () => onCast(hero.id, skillIndex),
+  }, badgeRow, name, note);
   return { el, note };
 }
 
