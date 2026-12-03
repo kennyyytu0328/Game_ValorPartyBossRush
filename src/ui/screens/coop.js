@@ -1,7 +1,8 @@
 // Co-op Multiplayer Lobby screen: Host/Join via WebRTC (PeerJS), pick boss & party, claim heroes.
 import { BOSSES, BOSS_BY_ID } from '../../data/bosses.js';
+import { activeCombosForParty, combosForHero } from '../../data/combos.js';
 import { HEROES, HERO_BY_ID } from '../../data/heroes.js';
-import { ROLE_LABEL, ROLE_ROW } from '../../data/vocab.js';
+import { RESPONSE_LABEL, ROLE_LABEL, ROLE_ROW } from '../../data/vocab.js';
 import { PARTY_SIZE, usableLastParty } from '../../game/party.js';
 import { isBossUnlocked } from '../../game/progression.js';
 import { createNewSave } from '../../save/schema.js';
@@ -11,6 +12,95 @@ import { portrait } from '../portrait.js';
 
 const NAME_STORAGE_KEY = 'vpbr_coop_name';
 const ROW_LABEL = { front: '前排', back: '後排' };
+
+function weaknessText(boss) {
+  const phys = Math.round((boss.base.mitigation.physical ?? 0) * 100);
+  const mag = Math.round((boss.base.mitigation.magic ?? 0) * 100);
+  const diff = phys - mag;
+  const hasMinions = Object.keys(boss.minions ?? {}).length > 0;
+  const minionNote = hasMinions ? '（小怪不挑傷害類型，照常帶範圍技能清場即可！）' : '';
+  if (diff >= 10) return `✨ 魔王本體怕魔法攻擊！帶法師打最痛${minionNote}`;
+  if (diff <= -10) return `⚔ 魔王本體怕物理攻擊！帶戰士、刺客或射手打最痛${minionNote}`;
+  return '⚖ 物理和魔法打魔王都有效，自由挑選喜歡的輸出隊友！';
+}
+
+function missingRequiredForParty(boss, partyIds) {
+  const have = new Set(
+    partyIds.flatMap((id) => (HERO_BY_ID[id]?.skills ?? []).flatMap((s) => s.responds ?? [])),
+  );
+  return (boss.info?.required ?? []).filter((r) => !have.has(r));
+}
+
+function heroSkillSummary(hero) {
+  if (!hero) return '';
+  const [s, u] = hero.skills;
+  return `小招「${s.name}」：${s.desc}｜大招「${u.name}」：${u.desc}`;
+}
+
+function renderBossBrief(boss, room) {
+  const info = boss.info;
+  if (!info) return null;
+  const roles = info.recommendedRoles.map((r) => ROLE_LABEL[r]).join('、');
+  const required = info.required.map((r) => RESPONSE_LABEL[r]).join('、');
+  const missing = missingRequiredForParty(boss, room.partyIds).map((r) => RESPONSE_LABEL[r]);
+  const lowLv = (room.hostTeamLevel ?? 1) < boss.recommendedLevel;
+  return h('div', { class: 'coop-boss-brief' },
+    h('div', { class: 'coop-boss-brief-head' },
+      h('strong', { text: `📖 ${boss.stage} ${boss.name} 攻略提示（建議 Lv ${boss.recommendedLevel}）` }),
+      lowLv ? h('span', { class: 'warn', text: `⚠ 房主目前 Lv ${room.hostTeamLevel}，可能偏硬` }) : null),
+    h('div', { class: 'coop-boss-weakness', text: weaknessText(boss) }),
+    h('div', { class: 'coop-boss-meta' },
+      h('span', { text: `推薦職業：${roles}` }),
+      h('span', { text: `必備能力：${required}` })),
+    h('ul', { class: 'coop-boss-tips' },
+      ...info.traits.map((t) => h('li', { text: t })),
+      ...info.tips.map((t) => h('li', { text: `💡 ${t}` }))),
+    missing.length > 0
+      ? h('p', { class: 'coop-missing-warn', text: `⚠ 目前出戰陣容還缺「${missing.join('、')}」，建議房主換人補上！` })
+      : null);
+}
+
+function renderComboSummary(room) {
+  const active = activeCombosForParty(room.partyIds);
+  if (active.length === 0) {
+    return h('p', {
+      class: 'coop-combo-hint',
+      text: '💡 連攜小提示：搭配特定輸出搭檔（例如 烈焰劍士＋星辰魔導師、星辰魔導師＋寒冰女皇、暗影刀客＋疾雷雙刃）即可在戰鬥中發動連攜絕招！',
+    });
+  }
+  const hasTwoHumanCombo = active.some((c) => {
+    const [a, b] = c.heroes.map((id) => room.assignments[id] ?? null);
+    return a && b && a !== b;
+  });
+  const items = active.map((c) => {
+    const names = c.heroes.map((id) => HERO_BY_ID[id]?.name ?? id).join(' ＋ ');
+    return h('div', { class: 'party-combo-item', text: `【${c.name}】(${names})：${c.desc}` });
+  });
+  return h('div', { class: 'party-combos' },
+    h('span', { class: 'party-combos-title', text: '✨ 連攜絕招已啟動！' }),
+    ...items,
+    hasTwoHumanCombo
+      ? h('div', { class: 'coop-combo-partner-note', text: '🤝 雙人聯手：雙方大招轉好時，一人先按「連攜」，隊友接著按就會立刻合體爆發！' })
+      : null);
+}
+
+function renderHeroTip(heroId) {
+  const hero = HERO_BY_ID[heroId];
+  if (!hero) return null;
+  const tags = [...new Set(hero.skills.flatMap((s) => s.responds))].map((r) => RESPONSE_LABEL[r]).filter(Boolean);
+  const tagText = tags.length > 0 ? `｜擅長：${tags.join('、')}` : '';
+  const [small, ult] = hero.skills;
+  const comboLines = combosForHero(hero.id).map((c) => {
+    const partnerId = c.heroes.find((id) => id !== hero.id);
+    const partnerName = HERO_BY_ID[partnerId]?.name ?? partnerId;
+    return h('p', { class: 'tip-combo', text: `⚡ 連攜「${c.name}」（搭檔：${partnerName}）：${c.desc}` });
+  });
+  return h('div', { class: 'party-role-tip coop-hero-tip' },
+    h('strong', { text: `💡 ${hero.name}（${ROLE_LABEL[hero.role]}）${tagText}` }),
+    h('p', { text: `小招「${small.name}」：${small.desc}` }),
+    h('p', { text: `大招「${ult.name}」：${ult.desc}` }),
+    ...comboLines);
+}
 
 function unlockedHeroIds(save) {
   return HEROES.filter((hero) => save?.heroes?.[hero.id]?.unlocked).map((hero) => hero.id);
@@ -74,6 +164,7 @@ export function render(app, params = {}) {
   let playerName = loadSavedName() || '勇者';
   let joinCode = normalizeRoomCode(params.joinCode ?? '');
   let editingParty = false;
+  let inspectedHeroId = null;
 
   const content = h('div', { class: 'coop-body' });
 
@@ -168,7 +259,8 @@ export function render(app, params = {}) {
           portrait('enemy', currentBoss.id),
           h('div', {},
             h('strong', { text: `${currentBoss.stage} ${currentBoss.name}` }),
-            h('p', { class: 'dim', text: currentBoss.summary }))));
+            h('p', { class: 'dim', text: currentBoss.info?.traits?.[0] ?? '' }))),
+        renderBossBrief(currentBoss, room));
     }
     const chips = BOSSES.map((b) => {
       const unlocked = isBossUnlocked(hostSave, b.id);
@@ -182,7 +274,8 @@ export function render(app, params = {}) {
     });
     return h('div', { class: 'coop-section' },
       h('h3', { class: 'coop-section-title', text: '選擇討伐魔王（房主決定）' }),
-      h('div', { class: 'coop-boss-chips' }, ...chips));
+      h('div', { class: 'coop-boss-chips' }, ...chips),
+      renderBossBrief(currentBoss, room));
   }
 
   function renderPartyEditor(st, hostSave) {
@@ -190,12 +283,17 @@ export function render(app, params = {}) {
     const selected = new Set(room.partyIds);
     const unlocked = new Set(unlockedHeroIds(hostSave));
     const toggleHero = (heroId) => {
+      inspectedHeroId = heroId;
       if (selected.has(heroId)) {
-        if (selected.size <= 1) return;
+        if (selected.size <= 1) {
+          draw();
+          return;
+        }
         selected.delete(heroId);
       } else {
         if (selected.size >= PARTY_SIZE) {
           app.toast(`最多選擇 ${PARTY_SIZE} 位英雄，請先取消一位`);
+          draw();
           return;
         }
         selected.add(heroId);
@@ -205,22 +303,35 @@ export function render(app, params = {}) {
 
     const cards = HEROES.filter((hero) => unlocked.has(hero.id)).map((hero) => {
       const on = selected.has(hero.id);
+      const combos = combosForHero(hero.id);
+      const partnerPicked = combos.some((c) => c.heroes.some((id) => id !== hero.id && selected.has(id)));
+      const comboTag = combos.length === 0
+        ? null
+        : h('span', {
+          class: `roster-combo-tag${partnerPicked && !on ? ' is-pair-ready' : ''}`,
+          text: partnerPicked && !on ? '⚡可連攜!' : '⚡連攜',
+        });
       return h('button', {
         class: `coop-roster-chip${on ? ' on' : ''}`,
+        attrs: { title: heroSkillSummary(hero) },
         onClick: () => toggleHero(hero.id),
       },
       portrait('hero', hero.id),
       h('span', { text: hero.name }),
-      h('small', { class: 'dim', text: ROLE_LABEL[hero.role] }));
+      h('small', { class: 'dim', text: ROLE_LABEL[hero.role] }),
+      comboTag);
     });
     return h('div', { class: 'coop-roster-panel' },
-      h('p', { class: 'dim', text: `點選切換出戰陣容（已選 ${selected.size} / ${PARTY_SIZE}）` }),
-      h('div', { class: 'coop-roster-grid' }, ...cards));
+      h('p', { class: 'dim', text: `點選切換出戰陣容（已選 ${selected.size} / ${PARTY_SIZE}），點任意英雄可看技能與連攜搭檔` }),
+      h('div', { class: 'coop-roster-grid' }, ...cards),
+      renderHeroTip(inspectedHeroId));
   }
 
   function renderHeroSlots(st, hostSave) {
     const { room, myId, isHost } = st;
     const playersById = new Map(room.players.map((p) => [p.id, p]));
+    const activeCombos = activeCombosForParty(room.partyIds);
+    const activeComboHeroSet = new Set(activeCombos.flatMap((c) => c.heroes));
 
     const cards = room.partyIds.map((heroId) => {
       const hero = HERO_BY_ID[heroId];
@@ -241,12 +352,17 @@ export function render(app, params = {}) {
 
       const card = h('button', {
         class: `coop-hero-slot ${ownerClass}`,
+        attrs: { title: heroSkillSummary(hero) },
         disabled: !canClick,
-        onClick: () => coop.claimHero(heroId),
+        onClick: () => {
+          inspectedHeroId = heroId;
+          coop.claimHero(heroId);
+        },
       },
       portrait('hero', heroId),
       h('strong', { class: 'coop-hero-name', text: hero?.name ?? heroId }),
       h('span', { class: 'coop-hero-role', text: `${ROLE_LABEL[hero?.role] ?? ''}・${ROW_LABEL[ROLE_ROW[hero?.role]] ?? ''}` }),
+      activeComboHeroSet.has(heroId) ? h('span', { class: 'coop-slot-combo', text: '⚡連攜已啟動' }) : null,
       h('span', { class: `coop-owner-pill ${ownerClass}`, text: ownerLabel }));
 
       if (owner?.color) card.style.setProperty('--owner-color', owner.color);
@@ -266,6 +382,8 @@ export function render(app, params = {}) {
         h('h3', { class: 'coop-section-title', text: '小隊認領（點英雄卡片認領操作權）' }),
         headActions),
       h('div', { class: 'coop-slots-grid' }, ...cards),
+      renderComboSummary(room),
+      !editingParty ? renderHeroTip(inspectedHeroId) : null,
       isHost && editingParty ? renderPartyEditor(st, hostSave) : null);
   }
 
