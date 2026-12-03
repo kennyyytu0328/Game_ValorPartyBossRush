@@ -4,29 +4,27 @@ import { validateHero } from '../../src/data/validate.js';
 import { ROLES } from '../../src/data/vocab.js';
 
 describe('HEROES', () => {
-  it('共 12 隻且 id 不重複', () => {
-    expect(HEROES).toHaveLength(12);
-    expect(new Set(HEROES.map((h) => h.id)).size).toBe(12);
-    expect(Object.keys(HERO_BY_ID)).toHaveLength(12);
+  it('共 15 隻且 id 不重複', () => {
+    expect(HEROES).toHaveLength(15);
+    expect(new Set(HEROES.map((h) => h.id)).size).toBe(15);
+    expect(Object.keys(HERO_BY_ID)).toHaveLength(15);
   });
   it('每一隻都通過資料檢查', () => {
     for (const hero of HEROES) expect(validateHero(hero), hero.id).toEqual([]);
   });
-  it('男女各 6;起始 6 隻男女各 3', () => {
+  it('起始 6 隻男女各 3', () => {
     const count = (list, g) => list.filter((h) => h.gender === g).length;
     const starters = HEROES.filter((h) => h.starter);
-    expect(count(HEROES, 'f')).toBe(6);
-    expect(count(HEROES, 'm')).toBe(6);
     expect(starters).toHaveLength(6);
     expect(count(starters, 'f')).toBe(3);
     expect(count(starters, 'm')).toBe(3);
   });
-  it('起始 6 隻涵蓋 6 種職業;每種職業各有一男一女', () => {
+  it('起始 6 隻涵蓋 6 種職業;每種職業至少各有一男一女', () => {
     const starters = HEROES.filter((h) => h.starter);
     expect(new Set(starters.map((h) => h.role))).toEqual(new Set(ROLES));
     for (const role of ROLES) {
-      const genders = HEROES.filter((h) => h.role === role).map((h) => h.gender).sort();
-      expect(genders).toEqual(['f', 'm']);
+      const genders = new Set(HEROES.filter((h) => h.role === role).map((h) => h.gender));
+      expect(genders).toEqual(new Set(['f', 'm']));
     }
   });
   it('至少各有一招能應對 mitigate、heal、interrupt、aoe、cleanse', () => {

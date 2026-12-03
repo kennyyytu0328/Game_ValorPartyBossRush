@@ -126,6 +126,47 @@ const emberImp = doc('火焰小鬼',
 <path d="M46 76q14 10 28 0z" fill="#450a0a"/>
 <path d="M52 77l3 5 3-5zM62 77l3 5 3-5z" fill="#fff"/>`);
 
+const frostYeti = doc('寒霜雪怪',
+  grad('frost-yeti-bg', '#1e3a5f', '#0a1628') + grad('frost-yeti-fur', '#f0f9ff', '#93c5fd') + grad('frost-yeti-ice', '#7dd3fc', '#0284c7'),
+  `<rect width="120" height="120" fill="url(#frost-yeti-bg)"/>
+<path d="M4 120l8-38 22-14h52l22 14 8 38z" fill="url(#frost-yeti-fur)" stroke="#1e3a8a" stroke-width="3"/>
+<path d="M26 38l-14-20 22 6zM94 38l14-20-22 6z" fill="url(#frost-yeti-ice)" stroke="#0369a1" stroke-width="2"/>
+<path d="M32 32l14-14h28l14 14 6 26-8 20H34l-8-20z" fill="url(#frost-yeti-fur)" stroke="#1e3a8a" stroke-width="3"/>
+<path d="M40 48l14 6-14 6zM80 48l-14 6 14 6z" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2"/>
+<path d="M44 68q16 10 32 0" stroke="#0c4a6e" stroke-width="3.5" fill="#1e3a8a"/>
+<path d="M48 68l3 8 3-8zM66 68l3 8 3-8z" fill="#fff"/>
+<path d="M24 92l14-12 10 14zM96 92l-14-12-10 14z" fill="url(#frost-yeti-ice)"/>`);
+
+const iceLich = doc('冰霜巫妖',
+  grad('ice-lich-bg', '#1e1b4b', '#070b1e') + grad('ice-lich-robe', '#1d4ed8', '#1e1b4b') + grad('ice-lich-ice', '#a5f3fc', '#06b6d4'),
+  `<rect width="120" height="120" fill="url(#ice-lich-bg)"/>
+<path d="M12 120c2-28 18-44 48-44s46 16 48 44z" fill="url(#ice-lich-robe)"/>
+<path d="M36 28l8-18 16 12 16-12 8 18z" fill="url(#ice-lich-ice)" stroke="#0284c7" stroke-width="2"/>
+<path d="M32 66c0-24 12-40 28-40s28 16 28 40l-12 16H44z" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+<circle cx="49" cy="54" r="5" fill="#67e8f9"/><circle cx="71" cy="54" r="5" fill="#67e8f9"/>
+<path d="M50 70h20M54 66v8M60 66v8M66 66v8" stroke="#bae6fd" stroke-width="2.5"/>
+<path d="M98 22l10 16-10 16-10-16z" fill="url(#ice-lich-ice)" stroke="#fff" stroke-width="1.5"/>
+<rect x="96" y="52" width="4" height="64" fill="#38bdf8"/>`);
+
+const frostWyrm = doc('永凍冰龍',
+  grad('frost-wyrm-bg', '#0c4a6e', '#041224') + grad('frost-wyrm-scale', '#38bdf8', '#1e3a8a') + grad('frost-wyrm-ice', '#e0f2fe', '#06b6d4'),
+  `<rect width="120" height="120" fill="url(#frost-wyrm-bg)"/>
+<path d="M4 50L26 18l14 36L6 78zM116 50L94 18 80 54l34 24z" fill="#075985" stroke="#7dd3fc" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M32 30L14 6l26 16zM88 30L106 6 78 22z" fill="url(#frost-wyrm-ice)" stroke="#0284c7" stroke-width="2"/>
+<path d="M30 42l16-14h28l16 14-8 38-22 14-22-14z" fill="url(#frost-wyrm-scale)" stroke="#bae6fd" stroke-width="2.5"/>
+<path d="M40 50l14 6-14 6zM80 50l-14 6 14 6z" fill="#e0f2fe"/>
+<path d="M44 74q16 12 32 0" stroke="#7dd3fc" stroke-width="4" fill="#0c4a6e"/>
+<path d="M50 74l4 8 4-8zM62 74l4 8 4-8z" fill="#fff"/>
+<path d="M38 96l22 14 22-14v24H38z" fill="url(#frost-wyrm-ice)"/>`);
+
+const frostWisp = doc('寒霜冰靈',
+  grad('frost-wisp-bg', '#0f294a', '#061124') + grad('frost-wisp-body', '#a5f3fc', '#0284c7'),
+  `<rect width="120" height="120" fill="url(#frost-wisp-bg)"/>
+<path d="M60 16l26 42-26 44-26-44z" fill="url(#frost-wisp-body)" stroke="#e0f2fe" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="50" cy="56" r="5" fill="#fff"/><circle cx="70" cy="56" r="5" fill="#fff"/>
+<circle cx="50" cy="56" r="2.2" fill="#0c4a6e"/><circle cx="70" cy="56" r="2.2" fill="#0c4a6e"/>
+<path d="M22 44l10 6-6 10zM98 44l-10 6 6 10z" fill="#7dd3fc" opacity="0.8"/>`);
+
 export const ENEMY_ART = {
   'stone-golem': stoneGolem,
   'spore-king': sporeKing,
@@ -135,4 +176,8 @@ export const ENEMY_ART = {
   'flame-shaman': flameShaman,
   'magma-dragon': magmaDragon,
   'ember-imp': emberImp,
+  'frost-yeti': frostYeti,
+  'ice-lich': iceLich,
+  'frost-wyrm': frostWyrm,
+  'frost-wisp': frostWisp,
 };

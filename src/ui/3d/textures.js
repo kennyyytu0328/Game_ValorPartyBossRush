@@ -155,6 +155,57 @@ const GROUND_THEMES = {
     runeColor: '#ffd452',
     runeGlow: 'rgba(255, 200, 62, 0.72)',
   },
+  'frost-yeti': {
+    seed: 707,
+    baseTop: '#4a6b8a',
+    baseMid: '#2a4361',
+    baseOuter: '#102033',
+    pathColor: '#6f92b5',
+    pathEdge: '#3b5878',
+    slabLight: '#9cc2e6',
+    slabMid: '#5f86ad',
+    slabDark: '#2a415c',
+    speckA: '#e0f2fe',
+    speckB: '#1c314a',
+    flowerA: '#7dd3fc',
+    flowerB: '#e0f2fe',
+    runeColor: '#7dd3fc',
+    runeGlow: 'rgba(125, 211, 252, 0.65)',
+  },
+  'ice-lich': {
+    seed: 808,
+    baseTop: '#334678',
+    baseMid: '#1c284f',
+    baseOuter: '#0b1229',
+    pathColor: '#4c639c',
+    pathEdge: '#273663',
+    slabLight: '#7692cc',
+    slabMid: '#435a8f',
+    slabDark: '#1b264a',
+    speckA: '#67e8f9',
+    speckB: '#141e3b',
+    flowerA: '#38bdf8',
+    flowerB: '#a5f3fc',
+    runeColor: '#67e8f9',
+    runeGlow: 'rgba(103, 232, 249, 0.7)',
+  },
+  'frost-wyrm': {
+    seed: 909,
+    baseTop: '#3e5e85',
+    baseMid: '#203859',
+    baseOuter: '#0a172b',
+    pathColor: '#5b82ad',
+    pathEdge: '#2e4b70',
+    slabLight: '#8cb8e0',
+    slabMid: '#4e759e',
+    slabDark: '#1e334f',
+    speckA: '#bae6fd',
+    speckB: '#122238',
+    flowerA: '#38bdf8',
+    flowerB: '#5eead4',
+    runeColor: '#5eead4',
+    runeGlow: 'rgba(94, 234, 212, 0.72)',
+  },
 };
 
 function drawCarvedFlagstoneRing(ctx, cx, cy, innerR, outerR, segments, theme, rand) {
@@ -427,6 +478,7 @@ export function createLiquidTexture(kind = 'water') {
       water: { base: '#2178a8', mid: '#3bb2db', hi: '#c2f3ff' },
       spore: { base: '#146b5e', mid: '#2dd4bf', hi: '#b8ffea' },
       lava: { base: '#9e1c0e', mid: '#ff5500', hi: '#ffe46b' },
+      ice: { base: '#0c4a6e', mid: '#38bdf8', hi: '#e0f2fe' },
     };
     const p = palettes[kind] ?? palettes.water;
     ctx.fillStyle = p.base;
@@ -508,6 +560,37 @@ export function createSurfaceTexture(kind) {
         for (let s = 0; s < 4; s += 1) {
           x += (rand() - 0.5) * 60;
           y += (rand() - 0.5) * 60;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+      return finishTexture(canvas, { repeat: true, rx: 1, ry: 1 });
+    }
+
+    if (kind === 'ice-rock') {
+      ctx.fillStyle = '#3b648c';
+      ctx.fillRect(0, 0, size, size);
+      for (let i = 0; i < 80; i += 1) {
+        ctx.fillStyle = i % 2 ? '#7ab2de' : '#254466';
+        ctx.globalAlpha = 0.65;
+        ctx.beginPath();
+        ctx.ellipse(rand() * size, rand() * size, 10 + rand() * 26, 8 + rand() * 20, rand() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#bae6fd';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < 16; i += 1) {
+        let x = rand() * size;
+        let y = rand() * size;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        for (let s = 0; s < 4; s += 1) {
+          x += (rand() - 0.5) * 56;
+          y += (rand() - 0.5) * 56;
           ctx.lineTo(x, y);
         }
         ctx.stroke();

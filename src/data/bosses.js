@@ -214,6 +214,138 @@ export const BOSSES = [
     star3: { type: 'minHeroHpRatioAtLeast', threshold: 0.3, label: '沒有英雄的血量低於 30%' },
     rewards: { xp: 450, skillPoints: 3, unlockHero: 'ember-gunner', liftsLevelCap: true },
   },
+  {
+    id: 'frost-yeti', name: '寒霜雪怪', stage: '3-1', chapter: 3, chapterBoss: false, recommendedLevel: 11,
+    base: { hp: 43000, atk: 212, attackInterval: 2.4, mitigation: { physical: 0.12, magic: 0.08 }, damageType: 'physical' },
+    info: {
+      traits: ['寒霜雪怪力大無窮,會高舉雙拳引發雪崩重擊前排。', '牠吹出的刺骨寒風會讓全隊凍傷並緩速。'],
+      recommendedRoles: ['tank', 'support', 'mage'],
+      required: ['mitigate', 'heal'],
+      tips: [
+        '看到「雪崩重錘」(不可打斷)讀條,立刻讓坦克開護盾或減傷扛住。',
+        '「刺骨寒風」會讓全隊凍傷緩速,準備好群體補血與驅散!',
+        '剛加入的炎砲火槍手(射手)破甲後搭配爆發能加快擊殺速度。',
+      ],
+    },
+    abilities: [
+      {
+        id: 'avalanche-slam', name: '雪崩重錘', hint: '重擊前排!讓坦克開護盾',
+        trigger: { type: 'interval', every: 15, first: 12 },
+        castTime: 3, interruptible: false, target: 'currentTarget',
+        responds: ['mitigate'], effects: [{ type: 'damage', power: 5.8 }],
+      },
+      {
+        id: 'frost-bite', name: '刺骨寒風', hint: '全隊凍傷緩速!準備補血或驅散',
+        trigger: { type: 'interval', every: 18, first: 9 },
+        castTime: 2.5, interruptible: false, target: 'allHeroes',
+        responds: ['heal', 'cleanse'],
+        effects: [
+          { type: 'damage', power: 1.25, damageType: 'magic' },
+          status('dot', 0.22, 6, { cleansable: true, damageType: 'magic' }),
+          status('slow', 0.25, 5, { cleansable: true }),
+        ],
+      },
+    ],
+    minions: {},
+    star3: {
+      type: 'allAbilityUsesCountered', abilityId: 'avalanche-slam', outcome: 'mitigated',
+      label: '每次雪崩重錘都用護盾或減傷擋住',
+    },
+    rewards: { xp: 520, skillPoints: 2, unlockHero: 'glacier-paladin' },
+  },
+  {
+    id: 'ice-lich', name: '冰霜巫妖', stage: '3-2', chapter: 3, chapterBoss: false, recommendedLevel: 12,
+    base: { hp: 44000, atk: 238, attackInterval: 2.3, mitigation: { physical: 0.08, magic: 0.14 }, damageType: 'magic' },
+    info: {
+      traits: ['冰霜巫妖會召喚寒霜冰靈並張開寒冰結界。', '牠的極凍詛咒會重創全隊,必須及時打斷。'],
+      recommendedRoles: ['assassin', 'fighter', 'marksman'],
+      required: ['interrupt', 'aoe', 'burst'],
+      tips: [
+        '寒霜冰靈出現時,用範圍大招迅速清場。',
+        '看到「極凍詛咒」(可打斷)讀條,立刻用暗影刀客或雷霆女武神打斷!',
+        '剛加入的冰川聖騎(坦克)大招可為全隊上盾並驅散凍傷。',
+      ],
+    },
+    abilities: [
+      {
+        id: 'summon-wisp', name: '召喚冰靈', hint: '寒霜冰靈來了!集火並用範圍技能清場',
+        trigger: { type: 'hpBelow', thresholds: [0.7, 0.35] },
+        castTime: 0, interruptible: false, target: 'self',
+        responds: ['aoe'], effects: [{ type: 'summon', unitId: 'frost-wisp', count: 2 }],
+      },
+      {
+        id: 'glacial-curse', name: '極凍詛咒', hint: '巫妖正在吟唱!快用打斷技能阻止',
+        trigger: { type: 'interval', every: 16, first: 10 },
+        castTime: 3, interruptible: true, target: 'allHeroes',
+        responds: ['interrupt'],
+        effects: [
+          { type: 'damage', power: 1.9, damageType: 'magic' },
+          status('dot', 0.25, 6, { cleansable: true, damageType: 'magic' }),
+        ],
+      },
+      {
+        id: 'frost-barrier', name: '寒冰結界', hint: '巫妖開盾了!快用爆發打破護盾',
+        trigger: { type: 'interval', every: 20, first: 15 },
+        castTime: 0, interruptible: false, target: 'self',
+        responds: ['burst'],
+        effects: [{
+          type: 'bossShield', percentMaxHp: 0.04, duration: 7,
+          onExpire: [{ type: 'damage', power: 1.5, damageType: 'magic' }],
+        }],
+      },
+    ],
+    minions: {
+      'frost-wisp': { name: '寒霜冰靈', hp: 950, atk: 80, attackInterval: 2.0, damageType: 'magic' },
+    },
+    star3: {
+      type: 'allAbilityUsesCountered', abilityId: 'glacial-curse', outcome: 'interrupted',
+      label: '每一次極凍詛咒都打斷',
+    },
+    rewards: { xp: 600, skillPoints: 2, unlockHero: 'aurora-oracle' },
+  },
+  {
+    id: 'frost-wyrm', name: '永凍冰龍', stage: '3-3', chapter: 3, chapterBoss: true, recommendedLevel: 14,
+    base: { hp: 50000, atk: 255, attackInterval: 2.35, mitigation: { physical: 0.12, magic: 0.12 }, damageType: 'physical' },
+    info: {
+      traits: ['寒霜雪原的終極魔王,極寒吐息會凍傷並緩速全隊。', '牠的絕對零度會強化自己並展開厚重冰盾。'],
+      recommendedRoles: ['tank', 'support', 'assassin'],
+      required: ['mitigate', 'heal', 'interrupt'],
+      tips: [
+        '「極寒吐息」(不可打斷)來襲時,讓坦克開全隊護盾,並用極光神官驅散凍傷與緩速!',
+        '看到「絕對零度」(可打斷)讀條,務必立刻打斷,阻止冰龍加攻開盾。',
+        '冰龍血量厚實,善用破甲與暴擊輸出拉高 DPS!',
+      ],
+    },
+    abilities: [
+      {
+        id: 'blizzard-breath', name: '極寒吐息', hint: '全隊極寒吐息!開護盾並準備補血驅散',
+        trigger: { type: 'interval', every: 16, first: 10 },
+        castTime: 3, interruptible: false, target: 'allHeroes',
+        responds: ['mitigate', 'heal', 'cleanse'],
+        effects: [
+          { type: 'damage', power: 1.45, damageType: 'magic' },
+          status('dot', 0.2, 6, { cleansable: true, damageType: 'magic' }),
+          status('slow', 0.25, 5, { cleansable: true }),
+        ],
+      },
+      {
+        id: 'absolute-zero', name: '絕對零度', hint: '冰龍要釋放絕對零度!快用打斷阻止',
+        trigger: { type: 'interval', every: 20, first: 16 },
+        castTime: 3, interruptible: true, target: 'allEnemies',
+        responds: ['interrupt'],
+        effects: [
+          status('atkUp', 0.85, 10),
+          {
+            type: 'bossShield', percentMaxHp: 0.045, duration: 7,
+            onExpire: [{ type: 'damage', power: 1.6, damageType: 'magic' }],
+          },
+        ],
+      },
+    ],
+    minions: {},
+    star3: { type: 'minHeroHpRatioAtLeast', threshold: 0.3, label: '沒有英雄的血量低於 30%' },
+    rewards: { xp: 750, skillPoints: 3, unlockHero: 'winter-berserker', liftsLevelCap: true },
+  },
 ];
 
 export const BOSS_BY_ID = Object.fromEntries(BOSSES.map((boss) => [boss.id, boss]));

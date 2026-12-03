@@ -153,6 +153,39 @@ export const HEROES = [
         effects: [{ type: 'damage', power: 2.4, damageType: 'physical' }, status('vulnerable', 0.2, 6, { damageType: 'physical' })] }),
     ],
   },
+  {
+    id: 'glacier-paladin', name: '冰川聖騎', role: 'tank', gender: 'f', starter: false,
+    base: { hp: 1550, atk: 42, mitigation: 0.28, attackInterval: 2.0, damageType: 'physical' },
+    passive: { type: 'lowHpMitigation', name: '永凍堅盾', desc: '血越少,受到的傷害越低', maxBonus: 0.28 },
+    skills: [
+      small({ name: '極冰壁壘', desc: '展開冰盾減傷並反彈傷害', cooldown: 10, target: 'self', responds: ['mitigate'],
+        effects: [status('mitigate', 0.55, 4), status('reflect', 0.3, 4)] }),
+      ultimate({ name: '冰霜守護', desc: '全隊獲得冰盾並解除壞狀態', cooldown: 24, target: 'allAllies', responds: ['mitigate', 'cleanse'],
+        effects: [{ type: 'shield', percentMaxHp: 0.22, duration: 5 }, { type: 'cleanse' }] }),
+    ],
+  },
+  {
+    id: 'aurora-oracle', name: '極光神官', role: 'support', gender: 'm', starter: false,
+    base: { hp: 800, atk: 40, mitigation: 0, attackInterval: 1.9, damageType: 'magic' },
+    passive: { type: 'healOnAttack', name: '極光祝福', desc: '攻擊時順便治療隊友', percentMaxHp: 0.035 },
+    skills: [
+      small({ name: '極光驅散', desc: '解除全隊壞狀態並小幅回血', cooldown: 9, target: 'allAllies', responds: ['cleanse', 'heal'],
+        effects: [{ type: 'cleanse' }, { type: 'heal', percentMaxHp: 0.14 }] }),
+      ultimate({ name: '星穹聖光', desc: '全隊大幅回血並持續再生', cooldown: 24, target: 'allAllies', responds: ['heal', 'mitigate'],
+        effects: [{ type: 'heal', percentMaxHp: 0.28 }, status('regen', 0.05, 6)] }),
+    ],
+  },
+  {
+    id: 'winter-berserker', name: '雪原狂戰', role: 'fighter', gender: 'm', starter: false,
+    base: { hp: 1180, atk: 66, mitigation: 0.16, attackInterval: 1.7, damageType: 'physical' },
+    passive: { type: 'lifesteal', name: '寒血沸騰', desc: '攻擊時回復生命', ratio: 0.12 },
+    skills: [
+      small({ name: '碎冰猛擊', desc: '重擊目標並打斷魔王施法', cooldown: 10, target: 'focus', responds: ['interrupt'],
+        effects: [{ type: 'damage', power: 1.9, damageType: 'physical' }, { type: 'interrupt' }] }),
+      ultimate({ name: '雪崩狂斬', desc: '猛烈橫掃全場並讓目標破甲', cooldown: 22, target: 'allEnemies', responds: ['aoe', 'burst'],
+        effects: [{ type: 'damage', power: 2.7, damageType: 'physical', lifesteal: 0.35 }, status('vulnerable', 0.25, 6, { damageType: 'physical' })] }),
+    ],
+  },
 ];
 
 export const HERO_BY_ID = Object.fromEntries(HEROES.map((hero) => [hero.id, hero]));

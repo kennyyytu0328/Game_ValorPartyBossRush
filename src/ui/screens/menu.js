@@ -1,3 +1,7 @@
+import { BOSSES } from '../../data/bosses.js';
+import { playableChapters } from '../../data/chapters.js';
+import { HEROES } from '../../data/heroes.js';
+import { ROLES } from '../../data/vocab.js';
 import { shouldRemindBackup } from '../../save/code.js';
 import { SLOT_COUNT } from '../../save/storage.js';
 import { slotSummary } from '../app.js';
@@ -11,9 +15,9 @@ const SLOT_NAMES = ['存檔一', '存檔二', '存檔三'];
 const NO_STORAGE_TEXT = '這個瀏覽器目前無法保存進度';
 
 const HOW_TO_PLAY = [
-  { icon: '🛡', title: '1. 自由組成 5 人小隊', text: '從 6 大職業、12 位英雄中挑選前排與後排，依魔王特性搭配陣容。' },
+  { icon: '🛡', title: '1. 自由組成 5 人小隊', text: `從 ${ROLES.length} 大職業、${HEROES.length} 位英雄中挑選前排與後排，依魔王特性搭配陣容。` },
   { icon: '⚡', title: '2. 看穿讀條、見招拆招', text: '英雄會自動普攻！你的任務是在關鍵時刻按下護盾、補血、打斷與大招。' },
-  { icon: '🔥', title: '3. 升級技能、挑戰雙章節', text: '打贏魔王解鎖新英雄與技能點，一路從迷霧森林殺進熔岩地穴挑戰魔龍！' },
+  { icon: '🔥', title: '3. 升級技能、挑戰各大章節', text: '打贏魔王解鎖新英雄與技能點，一步步攻略各大章節與終極魔王！' },
 ];
 
 function confirmDelete(app, n) {
@@ -115,7 +119,7 @@ export function render(app, params = {}) {
     };
     const saveHint = latest
       ? `${SLOT_NAMES[latest.slot - 1]}・隊伍 Lv ${latest.summary.level}・已通關 ${latest.summary.clearedCount} 隻魔王・★ ${latest.summary.starCount}`
-      : '2 大章節・6 隻 3D 魔王・12 位英雄等你集結';
+      : `${playableChapters().length} 大章節・${BOSSES.length} 隻 3D 魔王・${HEROES.length} 位英雄等你集結`;
 
     content.append(
       h('div', { class: 'home-layout' },

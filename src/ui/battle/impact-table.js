@@ -43,6 +43,9 @@ export const ULTIMATE_FX = {
   'starlight-bard': fx('light-wave', 'heroes', 'ultBless', 'none'),
   'storm-duelist': fx('slash', 'target', 'ultSlash', 'medium'),
   'ember-gunner': fx('fire-sweep', 'enemies', 'ultFire', 'medium'),
+  'glacier-paladin': fx('dome', 'heroes', 'ultShield', 'none'),
+  'aurora-oracle': fx('light-wave', 'heroes', 'ultBless', 'none'),
+  'winter-berserker': fx('blizzard', 'enemies', 'ultBlizzard', 'medium'),
 };
 
 export const ABILITY_FX = {
@@ -56,6 +59,13 @@ export const ABILITY_FX = {
   'inferno-chant': fx('boss-wave', 'heroes', 'bossBoom', 'heavy'),
   'dragon-breath': fx('boss-wave', 'heroes', 'bossBoom', 'heavy'),
   'dragon-roar': fx('shockwave', 'boss', 'bossRoar', 'light'),
+  'avalanche-slam': fx('fist', 'target', 'bossBoom', 'heavy-v'),
+  'frost-bite': fx('blizzard', 'heroes', 'ultBlizzard', 'heavy'),
+  'summon-wisp': fx('none', 'none', 'bossHorn', 'light'),
+  'glacial-curse': fx('boss-wave', 'heroes', 'bossBoom', 'heavy'),
+  'frost-barrier': fx('shockwave', 'boss', 'bossRoar', 'light'),
+  'blizzard-breath': fx('blizzard', 'heroes', 'ultBlizzard', 'heavy'),
+  'absolute-zero': fx('shockwave', 'boss', 'bossRoar', 'light'),
 };
 
 const hasEffect = (def, type) => (def.effects ?? []).some((e) => e.type === type);

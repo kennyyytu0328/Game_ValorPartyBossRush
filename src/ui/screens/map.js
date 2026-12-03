@@ -1,14 +1,10 @@
+import { latestUnlockedChapter, playableChapters, upcomingChapterBanner } from '../../data/chapters.js';
 import { levelCap, xpToNext } from '../../game/progression.js';
 import { clear, h } from '../dom.js';
 import { portrait } from '../portrait.js';
 import { levelCapMessage, mapNodes } from '../view-models.js';
 import { createMapShowcase } from '../3d/showcase.js';
 
-const CHAPTERS = [
-  { id: 1, title: '第一章・迷霧森林' },
-  { id: 2, title: '第二章・熔岩地穴' },
-];
-const LOCKED_CHAPTER_TEXT = '第三章・寒霜雪原・製作中';
 const STATUS_TEXT = { locked: '先打贏前一隻', open: '可以挑戰', cleared: '已通關' };
 const STAR_FULL = '★';
 const STAR_EMPTY = '☆';
@@ -64,8 +60,8 @@ function nodeCard(app, node) {
 export function render(app, params = {}) {
   const save = app.state.save;
   const allNodes = mapNodes(save);
-  const ch2Open = allNodes.some((n) => n.chapter === 2 && n.status !== 'locked');
-  let activeChapter = params.chapter ?? (ch2Open ? 2 : 1);
+  const chapters = playableChapters();
+  let activeChapter = params.chapter ?? latestUnlockedChapter(allNodes, chapters[0]?.id ?? 1);
   let showcase = null;
 
   const tabsRow = h('div', { class: 'chapter-tabs' });
@@ -76,7 +72,7 @@ export function render(app, params = {}) {
     if (showcase) showcase.dispose();
     showcase = null;
     clear(tabsRow);
-    for (const ch of CHAPTERS) {
+    for (const ch of chapters) {
       tabsRow.append(h('button', {
         class: `btn chapter-tab${ch.id === activeChapter ? ' active' : ''}`,
         text: ch.title,
@@ -111,6 +107,6 @@ export function render(app, params = {}) {
     tabsRow,
     stageBox,
     nodeRow,
-    h('div', { class: 'chapter-locked', text: LOCKED_CHAPTER_TEXT }));
+    h('div', { class: 'chapter-locked', text: upcomingChapterBanner() }));
   return { el, dispose: () => showcase?.dispose() };
 }

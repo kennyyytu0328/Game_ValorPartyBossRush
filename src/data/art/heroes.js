@@ -217,6 +217,43 @@ ${face('#f4cca4', '#7c2d12', false)}
 <rect x="78" y="80" width="36" height="14" rx="4" fill="#334155" stroke="#fbbf24" stroke-width="2"/>
 <circle cx="114" cy="87" r="6" fill="#ff7a29"/>`);
 
+const glacierPaladin = doc('冰川聖騎',
+  grad('glacier-paladin-bg', '#0e7490', '#0b192c') + grad('glacier-paladin-armor', '#e0f2fe', '#38bdf8') + grad('glacier-paladin-hair', '#f8fafc', '#93c5fd'),
+  `<rect width="120" height="120" fill="url(#glacier-paladin-bg)"/>
+<path d="M18 18l4 10 10 4-10 4-4 10-4-10-10-4 10-4zM100 26l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#e0f2fe" opacity="0.4"/>
+<path d="M16 120c0-28 16-40 44-40s44 12 44 40z" fill="url(#glacier-paladin-armor)"/>
+<path d="M36 84l24 14 24-14" stroke="#0284c7" stroke-width="5" fill="none"/>
+<path d="M60 94l6 10-6 10-6-10z" fill="#bae6fd" stroke="#0369a1" stroke-width="1.5"/>
+${face('#fde4d0', '#0369a1', true)}
+<path d="M34 52c0-24 12-30 26-30s26 6 26 30c-6-10-14-14-26-14s-20 4-26 14z" fill="url(#glacier-paladin-hair)"/>
+<path d="M40 34l8-16 12 10 12-10 8 16z" fill="url(#glacier-paladin-armor)" stroke="#0284c7" stroke-width="2" stroke-linejoin="round"/>
+<path d="M8 72l20-8 20 8v26c0 12-20 20-20 20S8 110 8 98z" fill="url(#glacier-paladin-armor)" stroke="#0284c7" stroke-width="3" stroke-linejoin="round"/>
+<path d="M28 70v42M14 90h28" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`);
+
+const auroraOracle = doc('極光神官',
+  grad('aurora-oracle-bg', '#065f46', '#0f172a') + grad('aurora-oracle-robe', '#d1fae5', '#34d399') + grad('aurora-oracle-hair', '#ccfbf1', '#5eead4'),
+  `<rect width="120" height="120" fill="url(#aurora-oracle-bg)"/>
+<path d="M0 36c24-18 48 14 72-4s36-10 48 2" stroke="#5eead4" stroke-width="8" opacity="0.25" fill="none"/>
+<path d="M16 120c0-26 16-40 44-40s44 14 44 40z" fill="url(#aurora-oracle-robe)"/>
+<path d="M42 82l18 20 18-20" stroke="#059669" stroke-width="4.5" fill="none"/>
+${face('#f6d4b8', '#047857', false)}
+<path d="M36 50c0-20 10-28 24-28s24 8 24 28c-6-8-14-12-24-12s-18 4-24 12z" fill="url(#aurora-oracle-hair)"/>
+<path d="M40 32c10-6 30-6 40 0" stroke="#34d399" stroke-width="4" fill="none" stroke-linecap="round"/>
+<circle cx="60" cy="24" r="5" fill="#a7f3d0" stroke="#059669" stroke-width="2"/>
+<rect x="98" y="34" width="5" height="86" rx="2.5" fill="#047857"/>
+<path d="M100.5 14l10 14-10 14-10-14z" fill="#6ee7b7" stroke="#ecfdf5" stroke-width="2"/>`);
+
+const winterBerserker = doc('雪原狂戰',
+  grad('winter-berserker-bg', '#1e3a8a', '#0f172a') + grad('winter-berserker-fur', '#f1f5f9', '#94a3b8') + grad('winter-berserker-hair', '#cbd5e1', '#475569'),
+  `<rect width="120" height="120" fill="url(#winter-berserker-bg)"/>
+<path d="M12 120c0-28 16-42 48-42s48 14 48 42z" fill="#334155"/>
+<path d="M16 92c12-10 76-10 88 0l-6 16c-20-6-56-6-76 0z" fill="url(#winter-berserker-fur)" stroke="#475569" stroke-width="2"/>
+${face('#efc29a', '#1e3a8a', false)}
+<path d="M32 52l6-26 14 12 8-18 10 18 14-12 4 26c-8-10-18-14-28-14s-20 4-28 14z" fill="url(#winter-berserker-hair)"/>
+<path d="M44 62c4 10 28 10 32 0" stroke="#64748b" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M90 14l22 16-14 26-14-10z" fill="#bae6fd" stroke="#0284c7" stroke-width="2.5" stroke-linejoin="round"/>
+<rect x="86" y="42" width="7" height="74" rx="3" fill="#78350f"/>`);
+
 export const HERO_ART = {
   'shield-knight': shieldKnight,
   'flame-swordsman': flameSwordsman,
@@ -230,4 +267,7 @@ export const HERO_ART = {
   'starlight-bard': starlightBard,
   'storm-duelist': stormDuelist,
   'ember-gunner': emberGunner,
+  'glacier-paladin': glacierPaladin,
+  'aurora-oracle': auroraOracle,
+  'winter-berserker': winterBerserker,
 };

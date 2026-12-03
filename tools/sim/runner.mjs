@@ -20,6 +20,9 @@ export const DEFAULT_PARTIES = {
   'lava-colossus': ['shield-knight', 'thunder-valkyrie', 'gale-ranger', 'shadow-blade', 'dawn-priest'],
   'flame-shaman': ['shield-knight', 'thunder-valkyrie', 'star-mage', 'frost-queen', 'starlight-bard'],
   'magma-dragon': ['shield-knight', 'thunder-valkyrie', 'storm-duelist', 'frost-queen', 'dawn-priest'],
+  'frost-yeti': ['shield-knight', 'thunder-valkyrie', 'storm-duelist', 'ember-gunner', 'dawn-priest'],
+  'ice-lich': ['glacier-paladin', 'thunder-valkyrie', 'storm-duelist', 'ember-gunner', 'starlight-bard'],
+  'frost-wyrm': ['glacier-paladin', 'thunder-valkyrie', 'storm-duelist', 'ember-gunner', 'aurora-oracle'],
 };
 
 function buildSave({ level, partyIds, skillLevels }) {

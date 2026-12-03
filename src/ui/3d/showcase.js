@@ -63,6 +63,9 @@ const BOSS_THEME = {
   'lava-colossus': { floor: 0x5c2620, ring: 0xff6b2b, light: 0xffaa55 },
   'flame-shaman': { floor: 0x611c2b, ring: 0xffb733, light: 0xffcc66 },
   'magma-dragon': { floor: 0x4a1414, ring: 0xff4500, light: 0xffd152 },
+  'frost-yeti': { floor: 0x2e4d6e, ring: 0x7dd3fc, light: 0xbae6fd },
+  'ice-lich': { floor: 0x1e2e5c, ring: 0x67e8f9, light: 0xa5f3fc },
+  'frost-wyrm': { floor: 0x1b3b5c, ring: 0x5eead4, light: 0x99f6e4 },
 };
 
 function initRenderer(container, className) {
@@ -191,13 +194,14 @@ function startLoop(container, renderer, camera, onFrame) {
   };
 }
 
-// ---- 1. 3D Map Diorama (Chapter 1 Mist Forest / Chapter 2 Lava Cavern) ----
+// ---- 1. 3D Map Diorama (Chapter 1 Mist Forest / Chapter 2 Lava Cavern / Chapter 3 Frost Tundra) ----
 export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
   const renderer = initRenderer(container, 'showcase-canvas');
   if (!renderer) return { active: false, dispose() {} };
 
   const isLava = chapter === 2;
-  const skyHex = isLava ? 0x260c10 : 0x132036;
+  const isFrost = chapter === 3;
+  const skyHex = isLava ? 0x260c10 : isFrost ? 0x0c1e36 : 0x132036;
   const scene = new Scene();
   scene.background = new Color(skyHex);
   scene.fog = new FogExp2(skyHex, 0.032);
@@ -206,10 +210,10 @@ export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
   camera.position.set(0, 6.2, 12.2);
   camera.lookAt(0, 1.3, -0.5);
 
-  addBaseLights(scene, isLava ? 0xff6b2b : 0x5ce6ff);
+  addBaseLights(scene, isLava ? 0xff6b2b : isFrost ? 0x7dd3fc : 0x5ce6ff);
 
   // Stylized textured island floor
-  const floorTex = createArenaGroundTexture(isLava ? 'magma-dragon' : 'stone-golem');
+  const floorTex = createArenaGroundTexture(isLava ? 'magma-dragon' : isFrost ? 'frost-wyrm' : 'stone-golem');
   const floorBump = createArenaBumpTexture();
   const floor = new Mesh(
     new PlaneGeometry(34, 16),
@@ -219,17 +223,17 @@ export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
   floor.receiveShadow = true;
   scene.add(floor);
 
-  // Decorative background trees/rocks or volcanic basalt/magma spires
-  const rockTex = createSurfaceTexture(isLava ? 'magma-rock' : 'moss-stone');
+  // Decorative background trees/rocks, volcanic basalt/magma spires, or glacier crystals
+  const rockTex = createSurfaceTexture(isLava ? 'magma-rock' : isFrost ? 'ice-rock' : 'moss-stone');
   const leafTex = createSurfaceTexture('foliage');
   const rockMat = new MeshStandardMaterial({
-    color: isLava ? 0xd8c8d0 : 0x9aa8b4, map: rockTex, bumpMap: rockTex, bumpScale: 0.1, roughness: 0.88, flatShading: true,
+    color: isLava ? 0xd8c8d0 : isFrost ? 0xdbf4ff : 0x9aa8b4, map: rockTex, bumpMap: rockTex, bumpScale: 0.1, roughness: 0.88, flatShading: true,
   });
   const topMat = new MeshStandardMaterial({
-    color: isLava ? 0xff6b2b : 0xb8f0c8,
-    map: isLava ? rockTex : leafTex,
-    emissive: isLava ? 0xff3b00 : 0x000000,
-    emissiveIntensity: isLava ? 0.65 : 0,
+    color: isLava ? 0xff6b2b : isFrost ? 0x7dd3fc : 0xb8f0c8,
+    map: isLava || isFrost ? rockTex : leafTex,
+    emissive: isLava ? 0xff3b00 : isFrost ? 0x38bdf8 : 0x000000,
+    emissiveIntensity: isLava ? 0.65 : isFrost ? 0.45 : 0,
     roughness: 0.78,
     flatShading: true,
   });

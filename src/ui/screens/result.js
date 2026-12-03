@@ -1,5 +1,6 @@
 // Result screen: rewards, stars, advice, and WoW Recount-style per-hero combat analytics & MVP awards.
 import { BOSS_BY_ID } from '../../data/bosses.js';
+import { chapterClearMessage } from '../../data/chapters.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
 import { ROLE_LABEL } from '../../data/vocab.js';
 import { buildBattleReport } from '../../engine/result.js';
@@ -10,7 +11,6 @@ import { portrait } from '../portrait.js';
 const STAR_SLOTS = [0, 1, 2];
 const SECOND_STAR_TEXT = '沒有英雄倒下';
 const FEATURE_TEXT = { skillUpgrade: '技能升級開放了!' };
-const CHAPTER_CLEAR_TEXT = '第一章通關!第二章製作中,先回去挑戰三星吧';
 const ASSIST_HINT = '下次可以開啟鼓舞或技能提醒';
 
 const REPORT_TABS = [
@@ -61,7 +61,7 @@ function winBody(params, boss, save) {
     summary
       ? h('div', { class: 'result-rewards' }, ...rewardLines(summary, save), ...unlockBlocks(summary))
       : h('div', { class: 'result-rewards' }, h('p', { class: 'reward-line', text: '👥 組隊討伐成功！太神啦！' })),
-    chapterClear ? h('p', { class: 'chapter-clear', text: CHAPTER_CLEAR_TEXT }) : null,
+    chapterClear ? h('p', { class: 'chapter-clear', text: chapterClearMessage(boss.chapter) }) : null,
   ];
 }
 

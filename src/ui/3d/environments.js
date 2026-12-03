@@ -126,6 +126,51 @@ const ENV_PRESETS = {
     waterColor: 0xff4500,
     ringColor: 0xffd147,
   },
+  'frost-yeti': {
+    sky: 0x10233d,
+    fog: 0x142b4a,
+    fogDensity: 0.022,
+    hemiSky: 0xdbf4ff,
+    hemiGround: 0x234466,
+    hemiInt: 1.15,
+    sunColor: 0xe6f6ff,
+    sunInt: 1.5,
+    rimColor: 0x38bdf8,
+    rimInt: 1.5,
+    particleColor: 0xe0f2fe,
+    waterColor: 0x38bdf8,
+    ringColor: 0x7dd3fc,
+  },
+  'ice-lich': {
+    sky: 0x0c1330,
+    fog: 0x10193d,
+    fogDensity: 0.025,
+    hemiSky: 0xa5d8ff,
+    hemiGround: 0x1b2854,
+    hemiInt: 1.0,
+    sunColor: 0xbce6ff,
+    sunInt: 1.3,
+    rimColor: 0x22d3ee,
+    rimInt: 1.8,
+    particleColor: 0x67e8f9,
+    waterColor: 0x06b6d4,
+    ringColor: 0x67e8f9,
+  },
+  'frost-wyrm': {
+    sky: 0x091a33,
+    fog: 0x0c2140,
+    fogDensity: 0.022,
+    hemiSky: 0xc2f0ff,
+    hemiGround: 0x183454,
+    hemiInt: 1.1,
+    sunColor: 0xd8f3ff,
+    sunInt: 1.55,
+    rimColor: 0x2dd4bf,
+    rimInt: 2.0,
+    particleColor: 0x99f6e4,
+    waterColor: 0x38bdf8,
+    ringColor: 0x5eead4,
+  },
 };
 
 function addShadowMesh(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
@@ -335,9 +380,10 @@ export function buildArenaEnvironment(scene, bossId) {
   runeRing.position.y = 0.02;
   root.add(runeRing);
 
-  // Flowing animated water / spore stream / lava river along back-right edge
+  // Flowing animated water / spore stream / lava river / frozen creek along back-right edge
   const isLava = bossId === 'goblin-chief' || bossId === 'lava-colossus' || bossId === 'flame-shaman' || bossId === 'magma-dragon';
-  const liquidKind = isLava ? 'lava' : bossId === 'spore-king' ? 'spore' : 'water';
+  const isFrost = bossId === 'frost-yeti' || bossId === 'ice-lich' || bossId === 'frost-wyrm';
+  const liquidKind = isLava ? 'lava' : isFrost ? 'ice' : bossId === 'spore-king' ? 'spore' : 'water';
   const liquidTex = createLiquidTexture(liquidKind);
   const waterMat = new MeshStandardMaterial({
     color: 0xffffff,
@@ -422,6 +468,21 @@ export function buildArenaEnvironment(scene, bossId) {
         root.add(l.group);
         animatedCrystals.push(l.crystal);
       }
+    }
+  } else if (isFrost) {
+    // Chapter 3: Frost Tundra glacier spires & aurora ice crystal lanterns
+    const iceAccent = bossId === 'frost-wyrm' ? 0x5eead4 : 0x38bdf8;
+    const rockSpots = [
+      [-9.0, -5.5, 1.7], [-5.2, -9.0, 1.9], [5.4, -8.8, 1.9], [9.2, -5.0, 1.65],
+      [-9.8, 1.4, 1.45], [9.8, 1.6, 1.45], [0, -10.2, 2.1],
+    ];
+    for (const [x, z, s] of rockSpots) root.add(buildRockCluster(x, z, s, 0xdbf4ff, iceAccent, 'ice-rock'));
+
+    const crystalSpots = [[-6.0, -3.8], [6.0, -3.8], [-6.8, 3.0], [6.8, 3.0], [-4.2, -7.2], [4.2, -7.2]];
+    for (const [x, z] of crystalSpots) {
+      const l = buildCrystalLantern(x, z, iceAccent);
+      root.add(l.group);
+      animatedCrystals.push(l.crystal);
     }
   } else {
     // Goblin Chieftain: torch-lit war camp canyon

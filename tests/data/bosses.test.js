@@ -8,10 +8,10 @@ const heroIds = HEROES.map((h) => h.id);
 const valid = () => structuredClone(BOSSES[2]);
 
 describe('BOSSES', () => {
-  it('六隻王依 1-1..2-3 排列,每章最後一隻是章節王', () => {
-    expect(BOSSES.map((b) => b.stage)).toEqual(['1-1', '1-2', '1-3', '2-1', '2-2', '2-3']);
-    expect(BOSSES.map((b) => b.chapterBoss)).toEqual([false, false, true, false, false, true]);
-    expect(Object.keys(BOSS_BY_ID)).toHaveLength(6);
+  it('九隻王依 1-1..3-3 排列,每章最後一隻是章節王', () => {
+    expect(BOSSES.map((b) => b.stage)).toEqual(['1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3']);
+    expect(BOSSES.map((b) => b.chapterBoss)).toEqual([false, false, true, false, false, true, false, false, true]);
+    expect(Object.keys(BOSS_BY_ID)).toHaveLength(9);
   });
   it('每一隻都通過資料檢查', () => {
     for (const boss of BOSSES) expect(validateBoss(boss, heroIds), boss.id).toEqual([]);

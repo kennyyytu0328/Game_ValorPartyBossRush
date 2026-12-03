@@ -1,19 +1,16 @@
 import { describe, it, expect } from 'vitest';
+import { BOSSES } from '../../src/data/bosses.js';
 import { levelCapMessage } from '../../src/ui/view-models.js';
 import { createNewSave } from '../../src/save/schema.js';
 import { levelCap } from '../../src/game/progression.js';
 
 const withBoss = (cleared, level) => {
   const save = createNewSave(0);
-  return {
-    ...save,
-    teamLevel: level ?? save.teamLevel,
-    bosses: {
-      ...save.bosses,
-      'goblin-chief': { ...save.bosses['goblin-chief'], cleared },
-      'magma-dragon': { ...save.bosses['magma-dragon'], cleared },
-    },
-  };
+  const bosses = { ...save.bosses };
+  for (const b of BOSSES) {
+    if (b.chapterBoss) bosses[b.id] = { ...bosses[b.id], cleared };
+  }
+  return { ...save, teamLevel: level ?? save.teamLevel, bosses };
 };
 
 describe('levelCapMessage', () => {
