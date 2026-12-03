@@ -1,6 +1,7 @@
 // Result screen: rewards, stars, advice, and WoW Recount-style per-hero combat analytics & MVP awards.
 import { BOSS_BY_ID } from '../../data/bosses.js';
 import { chapterClearMessage } from '../../data/chapters.js';
+import { COMBO_BY_ID, activeCombosForParty } from '../../data/combos.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
 import { ROLE_LABEL } from '../../data/vocab.js';
 import { buildBattleReport } from '../../engine/result.js';
@@ -94,11 +95,12 @@ function metricForTab(row, tab) {
     const critPart = row.maxCrit > 0
       ? `💥 最高暴擊 ${fmtNum(row.maxCrit)} (${row.crits}次)`
       : row.maxHit > 0 ? `最高單擊 ${fmtNum(row.maxHit)}` : '尚無暴擊';
+    const comboPart = row.combos > 0 ? `・⚡ 連攜 ${row.combos} 次` : '';
     return {
       value: row.damage,
       primary: `${fmtNum(row.damage)} (${fmtRate(row.dps)})`,
       share: fmtPct(row.damageShare),
-      detail: critPart,
+      detail: `${critPart}${comboPart}`,
       barClass: 'bar-dps',
     };
   }
@@ -129,10 +131,63 @@ function metricForTab(row, tab) {
   };
 }
 
+function renderComboReport(app, report, partyIds, coopMode, listEl) {
+  const combos = report.combos ?? [];
+  if (combos.length === 0) {
+    const available = activeCombosForParty(partyIds);
+    const hint = available.length > 0
+      ? `本場隊伍有【${available.map((c) => c.name).join('、')}】連攜，但還沒發動過！下次兩位英雄大招都轉好時，記得按上方發光按鈕合體爆發！`
+      : '本場沒有觸發連攜絕招。在組隊畫面搭配有「⚡連攜」標記的搭檔就能解鎖合體大招！';
+    listEl.append(h('div', { class: 'report-combo-empty', text: hint }));
+    return;
+  }
+
+  const comboShare = report.totalDamage > 0 ? fmtPct(report.totalComboDamage / report.totalDamage) : '0%';
+  listEl.append(h('div', {
+    class: 'report-combo-summary',
+    text: `⚡ 共發動 ${report.totalCombos} 次連攜絕招・合計爆發 ${fmtNum(report.totalComboDamage)}（佔全隊總傷 ${comboShare}）`,
+  }));
+
+  const maxVal = Math.max(1, ...combos.map((c) => c.totalDamage));
+  for (const c of combos) {
+    const def = COMBO_BY_ID[c.comboId];
+    const [heroA, heroB] = c.heroIds;
+    const names = c.heroIds.map((id) => HERO_BY_ID[id]?.name ?? id).join(' ＋ ');
+    const ownerA = coopOwnerLabel(app, coopMode, heroA);
+    const ownerB = coopOwnerLabel(app, coopMode, heroB);
+    const owners = [ownerA, ownerB].filter(Boolean);
+    const fill = h('div', { class: 'report-bar-fill bar-combo' });
+    fill.style.width = `${Math.max(c.totalDamage > 0 ? 6 : 0, Math.round((c.totalDamage / maxVal) * 100))}%`;
+
+    listEl.append(h('div', { class: 'report-row report-combo-row' },
+      h('div', { class: 'report-combo-pics' }, portrait('hero', heroA), portrait('hero', heroB)),
+      h('div', { class: 'report-main' },
+        h('div', { class: 'report-head' },
+          h('div', { class: 'report-identity' },
+            h('strong', { class: 'report-name', text: `⚡ ${def?.name ?? c.comboId}` }),
+            h('span', { class: 'report-role', text: names }),
+            ...owners.map((o) => h('span', { class: `report-owner ${o.cls}`, text: o.text }))),
+          h('div', { class: 'report-nums' },
+            h('strong', { text: `${fmtNum(c.totalDamage)} (${c.uses}次)` }),
+            h('span', { class: 'dim', text: fmtPct(c.damageShare) }))),
+        h('div', { class: 'report-bar-track' }, fill),
+        h('div', {
+          class: 'report-sub',
+          text: `💥 單次最高爆發 ${fmtNum(c.maxCastDamage)}・平均每次 ${fmtNum(c.avgDamage)}`,
+        }))));
+  }
+}
+
 function buildCombatReport(app, result, coopMode) {
   const report = result?.report
-    ?? (result?.partyIds ? buildBattleReport(result.partyIds, result.duration, result.log?.heroStats) : null);
+    ?? (result?.partyIds
+      ? buildBattleReport(result.partyIds, result.duration, result.log?.heroStats, null, result.log?.comboUses)
+      : null);
   if (!report || !report.heroes?.length) return null;
+
+  const partyIds = result?.partyIds ?? report.heroes.map((x) => x.heroId);
+  const showComboTab = Boolean(coopMode || (report.totalCombos ?? 0) > 0 || activeCombosForParty(partyIds).length > 0);
+  const tabs = showComboTab ? [...REPORT_TABS, { id: 'combo', label: '⚡ 連攜絕招' }] : REPORT_TABS;
 
   let activeTab = 'dps';
   const tabRow = h('div', { class: 'report-tabs' });
@@ -142,12 +197,17 @@ function buildCombatReport(app, result, coopMode) {
     clear(tabRow);
     clear(listEl);
 
-    for (const tab of REPORT_TABS) {
+    for (const tab of tabs) {
       tabRow.append(h('button', {
         class: `btn report-tab${tab.id === activeTab ? ' active' : ''}`,
         text: tab.label,
         onClick: () => { activeTab = tab.id; drawReport(); },
       }));
+    }
+
+    if (activeTab === 'combo') {
+      renderComboReport(app, report, partyIds, coopMode, listEl);
+      return;
     }
 
     const items = report.heroes
@@ -187,7 +247,8 @@ function buildCombatReport(app, result, coopMode) {
     h('span', { text: `⏱ 歷時 ${report.duration.toFixed(1)} 秒` }),
     h('span', { text: `⚔ 全隊總傷 ${fmtNum(report.totalDamage)}` }),
     report.totalHealing > 0 ? h('span', { text: `💚 總治療 ${fmtNum(report.totalHealing)}` }) : null,
-    report.totalInterrupts > 0 ? h('span', { text: `⚡ 打斷 ${report.totalInterrupts} 次` }) : null);
+    report.totalInterrupts > 0 ? h('span', { text: `⚡ 打斷 ${report.totalInterrupts} 次` }) : null,
+    report.totalCombos > 0 ? h('span', { text: `🔥 連攜 ${report.totalCombos} 次` }) : null);
 
   return h('section', { class: 'report-panel' },
     h('div', { class: 'report-panel-head' },

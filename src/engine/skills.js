@@ -101,13 +101,39 @@ export function castCombo(work, { comboId }) {
   }
   work.comboPrep = null;
   const events = [{ type: 'comboUsed', time: work.time, comboId: combo.id, heroIds: [...combo.heroes] }];
+  let totalDamage = 0;
+  let maxHit = 0;
+  let hits = 0;
   for (const part of combo.parts) {
     const hero = heroMap.get(part.heroId);
     if (!hero) continue;
     const scale = upgradeScale(hero.def.skills[ULTIMATE_SKILL_INDEX], hero.skillLevels[ULTIMATE_SKILL_INDEX]);
     const scaled = part.effects.map((e) => scaleEffect(e, scale, 0));
     const targets = skillTargets(work, hero, part.target).filter(Boolean);
-    events.push(...applyEffects(work, { source: hero, targets, effects: scaled }));
+    const partEvents = applyEffects(work, { source: hero, targets, effects: scaled });
+    for (const ev of partEvents) {
+      if (ev.type === 'damage' && ev.amount > 0) {
+        totalDamage += ev.amount;
+        if (ev.amount > maxHit) maxHit = ev.amount;
+        hits += 1;
+      }
+    }
+    events.push(...partEvents);
+  }
+  if (work.log) {
+    if (!work.log.comboUses) work.log.comboUses = [];
+    work.log.comboUses.push({
+      comboId: combo.id,
+      heroIds: [...combo.heroes],
+      time: work.time,
+      damage: totalDamage,
+      maxHit,
+      hits,
+    });
+    for (const id of combo.heroes) {
+      const st = work.log.heroStats?.[id];
+      if (st) st.combos = (st.combos ?? 0) + 1;
+    }
   }
   return events;
 }

@@ -56,6 +56,7 @@ function emptyHeroStat() {
     damageTaken: 0,
     interrupts: 0,
     cleanses: 0,
+    combos: 0,
     kills: 0,
     deaths: 0,
   };
@@ -65,7 +66,7 @@ function initialLog(heroList) {
   const heroStats = {};
   for (const h of heroList) heroStats[h.id] = emptyHeroStat();
   return {
-    abilityUses: [], deaths: [], minHeroHpRatio: 1, minionSeconds: 0,
+    abilityUses: [], comboUses: [], deaths: [], minHeroHpRatio: 1, minionSeconds: 0,
     bossShieldsExpired: 0, bossShieldsBroken: 0, healingDone: 0,
     heroStats,
   };

@@ -44,6 +44,7 @@ function copyLog(log) {
   return {
     ...log,
     abilityUses: log.abilityUses.map((u) => ({ ...u })),
+    comboUses: (log.comboUses ?? []).map((u) => ({ ...u, heroIds: [...u.heroIds] })),
     deaths: log.deaths.map((d) => ({ ...d })),
     heroStats,
   };

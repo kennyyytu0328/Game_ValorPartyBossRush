@@ -11,7 +11,37 @@ function pickLeader(rows, valueFn, minVal = 1) {
   return best;
 }
 
-export function buildBattleReport(partyIds, duration, heroStats = {}, aliveMap = null) {
+function aggregateCombos(comboUses, totalDamage) {
+  const byId = new Map();
+  for (const use of comboUses ?? []) {
+    let entry = byId.get(use.comboId);
+    if (!entry) {
+      entry = {
+        comboId: use.comboId,
+        heroIds: [...use.heroIds],
+        uses: 0,
+        totalDamage: 0,
+        maxCastDamage: 0,
+        maxHit: 0,
+      };
+      byId.set(use.comboId, entry);
+    }
+    const dmg = use.damage ?? 0;
+    entry.uses += 1;
+    entry.totalDamage += dmg;
+    if (dmg > entry.maxCastDamage) entry.maxCastDamage = dmg;
+    if ((use.maxHit ?? 0) > entry.maxHit) entry.maxHit = use.maxHit;
+  }
+  return [...byId.values()]
+    .map((c) => ({
+      ...c,
+      avgDamage: c.uses > 0 ? Math.round(c.totalDamage / c.uses) : 0,
+      damageShare: totalDamage > 0 ? c.totalDamage / totalDamage : 0,
+    }))
+    .sort((a, b) => b.totalDamage - a.totalDamage || b.uses - a.uses);
+}
+
+export function buildBattleReport(partyIds, duration, heroStats = {}, aliveMap = null, comboUses = []) {
   const secs = Math.max(1, Number(duration) || 1);
   const rows = partyIds.map((heroId) => {
     const s = heroStats[heroId] ?? {};
@@ -36,6 +66,7 @@ export function buildBattleReport(partyIds, duration, heroStats = {}, aliveMap =
       damageTaken,
       interrupts: s.interrupts ?? 0,
       cleanses: s.cleanses ?? 0,
+      combos: s.combos ?? 0,
       kills: s.kills ?? 0,
       deaths,
       alive,
@@ -53,6 +84,9 @@ export function buildBattleReport(partyIds, duration, heroStats = {}, aliveMap =
   const totalSupport = totalHealing + totalShielding;
   const totalDamageTaken = rows.reduce((sum, r) => sum + r.damageTaken, 0);
   const totalInterrupts = rows.reduce((sum, r) => sum + r.interrupts, 0);
+  const combos = aggregateCombos(comboUses, totalDamage);
+  const totalCombos = combos.reduce((sum, c) => sum + c.uses, 0);
+  const totalComboDamage = combos.reduce((sum, c) => sum + c.totalDamage, 0);
 
   for (const r of rows) {
     r.damageShare = totalDamage > 0 ? r.damage / totalDamage : 0;
@@ -65,6 +99,7 @@ export function buildBattleReport(partyIds, duration, heroStats = {}, aliveMap =
       + r.takenShare * 55
       + r.interrupts * 18
       + r.cleanses * 6
+      + r.combos * 8
       + (r.alive ? 10 : -10),
     );
   }
@@ -96,6 +131,9 @@ export function buildBattleReport(partyIds, duration, heroStats = {}, aliveMap =
     totalSupport,
     totalDamageTaken,
     totalInterrupts,
+    totalCombos,
+    totalComboDamage,
+    combos,
     mvpId: mvp?.heroId ?? null,
     heroes: rows,
   };
@@ -111,6 +149,6 @@ export function summarize(state) {
     heroesDowned: state.heroes.filter((h) => !h.alive).length,
     partyIds,
     log: state.log,
-    report: buildBattleReport(partyIds, state.time, state.log.heroStats, aliveMap),
+    report: buildBattleReport(partyIds, state.time, state.log.heroStats, aliveMap, state.log.comboUses),
   };
 }

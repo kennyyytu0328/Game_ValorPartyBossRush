@@ -52,4 +52,31 @@ describe('engine/result combat report & MVP awards', () => {
     expect(byId.tank1.badges.map((b) => b.id)).toContain('interrupt');
     expect(report.heroes.some((h) => h.badges.some((b) => b.id === 'mvp'))).toBe(true);
   });
+
+  it('aggregates combo ultimate usage, total damage, and share in battle report', () => {
+    const report = buildBattleReport(
+      ['flame-swordsman', 'star-mage'],
+      60,
+      {
+        'flame-swordsman': { damage: 4000, combos: 2, maxHit: 400, maxCrit: 0, crits: 0, healing: 0, shielding: 0, damageTaken: 1000, interrupts: 0, cleanses: 0, kills: 0, deaths: 0 },
+        'star-mage': { damage: 6000, combos: 2, maxHit: 500, maxCrit: 0, crits: 0, healing: 0, shielding: 0, damageTaken: 300, interrupts: 0, cleanses: 0, kills: 0, deaths: 0 },
+      },
+      null,
+      [
+        { comboId: 'flame-meteor', heroIds: ['flame-swordsman', 'star-mage'], time: 10, damage: 1200, maxHit: 650, hits: 2 },
+        { comboId: 'flame-meteor', heroIds: ['flame-swordsman', 'star-mage'], time: 35, damage: 1800, maxHit: 950, hits: 2 },
+      ],
+    );
+    expect(report.totalCombos).toBe(2);
+    expect(report.totalComboDamage).toBe(3000);
+    expect(report.combos).toHaveLength(1);
+    expect(report.combos[0]).toMatchObject({
+      comboId: 'flame-meteor',
+      uses: 2,
+      totalDamage: 3000,
+      maxCastDamage: 1800,
+      avgDamage: 1500,
+    });
+    expect(report.combos[0].damageShare).toBeCloseTo(0.3, 3);
+  });
 });

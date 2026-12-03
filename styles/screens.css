@@ -1740,3 +1740,48 @@
 .coop-hero-tip {
   margin-top: var(--space-2);
 }
+
+/* Post-battle combo analytics tab */
+.report-bar-fill.bar-combo {
+  background: linear-gradient(90deg, #facc15, #f97316);
+}
+
+.report-combo-summary {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  color: #fef08a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.report-combo-row {
+  grid-template-columns: 64px 1fr;
+}
+
+.report-combo-pics {
+  display: flex;
+  align-items: center;
+}
+
+.report-combo-pics .portrait {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid #facc15;
+}
+
+.report-combo-pics .portrait + .portrait {
+  margin-left: -10px;
+  border-color: #f97316;
+}
+
+.report-combo-empty {
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.55);
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.5;
+}
