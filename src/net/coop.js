@@ -1,5 +1,6 @@
 // WebRTC Co-op session manager built on PeerJS (Host-Authoritative star topology).
 // Runs purely in the browser (works on GitHub Pages; auto-uses LAN direct ICE on same Wi-Fi).
+import { COMBO_BY_ID } from '../data/combos.js';
 import { Peer } from './vendor/peerjs.js';
 import {
   PLAYER_COLORS,
@@ -167,6 +168,13 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
       const { cmd } = msg;
       if (cmd.type === 'cast') {
         if (!canPlayerControlHero(room.assignments, pid, cmd.heroId, false)) return;
+      } else if (cmd.type === 'combo' || cmd.type === 'comboPrep' || cmd.type === 'comboCancel') {
+        const combo = COMBO_BY_ID[cmd.comboId];
+        if (!combo || !combo.heroes.some((id) => canPlayerControlHero(room.assignments, pid, id, false))) return;
+        if (cmd.type === 'comboPrep') {
+          emit({ type: 'remoteCmd', playerId: pid, cmd: { ...cmd, playerId: pid } });
+          return;
+        }
       }
       emit({ type: 'remoteCmd', playerId: pid, cmd });
       return;

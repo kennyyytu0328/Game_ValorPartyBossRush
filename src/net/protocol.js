@@ -65,6 +65,7 @@ export function serializeState(state) {
     focusId: state.focusId,
     nextMinionId: state.nextMinionId,
     boss: bossRest,
+    comboPrep: state.comboPrep ? { ...state.comboPrep } : null,
     log: state.log,
     outcome: state.outcome,
   };
@@ -86,6 +87,7 @@ export function hydrateState(snap) {
     focusId: snap.focusId,
     nextMinionId: snap.nextMinionId,
     boss: { ...snap.boss, def: bossDef },
+    comboPrep: snap.comboPrep ? { ...snap.comboPrep } : null,
     log: snap.log,
     outcome: snap.outcome,
   };
@@ -97,6 +99,14 @@ export function canPlayerControlHero(assignments, playerId, heroId, isHost) {
   if (owner === playerId) return true;
   if (isHost && owner === null) return true;
   return false;
+}
+
+// Determines whether a player can interact with a combo and whether two different human players must both press.
+export function comboControlForPlayer(combo, assignments, playerId, isHost) {
+  const controllableHeroes = combo.heroes.filter((id) => canPlayerControlHero(assignments, playerId, id, isHost));
+  const [ownerA, ownerB] = combo.heroes.map((id) => assignments?.[id] ?? null);
+  const needsPartner = Boolean(ownerA && ownerB && ownerA !== ownerB);
+  return { controllableHeroes, needsPartner };
 }
 
 export function sanitizeAssignments(partyIds, assignments, validPlayerIds) {

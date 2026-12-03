@@ -1044,3 +1044,158 @@
   .coop-ping-btn { padding: 2px 7px; font-size: 11px; }
   .skill-owner-tag { font-size: 10px; padding: 0 4px; }
 }
+
+/* Combo Ultimate Bar & Dual-Hero Cut-in */
+.b-combos {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 2px 6px;
+  z-index: 7;
+  pointer-events: auto;
+}
+
+.b-combos.is-off {
+  display: none;
+}
+
+.combo-btn {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px 5px 8px;
+  border-radius: 999px;
+  border: 2px solid rgba(148, 163, 184, 0.4);
+  background: rgba(15, 23, 42, 0.85);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.combo-pics {
+  display: inline-flex;
+  align-items: center;
+}
+
+.combo-pics .portrait {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--combo-a, #facc15);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.45);
+}
+
+.combo-pics .portrait + .portrait {
+  margin-left: -8px;
+  border-color: var(--combo-b, #f97316);
+}
+
+.combo-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.combo-title {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.combo-note {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.combo-btn .sk-badges {
+  position: static;
+  margin-left: 2px;
+}
+
+.combo-btn.is-cooling,
+.combo-btn.is-spectator {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.combo-btn.is-ready {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.24), rgba(249, 115, 22, 0.28));
+  border-color: #facc15;
+  color: #fef9c3;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.42);
+  animation: comboReadyGlow 1.6s ease-in-out infinite;
+}
+
+.combo-btn.is-ready:hover {
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: 0 0 20px rgba(250, 204, 21, 0.65);
+}
+
+.combo-btn.is-waiting {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.34), rgba(217, 119, 6, 0.34));
+  border-color: #fbbf24;
+  color: #fef3c7;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.45);
+}
+
+.combo-btn.is-partner-call {
+  background: linear-gradient(135deg, #facc15, #f97316);
+  border-color: #fef08a;
+  color: #1c1004;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.85);
+  animation: comboPartnerPulse 0.7s ease-in-out infinite;
+}
+
+.combo-btn.is-partner-call .combo-note {
+  color: #431407;
+  font-weight: 900;
+}
+
+@keyframes comboReadyGlow {
+  0%, 100% { transform: scale(1); opacity: 0.94; }
+  50% { transform: scale(1.02); opacity: 1; }
+}
+
+@keyframes comboPartnerPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+.cutin.cutin-combo {
+  background: linear-gradient(90deg, var(--combo-a, #facc15), #1e1b4b 35%, #1e1b4b 65%, var(--combo-b, #f97316));
+  border-top: 3px solid #fef08a;
+  border-bottom: 3px solid #fef08a;
+  gap: 14px;
+  padding: 10px 22px;
+  box-shadow: 0 0 36px rgba(250, 204, 21, 0.65);
+}
+
+.cutin-combo-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.cutin-combo-tag {
+  font-size: 12px;
+  font-weight: 900;
+  color: #fde047;
+  letter-spacing: 0.1em;
+}
+
+@media (max-height: 520px) {
+  .b-combos { padding: 1px 4px; gap: 5px; }
+  .combo-btn { padding: 3px 10px 3px 6px; gap: 6px; }
+  .combo-pics .portrait { width: 22px; height: 22px; }
+  .combo-title { font-size: 11px; }
+  .combo-note { font-size: 9px; }
+}

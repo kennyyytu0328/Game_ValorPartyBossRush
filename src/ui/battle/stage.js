@@ -1,12 +1,15 @@
 // Stage: carries out effect plans on the battle view (banner, shake, flash, visuals, sounds, freeze).
 // All decisions live in plan.js; this file only touches the DOM, the audio and the loop.
+import { COMBO_BY_ID } from '../../data/combos.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
 import { h } from '../dom.js';
 import { layerOf } from './fx.js';
 import { playVisual } from './impact.js';
 import { CUTIN_MS, SHAKES, ULTIMATE_INDEX } from './impact-table.js';
 import { planCue, planUltimateTap, windupPulse } from './plan.js';
-import { showCutIn } from './cutin.js';
+import { showComboCutIn, showCutIn } from './cutin.js';
+
+const COMBO_CUTIN_MS = 720;
 
 const FLASH_MS = 300;
 const CALLOUT_MS = 800;
@@ -135,6 +138,7 @@ export function createStage({ viewEl, audio, loop, strong, scene3d = null, now =
 
   const isPlayable = (cue, state) => {
     if (cue.abilityId && !state.boss.def.abilities.some((a) => a.id === cue.abilityId)) return false;
+    if (cue.kind === 'combo') return Boolean(COMBO_BY_ID[cue.comboId]);
     return cue.kind !== 'ultimate' || Boolean(HERO_BY_ID[cue.heroId]);
   };
 
@@ -145,8 +149,28 @@ export function createStage({ viewEl, audio, loop, strong, scene3d = null, now =
       abilityDef: (id) => state.boss.def.abilities.find((a) => a.id === id),
     };
     for (const cue of cues) {
-      if (isPlayable(cue, state)) execute(planCue(cue, ctx), cue);
+      if (!isPlayable(cue, state)) continue;
+      if (cue.kind === 'combo') announceCombo(cue.comboId);
+      execute(planCue(cue, ctx), cue);
     }
+  }
+
+  function announceCombo(comboId) {
+    const combo = COMBO_BY_ID[comboId];
+    if (!combo || loop.isPaused()) return;
+    if (banner) banner.remove();
+    if (cutInTimer !== null) cancel(cutInTimer);
+    if (strong) {
+      banner = showComboCutIn(zoneOf(viewEl, 'arena'), {
+        heroIds: combo.heroes, comboName: combo.name, colors: combo.colors, ms: COMBO_CUTIN_MS,
+      });
+    }
+    for (const id of combo.heroes) scene3d?.pulseUltimate(id);
+    cutInActive = true;
+    cutInTimer = later(() => {
+      cutInActive = false;
+      cutInTimer = null;
+    }, COMBO_CUTIN_MS);
   }
 
   function announceUltimate(heroId) {

@@ -84,6 +84,7 @@ export function createBattle({ seed, heroes, boss }) {
       def: boss, phase: 1, timers: initialTimers(boss), firedThresholds: {},
       cast: null, shield: null, enrageStacks: 0,
     },
+    comboPrep: null,
     log: initialLog(heroUnits),
     outcome: null,
   };

@@ -1,7 +1,9 @@
+import { COMBO_BY_ID, COMBO_PREP_SECONDS } from '../data/combos.js';
 import { TIMER_EPSILON } from './constants.js';
 import { applyEffects } from './effects.js';
 import { getFocus, getLowestAlly } from './targeting.js';
 
+const ULTIMATE_SKILL_INDEX = 1;
 const SCALED_BY_POWER = { damage: 'power', heal: 'percentMaxHp', shield: 'percentMaxHp', status: 'value' };
 const HAS_DURATION = new Set(['shield', 'status']);
 
@@ -13,10 +15,15 @@ function scaleEffect(effect, scale, durationDelta) {
   return next;
 }
 
+function upgradeScale(skillDef, level) {
+  const applied = skillDef.upgrades.slice(0, Math.max(0, level - 1));
+  return applied.reduce((last, u) => u.powerScale ?? last, undefined);
+}
+
 // 升級逐級累計:powerScale 取最後定義的一個,cooldownDelta 與 durationDelta 相加
 export function resolveSkill(skillDef, level) {
   const applied = skillDef.upgrades.slice(0, Math.max(0, level - 1));
-  const scale = applied.reduce((last, u) => u.powerScale ?? last, undefined);
+  const scale = upgradeScale(skillDef, level);
   const sum = (key) => applied.reduce((total, u) => total + (u[key] ?? 0), 0);
   const durationDelta = sum('durationDelta');
   return {
@@ -37,6 +44,15 @@ function skillTargets(work, hero, target) {
   }
 }
 
+export function canCastCombo(state, comboId) {
+  const combo = COMBO_BY_ID[comboId];
+  if (!combo) return false;
+  return combo.heroes.every((id) => {
+    const hero = state.heroes.find((h) => h.id === id);
+    return Boolean(hero?.alive) && hero.cooldowns[ULTIMATE_SKILL_INDEX] <= TIMER_EPSILON;
+  });
+}
+
 // 英雄活著、冷卻為 0 才施放;其餘情況忽略。會修改 work
 export function castSkill(work, { heroId, skillIndex }) {
   const hero = work.heroes.find((h) => h.id === heroId);
@@ -44,13 +60,70 @@ export function castSkill(work, { heroId, skillIndex }) {
   if (!def || hero.cooldowns[skillIndex] > TIMER_EPSILON) return [];
   const skill = resolveSkill(def, hero.skillLevels[skillIndex]);
   hero.cooldowns[skillIndex] = skill.cooldown;
+  if (skillIndex === ULTIMATE_SKILL_INDEX && work.comboPrep) {
+    const prepCombo = COMBO_BY_ID[work.comboPrep.comboId];
+    if (prepCombo?.heroes.includes(heroId)) work.comboPrep = null;
+  }
   const targets = skillTargets(work, hero, skill.target).filter(Boolean);
   const used = { type: 'skillUsed', time: work.time, sourceId: hero.id, skillIndex };
   return [used, ...applyEffects(work, { source: hero, targets, effects: skill.effects })];
 }
 
+export function prepCombo(work, { comboId, heroId, playerId }) {
+  if (!canCastCombo(work, comboId)) return [];
+  const combo = COMBO_BY_ID[comboId];
+  if (!combo.heroes.includes(heroId)) return [];
+  work.comboPrep = {
+    comboId,
+    heroId,
+    playerId: playerId ?? null,
+    remaining: COMBO_PREP_SECONDS,
+  };
+  return [{ type: 'comboReady', time: work.time, comboId, heroId, playerId: playerId ?? null }];
+}
+
+export function cancelComboPrep(work, comboId) {
+  if (!work.comboPrep) return [];
+  if (comboId && work.comboPrep.comboId !== comboId) return [];
+  work.comboPrep = null;
+  return [];
+}
+
+export function castCombo(work, { comboId }) {
+  if (!canCastCombo(work, comboId)) return [];
+  const combo = COMBO_BY_ID[comboId];
+  const heroMap = new Map();
+  for (const id of combo.heroes) {
+    const hero = work.heroes.find((h) => h.id === id);
+    const ult = resolveSkill(hero.def.skills[ULTIMATE_SKILL_INDEX], hero.skillLevels[ULTIMATE_SKILL_INDEX]);
+    hero.cooldowns[ULTIMATE_SKILL_INDEX] = ult.cooldown;
+    heroMap.set(id, hero);
+  }
+  work.comboPrep = null;
+  const events = [{ type: 'comboUsed', time: work.time, comboId: combo.id, heroIds: [...combo.heroes] }];
+  for (const part of combo.parts) {
+    const hero = heroMap.get(part.heroId);
+    if (!hero) continue;
+    const scale = upgradeScale(hero.def.skills[ULTIMATE_SKILL_INDEX], hero.skillLevels[ULTIMATE_SKILL_INDEX]);
+    const scaled = part.effects.map((e) => scaleEffect(e, scale, 0));
+    const targets = skillTargets(work, hero, part.target).filter(Boolean);
+    events.push(...applyEffects(work, { source: hero, targets, effects: scaled }));
+  }
+  return events;
+}
+
 export function tickCooldowns(work, dt) {
   for (const hero of work.heroes) {
     hero.cooldowns = hero.cooldowns.map((c) => (c - dt <= TIMER_EPSILON ? 0 : c - dt));
+  }
+}
+
+export function tickComboPrep(work, dt) {
+  if (!work.comboPrep) return;
+  const next = work.comboPrep.remaining - dt;
+  if (next <= TIMER_EPSILON || !canCastCombo(work, work.comboPrep.comboId)) {
+    work.comboPrep = null;
+  } else {
+    work.comboPrep.remaining = next;
   }
 }

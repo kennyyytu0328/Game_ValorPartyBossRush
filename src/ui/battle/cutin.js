@@ -19,3 +19,25 @@ export function showCutIn(layer, { heroId, skillName, role, ms }) {
   timer = setTimeout(remove, ms);
   return { remove };
 }
+
+export function showComboCutIn(layer, { heroIds, comboName, colors = ['#facc15', '#f97316'], ms }) {
+  if (!layer) return NOOP;
+  const [heroA, heroB] = heroIds;
+  const el = h('div', { class: 'cutin cutin-combo' },
+    portrait('hero', heroA),
+    h('div', { class: 'cutin-combo-center' },
+      h('span', { class: 'cutin-combo-tag', text: '⚡ 連攜絕招' }),
+      h('span', { class: 'cutin-name', text: comboName })),
+    portrait('hero', heroB));
+  el.style.setProperty('--combo-a', colors[0]);
+  el.style.setProperty('--combo-b', colors[1]);
+  layer.append(el);
+  let timer = null;
+  const remove = () => {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+    el.remove();
+  };
+  timer = setTimeout(remove, ms);
+  return { remove };
+}

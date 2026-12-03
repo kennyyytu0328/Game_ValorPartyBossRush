@@ -134,7 +134,7 @@ export const BOSSES = [
   },
   {
     id: 'flame-shaman', name: '烈焰祭司', stage: '2-2', chapter: 2, chapterBoss: false, recommendedLevel: 7,
-    base: { hp: 36500, atk: 168, attackInterval: 2.3, mitigation: { physical: 0, magic: 0.28 }, damageType: 'magic' },
+    base: { hp: 36500, atk: 178, attackInterval: 2.3, mitigation: { physical: 0, magic: 0.28 }, damageType: 'magic' },
     info: {
       traits: ['烈焰祭司會召喚火焰小鬼干擾隊伍。', '它的烈焰咒語會燒傷全隊,必須打斷。'],
       recommendedRoles: ['assassin', 'fighter', 'marksman'],

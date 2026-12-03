@@ -44,6 +44,32 @@ export const SOUNDS = {
   },
   ultGeneric: { layers: [tone('sawtooth', 300, 120, 0, 0.25, 0.5), noise('bandpass', 1500, 600, 0, 0.2, 0.4)] },
 
+  // 連攜絕招
+  comboReady: {
+    layers: [
+      tone('triangle', 659, 880, 0, 0.14, 0.35),
+      tone('sine', 988, 1319, 0.12, 0.22, 0.4),
+    ],
+  },
+  comboBoom: {
+    layers: [
+      tone('sawtooth', 220, 660, 0, 0.22, 0.35),
+      tone('sine', 130, 36, 0.16, 0.55, 0.85),
+      noise('lowpass', 3600, 320, 0.16, 0.5, 0.65),
+      tone('triangle', 523, 1046, 0.22, 0.38, 0.32),
+    ],
+  },
+  comboSlash: {
+    layers: [
+      noise('highpass', 5200, 9200, 0, 0.1, 0.48),
+      tone('sawtooth', 1900, 880, 0, 0.09, 0.28),
+      noise('highpass', 5600, 9600, 0.13, 0.1, 0.52),
+      tone('sawtooth', 2200, 960, 0.13, 0.09, 0.3),
+      noise('highpass', 6000, 10000, 0.26, 0.14, 0.6),
+      tone('sine', 160, 42, 0.26, 0.35, 0.78),
+    ],
+  },
+
   // 魔王
   bossBoom: { layers: [tone('sine', 120, 40, 0, 0.5, 0.9), noise('lowpass', 900, 150, 0, 0.3, 0.6)] },
   bossPoison: { layers: [tone('sine', 90, 60, 0, 0.4, 0.6), noise('highpass', 2500, 5000, 0.05, 0.45, 0.4)] },

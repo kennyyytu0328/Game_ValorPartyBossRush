@@ -1,7 +1,9 @@
 // Battle view: the DOM is built once from the first state, then update() patches text, widths and classes in place.
 // All text goes through h() (textContent); there is no innerHTML here.
+import { activeCombosForParty } from '../../data/combos.js';
+import { canCastCombo } from '../../engine/skills.js';
 import { getBossTarget, getFocus } from '../../engine/targeting.js';
-import { canPlayerControlHero } from '../../net/protocol.js';
+import { canPlayerControlHero, comboControlForPlayer } from '../../net/protocol.js';
 import { clear, h } from '../dom.js';
 import { portrait } from '../portrait.js';
 
@@ -93,6 +95,29 @@ function makeSkillGroup(hero, onCast) {
     h('div', { class: 'skill-owner' }, h('span', { text: hero.name }), ownerTag),
     h('div', { class: 'skill-pair' }, ...buttons.map((b) => b.el)));
   return { el, buttons, ownerTag };
+}
+
+function comboBadgesFor(combo) {
+  const allEffects = (combo.parts ?? []).flatMap((p) => p.effects ?? []);
+  return skillBadgesFor({ responds: combo.responds, effects: allEffects });
+}
+
+function makeComboButton(combo, onCombo) {
+  const badges = comboBadgesFor(combo);
+  const badgeRow = badges.length > 0
+    ? h('span', { class: 'sk-badges' }, ...badges.map((b) => h('span', { class: `sk-badge ${b.cls}`, text: b.label })))
+    : null;
+  const titleEl = h('span', { class: 'combo-title', text: combo.name });
+  const noteEl = h('span', { class: 'combo-note' });
+  const pics = h('span', { class: 'combo-pics' }, portrait('hero', combo.heroes[0]), portrait('hero', combo.heroes[1]));
+  const el = h('button', {
+    class: 'combo-btn is-cooling',
+    attrs: { title: `${combo.name}：${combo.desc}` },
+    onClick: () => onCombo?.(combo.id),
+  }, pics, h('span', { class: 'combo-text' }, titleEl, noteEl), badgeRow);
+  el.style.setProperty('--combo-a', combo.colors?.[0] ?? '#facc15');
+  el.style.setProperty('--combo-b', combo.colors?.[1] ?? '#f97316');
+  return { combo, el, titleEl, noteEl };
 }
 
 function paintActionBadges(cache, key, row, responds = []) {
@@ -205,16 +230,17 @@ function buildShell(v, handlers) {
   v.enemyArea = h('div', { class: 'b-enemies' }, fxZone('enemies'));
   v.coachText = h('div', { class: 'coach-text is-off' });
   v.pingBar = h('div', { class: 'coop-ping-bar is-off' });
+  v.comboBar = h('div', { class: 'b-combos is-off' });
   v.skillBar = h('div', { class: 'b-skills' });
   v.pauseLayer = buildPauseLayer(handlers);
   return h('div', { class: 'battle' },
     buildTop(v, handlers), buildCastRow(v),
     h('div', { class: 'b-arena' }, v.enemyArea, buildHeroRow(v), fxZone('arena')),
-    v.coachText, v.pingBar, v.skillBar, v.pauseLayer);
+    v.coachText, v.pingBar, v.comboBar, v.skillBar, v.pauseLayer);
 }
 
 // Heroes and the boss card are created once from the first state.
-function buildUnits(v, state, { onCast, onFocus }) {
+function buildUnits(v, state, { onCast, onFocus, onCombo }) {
   const boss = state.enemies[0];
   v.topName.textContent = boss.name;
   v.bossCard = makeUnitCard(boss, 'enemy boss-card', onFocus);
@@ -225,6 +251,15 @@ function buildUnits(v, state, { onCast, onFocus }) {
     const skills = makeSkillGroup(hero, onCast);
     v.skillBar.append(skills.el);
     v.heroViews.set(hero.id, { card, skills });
+  }
+  const combos = activeCombosForParty(state.heroes.map((x) => x.id));
+  if (combos.length > 0) {
+    v.comboBar.classList.remove('is-off');
+    for (const combo of combos) {
+      const view = makeComboButton(combo, onCombo);
+      v.comboBar.append(view.el);
+      v.comboViews.set(combo.id, view);
+    }
   }
   const count = (row) => String(state.heroes.filter((x) => x.row === row).length || 1);
   v.frontCol.style.flexGrow = count('front');
@@ -437,9 +472,74 @@ function updateControls(v, extras) {
   }
 }
 
+function comboPresentation(combo, state, coopInfo) {
+  const pair = combo.heroes.map((id) => state.heroes.find((h) => h.id === id));
+  const bothAlive = pair.every((h) => h?.alive);
+  if (!bothAlive) {
+    return { title: combo.name, note: '搭檔倒下', cls: 'combo-btn is-cooling', disabled: true };
+  }
+  const ready = canCastCombo(state, combo.id);
+  if (!ready) {
+    const wait = Math.max(...pair.map((h) => h.cooldowns[1] ?? 0));
+    return { title: combo.name, note: `等待大招 ${Math.ceil(wait)} 秒`, cls: 'combo-btn is-cooling', disabled: true };
+  }
+  const prep = state.comboPrep?.comboId === combo.id ? state.comboPrep : null;
+  if (!coopInfo) {
+    return { title: `⚡ 連攜【${combo.name}】`, note: '按下去合體爆發！', cls: 'combo-btn is-ready', disabled: false };
+  }
+  const { controllableHeroes, needsPartner } = comboControlForPlayer(
+    combo, coopInfo.assignments, coopInfo.myId, coopInfo.isHost,
+  );
+  if (controllableHeroes.length === 0) {
+    return {
+      title: combo.name,
+      note: prep ? '隊友連攜準備中…' : '隊友連攜就緒',
+      cls: 'combo-btn is-spectator',
+      disabled: true,
+    };
+  }
+  if (!needsPartner) {
+    return { title: `⚡ 連攜【${combo.name}】`, note: '按下去合體爆發！', cls: 'combo-btn is-ready', disabled: false };
+  }
+  if (prep) {
+    const secs = Math.max(1, Math.ceil(prep.remaining));
+    if (prep.playerId === coopInfo.myId) {
+      return {
+        title: `等隊友一起按… (${secs}秒)`,
+        note: '再按可取消',
+        cls: 'combo-btn is-waiting',
+        disabled: false,
+      };
+    }
+    return {
+      title: `⚡ 連攜發動【${combo.name}】！`,
+      note: `隊友已就位・快按！(${secs}秒)`,
+      cls: 'combo-btn is-partner-call',
+      disabled: false,
+    };
+  }
+  return { title: `⚡ ${combo.name}`, note: '按下揪隊友一起放！', cls: 'combo-btn is-ready', disabled: false };
+}
+
+function updateCombos(v, state, extras) {
+  if (v.comboViews.size === 0) return;
+  for (const view of v.comboViews.values()) {
+    const { combo, el, titleEl, noteEl } = view;
+    const p = comboPresentation(combo, state, extras.coopInfo);
+    setClass(v.cache, `cbcls:${combo.id}`, el, p.cls);
+    setText(v.cache, `cbtitle:${combo.id}`, titleEl, p.title);
+    setText(v.cache, `cbnote:${combo.id}`, noteEl, p.note);
+    if (v.cache.get(`cbdis:${combo.id}`) !== p.disabled) {
+      v.cache.set(`cbdis:${combo.id}`, p.disabled);
+      el.disabled = p.disabled;
+    }
+  }
+}
+
 export function createBattleView(handlers) {
   const v = {
-    cache: new Map(), heroViews: new Map(), minionViews: new Map(), built: false, speedNow: SPEEDS[0],
+    cache: new Map(), heroViews: new Map(), minionViews: new Map(), comboViews: new Map(),
+    built: false, speedNow: SPEEDS[0],
   };
   v.el = buildShell(v, handlers);
 
@@ -451,6 +551,7 @@ export function createBattleView(handlers) {
     updateEnemies(v, state, focusId, handlers.onFocus, prompt?.kind === 'focus' ? prompt.enemyId : null, extras.scene3d);
     updateCast(v, state, extras.banner);
     updateHeroes(v, state, extras, getBossTarget(state)?.id ?? null);
+    updateCombos(v, state, extras);
     updateControls(v, extras);
   }
 

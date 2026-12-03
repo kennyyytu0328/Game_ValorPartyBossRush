@@ -5,7 +5,9 @@ import { tickBoss } from './boss.js';
 import { tickBossShield } from './boss-shield.js';
 import { dealDamage } from './damage.js';
 import { attackSpeed, onHeroAttack } from './passives.js';
-import { castSkill, tickCooldowns } from './skills.js';
+import {
+  cancelComboPrep, castCombo, castSkill, prepCombo, tickComboPrep, tickCooldowns,
+} from './skills.js';
 import { tickStatuses } from './statuses.js';
 import {
   findUnit, getBossTarget, getFocus, getMinionTarget,
@@ -54,6 +56,7 @@ function copyState(state) {
     heroes: state.heroes.map(copyUnit),
     enemies: state.enemies.map(copyUnit),
     boss: copyBoss(state.boss),
+    comboPrep: state.comboPrep ? { ...state.comboPrep } : null,
     log: copyLog(state.log),
   };
 }
@@ -68,6 +71,9 @@ function applyCommands(work, commands, events) {
   for (const command of commands) {
     if (command?.type === 'focus') applyFocus(work, command.enemyId);
     if (command?.type === 'cast') events.push(...castSkill(work, command));
+    if (command?.type === 'combo') events.push(...castCombo(work, command));
+    if (command?.type === 'comboPrep') events.push(...prepCombo(work, command));
+    if (command?.type === 'comboCancel') events.push(...cancelComboPrep(work, command.comboId));
   }
 }
 
@@ -122,6 +128,7 @@ export function step(state, dt, commands = []) {
   // 2. 狀態每秒結算與到期、冷卻與護盾倒數
   events.push(...tickStatuses(work, dt), ...tickBossShield(work, dt));
   tickCooldowns(work, dt);
+  tickComboPrep(work, dt);
   bossPhase(work, dt, events);
   minionPhase(work, dt, events);
   heroAttacks(work, dt, events);

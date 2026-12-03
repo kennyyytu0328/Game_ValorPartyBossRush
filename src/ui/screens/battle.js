@@ -1,12 +1,14 @@
 // Battle screen: wires the loop, the view, effects, coach and auto-pause to the app.
 import { BOSS_BY_ID } from '../../data/bosses.js';
+import { COMBO_BY_ID } from '../../data/combos.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
 import { createBattle } from '../../engine/state.js';
+import { canCastCombo } from '../../engine/skills.js';
 import { summarize } from '../../engine/result.js';
 import { getAutoCastCommands } from '../../game/assist.js';
 import { getCoopAiCommands } from '../../net/coop-ai.js';
 import {
-  QUICK_PINGS, canPlayerControlHero, hydrateState, serializeState,
+  QUICK_PINGS, canPlayerControlHero, comboControlForPlayer, hydrateState, serializeState,
 } from '../../net/protocol.js';
 import { getCoachPrompt, getResponseSkills } from '../../game/coach.js';
 import { getFailureAdvice } from '../../game/advice.js';
@@ -176,6 +178,38 @@ function makeInputHandlers(ctx, refresh) {
       else ctx.app.audio.play('uiTap');
       refresh();
     },
+    onCombo(comboId) {
+      const combo = COMBO_BY_ID[comboId];
+      if (ui.ended || !combo || !canCastCombo(ui.state, comboId)) return;
+      if (ctx.coopMode && ctx.app.coop) {
+        const st = ctx.app.coop.getState();
+        const isHost = ctx.coopMode === 'host';
+        const { controllableHeroes, needsPartner } = comboControlForPlayer(
+          combo, st.room?.assignments, st.myId, isHost,
+        );
+        if (controllableHeroes.length === 0) return;
+        if (needsPartner) {
+          const prep = ui.state.comboPrep;
+          if (prep?.comboId === comboId) {
+            if (prep.playerId === st.myId) {
+              ctx.loop.queue({ type: 'comboCancel', comboId });
+              ctx.app.audio.play('uiTap');
+            } else {
+              ctx.loop.queue({ type: 'combo', comboId });
+              ctx.coach.release();
+            }
+          } else {
+            ctx.loop.queue({ type: 'comboPrep', comboId, heroId: controllableHeroes[0], playerId: st.myId });
+            ctx.app.audio.play('comboReady');
+          }
+          refresh();
+          return;
+        }
+      }
+      ctx.loop.queue({ type: 'combo', comboId });
+      ctx.coach.release();
+      refresh();
+    },
     onFocus(enemyId) {
       if (ui.ended) return;
       ui.pendingFocus = enemyId;
@@ -297,6 +331,10 @@ function makeHandlers(ctx) {
         if (ev.type === 'heal' && ev.amount > 0) app.audio.play('heal', { jitter: 0.06 });
         else if (ev.type === 'shield') app.audio.play('shield', { jitter: 0.05 });
         else if (ev.type === 'bossShieldBroken') app.audio.play('shatter');
+        else if (ev.type === 'comboReady') {
+          const myId = ctx.coopMode && app.coop ? app.coop.getState().myId : null;
+          if (!myId || ev.playerId !== myId) app.audio.play('comboReady');
+        }
       }
       try {
         presentStage(ctx, state, events);
@@ -388,7 +426,7 @@ export function render(app, params) {
   if (!ctx.ui.state) return bounceToMap(app);
   const on = makeHandlers(ctx);
   ctx.view = createBattleView({
-    onCast: on.onCast, onFocus: on.onFocus, onPause: on.togglePause, onSpeed: on.onSpeed, onLeave: on.onLeave,
+    onCast: on.onCast, onCombo: on.onCombo, onFocus: on.onFocus, onPause: on.togglePause, onSpeed: on.onSpeed, onLeave: on.onLeave,
   });
 
   let remotePaused = false;

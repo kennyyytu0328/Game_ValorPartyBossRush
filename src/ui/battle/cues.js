@@ -10,6 +10,14 @@ function ultimateCue(event, events) {
   return { kind: 'ultimate', heroId: event.sourceId, hitIds: unique(hitIds) };
 }
 
+function comboCue(event, events) {
+  const sources = new Set(event.heroIds ?? []);
+  const hitIds = events
+    .filter((e) => e.type === 'damage' && e.time === event.time && sources.has(e.sourceId))
+    .map((e) => e.targetId);
+  return { kind: 'combo', comboId: event.comboId, heroIds: event.heroIds ?? [], hitIds: unique(hitIds) };
+}
+
 function landingCue(event, state, castTargets) {
   const use = (state.log?.abilityUses ?? []).find((u) => u.abilityId === event.abilityId && u.time === event.time);
   const def = (state.boss?.def?.abilities ?? []).find((a) => a.id === event.abilityId);
@@ -44,6 +52,8 @@ export function createCueTracker() {
     for (const event of events) {
       if (event.type === 'castStart') {
         castTargets.set(event.abilityId, event.targetIds ?? []);
+      } else if (event.type === 'comboUsed') {
+        main.push(comboCue(event, events));
       } else if (event.type === 'skillUsed' && event.skillIndex === ULTIMATE_INDEX) {
         main.push(ultimateCue(event, events));
       } else if (event.type === 'castEnd') {
@@ -54,7 +64,7 @@ export function createCueTracker() {
         main.push({ kind: 'instant', abilityId: event.abilityId });
       }
     }
-    const suppress = main.some((c) => c.kind === 'ultimate' || c.kind === 'landing' || c.kind === 'instant');
+    const suppress = main.some((c) => c.kind === 'combo' || c.kind === 'ultimate' || c.kind === 'landing' || c.kind === 'instant');
     return suppress ? main : [...main, ...basicCues(events, state)];
   }
 

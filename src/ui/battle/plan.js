@@ -1,4 +1,5 @@
 // cue → plan:決定每個 cue 要播的聲音、震動、停頓與畫面。純函式,不碰 DOM 與音訊。
+import { COMBO_BY_ID } from '../../data/combos.js';
 import { BOSS_ID } from '../../engine/constants.js';
 import { CUTIN_MS, HIT_STOP_MS, abilityFx, ultimateFx } from './impact-table.js';
 
@@ -29,6 +30,11 @@ function fxPlan(fx, heroId, targetIds, extra = {}) {
 
 function rawPlan(cue, ctx) {
   switch (cue.kind) {
+    case 'combo': {
+      const combo = COMBO_BY_ID[cue.comboId];
+      if (!combo) return {};
+      return fxPlan(combo.fx, cue.heroIds?.[0] ?? null, cue.hitIds, { holdMs: HIT_STOP_MS });
+    }
     case 'ultimate':
       return fxPlan(ultimateFx(ctx.heroDef(cue.heroId)), cue.heroId, cue.hitIds);
     case 'landing':

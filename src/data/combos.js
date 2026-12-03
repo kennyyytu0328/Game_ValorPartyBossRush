@@ -1,0 +1,158 @@
+// 英雄連攜絕招資料表:兩位特定英雄同隊且大招皆就緒時,可合併消耗雙方大招施放連攜絕招。
+const status = (kind, value, duration, extra = {}) => ({ type: 'status', kind, value, duration, ...extra });
+
+export const COMBO_PREP_SECONDS = 6;
+
+export const COMBOS = [
+  {
+    id: 'flame-meteor',
+    name: '烈焰星隕',
+    desc: '火浪與隕石同時轟炸全場,讓所有敵人同時更怕物理和魔法!',
+    heroes: ['flame-swordsman', 'star-mage'],
+    responds: ['aoe', 'burst'],
+    colors: ['#f97316', '#38bdf8'],
+    fx: { visual: 'meteors', zone: 'enemies', sound: 'comboBoom', shake: 'heavy' },
+    parts: [
+      {
+        heroId: 'flame-swordsman',
+        target: 'allEnemies',
+        effects: [
+          { type: 'damage', power: 2.8, damageType: 'physical', lifesteal: 0.5 },
+          status('vulnerable', 0.25, 7, { damageType: 'physical' }),
+        ],
+      },
+      {
+        heroId: 'star-mage',
+        target: 'allEnemies',
+        effects: [
+          { type: 'damage', power: 3.3, damageType: 'magic' },
+          status('vulnerable', 0.25, 7, { damageType: 'magic' }),
+          status('slow', 0.3, 5),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'frost-meteor',
+    name: '極凍星隕',
+    desc: '先冰凍全場再降下巨型星霜隕石,爆出超大範圍魔法傷害!',
+    heroes: ['star-mage', 'frost-queen'],
+    responds: ['aoe', 'burst'],
+    colors: ['#38bdf8', '#a5f3fc'],
+    fx: { visual: 'blizzard', zone: 'enemies', sound: 'comboBoom', shake: 'heavy' },
+    parts: [
+      {
+        heroId: 'frost-queen',
+        target: 'allEnemies',
+        effects: [
+          status('freeze', 0, 3.5),
+          { type: 'damage', power: 2.4, damageType: 'magic' },
+        ],
+      },
+      {
+        heroId: 'star-mage',
+        target: 'allEnemies',
+        effects: [
+          { type: 'damage', power: 3.3, damageType: 'magic' },
+          status('vulnerable', 0.25, 6, { damageType: 'magic' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'shadow-thunder-slash',
+    name: '影雷三連斬',
+    desc: '雙刺客聯手爆出三連致命重斬,魔王讀條時傷害更加倍!',
+    heroes: ['shadow-blade', 'storm-duelist'],
+    responds: ['burst'],
+    colors: ['#c084fc', '#facc15'],
+    fx: { visual: 'slash', zone: 'target', sound: 'comboSlash', shake: 'heavy' },
+    parts: [
+      {
+        heroId: 'shadow-blade',
+        target: 'focus',
+        effects: [
+          { type: 'damage', power: 2.25, damageType: 'physical', hits: 2, bonusIfCasting: 1.8 },
+        ],
+      },
+      {
+        heroId: 'storm-duelist',
+        target: 'focus',
+        effects: [
+          { type: 'damage', power: 5.1, damageType: 'physical', bonusIfCasting: 1.8 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'arrow-barrage',
+    name: '箭雨烈砲',
+    desc: '三波箭雨配上烈焰火砲齊射全場並破甲,火力瞬間傾瀉!',
+    heroes: ['gale-ranger', 'ember-gunner'],
+    responds: ['aoe', 'burst'],
+    colors: ['#4ade80', '#fb923c'],
+    fx: { visual: 'fire-sweep', zone: 'enemies', sound: 'comboBoom', shake: 'heavy' },
+    parts: [
+      {
+        heroId: 'gale-ranger',
+        target: 'allEnemies',
+        effects: [
+          { type: 'damage', power: 1.15, damageType: 'physical', hits: 3 },
+        ],
+      },
+      {
+        heroId: 'gale-ranger',
+        target: 'self',
+        effects: [
+          status('haste', 0.6, 5),
+        ],
+      },
+      {
+        heroId: 'ember-gunner',
+        target: 'allEnemies',
+        effects: [
+          { type: 'damage', power: 3.0, damageType: 'physical' },
+          status('vulnerable', 0.25, 7, { damageType: 'physical' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'thunder-avalanche',
+    name: '雷霆雪崩',
+    desc: '天雷重劈目標、雪崩橫掃全場,造成重度破甲並吸取大量生命!',
+    heroes: ['thunder-valkyrie', 'winter-berserker'],
+    responds: ['aoe', 'burst'],
+    colors: ['#facc15', '#60a5fa'],
+    fx: { visual: 'blizzard', zone: 'enemies', sound: 'comboBoom', shake: 'heavy' },
+    parts: [
+      {
+        heroId: 'thunder-valkyrie',
+        target: 'focus',
+        effects: [
+          { type: 'damage', power: 4.2, damageType: 'physical' },
+          status('vulnerable', 0.3, 7, { damageType: 'physical' }),
+        ],
+      },
+      {
+        heroId: 'winter-berserker',
+        target: 'allEnemies',
+        effects: [
+          { type: 'damage', power: 3.4, damageType: 'physical', lifesteal: 0.4 },
+          status('slow', 0.25, 5),
+        ],
+      },
+    ],
+  },
+];
+
+export const COMBO_BY_ID = Object.fromEntries(COMBOS.map((c) => [c.id, c]));
+
+export function activeCombosForParty(partyIds) {
+  const set = new Set(partyIds);
+  return COMBOS.filter((c) => c.heroes.every((id) => set.has(id)));
+}
+
+export function combosForHero(heroId) {
+  return COMBOS.filter((c) => c.heroes.includes(heroId));
+}
