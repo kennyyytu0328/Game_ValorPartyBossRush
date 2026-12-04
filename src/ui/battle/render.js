@@ -373,18 +373,19 @@ function updateCast(v, state, banner) {
 }
 
 function castBonusOf(hero, skillIndex, bossCasting) {
-  if (!bossCasting || !hero.alive || hero.cooldowns[skillIndex] > 0) return 0;
+  if (!bossCasting || !hero.alive || isSealed(hero) || hero.cooldowns[skillIndex] > 0) return 0;
   const eff = hero.def.skills[skillIndex]?.effects?.find((e) => e.bonusIfCasting > 1);
   return eff ? eff.bonusIfCasting : 0;
 }
 
 function skillFlags(hero, key, cooling, ctx, castBonus) {
+  const sealed = hero.alive && isSealed(hero);
   return [
     cooling || !hero.alive ? 'cooling' : '',
-    hero.alive && isSealed(hero) ? 'is-sealed' : '',
-    !cooling && hero.alive && ctx.respond.has(key) ? 'respond' : '',
+    sealed ? 'is-sealed' : '',
+    !cooling && hero.alive && !sealed && ctx.respond.has(key) ? 'respond' : '',
     castBonus > 1 ? 'bonus-window' : '',
-    ctx.coach === key ? 'coach' : '',
+    ctx.coach === key && !sealed ? 'coach' : '',
     ctx.queued?.has(key) ? 'queued' : '',
   ].filter(Boolean);
 }

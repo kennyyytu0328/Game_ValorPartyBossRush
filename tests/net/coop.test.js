@@ -216,9 +216,9 @@ describe('net/coop-ai', () => {
     });
     it('casts aurora-oracle cleanse when an ally is sealed', () => {
       const state = makeAiBattle('void-mage');
+      isolateSkill(state, 'aurora-oracle', 0);
       sealed(state, 'shield-knight');
-      const cmds = getCoopAiCommands(state, ['aurora-oracle']);
-      expect(cmds.map((c) => c.heroId)).toEqual(['aurora-oracle']);
+      expect(getCoopAiCommands(state, ['aurora-oracle'])).toContainEqual(cast('aurora-oracle', 0));
     });
     it('issues no command for an AI hero that is itself sealed', () => {
       const state = makeAiBattle('void-mage');

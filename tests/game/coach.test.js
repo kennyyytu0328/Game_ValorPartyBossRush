@@ -47,3 +47,19 @@ describe('getResponseSkills', () => {
     expect(getResponseSkills(casting([knight, priest]))).toEqual([{ heroId: 'k', skillIndex: 0 }, { heroId: 'k', skillIndex: 1 }]);
   });
 });
+
+describe('getCoachPrompt with a sealed hero', () => {
+  const sealHero = (state, id) => ({ ...state, heroes: state.heroes.map((h) => (h.id === id ? { ...h, statuses: [{ kind: 'seal', value: 0, remaining: 8, cleansable: true }] } : h)) });
+  const knight2 = hero('k2', '騎士二', { name: '二盾', responds: ['mitigate'] }, {}, { role: 'tank' });
+  it('does not name or highlight a sealed hero when they are the only responder', () => {
+    const s = sealHero(casting([knight, priest]), 'k');
+    expect(getCoachPrompt(s)).toBeNull();
+    expect(getResponseSkills(s)).toEqual([]);
+  });
+  it('picks another eligible hero when the first responder is sealed', () => {
+    const s = sealHero(casting([knight, knight2]), 'k');
+    expect(getCoachPrompt(s)).toMatchObject({ heroId: 'k2', skillIndex: 0 });
+    expect(getResponseSkills(s).every((r) => r.heroId === 'k2')).toBe(true);
+  });
+});
+

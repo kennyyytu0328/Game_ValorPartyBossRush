@@ -22,6 +22,7 @@ import {
 import { buildArenaEnvironment } from './environments.js';
 import { createEnemyModel, createHeroModel } from './models.js';
 import { createVfxManager } from './vfx.js';
+import { telegraphFollowId } from './telegraph.js';
 
 const CAMERA_BASE = new Vector3(0, 12.2, 16.8);
 const CAMERA_LOOK = new Vector3(0, 0.65, 0.25);
@@ -298,12 +299,6 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
     }
   }
 
-  // The id of the one hero a cast is aimed at, or null when it is aimed at several or none.
-  function singleHeroTarget(state, cast) {
-    const heroIds = (cast.targetIds ?? []).filter((id) => state.heroes.some((x) => x.id === id));
-    return heroIds.length === 1 ? heroIds[0] : null;
-  }
-
   function syncState(state, { focusId, bossTargetId }) {
     if (disposed) return;
     ensureUnits(state);
@@ -318,7 +313,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
       let radius = 4.6;
       let cx = 0;
       let cz = 2.65;
-      const single = singleHeroTarget(state, cast);
+      const single = telegraphFollowId(ability, cast);
       if (single) {
         const tUnit = units.get(single);
         if (tUnit) { cx = tUnit.basePos.x; cz = tUnit.basePos.z; }

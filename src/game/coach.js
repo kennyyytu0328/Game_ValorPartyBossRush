@@ -1,4 +1,5 @@
 import { getFocus } from '../engine/targeting.js';
+import { isSealed } from '../engine/statuses.js';
 
 export const COACH_HP_DANGER = 0.35;
 const FOCUS_TEXT = '點一下小怪,全隊先打牠!';
@@ -28,7 +29,7 @@ export function getNeeds(state) {
 function usableSkills(state) {
   const out = [];
   for (const hero of state.heroes) {
-    if (!hero.alive) continue;
+    if (!hero.alive || isSealed(hero)) continue;
     hero.def.skills.forEach((skill, skillIndex) => {
       if (hero.cooldowns[skillIndex] === 0) out.push({ hero, skill, skillIndex });
     });
