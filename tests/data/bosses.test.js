@@ -130,12 +130,16 @@ describe('第四章魔王', () => {
     let ambush = null;
     while (ambush === null && state.time < CHANT_SECONDS) {
       const result = step(state, TICK, []);
-      state = { ...result.state, heroes: result.state.heroes.map((h) => ({ ...h, hp: h.maxHp })) };
+      // 全員滿血,只讓最脆後排少 1 點,確保 lowestHpBack 選中他(不依賴隊伍順序)
+      state = {
+        ...result.state,
+        heroes: result.state.heroes.map((h) => ({ ...h, hp: h.id === weakest.id ? h.maxHp - 1 : h.maxHp })),
+      };
       const end = result.events.findIndex((e) => e.type === 'castEnd' && e.abilityId === 'shadow-ambush');
-      ambush = end < 0 ? null : result.events.slice(end).find((e) => e.type === 'damage') ?? null;
+      ambush = end < 0 ? null : result.events.slice(end).find((e) => e.type === 'damage' && e.targetId === weakest.id) ?? null;
     }
     expect(back.length).toBeGreaterThan(0);
     expect(ambush).not.toBeNull();
-    expect(ambush.amount).toBeLessThan(weakest.maxHp);
+    expect(ambush.amount).toBeLessThan(weakest.maxHp - 1);
   });
 });

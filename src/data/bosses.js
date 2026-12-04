@@ -426,7 +426,7 @@ export const BOSSES = [
     id: 'void-mage', name: '虛空法師', stage: '4-3', chapter: 4, chapterBoss: true, recommendedLevel: 19,
     base: { hp: 60000, atk: 285, attackInterval: 2.35, mitigation: { physical: 0, magic: 0.3 }, damageType: 'magic' },
     info: {
-      traits: ['虛空深淵的終極魔王,虛空吟唱會重創並灼燒全隊。', '牠的虛空牢籠會封印攻擊最強的英雄,讓他無法出手。'],
+      traits: ['虛空深淵的終極魔王,虛空吟唱會重創並灼燒全隊。', '牠的虛空牢籠會封印不會解除狀態的英雄裡攻擊最強的,讓他無法出手。'],
       recommendedRoles: ['support', 'assassin', 'fighter'],
       required: ['interrupt', 'cleanse'],
       tips: [
@@ -437,7 +437,7 @@ export const BOSSES = [
     },
     abilities: [
       {
-        id: 'void-chant', name: '虛空吟唱', hint: '法師正在吟唱!快用打斷技能阻止',
+        id: 'void-chant', name: '虛空吟唱', hint: '虛空法師正在吟唱!快用打斷技能阻止',
         trigger: { type: 'interval', every: 20, first: 10 },
         castTime: 3, interruptible: true, target: 'allHeroes',
         responds: ['interrupt'],
@@ -447,7 +447,7 @@ export const BOSSES = [
         ],
       },
       {
-        id: 'void-cage', name: '虛空牢籠', hint: '有人被關進牢籠!用解除狀態救他',
+        id: 'void-cage', name: '虛空牢籠', hint: '牢籠要關人了!準備用解除狀態救他',
         trigger: { type: 'interval', every: 20, first: 13 },
         castTime: 2.5, interruptible: false, target: 'topAtkNonCleanser',
         responds: ['cleanse'],
