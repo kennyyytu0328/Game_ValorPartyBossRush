@@ -108,3 +108,74 @@ describe('combo engine execution', () => {
     });
   });
 });
+
+describe('chapter 4 combos', () => {
+  const NEW_IDS = ['sun-moon', 'thorn-breaker', 'star-shadow'];
+  const SEAL = { kind: 'seal', value: 0, remaining: 8, cleansable: true };
+  const DOT = { kind: 'dot', value: 0.1, remaining: 9, cleansable: true, sourceAtk: 100 };
+  const HURT_HP = 100;
+  const CAST_TIME = 3;
+  const bossHp = (s) => s.enemies[0].hp;
+
+  it('adds three new combos with valid heroes, and each is found for a party holding its pair', () => {
+    expect(COMBOS).toHaveLength(8);
+    expect(COMBOS.map((c) => c.id)).toEqual(expect.arrayContaining(NEW_IDS));
+    for (const id of NEW_IDS) {
+      const combo = COMBO_BY_ID[id];
+      for (const heroId of combo.heroes) expect(HERO_BY_ID[heroId]).toBeTruthy();
+      expect(SOUNDS[combo.fx.sound]).toBeTruthy();
+      expect(activeCombosForParty(['shield-knight', ...combo.heroes]).map((c) => c.id)).toContain(id);
+    }
+  });
+
+  it('sun-moon heals a damaged ally, removes a cleansable dot and damages the boss', () => {
+    const s0 = makeBattle(['moon-mystic', 'dawn-priest', 'shield-knight']);
+    const knight = s0.heroes[2];
+    knight.hp = HURT_HP;
+    knight.statuses.push({ ...DOT });
+    const { state } = step(s0, 0.1, [{ type: 'combo', comboId: 'sun-moon' }]);
+    expect(state.heroes[2].hp).toBeGreaterThan(HURT_HP);
+    expect(state.heroes[2].statuses.some((st) => st.kind === 'dot')).toBe(false);
+    expect(bossHp(state)).toBeLessThan(bossHp(s0));
+  });
+
+  it('thorn-breaker cleanses allies, mitigates and hits harder during a boss cast', () => {
+    const party = ['curse-breaker', 'forest-guardian'];
+    const calm = makeBattle(party);
+    calm.heroes[1].statuses.push({ ...DOT });
+    const casting = makeBattle(party);
+    casting.boss.cast = { abilityId: 'x', remaining: CAST_TIME, total: CAST_TIME, targetIds: [] };
+    const act = [{ type: 'combo', comboId: 'thorn-breaker' }];
+    const { state: a } = step(calm, 0.1, act);
+    const { state: b } = step(casting, 0.1, act);
+    expect(a.heroes[1].statuses.some((st) => st.kind === 'dot')).toBe(false);
+    expect(a.heroes[1].statuses.some((st) => st.kind === 'mitigate')).toBe(true);
+    expect(bossHp(b)).toBeLessThan(bossHp(a));
+  });
+
+  it('star-shadow hurts more during a boss cast and buffs the party first', () => {
+    const party = ['void-walker', 'starlight-bard'];
+    const calm = makeBattle(party);
+    const casting = makeBattle(party);
+    casting.boss.cast = { abilityId: 'x', remaining: CAST_TIME, total: CAST_TIME, targetIds: [] };
+    const act = [{ type: 'combo', comboId: 'star-shadow' }];
+    const { state: a } = step(calm, 0.1, act);
+    const { state: b } = step(casting, 0.1, act);
+    expect(bossHp(a)).toBeLessThan(bossHp(calm));
+    expect(bossHp(b)).toBeLessThan(bossHp(a));
+    for (const kind of ['atkUp', 'haste']) {
+      expect(a.heroes.every((h) => h.statuses.some((st) => st.kind === kind))).toBe(true);
+    }
+  });
+
+  it('a sealed partner blocks each new combo', () => {
+    for (const id of NEW_IDS) {
+      for (const index of [0, 1]) {
+        const s = makeBattle(COMBO_BY_ID[id].heroes);
+        expect(canCastCombo(s, id)).toBe(true);
+        s.heroes[index].statuses.push({ ...SEAL });
+        expect(canCastCombo(s, id)).toBe(false);
+      }
+    }
+  });
+});

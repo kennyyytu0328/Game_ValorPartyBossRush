@@ -144,6 +144,86 @@ export const COMBOS = [
       },
     ],
   },
+  {
+    id: 'sun-moon',
+    name: '日月同輝',
+    desc: '晨光治癒全隊並淨化異常,月華同時重擊全場敵人讓他們更怕魔法!',
+    heroes: ['moon-mystic', 'dawn-priest'],
+    responds: ['heal', 'cleanse', 'aoe'],
+    colors: ['#fde68a', '#a78bfa'],
+    fx: { visual: 'meteors', zone: 'enemies', sound: 'comboBoom', shake: 'heavy' },
+    parts: [
+      {
+        heroId: 'dawn-priest',
+        target: 'allAllies',
+        effects: [
+          { type: 'heal', percentMaxHp: 0.25 },
+          { type: 'cleanse' },
+        ],
+      },
+      {
+        heroId: 'moon-mystic',
+        target: 'allEnemies',
+        effects: [
+          { type: 'damage', power: 3.4, damageType: 'magic' },
+          status('vulnerable', 0.25, 7, { damageType: 'magic' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'thorn-breaker',
+    name: '破魔荊棘',
+    desc: '荊棘護盾淨化全隊並減傷,破魔重箭狠狠射向目標,魔王讀條時更痛!',
+    heroes: ['curse-breaker', 'forest-guardian'],
+    responds: ['cleanse', 'mitigate', 'burst'],
+    colors: ['#4ade80', '#f472b6'],
+    fx: { visual: 'slash', zone: 'target', sound: 'comboSlash', shake: 'heavy' },
+    parts: [
+      {
+        heroId: 'forest-guardian',
+        target: 'allAllies',
+        effects: [
+          { type: 'cleanse' },
+          status('mitigate', 0.3, 5),
+        ],
+      },
+      {
+        heroId: 'curse-breaker',
+        target: 'focus',
+        effects: [
+          { type: 'damage', power: 5.2, damageType: 'physical', bonusIfCasting: 1.6 },
+          status('vulnerable', 0.3, 7, { damageType: 'physical' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'star-shadow',
+    name: '星影絕殺',
+    desc: '詩人的樂曲讓全隊攻擊與速度暴增,虛空一擊緊接而來,魔王讀條時傷害更大!',
+    heroes: ['void-walker', 'starlight-bard'],
+    responds: ['burst'],
+    colors: ['#818cf8', '#fbbf24'],
+    fx: { visual: 'slash', zone: 'target', sound: 'comboSlash', shake: 'heavy' },
+    parts: [
+      {
+        heroId: 'starlight-bard',
+        target: 'allAllies',
+        effects: [
+          status('atkUp', 0.35, 7),
+          status('haste', 0.35, 7),
+        ],
+      },
+      {
+        heroId: 'void-walker',
+        target: 'focus',
+        effects: [
+          { type: 'damage', power: 5.4, damageType: 'magic', bonusIfCasting: 1.8 },
+        ],
+      },
+    ],
+  },
 ];
 
 export const COMBO_BY_ID = Object.fromEntries(COMBOS.map((c) => [c.id, c]));
