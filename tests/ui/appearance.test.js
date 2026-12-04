@@ -7,7 +7,7 @@ import {
   BOSS_LOOK, MINION_LOOK, CHAPTER_LOOK, bossLook, minionLook, chapterLook,
 } from '../../src/ui/3d/appearance.js';
 import { ENEMY_BUILDERS, HERO_STYLE } from '../../src/ui/3d/models.js';
-import { ENV_PRESETS } from '../../src/ui/3d/environments.js';
+import { ENV_PRESETS, PROP_BUILDERS } from '../../src/ui/3d/environments.js';
 import { GROUND_THEMES } from '../../src/ui/3d/textures.js';
 import { BOSS_THEME } from '../../src/ui/3d/showcase.js';
 import { CHAPTER_TRACKS } from '../../src/ui/audio/bgm.js';
@@ -24,7 +24,11 @@ describe('boss appearance tables', () => {
     expect(typeof ENEMY_BUILDERS[BOSS_LOOK[id].model]).toBe('function');
   });
 
-  it.todo('every BOSS_LOOK prop kind is a key of PROP_BUILDERS (Task 3)');
+  it('every BOSS_LOOK prop kind is a key of PROP_BUILDERS', () => {
+    const kinds = Object.values(BOSS_LOOK).flatMap((look) => look.props.map((p) => p.kind));
+    expect(kinds.length).toBeGreaterThan(0);
+    for (const kind of kinds) expect(typeof PROP_BUILDERS[kind]).toBe('function');
+  });
 
   it.each(MINION_IDS)('minion %s has a look and a builder', (id) => {
     expect(MINION_LOOK[id]).toBeDefined();

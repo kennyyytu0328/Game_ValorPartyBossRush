@@ -34,6 +34,7 @@ import {
   createLiquidTexture,
   createSurfaceTexture,
 } from './textures.js';
+import { bossLook } from './appearance.js';
 
 export const ENV_PRESETS = {
   'stone-golem': {
@@ -315,8 +316,49 @@ function buildAmbientParticles(colorHex, count = 70) {
   return { points, phases };
 }
 
+function envPreset(bossId) {
+  const preset = ENV_PRESETS[bossId];
+  if (!preset) throw new Error(`missing appearance: environment ${bossId}`);
+  return preset;
+}
+
+function addLanterns(root, { spots, color }, anim) {
+  for (const [x, z] of spots) {
+    const l = buildCrystalLantern(x, z, color);
+    root.add(l.group);
+    anim.crystals.push(l.crystal);
+  }
+}
+
+function addBraziers(root, { spots }, anim) {
+  for (const [x, z] of spots) {
+    const b = buildWarBrazier(x, z);
+    root.add(b.group);
+    anim.flames.push(b.flame);
+  }
+}
+
+// Prop kinds usable in BOSS_LOOK[*].props; each takes (root, params, anim).
+export const PROP_BUILDERS = {
+  rocks: (root, { spots, color, accent, texture }) => {
+    for (const [x, z, s] of spots) root.add(buildRockCluster(x, z, s, color, accent, texture));
+  },
+  trees: (root, { spots }) => {
+    for (const [x, z, s] of spots) root.add(buildStylizedTree(x, z, s));
+  },
+  mushrooms: (root, { spots }) => {
+    for (const [x, z, s, cap, glow] of spots) root.add(buildGiantMushroom(x, z, s, cap, glow));
+  },
+  banners: (root, { spots }) => {
+    for (const [x, z, rot] of spots) root.add(buildWarBanner(x, z, rot));
+  },
+  lanterns: addLanterns,
+  braziers: addBraziers,
+};
+
 export function buildArenaEnvironment(scene, bossId) {
-  const preset = ENV_PRESETS[bossId] ?? ENV_PRESETS['stone-golem'];
+  const look = bossLook(bossId);
+  const preset = envPreset(bossId);
   scene.background = new Color(preset.sky);
   scene.fog = new FogExp2(preset.fog, preset.fogDensity);
 
@@ -381,16 +423,14 @@ export function buildArenaEnvironment(scene, bossId) {
   root.add(runeRing);
 
   // Flowing animated water / spore stream / lava river / frozen creek along back-right edge
-  const isLava = bossId === 'goblin-chief' || bossId === 'lava-colossus' || bossId === 'flame-shaman' || bossId === 'magma-dragon';
-  const isFrost = bossId === 'frost-yeti' || bossId === 'ice-lich' || bossId === 'frost-wyrm';
-  const liquidKind = isLava ? 'lava' : isFrost ? 'ice' : bossId === 'spore-king' ? 'spore' : 'water';
-  const liquidTex = createLiquidTexture(liquidKind);
+  const { liquid } = look;
+  const liquidTex = createLiquidTexture(liquid.kind);
   const waterMat = new MeshStandardMaterial({
     color: 0xffffff,
     map: liquidTex,
     emissive: preset.waterColor,
     emissiveMap: liquidTex,
-    emissiveIntensity: isLava ? 1.1 : 0.35,
+    emissiveIntensity: liquid.emissiveIntensity,
     roughness: 0.18,
     metalness: 0.25,
     transparent: true,
@@ -405,105 +445,8 @@ export function buildArenaEnvironment(scene, bossId) {
   const animatedCrystals = [];
   const animatedFlames = [];
 
-  if (bossId === 'stone-golem') {
-    // Lush forest ruins: mossy rocks, stylized trees, glowing blue crystal lanterns (like background_example.jpg)
-    const rockSpots = [
-      [-8.5, -5.5, 1.35], [-6.8, -7.8, 1.1], [7.8, -4.2, 1.2], [9.2, 0.8, 1.15],
-      [-9.5, 1.5, 1.25], [8.5, 4.8, 0.95], [-8.2, 5.2, 0.9],
-    ];
-    for (const [x, z, s] of rockSpots) root.add(buildRockCluster(x, z, s, 0x6b7b85, 0x3f8f4e));
-
-    const treeSpots = [
-      [-9.8, -7.2, 1.2], [-4.8, -9.2, 1.35], [4.5, -9.0, 1.25], [10.2, -5.8, 1.15],
-      [-10.8, -1.5, 1.1], [10.5, 2.5, 1.0],
-    ];
-    for (const [x, z, s] of treeSpots) root.add(buildStylizedTree(x, z, s));
-
-    const lanternSpots = [[-6.5, -3.5], [6.5, -3.5], [-6.8, 3.6], [6.8, 3.6]];
-    for (const [x, z] of lanternSpots) {
-      const l = buildCrystalLantern(x, z, 0x4de6ff);
-      root.add(l.group);
-      animatedCrystals.push(l.crystal);
-    }
-  } else if (bossId === 'spore-king') {
-    // Bioluminescent mushroom cavern
-    const mushSpots = [
-      [-8.2, -5.8, 1.5, 0x7b3fe4, 0x52ffc8], [-5.2, -8.5, 1.8, 0x5a2ec2, 0x8dff70],
-      [5.5, -8.2, 1.7, 0x8f3fe4, 0x42e6ff], [8.5, -4.5, 1.4, 0x6b32c9, 0x52ffc8],
-      [-9.2, 1.5, 1.3, 0x7b3fe4, 0x52ffc8], [9.2, 2.2, 1.25, 0x5a2ec2, 0x8dff70],
-      [-7.2, 5.0, 1.0, 0x8f3fe4, 0x42e6ff], [7.5, 5.2, 1.0, 0x6b32c9, 0x52ffc8],
-    ];
-    for (const [x, z, s, c, g] of mushSpots) root.add(buildGiantMushroom(x, z, s, c, g));
-
-    const rockSpots = [[-7.2, -2.5, 1.0], [7.5, -1.5, 1.1], [0, -9.5, 1.6]];
-    for (const [x, z, s] of rockSpots) root.add(buildRockCluster(x, z, s, 0x3b3161, 0x2fd6a0));
-
-    const lanternSpots = [[-6.2, -4.0], [6.2, -4.0]];
-    for (const [x, z] of lanternSpots) {
-      const l = buildCrystalLantern(x, z, 0x52ffc8);
-      root.add(l.group);
-      animatedCrystals.push(l.crystal);
-    }
-  } else if (bossId === 'lava-colossus' || bossId === 'flame-shaman' || bossId === 'magma-dragon') {
-    // Chapter 2: Volcanic Lava Cavern arenas with basalt spires, molten crystals & blazing braziers
-    const spireColor = bossId === 'magma-dragon' ? 0x291d22 : 0x3d2e33;
-    const glowAccent = bossId === 'flame-shaman' ? 0xffb733 : 0xff5a1f;
-    const rockSpots = [
-      [-9.0, -5.5, 1.7], [-5.2, -9.0, 1.9], [5.4, -8.8, 1.9], [9.2, -5.0, 1.65],
-      [-9.8, 1.4, 1.45], [9.8, 1.6, 1.45], [0, -10.2, 2.1],
-    ];
-    for (const [x, z, s] of rockSpots) root.add(buildRockCluster(x, z, s, 0xd8d0d8, glowAccent, 'magma-rock'));
-
-    const brazierSpots = [[-6.0, -3.8], [6.0, -3.8], [-6.8, 3.0], [6.8, 3.0]];
-    for (const [x, z] of brazierSpots) {
-      const b = buildWarBrazier(x, z);
-      root.add(b.group);
-      animatedFlames.push(b.flame);
-    }
-
-    if (bossId === 'flame-shaman' || bossId === 'magma-dragon') {
-      const crystalSpots = [[-7.6, -1.0], [7.6, -1.0], [-4.2, -7.2], [4.2, -7.2]];
-      for (const [x, z] of crystalSpots) {
-        const l = buildCrystalLantern(x, z, glowAccent);
-        root.add(l.group);
-        animatedCrystals.push(l.crystal);
-      }
-    }
-  } else if (isFrost) {
-    // Chapter 3: Frost Tundra glacier spires & aurora ice crystal lanterns
-    const iceAccent = bossId === 'frost-wyrm' ? 0x5eead4 : 0x38bdf8;
-    const rockSpots = [
-      [-9.0, -5.5, 1.7], [-5.2, -9.0, 1.9], [5.4, -8.8, 1.9], [9.2, -5.0, 1.65],
-      [-9.8, 1.4, 1.45], [9.8, 1.6, 1.45], [0, -10.2, 2.1],
-    ];
-    for (const [x, z, s] of rockSpots) root.add(buildRockCluster(x, z, s, 0xdbf4ff, iceAccent, 'ice-rock'));
-
-    const crystalSpots = [[-6.0, -3.8], [6.0, -3.8], [-6.8, 3.0], [6.8, 3.0], [-4.2, -7.2], [4.2, -7.2]];
-    for (const [x, z] of crystalSpots) {
-      const l = buildCrystalLantern(x, z, iceAccent);
-      root.add(l.group);
-      animatedCrystals.push(l.crystal);
-    }
-  } else {
-    // Goblin Chieftain: torch-lit war camp canyon
-    const rockSpots = [
-      [-8.8, -5.2, 1.5], [-5.5, -8.8, 1.7], [5.8, -8.6, 1.6], [8.8, -4.6, 1.4],
-      [-9.5, 1.5, 1.3], [9.5, 1.8, 1.3],
-    ];
-    for (const [x, z, s] of rockSpots) root.add(buildRockCluster(x, z, s, 0x6e4a35, 0x4a2f22));
-
-    const bannerSpots = [
-      [-6.8, -5.8, 0.5], [6.8, -5.8, -0.5], [-7.8, 0.2, 1.1], [7.8, 0.2, -1.1],
-    ];
-    for (const [x, z, r] of bannerSpots) root.add(buildWarBanner(x, z, r));
-
-    const brazierSpots = [[-5.8, -3.4], [5.8, -3.4], [-6.6, 3.2], [6.6, 3.2]];
-    for (const [x, z] of brazierSpots) {
-      const b = buildWarBrazier(x, z);
-      root.add(b.group);
-      animatedFlames.push(b.flame);
-    }
-  }
+  const anim = { crystals: animatedCrystals, flames: animatedFlames };
+  for (const prop of look.props) PROP_BUILDERS[prop.kind](root, prop, anim);
 
   // Drifting ambient 3D particles
   const ambientParticles = buildAmbientParticles(preset.particleColor, 72);
@@ -529,7 +472,7 @@ export function buildArenaEnvironment(scene, bossId) {
     },
     update(dt, time) {
       runeRing.rotation.z = time * 0.14;
-      liquidTex.offset.x = (liquidTex.offset.x + dt * (isLava ? 0.1 : 0.18)) % 1;
+      liquidTex.offset.x = (liquidTex.offset.x + dt * liquid.flowSpeed) % 1;
       for (let i = 0; i < animatedCrystals.length; i += 1) {
         const c = animatedCrystals[i];
         c.position.y = 1.95 + Math.sin(time * 2.4 + i * 1.4) * 0.12;
