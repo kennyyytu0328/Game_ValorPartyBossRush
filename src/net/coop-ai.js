@@ -54,15 +54,26 @@ function shouldHealOrShield(state, isUltimate) {
   return !ability.interruptible || state.boss.cast.remaining <= URGENT_CAST_REMAINING;
 }
 
+function bossCanEver(state, test) {
+  return (state.boss.def.abilities ?? []).some(test);
+}
+
 function shouldCastSkill(state, skill, isUltimate) {
   const traits = skillTraits(skill);
   const ability = activeBossAbility(state);
-  if (traits.interrupt) return Boolean(ability?.interruptible);
-  if (traits.cleanse) {
-    return anyHeroCleansable(state) || (traits.heal && anyHeroBelow(state, CLEANSE_HEAL_BELOW));
+  const supports = (traits.heal || traits.shield) && !traits.damage;
+  // Rules 1 and 4 hold a skill only if this boss can ever give it a moment to fire.
+  if (traits.interrupt && bossCanEver(state, (a) => a.interruptible)) {
+    return Boolean(ability?.interruptible);
   }
-  if ((traits.heal || traits.shield) && !traits.damage) return shouldHealOrShield(state, isUltimate);
-  if (traits.mitigate && !traits.damage) return Boolean(ability?.responds?.includes('mitigate'));
+  if (traits.cleanse) {
+    const cleanseNow = anyHeroCleansable(state) || (traits.heal && anyHeroBelow(state, CLEANSE_HEAL_BELOW));
+    return cleanseNow || (supports && shouldHealOrShield(state, isUltimate));
+  }
+  if (supports) return shouldHealOrShield(state, isUltimate);
+  if (traits.mitigate && !traits.damage && bossCanEver(state, (a) => a.responds?.includes('mitigate'))) {
+    return Boolean(ability?.responds?.includes('mitigate'));
+  }
   if (traits.castBonus && isUltimate) return Boolean(ability) || bossBelow(state, EXECUTE_BOSS_BELOW);
   return true;
 }

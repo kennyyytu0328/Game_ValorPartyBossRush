@@ -154,6 +154,29 @@ describe('net/coop-ai', () => {
     expect(getCoopAiCommands(state, ['shield-knight'])).toContainEqual(cast('shield-knight', 1));
   });
 
+  it('casts an interrupt skill when ready against a boss with nothing to interrupt', () => {
+    const state = makeAiBattle('stone-golem');
+    isolateSkill(state, 'shadow-blade', 0);
+    expect(getCoopAiCommands(state, ['shadow-blade'])).toContainEqual(cast('shadow-blade', 0));
+  });
+
+  it('casts a mitigate skill when ready against a boss with nothing to mitigate', () => {
+    const state = makeAiBattle('spore-king');
+    isolateSkill(state, 'shield-knight', 0);
+    expect(getCoopAiCommands(state, ['shield-knight'])).toContainEqual(cast('shield-knight', 0));
+  });
+
+  it('holds a shield-and-cleanse ultimate until a dangerous cast, a low hero or a cleansable status', () => {
+    const state = makeAiBattle('stone-golem', ['glacier-paladin', 'shield-knight', 'dawn-priest', 'star-mage', 'shadow-blade']);
+    isolateSkill(state, 'glacier-paladin', 1);
+    expect(getCoopAiCommands(state, ['glacier-paladin'])).not.toContainEqual(cast('glacier-paladin', 1));
+    withCast(state, 'earth-smash');
+    expect(getCoopAiCommands(state, ['glacier-paladin'])).toContainEqual(cast('glacier-paladin', 1));
+    state.boss.cast = null;
+    heroOf(state, 'star-mage').statuses.push({ kind: 'slow', value: 0.2, remaining: 5, cleansable: true });
+    expect(getCoopAiCommands(state, ['glacier-paladin'])).toContainEqual(cast('glacier-paladin', 1));
+  });
+
   it('holds a cast-bonus ultimate until the boss is casting or nearly dead', () => {
     const state = makeAiBattle('goblin-chief');
     isolateSkill(state, 'shadow-blade', 1);
