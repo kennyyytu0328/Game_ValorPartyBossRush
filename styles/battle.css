@@ -313,7 +313,21 @@
 }
 
 .skill-owner { margin-bottom: 2px; color: var(--color-text-dim); font-size: var(--font-size-sm); font-weight: 700; text-align: center; }
-.skill-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+/* Wide gap plus a divider line between a hero's small skill and ultimate, so a tap
+   aimed at one cannot land on the other. The gap itself is a dead zone. */
+.skill-pair { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.skill-pair::before {
+  content: '';
+  position: absolute;
+  top: 8%;
+  bottom: 8%;
+  left: 50%;
+  width: 2px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.45);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
 
 .skill-btn {
   position: relative;
@@ -744,6 +758,7 @@
 }
 
 .battle.is-3d .b-skills {
+  gap: 24px; /* wider than .skill-pair's gap so each hero's pair still reads as one group */
   padding: 6px 8px;
   border-radius: 12px;
   background: rgba(var(--well-rgb), 0.82);
@@ -923,7 +938,7 @@
 
   .battle.is-3d .b-skills {
     padding: 3px 4px;
-    gap: 4px;
+    gap: 12px;
     border-radius: 8px;
   }
 
@@ -933,7 +948,7 @@
   }
 
   .skill-pair {
-    gap: 3px;
+    gap: 8px;
   }
 
   .battle.is-3d .skill-btn {
