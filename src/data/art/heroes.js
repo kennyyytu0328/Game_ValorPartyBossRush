@@ -254,6 +254,45 @@ ${face('#efc29a', '#1e3a8a', false)}
 <path d="M90 14l22 16-14 26-14-10z" fill="#bae6fd" stroke="#0284c7" stroke-width="2.5" stroke-linejoin="round"/>
 <rect x="86" y="42" width="7" height="74" rx="3" fill="#78350f"/>`);
 
+const moonMystic = doc('月影祕術師',
+  grad('moon-mystic-bg', '#4c3a9e', '#140c35') + grad('moon-mystic-robe', '#c4b5fd', '#6d4fc2') + grad('moon-mystic-hair', '#f1f5f9', '#a8b3c9'),
+  `<rect width="120" height="120" fill="url(#moon-mystic-bg)"/>
+<circle cx="92" cy="26" r="13" fill="#e5e7f5"/><circle cx="97" cy="22" r="11" fill="#4c3a9e"/>
+<path d="M14 120c0-26 16-40 46-40s46 14 46 40z" fill="url(#moon-mystic-robe)"/>
+<path d="M40 84l20 18 20-18" stroke="#e5e7f5" stroke-width="4.5" fill="none"/>
+<path d="M60 96l5 8-5 8-5-8z" fill="#c4b5fd" stroke="#f1f5f9" stroke-width="1.5"/>
+${face('#ffe6d6', '#5b3fb0', true)}
+<path d="M34 54c-2-26 10-32 26-32s28 6 26 32c-6-10-14-14-26-14s-20 4-26 14z" fill="url(#moon-mystic-hair)"/>
+<path d="M30 40c4-6 14-10 30-10s26 4 30 10l-6 4c-6-4-14-6-24-6s-18 2-24 6z" fill="#5b3fb0" stroke="#c4b5fd" stroke-width="2" stroke-linejoin="round"/>
+<path d="M60 8l8 22H52z" fill="#6d4fc2" stroke="#c4b5fd" stroke-width="2" stroke-linejoin="round"/>
+<path d="M62 14a6 6 0 1 0 4 8 5 5 0 1 1-4-8z" fill="#f1f5f9"/>`);
+
+const curseBreaker = doc('破魔弓手',
+  grad('curse-breaker-bg', '#8a1c3a', '#2a0a14') + grad('curse-breaker-hood', '#e11d48', '#7f1230') + grad('curse-breaker-gold', '#ffe08a', '#d9a21f'),
+  `<rect width="120" height="120" fill="url(#curse-breaker-bg)"/>
+<circle cx="60" cy="52" r="40" fill="#ffd166" opacity="0.14"/>
+<path d="M92 12c20 20 20 70 0 96" stroke="url(#curse-breaker-gold)" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M92 12v96" stroke="#fde68a" stroke-width="1.5"/>
+<path d="M16 120c0-26 16-40 44-40s44 14 44 40z" fill="#4a0d1a"/>
+<path d="M36 84c8 8 40 8 48 0" stroke="url(#curse-breaker-gold)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+<path d="M60 90l-5 9 5 9 5-9z" fill="#ffd166" stroke="#b45309" stroke-width="1.5"/>
+${face('#f6d3b6', '#7f1230', true)}
+<path d="M32 58c-4-30 8-42 28-42s32 12 28 42l-8-6c0-14-8-24-20-24s-20 10-20 24z" fill="url(#curse-breaker-hood)" stroke="#ffd166" stroke-width="2" stroke-linejoin="round"/>
+<path d="M44 38c6-6 26-6 32 0" stroke="#3a1a14" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M54 14l6-8 6 8" stroke="#ffd166" stroke-width="3" fill="none" stroke-linejoin="round"/>`);
+
+const voidWalker = doc('虛空行者',
+  grad('void-walker-bg', '#4a1d8f', '#0d0620') + grad('void-walker-cloak', '#7e22ce', '#2a0f55') + grad('void-walker-hair', '#6b21a8', '#1e0b3a'),
+  `<rect width="120" height="120" fill="url(#void-walker-bg)"/>
+<circle cx="60" cy="52" r="36" fill="none" stroke="#e040fb" stroke-width="2" stroke-dasharray="6 5" opacity="0.5"/>
+<path d="M10 20l40 40M110 10L74 50" stroke="#e040fb" stroke-width="2.5" opacity="0.55" stroke-linecap="round"/>
+<path d="M12 120c0-28 16-42 48-42s48 14 48 42z" fill="url(#void-walker-cloak)"/>
+<path d="M30 80c10 12 50 12 60 0l4 18c-20 12-48 12-68 0z" fill="#e040fb" stroke="#f5b8ff" stroke-width="2" stroke-linejoin="round"/>
+${face('#e9cdb5', '#c026d3', false)}
+<path d="M34 52c-2-22 8-30 26-30s28 8 26 30l-8-8-8 6-10-8-10 8-8-6z" fill="url(#void-walker-hair)"/>
+<path d="M42 62c4 8 32 8 36 0l-4 20c-8 6-20 6-28 0z" fill="#e040fb" stroke="#f5b8ff" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M96 40l12 40" stroke="#f5b8ff" stroke-width="4" stroke-linecap="round"/><path d="M104 36l10 36" stroke="#e040fb" stroke-width="3" stroke-linecap="round"/>`);
+
 export const HERO_ART = {
   'shield-knight': shieldKnight,
   'flame-swordsman': flameSwordsman,
@@ -270,4 +309,7 @@ export const HERO_ART = {
   'glacier-paladin': glacierPaladin,
   'aurora-oracle': auroraOracle,
   'winter-berserker': winterBerserker,
+  'moon-mystic': moonMystic,
+  'curse-breaker': curseBreaker,
+  'void-walker': voidWalker,
 };

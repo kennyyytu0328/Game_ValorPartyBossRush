@@ -45,6 +45,8 @@ const PROJ_STYLE = {
   'frost-queen': 'ice',
   'ember-gunner': 'cannon',
   'star-mage': 'star',
+  'moon-mystic': 'star',
+  'curse-breaker': 'arrow',
 };
 
 function createNoopScene() {

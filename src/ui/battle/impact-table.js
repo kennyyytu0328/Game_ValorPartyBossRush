@@ -46,6 +46,9 @@ export const ULTIMATE_FX = {
   'glacier-paladin': fx('dome', 'heroes', 'ultShield', 'none'),
   'aurora-oracle': fx('light-wave', 'heroes', 'ultBless', 'none'),
   'winter-berserker': fx('blizzard', 'enemies', 'ultBlizzard', 'medium'),
+  'moon-mystic': fx('meteors', 'enemies', 'ultMeteor', 'medium'),
+  'curse-breaker': fx('burst', 'target', 'ultGeneric', 'medium'),
+  'void-walker': fx('slash', 'target', 'ultSlash', 'medium'),
 };
 
 export const ABILITY_FX = {

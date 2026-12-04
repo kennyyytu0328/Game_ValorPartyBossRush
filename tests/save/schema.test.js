@@ -20,6 +20,16 @@ describe('sanitizeSave', () => {
     expect(save.bosses['stone-golem'].stars).toEqual([false, false, false]);
     expect(save.settings).toEqual({ speed: 1, autoCast: false, sound: 2, strongFx: 'auto' });
   });
+  it('第四章之前的舊存檔可讀,新英雄鎖住、新魔王未通關', () => {
+    const old = fresh();
+    const newHeroes = ['moon-mystic', 'curse-breaker', 'void-walker'];
+    const newBosses = Object.keys(old.bosses).slice(-3);
+    for (const id of newHeroes) delete old.heroes[id];
+    const { ok, save } = clean(old);
+    expect(ok).toBe(true);
+    for (const id of newHeroes) expect(save.heroes[id].unlocked).toBe(false);
+    for (const id of newBosses) expect(save.bosses[id].cleared).toBe(false);
+  });
   it('數值被夾回合理範圍', () => {
     const raw = { ...fresh(), teamLevel: 9999, xp: -5, skillPoints: 1e9 };
     raw.heroes = { ...raw.heroes, 'shield-knight': { unlocked: true, skillLevels: [99, 0] } };
@@ -71,6 +81,6 @@ describe('sanitizeSave', () => {
     expect(save.polluted).toBeUndefined();
     expect({}.polluted).toBeUndefined();
     expect(Object.hasOwn(save.heroes, 'constructor')).toBe(false);
-    expect(Object.keys(save.heroes)).toHaveLength(15);
+    expect(Object.keys(save.heroes)).toHaveLength(18);
   });
 });

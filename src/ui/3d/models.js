@@ -93,6 +93,18 @@ export const HERO_STYLE = {
     armor: 0x475569, trim: 0xe2e8f0, cape: 0x1e3a8a, skin: 0xefc29a, hair: 0xcbd5e1,
     weapon: 'greatsword', ranged: false, projColor: 0xbae6fd,
   },
+  'moon-mystic': {
+    armor: 0x6d4fc2, trim: 0xd9dee8, cape: 0x2e1d63, skin: 0xffe6d6, hair: 0xe3e8f5,
+    weapon: 'frost-scepter', ranged: true, projColor: 0xc4b5fd, hat: 'wizard',
+  },
+  'curse-breaker': {
+    armor: 0xb91c3c, trim: 0xffd166, cape: 0x4a0d1a, skin: 0xf6d3b6, hair: 0x3a1a14,
+    weapon: 'bow', ranged: true, projColor: 0xffd166, hat: 'hood',
+  },
+  'void-walker': {
+    armor: 0x3b1a6e, trim: 0xe040fb, cape: 0x180a33, skin: 0xe9cdb5, hair: 0x2a1040,
+    weapon: 'storm-blades', ranged: false, projColor: 0xe040fb, hat: 'scarf',
+  },
 };
 
 function attachSharedOverlays(root, radius, height, ringColor) {

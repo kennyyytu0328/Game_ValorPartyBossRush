@@ -186,6 +186,39 @@ export const HEROES = [
         effects: [{ type: 'damage', power: 2.7, damageType: 'physical', lifesteal: 0.35 }, status('vulnerable', 0.25, 6, { damageType: 'physical' })] }),
     ],
   },
+  {
+    id: 'moon-mystic', name: '月影祕術師', role: 'mage', gender: 'f', starter: false,
+    base: { hp: 720, atk: 76, mitigation: 0, attackInterval: 2.0, damageType: 'magic' },
+    passive: { type: 'bonusVsControlled', name: '月影壓制', desc: '對被控制的敵人傷害更高', mult: 1.25 },
+    skills: [
+      small({ name: '月光結界', desc: '全隊獲得護盾並減少受傷', cooldown: 12, target: 'allAllies', responds: ['mitigate'],
+        effects: [{ type: 'shield', percentMaxHp: 0.08, duration: 4 }] }),
+      ultimate({ name: '月蝕', desc: '月蝕傷害全場並讓敵人怕魔法', cooldown: 23, target: 'allEnemies', responds: ['aoe'],
+        effects: [{ type: 'damage', power: 2.5, damageType: 'magic' }, status('vulnerable', 0.25, 6, { damageType: 'magic' })] }),
+    ],
+  },
+  {
+    id: 'curse-breaker', name: '破魔弓手', role: 'marksman', gender: 'f', starter: false,
+    base: { hp: 740, atk: 70, mitigation: 0, attackInterval: 1.5, damageType: 'physical' },
+    passive: { type: 'crit', name: '破魔之眼', desc: '攻擊有機會造成雙倍傷害', chance: 0.18, mult: 2 },
+    skills: [
+      small({ name: '破咒箭', desc: '射出破咒箭,解除全隊壞狀態', cooldown: 11, target: 'allAllies', responds: ['cleanse'],
+        effects: [{ type: 'cleanse' }] }),
+      ultimate({ name: '貫日一箭', desc: '一箭重擊目標,打斷施法更痛', cooldown: 21, target: 'focus', responds: ['burst'],
+        effects: [{ type: 'damage', power: 4.2, damageType: 'physical', bonusIfCasting: 1.6 }] }),
+    ],
+  },
+  {
+    id: 'void-walker', name: '虛空行者', role: 'assassin', gender: 'm', starter: false,
+    base: { hp: 810, atk: 80, mitigation: 0.05, attackInterval: 1.45, damageType: 'magic' },
+    passive: { type: 'crit', name: '虛空洞察', desc: '攻擊有機會造成雙倍傷害', chance: 0.2, mult: 2 },
+    skills: [
+      small({ name: '虛空斬', desc: '斬擊目標,讓目標更怕魔法', cooldown: 8, target: 'focus', auto: true,
+        effects: [{ type: 'damage', power: 2.0, damageType: 'magic' }, status('vulnerable', 0.2, 6, { damageType: 'magic' })] }),
+      ultimate({ name: '次元裂斬', desc: '撕裂空間重擊,打斷施法更痛', cooldown: 21, target: 'focus', responds: ['burst'],
+        effects: [{ type: 'damage', power: 4.1, damageType: 'magic', bonusIfCasting: 1.6 }] }),
+    ],
+  },
 ];
 
 export const HERO_BY_ID = Object.fromEntries(HEROES.map((hero) => [hero.id, hero]));
