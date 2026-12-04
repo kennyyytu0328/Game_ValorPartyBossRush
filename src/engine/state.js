@@ -68,6 +68,7 @@ function initialLog(heroList) {
   return {
     abilityUses: [], comboUses: [], deaths: [], minHeroHpRatio: 1, minionSeconds: 0,
     bossShieldsExpired: 0, bossShieldsBroken: 0, healingDone: 0,
+    statusExpiries: {},
     heroStats,
   };
 }

@@ -27,7 +27,7 @@ export const RESPONSE_LABEL = {
 
 export const EFFECT_TYPES = ['damage', 'heal', 'shield', 'status', 'cleanse', 'interrupt', 'summon', 'bossShield'];
 export const STATUS_KINDS = [
-  'dot', 'regen', 'mitigate', 'slow', 'freeze', 'vulnerable', 'haste', 'atkUp', 'reflect', 'immune', 'stagger',
+  'dot', 'regen', 'mitigate', 'slow', 'freeze', 'vulnerable', 'haste', 'atkUp', 'reflect', 'immune', 'stagger', 'seal',
 ];
 export const PASSIVE_TYPES = [
   'none', 'lifesteal', 'bonusVsMinions', 'stackingHaste', 'crit', 'healOnAttack', 'lowHpMitigation', 'bonusVsControlled',

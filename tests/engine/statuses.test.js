@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { step } from '../../src/engine/step.js';
-import { heroDef, bossDef, battle, run } from '../fixtures.js';
+import { addStatus, isSealed } from '../../src/engine/statuses.js';
+import { canCastCombo } from '../../src/engine/skills.js';
+import { HERO_BY_ID } from '../../src/data/heroes.js';
+import { COMBO_BY_ID } from '../../src/data/combos.js';
+import { heroDef, bossDef, battle, run, deepFreeze } from '../fixtures.js';
 
 const cast = (heroId, skillIndex = 0) => ({ type: 'cast', heroId, skillIndex });
 const skill = (over) => ({ name: 's', desc: '', cooldown: 8, target: 'focus', auto: false, responds: [], effects: [], upgrades: [{}, {}], ...over });
@@ -62,5 +66,80 @@ describe('狀態', () => {
     const a = hero('a', { cooldown: 7, effects: [{ type: 'status', kind: 'slow', value: 0.3, duration: 10 }] }, idle);
     const { state } = run(battle({ heroes: [a] }), 7.2, { 0: [cast('a')], 7.1: [cast('a')] });
     expect(state.enemies[0].statuses.filter((s) => s.kind === 'slow')).toHaveLength(1);
+  });
+});
+
+const SEAL = { kind: 'seal', value: 0, remaining: 8, cleansable: true };
+const withSeal = (state, index = 0, over = {}) => {
+  const work = { ...state, heroes: state.heroes.map((h) => ({ ...h, statuses: [...h.statuses] })) };
+  addStatus(work.heroes[index], { ...SEAL, ...over });
+  return work;
+};
+
+describe('封印 seal', () => {
+  it('被封印的英雄不普攻,到期後恢復普攻', () => {
+    const s0 = withSeal(battle({ heroes: [heroDef()] }), 0, { remaining: 5 });
+    expect(isSealed(s0.heroes[0])).toBe(true);
+    const sealed = run(s0, 4.9);
+    expect(sealed.state.enemies[0].hp).toBe(10000);
+    const after = run(sealed.state, 4);
+    expect(after.state.enemies[0].hp).toBeLessThan(10000);
+  });
+  it('castSkill 對被封印的英雄回傳 [] 且不進冷卻', () => {
+    const s0 = withSeal(battle({ heroes: [hero('a', {}, idle)] }));
+    const { state, events } = step(s0, 0.1, [cast('a')]);
+    expect(events.filter((e) => e.type === 'skillUsed')).toEqual([]);
+    expect(state.heroes[0].cooldowns[0]).toBe(0);
+    expect(state.enemies[0].hp).toBe(10000);
+  });
+  it('任一夥伴被封印時不能連攜,進行中的 comboPrep 下一步被清除', () => {
+    const [a, b] = COMBO_BY_ID['flame-meteor'].heroes;
+    const heroes = [a, b].map((id) => HERO_BY_ID[id]);
+    const s0 = battle({ heroes });
+    expect(canCastCombo(s0, 'flame-meteor')).toBe(true);
+    const prepped = { ...s0, comboPrep: { comboId: 'flame-meteor', heroId: a, playerId: null, remaining: 6 } };
+    expect(step(prepped, 0.1).state.comboPrep).not.toBeNull();
+    for (const index of [0, 1]) {
+      const sealed = withSeal(prepped, index);
+      expect(canCastCombo(sealed, 'flame-meteor')).toBe(false);
+      expect(step(sealed, 0.1).state.comboPrep).toBeNull();
+      const cmd = step(withSeal(s0, index), 0.1, [{ type: 'combo', comboId: 'flame-meteor' }]);
+      expect(cmd.events.some((e) => e.type === 'comboUsed')).toBe(false);
+    }
+  });
+  it('解除封印不計入自然到期;自然到期計 1 次', () => {
+    const cleaner = hero('c', { target: 'allAllies', effects: [{ type: 'cleanse' }] }, idle);
+    const s0 = withSeal(battle({ heroes: [heroDef(), cleaner] }));
+    const cleansed = step(s0, 0.1, [cast('c')]).state;
+    expect(isSealed(cleansed.heroes[0])).toBe(false);
+    expect(run(cleansed, 10).state.log.statusExpiries.seal ?? 0).toBe(0);
+    const natural = run(withSeal(battle({ heroes: [heroDef()] }), 0, { remaining: 1 }), 2);
+    expect(natural.state.log.statusExpiries.seal).toBe(1);
+  });
+  it('封印中倒下或戰鬥結束都不計自然到期', () => {
+    const weak = heroDef({ base: { hp: 1 } });
+    const killer = bossDef({ base: { attackInterval: 0.5 } });
+    const died = run(withSeal(battle({ heroes: [weak], boss: killer }), 0, { remaining: 3 }), 5);
+    expect(died.state.heroes[0].alive).toBe(false);
+    expect(died.state.log.statusExpiries.seal ?? 0).toBe(0);
+    const frail = battle({ heroes: [heroDef()], boss: bossDef({ base: { hp: 1 } }) });
+    const won = withSeal({ ...frail, enemies: frail.enemies.map((e) => ({ ...e, hp: 0, alive: false })) }, 0, { remaining: 0.5 });
+    const ended = run({ ...won, outcome: 'win' }, 2);
+    expect(ended.state.log.statusExpiries.seal ?? 0).toBe(0);
+  });
+  it('對魔王或小怪施加 seal 不會生效也不發 statusApplied', () => {
+    const sealer = hero('s', { target: 'allEnemies', effects: [{ type: 'status', kind: 'seal', value: 0, duration: 5, cleansable: true }] }, idle);
+    const s0 = battle({ heroes: [sealer], boss: bossDef({ minions: { gob: { name: '小怪', hp: 100, atk: 0, attackInterval: 999, damageType: 'physical' } } }) });
+    const withMinion = { ...s0, enemies: [...s0.enemies, { ...s0.enemies[0], id: 'm1', kind: 'minion', statuses: [] }] };
+    const { state, events } = step(withMinion, 0.1, [cast('s')]);
+    expect(events.filter((e) => e.type === 'statusApplied')).toEqual([]);
+    expect(state.enemies.every((e) => !e.statuses.some((st) => st.kind === 'seal'))).toBe(true);
+  });
+  it('step 不與輸入共用 log.statusExpiries', () => {
+    const s0 = deepFreeze(withSeal(battle({ heroes: [heroDef()] }), 0, { remaining: 0.05 }));
+    const out = step(s0, 0.1).state;
+    expect(out.log.statusExpiries).not.toBe(s0.log.statusExpiries);
+    expect(out.log.statusExpiries.seal).toBe(1);
+    expect(s0.log.statusExpiries).toEqual({});
   });
 });

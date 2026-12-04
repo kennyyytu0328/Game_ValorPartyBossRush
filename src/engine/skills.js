@@ -1,6 +1,7 @@
 import { COMBO_BY_ID, COMBO_PREP_SECONDS } from '../data/combos.js';
 import { TIMER_EPSILON } from './constants.js';
 import { applyEffects } from './effects.js';
+import { isSealed } from './statuses.js';
 import { getFocus, getLowestAlly } from './targeting.js';
 
 const ULTIMATE_SKILL_INDEX = 1;
@@ -49,14 +50,14 @@ export function canCastCombo(state, comboId) {
   if (!combo) return false;
   return combo.heroes.every((id) => {
     const hero = state.heroes.find((h) => h.id === id);
-    return Boolean(hero?.alive) && hero.cooldowns[ULTIMATE_SKILL_INDEX] <= TIMER_EPSILON;
+    return Boolean(hero?.alive) && !isSealed(hero) && hero.cooldowns[ULTIMATE_SKILL_INDEX] <= TIMER_EPSILON;
   });
 }
 
 // 英雄活著、冷卻為 0 才施放;其餘情況忽略。會修改 work
 export function castSkill(work, { heroId, skillIndex }) {
   const hero = work.heroes.find((h) => h.id === heroId);
-  const def = hero?.alive ? hero.def.skills[skillIndex] : undefined;
+  const def = hero?.alive && !isSealed(hero) ? hero.def.skills[skillIndex] : undefined;
   if (!def || hero.cooldowns[skillIndex] > TIMER_EPSILON) return [];
   const skill = resolveSkill(def, hero.skillLevels[skillIndex]);
   hero.cooldowns[skillIndex] = skill.cooldown;

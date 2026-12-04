@@ -1,7 +1,7 @@
 import { BASE_ATTACK_SPEED } from './constants.js';
 import { applyHeal } from './damage.js';
 import { nextRandom } from './rng.js';
-import { hasStatus, statusValue } from './statuses.js';
+import { hasStatus, isSealed, statusValue } from './statuses.js';
 import { getLowestAlly } from './targeting.js';
 
 const CONTROL_STATUSES = ['slow', 'freeze'];
@@ -35,7 +35,7 @@ export function mitigationBonus(unit) {
 }
 
 export function attackSpeed(unit) {
-  if (hasStatus(unit, 'freeze')) return 0;
+  if (hasStatus(unit, 'freeze') || isSealed(unit)) return 0;
   const p = passiveOf(unit);
   const stacking = p?.type === 'stackingHaste' ? 1 + unit.stacks * p.perStack : 1;
   return BASE_ATTACK_SPEED * (1 - statusValue(unit, 'slow')) * (1 + statusValue(unit, 'haste')) * stacking;

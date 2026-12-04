@@ -23,6 +23,11 @@ export function hasStatus(unit, kind) {
   return unit.statuses.some((s) => s.kind === kind);
 }
 
+// 被封印的英雄不能普攻、施放技能或連攜
+export function isSealed(unit) {
+  return hasStatus(unit, 'seal');
+}
+
 function perSecondEffect(work, unit, status) {
   if (status.kind === 'dot') {
     return dealDamage(work, {
@@ -59,6 +64,7 @@ function expireStatuses(work, unit, events) {
   unit.statuses = unit.statuses.filter((s) => s.remaining > TIMER_EPSILON);
   for (const s of expired) {
     events.push({ type: 'statusExpired', time: work.time, targetId: unit.id, kind: s.kind });
+    if (unit.kind === 'hero') work.log.statusExpiries[s.kind] = (work.log.statusExpiries[s.kind] ?? 0) + 1;
   }
 }
 

@@ -59,7 +59,7 @@ function bossSafeEffect(target, effect) {
 }
 
 function statusEffect(work, source, targets, effect) {
-  return targets.map((target) => {
+  return targets.filter((target) => effect.kind !== 'seal' || target.kind === 'hero').map((target) => {
     const applied = bossSafeEffect(target, effect);
     addStatus(target, buildStatus(source, applied));
     return {
