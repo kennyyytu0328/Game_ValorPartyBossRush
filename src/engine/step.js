@@ -2,13 +2,14 @@ import {
   AUTO_ATTACK_POWER, BOSS_ID, TIMER_EPSILON, TIME_PRECISION,
 } from './constants.js';
 import { tickBoss } from './boss.js';
+import { trackCleanseReadiness } from './status-log.js';
 import { tickBossShield } from './boss-shield.js';
 import { dealDamage } from './damage.js';
 import { attackSpeed, onHeroAttack } from './passives.js';
 import {
   cancelComboPrep, castCombo, castSkill, prepCombo, tickComboPrep, tickCooldowns,
 } from './skills.js';
-import { tickStatuses } from './statuses.js';
+import { isSealed, tickStatuses } from './statuses.js';
 import {
   findUnit, getBossTarget, getFocus, getMinionTarget,
 } from './targeting.js';
@@ -54,6 +55,7 @@ function copyLog(log) {
     comboUses: (log.comboUses ?? []).map((u) => ({ ...u, heroIds: [...u.heroIds] })),
     deaths: log.deaths.map((d) => ({ ...d })),
     statusExpiries: { ...(log.statusExpiries ?? {}) },
+    statusRecords: (log.statusRecords ?? []).map((r) => ({ ...r })),
     heroStats,
   };
 }
@@ -137,6 +139,7 @@ export function step(state, dt, commands = []) {
   // 2. 狀態每秒結算與到期、冷卻與護盾倒數
   events.push(...tickStatuses(work, dt), ...tickBossShield(work, dt));
   tickCooldowns(work, dt);
+  trackCleanseReadiness(work, isSealed);
   tickComboPrep(work, dt);
   bossPhase(work, dt, events);
   minionPhase(work, dt, events);

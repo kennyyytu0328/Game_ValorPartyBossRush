@@ -1,5 +1,6 @@
 import { DEFAULT_DAMAGE_TYPE, STATUS_TICK_INTERVAL, TIMER_EPSILON } from './constants.js';
 import { applyHeal, dealDamage } from './damage.js';
+import { closeStatusRecord } from './status-log.js';
 
 // 全隊減傷不該蓋掉坦克身上較強的自身減傷:這些狀態可以並存(較強或較久的都留著),
 // 數值取最高;只丟掉數值和剩餘時間都不勝出的那一份
@@ -78,7 +79,10 @@ function expireStatuses(work, unit, events) {
   unit.statuses = unit.statuses.filter((s) => s.remaining > TIMER_EPSILON);
   for (const s of expired) {
     events.push({ type: 'statusExpired', time: work.time, targetId: unit.id, kind: s.kind });
-    if (unit.kind === 'hero' && unit.alive) work.log.statusExpiries[s.kind] = (work.log.statusExpiries[s.kind] ?? 0) + 1;
+    if (unit.kind === 'hero' && unit.alive) {
+      work.log.statusExpiries[s.kind] = (work.log.statusExpiries[s.kind] ?? 0) + 1;
+      closeStatusRecord(work, unit, s.kind, 'expired');
+    }
   }
 }
 

@@ -14,6 +14,8 @@ const STAR_SLOTS = [0, 1, 2];
 const SECOND_STAR_TEXT = '沒有英雄倒下';
 const FEATURE_TEXT = { skillUpgrade: '技能升級開放了!' };
 const ASSIST_HINT = '下次可以開啟鼓舞或技能提醒';
+// 第三顆星紀錄的標記:算數 / 不算 / 不影響
+const LOG_MARK = { true: { cls: 'ok', text: '✓' }, false: { cls: 'miss', text: '✗' }, null: { cls: 'neutral', text: '–' } };
 
 const REPORT_TABS = [
   { id: 'dps', label: '⚔ 輸出 (DPS)' },
@@ -33,14 +35,14 @@ function starRow(stars, boss) {
   return h('div', { class: 'result-stars' }, ...cells);
 }
 
-// 沒拿到第三顆星時,列出指定招式每一次接住或沒接住的原因
+// 沒拿到第三顆星時,列出每一次指定招式或狀態的結果與原因
 function star3Log(result, boss) {
   const breakdown = result ? star3Breakdown(result, boss) : null;
   if (!breakdown) return null;
   return h('div', { class: 'star3-log' },
     h('p', { class: 'star3-log-title', text: breakdown.title }),
-    h('ul', {}, ...breakdown.lines.map((line) => h('li', { class: line.ok ? 'ok' : 'miss' },
-      h('span', { class: 'star3-log-mark', text: line.ok ? '✓' : '✗' }),
+    h('ul', {}, ...breakdown.lines.map((line) => h('li', { class: LOG_MARK[String(line.ok)].cls },
+      h('span', { class: 'star3-log-mark', text: LOG_MARK[String(line.ok)].text }),
       h('span', { text: line.text })))));
 }
 

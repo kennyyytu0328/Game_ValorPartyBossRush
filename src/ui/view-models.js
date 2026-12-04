@@ -196,8 +196,38 @@ function useText(use, accepted) {
   return `被打中,${missText(use, accepted.includes('healed'))}`;
 }
 
-// 第三顆星是「每次某招都接住」時,列出每一次的結果與原因;其他類型或招式沒放過回傳 null
+const SEAL_TEXT = {
+  died: '被封印時倒下了',
+  open: '戰鬥結束時還被封印',
+};
+
+function expiredText(record) {
+  if (record.cleanseReady) return '封印自己結束了,解除技能轉好了卻沒按';
+  if (record.hadCleanser) return '封印自己結束了,解除技能那時都在冷卻';
+  return '封印自己結束了,沒有能解除的隊友(沒帶、被封印或倒下)';
+}
+
+// ok:解除了為 true、自己到期為 false;倒下或戰鬥結束時還在中招不影響第三顆星,為 null
+function statusRecordLine(record, i) {
+  const prefix = `第 ${i + 1} 次(${Math.round(record.time)} 秒)${heroName(record.heroId)}:`;
+  if (record.outcome === 'cleansed') return { ok: true, text: `${prefix}${heroName(record.cleansedBy)}解除了` };
+  if (record.outcome === 'expired') return { ok: false, text: `${prefix}${expiredText(record)}` };
+  return { ok: null, text: `${prefix}${SEAL_TEXT[record.outcome === 'died' ? 'died' : 'open']}` };
+}
+
+// 第三顆星是「每次中某狀態都要解除」時,列出每一次中招的結果;沒有紀錄回傳 null
+function statusBreakdown(result, bossDef) {
+  const { kind } = bossDef.star3;
+  const records = (result.log?.statusRecords ?? []).filter((r) => r.kind === kind);
+  if (records.length === 0) return null;
+  const ability = bossDef.abilities.find((a) => a.effects.some((e) => e.type === 'status' && e.kind === kind));
+  return { title: `${ability?.name ?? ''}紀錄`, lines: records.map(statusRecordLine) };
+}
+
+// 第三顆星是「每次某招都接住」或「每次中某狀態都解除」時,列出每一次的結果與原因;
+// 其他類型、或一次都沒發生,回傳 null
 export function star3Breakdown(result, bossDef) {
+  if (bossDef.star3.type === 'noStatusExpired') return statusBreakdown(result, bossDef);
   const uses = star3Uses(result, bossDef);
   if (!uses || uses.length === 0) return null;
   const ability = bossDef.abilities.find((a) => a.id === bossDef.star3.abilityId);

@@ -1,6 +1,7 @@
 import { BOSS_ID, ENRAGE_STEP } from './constants.js';
 import { absorbWithBossShield } from './boss-shield.js';
 import { attackMultipliers, mitigationBonus, rollCrit } from './passives.js';
+import { closeAllStatusRecords } from './status-log.js';
 import { statusValue } from './statuses.js';
 import { findUnit } from './targeting.js';
 
@@ -66,6 +67,7 @@ export function applyDamage(state, spec) {
   }
   if (target.side === 'hero') {
     state.log.deaths.push({ heroId: target.id, time: state.time, cause: spec.cause ?? 'attack' });
+    closeAllStatusRecords(state, target, 'died');
     if (stats?.[target.id]) stats[target.id].deaths += 1;
   }
   return events;

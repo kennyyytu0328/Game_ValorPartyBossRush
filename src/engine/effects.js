@@ -4,6 +4,7 @@ import {
 import { applyHeal, applyShield, dealDamage } from './damage.js';
 import { addStatus, hasStatus, removeCleansable } from './statuses.js';
 import { createMinion } from './state.js';
+import { closeStatusRecord, openStatusRecord } from './status-log.js';
 
 // 魔王正在讀條,或帶有 stagger 時,bonusIfCasting 的倍率才生效
 function isCasting(work, target) {
@@ -77,6 +78,7 @@ function statusEffect(work, source, targets, effect) {
   if (effect.kind === 'mitigate') markCastSupport(work, targets, false);
   return targets.filter((target) => effect.kind !== 'seal' || target.kind === 'hero').map((target) => {
     const applied = bossSafeEffect(target, effect);
+    openStatusRecord(work, target, applied.kind, hasStatus(target, applied.kind));
     addStatus(target, buildStatus(source, applied));
     return {
       type: 'statusApplied', time: work.time, sourceId: source.id, targetId: target.id,
@@ -88,6 +90,7 @@ function statusEffect(work, source, targets, effect) {
 function cleanseEffect(work, source, targets) {
   return targets.flatMap((target) => {
     const removed = removeCleansable(target);
+    for (const s of removed) closeStatusRecord(work, target, s.kind, 'cleansed', { cleansedBy: source.id });
     const st = work.log?.heroStats?.[source.id];
     if (st && removed.length > 0) st.cleanses += removed.length;
     return removed.map((s) => ({

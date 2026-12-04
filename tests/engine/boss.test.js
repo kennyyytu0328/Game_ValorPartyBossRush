@@ -231,3 +231,32 @@ describe('topAtkNonCleanser 目標', () => {
     expect(state.log.abilityUses).toHaveLength(1);
   });
 });
+
+describe('封印紀錄(log.statusRecords)', () => {
+  const sealCage = ability({ id: 'cage', trigger: { type: 'interval', every: 30, first: 1 }, responds: ['cleanse'],
+    effects: [{ type: 'status', kind: 'seal', value: 0, duration: 4, cleansable: true }] });
+  const cleanser = hero('c', { target: 'allAllies', effects: [{ type: 'cleanse' }] }, { role: 'marksman', base: { attackInterval: 999 } });
+  const recordsOf = (heroes, at = {}) => run(battle({ heroes, boss: boss([sealCage]) }), 10, at).state.log.statusRecords;
+  it('封印被解除:記下誰解除的', () => {
+    expect(recordsOf([tank(), cleanser], { 5: [cast('c')] })).toEqual([
+      expect.objectContaining({ kind: 'seal', heroId: 't', outcome: 'cleansed', cleansedBy: 'c' }),
+    ]);
+  });
+  it('解除技能轉好了卻沒按:封印到期,cleanseReady 為 true', () => {
+    expect(recordsOf([tank(), cleanser])).toEqual([expect.objectContaining({ heroId: 't', outcome: 'expired', cleanseReady: true, hadCleanser: true })]);
+  });
+  it('解除技能太早用掉、整段封印都在冷卻:cleanseReady 為 false', () => {
+    expect(recordsOf([tank(), cleanser], { 2: [cast('c')] })).toEqual([expect.objectContaining({ outcome: 'expired', cleanseReady: false, hadCleanser: true })]);
+  });
+  it('隊伍沒有能解除的英雄:hadCleanser 為 false', () => {
+    expect(recordsOf([tank()])).toEqual([expect.objectContaining({ outcome: 'expired', hadCleanser: false })]);
+  });
+  it('expired 紀錄的筆數與 statusExpiries.seal 一致', () => {
+    const { log } = run(battle({ heroes: [tank()], boss: boss([{ ...sealCage, trigger: { type: 'interval', every: 8, first: 1 } }]) }), 30).state;
+    expect(log.statusRecords.filter((r) => r.outcome === 'expired').length).toBe(log.statusExpiries.seal);
+    expect(log.statusExpiries.seal).toBeGreaterThan(1);
+  });
+  it('記錄被封印的時間', () => {
+    expect(recordsOf([tank()])[0].time).toBeCloseTo(4, 0);
+  });
+});

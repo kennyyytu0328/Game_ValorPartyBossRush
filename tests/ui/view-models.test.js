@@ -170,3 +170,36 @@ describe('star3Breakdown', () => {
     expect(star3Breakdown(won([]), BOSS_BY_ID['spore-king'])).toBeNull();
   });
 });
+
+describe('star3Breakdown:封印類的星', () => {
+  const voidMage = BOSS_BY_ID['void-mage'];
+  const won = (records) => ({ outcome: 'win', heroesDowned: 0, log: { abilityUses: [], statusRecords: records } });
+  const seal = (over) => ({ kind: 'seal', heroId: 'void-walker', time: 19.6, cleanseReady: false, hadCleanser: true, ...over });
+  const lines = (records) => star3Breakdown(won(records), voidMage).lines;
+  it('標題用上封印的招式名', () => {
+    expect(star3Breakdown(won([seal({ outcome: 'cleansed', cleansedBy: 'curse-breaker' })]), voidMage).title).toBe('虛空牢籠紀錄');
+  });
+  it('解除了 / 自己結束(三種原因)', () => {
+    expect(lines([
+      seal({ outcome: 'cleansed', cleansedBy: 'curse-breaker' }),
+      seal({ outcome: 'expired', cleanseReady: true }),
+      seal({ outcome: 'expired' }),
+      seal({ outcome: 'expired', hadCleanser: false }),
+    ])).toEqual([
+      { ok: true, text: '第 1 次(20 秒)虛空行者:破魔弓手解除了' },
+      { ok: false, text: '第 2 次(20 秒)虛空行者:封印自己結束了,解除技能轉好了卻沒按' },
+      { ok: false, text: '第 3 次(20 秒)虛空行者:封印自己結束了,解除技能那時都在冷卻' },
+      { ok: false, text: '第 4 次(20 秒)虛空行者:封印自己結束了,沒有能解除的隊友(沒帶、被封印或倒下)' },
+    ]);
+  });
+  it('中招時倒下、或戰鬥結束時還被封印:不影響第三顆星,ok 為 null', () => {
+    expect(lines([seal({ outcome: 'died' }), seal({})])).toEqual([
+      { ok: null, text: '第 1 次(20 秒)虛空行者:被封印時倒下了' },
+      { ok: null, text: '第 2 次(20 秒)虛空行者:戰鬥結束時還被封印' },
+    ]);
+  });
+  it('只列這顆星指定的狀態;沒有紀錄回傳 null', () => {
+    expect(star3Breakdown(won([{ ...seal({ outcome: 'expired' }), kind: 'slow' }]), voidMage)).toBeNull();
+    expect(star3Breakdown({ outcome: 'win', log: {} }, voidMage)).toBeNull();
+  });
+});
