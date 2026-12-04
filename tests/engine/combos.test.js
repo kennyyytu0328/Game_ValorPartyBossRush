@@ -153,7 +153,7 @@ describe('chapter 4 combos', () => {
     expect(bossHp(b)).toBeLessThan(bossHp(a));
   });
 
-  it('star-shadow hurts more during a boss cast and buffs the party first', () => {
+  it('star-shadow hurts more during a boss cast and buffs the party', () => {
     const party = ['void-walker', 'starlight-bard'];
     const calm = makeBattle(party);
     const casting = makeBattle(party);

@@ -147,7 +147,7 @@ export const COMBOS = [
   {
     id: 'sun-moon',
     name: '日月同輝',
-    desc: '晨光治癒全隊並淨化異常,月華同時重擊全場敵人讓他們更怕魔法!',
+    desc: '晨光治癒全隊並解除壞狀態,月華同時重擊全場敵人讓他們更怕魔法!',
     heroes: ['moon-mystic', 'dawn-priest'],
     responds: ['heal', 'cleanse', 'aoe'],
     colors: ['#fde68a', '#a78bfa'],
@@ -174,7 +174,7 @@ export const COMBOS = [
   {
     id: 'thorn-breaker',
     name: '破魔荊棘',
-    desc: '荊棘護盾淨化全隊並減傷,破魔重箭狠狠射向目標,魔王讀條時更痛!',
+    desc: '荊棘護甲解除全隊壞狀態並減傷,破魔重箭射向目標並破甲,魔王讀條時更痛!',
     heroes: ['curse-breaker', 'forest-guardian'],
     responds: ['cleanse', 'mitigate', 'burst'],
     colors: ['#4ade80', '#f472b6'],
