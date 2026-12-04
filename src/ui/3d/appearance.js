@@ -4,15 +4,29 @@
 const PROJ_DEFAULT = 0xff7043;
 const PROJ_SPORE = 0x52ffc8;
 const PROJ_FROST = 0x7dd3fc;
+const PROJ_VOID = 0xd946ef;
+
+const VOID_ROCK = 0x2a2038;
+const VOID_ROCK_GLOW = 0xa21caf;
+const VOID_ORCHID = 0xd946ef;
+const VOID_LANTERN_SPOTS = [[-6.0, -3.8], [6.0, -3.8], [-6.8, 3.0], [6.8, 3.0], [-4.2, -7.2], [4.2, -7.2]];
+const VOID_LANTERNS_SMALL = 4;
+const VOID_LANTERNS_BIG = 6;
 
 const LAVA_EMISSIVE = 1.1;
 const LAVA_FLOW = 0.1;
 const CALM_EMISSIVE = 0.35;
 const CALM_FLOW = 0.18;
+const VOID_EMISSIVE = 0.7;
+const VOID_FLOW = 0.08;
 
-const liquid = (kind) => (kind === 'lava'
-  ? { kind, emissiveIntensity: LAVA_EMISSIVE, flowSpeed: LAVA_FLOW }
-  : { kind, emissiveIntensity: CALM_EMISSIVE, flowSpeed: CALM_FLOW });
+const LIQUID_FEEL = {
+  lava: { emissiveIntensity: LAVA_EMISSIVE, flowSpeed: LAVA_FLOW },
+  void: { emissiveIntensity: VOID_EMISSIVE, flowSpeed: VOID_FLOW },
+};
+const CALM_FEEL = { emissiveIntensity: CALM_EMISSIVE, flowSpeed: CALM_FLOW };
+
+const liquid = (kind) => ({ kind, ...(LIQUID_FEEL[kind] ?? CALM_FEEL) });
 
 // Each factory returns fresh arrays so no two bosses share a mutable spot list.
 const volcanicRockSpots = () => [
@@ -90,6 +104,11 @@ const frostProps = (accent) => [
   },
 ];
 
+const voidProps = (lanternCount) => [
+  { kind: 'rocks', spots: volcanicRockSpots(), color: VOID_ROCK, accent: VOID_ROCK_GLOW },
+  { kind: 'lanterns', spots: VOID_LANTERN_SPOTS.slice(0, lanternCount), color: VOID_ORCHID },
+];
+
 const bossRecord = (model, ranged, projColor, liquidKind, props) => ({
   model, ranged, projColor, liquid: liquid(liquidKind), props,
 });
@@ -109,6 +128,9 @@ export const BOSS_LOOK = {
   'frost-yeti': bossRecord('frost-yeti', false, PROJ_FROST, 'ice', frostProps(ICE_SKY)),
   'ice-lich': bossRecord('ice-lich', true, PROJ_FROST, 'ice', frostProps(ICE_SKY)),
   'frost-wyrm': bossRecord('frost-wyrm', true, PROJ_FROST, 'ice', frostProps(ICE_AURORA)),
+  'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_DEFAULT, 'void', voidProps(VOID_LANTERNS_SMALL)),
+  'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_DEFAULT, 'void', voidProps(VOID_LANTERNS_SMALL)),
+  'void-mage': bossRecord('void-mage', true, PROJ_VOID, 'void', voidProps(VOID_LANTERNS_BIG)),
 };
 
 export const MINION_LOOK = {
@@ -155,6 +177,19 @@ export const CHAPTER_LOOK = {
       crownEmissive: 0x38bdf8,
       crownEmissiveIntensity: 0.45,
       particleColor: 0xb8ff94,
+    },
+  },
+  4: {
+    map: {
+      rimColor: 0xd946ef,
+      groundKey: 'void-mage',
+      rockTexture: 'stone',
+      rockColor: 0x2a2038,
+      crownColor: 0xc026d3,
+      crownTexture: 'rock',
+      crownEmissive: 0xa21caf,
+      crownEmissiveIntensity: 0.55,
+      particleColor: 0xe879f9,
     },
   },
 };

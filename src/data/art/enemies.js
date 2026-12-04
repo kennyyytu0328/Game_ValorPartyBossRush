@@ -159,6 +159,44 @@ const frostWyrm = doc('永凍冰龍',
 <path d="M50 74l4 8 4-8zM62 74l4 8 4-8z" fill="#fff"/>
 <path d="M38 96l22 14 22-14v24H38z" fill="url(#frost-wyrm-ice)"/>`);
 
+const abyssGargoyle = doc('深淵石像鬼',
+  grad('abyss-gargoyle-bg', '#3b1a6b', '#12051f') + grad('abyss-gargoyle-stone', '#8b6bc4', '#2e1a52') + grad('abyss-gargoyle-glow', '#f0abfc', '#a21caf'),
+  `<rect width="120" height="120" fill="url(#abyss-gargoyle-bg)"/>
+<path d="M2 40L28 14l10 34-8 30L4 70zM118 40L92 14 82 48l8 30 26-8z" fill="#2a1650" stroke="#c084fc" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M6 44l22-18M114 44L92 26M8 60l20-10M112 60L92 50" stroke="#a855f7" stroke-width="2" fill="none"/>
+<path d="M36 40l-6-26 14 14zM84 40l6-26-14 14z" fill="#1e1233" stroke="#c084fc" stroke-width="2" stroke-linejoin="round"/>
+<path d="M34 44l14-12h24l14 12 4 30-14 26H44L30 74z" fill="url(#abyss-gargoyle-stone)" stroke="#12051f" stroke-width="3" stroke-linejoin="round"/>
+<path d="M40 52l16 6-16 8zM80 52l-16 6 16 8z" fill="url(#abyss-gargoyle-glow)" stroke="#12051f" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M44 78h32l-4 12H48z" fill="#1e1233" stroke="#12051f" stroke-width="2.5"/>
+<path d="M50 78l3 8 3-8zM62 78l3 8 3-8z" fill="#f5e6ff"/>
+<path d="M60 34l-4 8 6 6-4 8M46 92l-6 10M76 92l6 10" stroke="#12051f" stroke-width="2.5" fill="none"/>
+<path d="M30 106l30 8 30-8v14H30z" fill="#2e1a52" stroke="#12051f" stroke-width="2.5"/>`);
+
+const abyssAssassin = doc('深淵暗殺者',
+  grad('abyss-assassin-bg', '#4a1d7a', '#0f0420') + grad('abyss-assassin-cloak', '#6b21a8', '#1e0b3a') + grad('abyss-assassin-blade', '#f5d0fe', '#c026d3'),
+  `<rect width="120" height="120" fill="url(#abyss-assassin-bg)"/>
+<path d="M8 120c4-30 20-50 52-50s48 20 52 50z" fill="url(#abyss-assassin-cloak)" stroke="#a855f7" stroke-width="2"/>
+<path d="M30 70c0-34 14-58 30-58s30 24 30 58l-14 12H44z" fill="url(#abyss-assassin-cloak)" stroke="#a855f7" stroke-width="3" stroke-linejoin="round"/>
+<path d="M42 44c0-14 8-22 18-22s18 8 18 22v18c0 6-8 10-18 10s-18-4-18-10z" fill="#0b0614" stroke="#7e22ce" stroke-width="2.5"/>
+<path d="M46 50l10 3-10 5zM74 50l-10 3 10 5z" fill="#f0abfc"/>
+<path d="M54 64h12" stroke="#7e22ce" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M12 18l8-6 14 66-6 6zM108 18l-8-6-14 66 6 6z" fill="url(#abyss-assassin-blade)" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M22 84l14-6 2 8-14 6zM98 84l-14-6-2 8 14 6z" fill="#1e0b3a" stroke="#a855f7" stroke-width="2"/>
+<path d="M44 90q16 8 32 0" stroke="#a855f7" stroke-width="2.5" fill="none"/>`);
+
+const voidMage = doc('虛空法師',
+  grad('void-mage-bg', '#2a0f4f', '#060211') + grad('void-mage-robe', '#3b0764', '#0b0318') + grad('void-mage-orb', '#fae8ff', '#c026d3'),
+  `<rect width="120" height="120" fill="url(#void-mage-bg)"/>
+<circle cx="60" cy="52" r="44" fill="none" stroke="#a21caf" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.7"/>
+<path d="M10 120c4-30 20-46 50-46s46 16 50 46z" fill="url(#void-mage-robe)" stroke="#a21caf" stroke-width="2.5"/>
+<path d="M60 4l22 36-4 36H42l-4-36z" fill="url(#void-mage-robe)" stroke="#d946ef" stroke-width="3" stroke-linejoin="round"/>
+<path d="M46 46c0-10 6-16 14-16s14 6 14 16v12c0 6-6 10-14 10s-14-4-14-10z" fill="#030108" stroke="#a21caf" stroke-width="2"/>
+<circle cx="53" cy="50" r="3.5" fill="#f0abfc"/><circle cx="67" cy="50" r="3.5" fill="#f0abfc"/>
+<circle cx="14" cy="38" r="9" fill="url(#void-mage-orb)" stroke="#fff" stroke-width="1.5"/>
+<circle cx="106" cy="38" r="9" fill="url(#void-mage-orb)" stroke="#fff" stroke-width="1.5"/>
+<circle cx="60" cy="10" r="6" fill="url(#void-mage-orb)" stroke="#fff" stroke-width="1.5"/>
+<path d="M44 84h32M52 80v10M60 80v10M68 80v10" stroke="#d946ef" stroke-width="2.5" fill="none"/>`);
+
 const frostWisp = doc('寒霜冰靈',
   grad('frost-wisp-bg', '#0f294a', '#061124') + grad('frost-wisp-body', '#a5f3fc', '#0284c7'),
   `<rect width="120" height="120" fill="url(#frost-wisp-bg)"/>
@@ -179,5 +217,8 @@ export const ENEMY_ART = {
   'frost-yeti': frostYeti,
   'ice-lich': iceLich,
   'frost-wyrm': frostWyrm,
+  'abyss-gargoyle': abyssGargoyle,
+  'abyss-assassin': abyssAssassin,
+  'void-mage': voidMage,
   'frost-wisp': frostWisp,
 };

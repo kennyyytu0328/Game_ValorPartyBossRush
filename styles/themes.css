@@ -64,6 +64,26 @@
   --battle-bg-bottom: #061322;
 }
 
+/* Chapter 4, Void Abyss: deep violet with an orchid accent */
+.screen[data-chapter="4"],
+.chapter-tab[data-chapter="4"] {
+  --color-bg: #1a0a2e;
+  --color-surface: #2d1650;
+  --color-surface-raised: #3f2170;
+  --color-border: #9a5fd0;
+  --color-text-dim: #d4bdf0;
+  --theme-accent: #e08cf5;
+  --theme-accent-hi: #f0b4fb;
+  --theme-accent-lo: #c25ee0;
+  --theme-ink: #1e0838;
+  --theme-rgb: 224, 140, 245;
+  --well-rgb: 22, 8, 40;
+  --card-a: rgba(63, 33, 112, 0.92);
+  --card-b: rgba(34, 14, 62, 0.96);
+  --battle-bg-top: #2d1650;
+  --battle-bg-bottom: #12061f;
+}
+
 /* Page backdrop follows the chapter on screen. Kept as separate rules: a browser without :has() drops only these. */
 body:has(.screen[data-chapter="1"]) {
   --page-top: #1c5547;
@@ -81,6 +101,12 @@ body:has(.screen[data-chapter="3"]) {
   --page-top: #1f5a86;
   --page-mid: #0f2f4f;
   --page-bottom: #061322;
+}
+
+body:has(.screen[data-chapter="4"]) {
+  --page-top: #4a2480;
+  --page-mid: #261048;
+  --page-bottom: #10061e;
 }
 
 /* Tabs keep their own chapter colour while inactive, so the row reads as a legend. */

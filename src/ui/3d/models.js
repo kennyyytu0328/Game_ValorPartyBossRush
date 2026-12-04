@@ -20,6 +20,7 @@ import {
 import { addPart, mat } from './model-parts.js';
 import { bossLook, minionLook } from './appearance.js';
 import { HERO_STYLE } from './hero-styles.js';
+import { CH4_BUILDERS } from './models-ch4.js';
 import { BOSS_BY_ID } from '../../data/bosses.js';
 import { createLiquidTexture, createSurfaceTexture } from './textures.js';
 
@@ -735,6 +736,7 @@ export const ENEMY_BUILDERS = {
   'frost-yeti': buildFrostYeti,
   'ice-lich': buildIceLich,
   'frost-wyrm': buildFrostWyrm,
+  ...CH4_BUILDERS,
   goblin: buildGoblinMinion,
   'ember-imp': buildEmberImp,
   'frost-wisp': buildFrostWisp,

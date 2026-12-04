@@ -206,6 +206,57 @@ export const GROUND_THEMES = {
     runeColor: '#5eead4',
     runeGlow: 'rgba(94, 234, 212, 0.72)',
   },
+  'abyss-gargoyle': {
+    seed: 1010,
+    baseTop: '#4a2c78',
+    baseMid: '#2e1850',
+    baseOuter: '#150a2b',
+    pathColor: '#5e3f94',
+    pathEdge: '#35205c',
+    slabLight: '#8a68c4',
+    slabMid: '#573c8c',
+    slabDark: '#241442',
+    speckA: '#c084fc',
+    speckB: '#180c30',
+    flowerA: '#d946ef',
+    flowerB: '#a78bfa',
+    runeColor: '#c084fc',
+    runeGlow: 'rgba(192, 132, 252, 0.68)',
+  },
+  'abyss-assassin': {
+    seed: 1111,
+    baseTop: '#3c2064',
+    baseMid: '#25103f',
+    baseOuter: '#110722',
+    pathColor: '#53307f',
+    pathEdge: '#2d174d',
+    slabLight: '#7a52b0',
+    slabMid: '#4a2f78',
+    slabDark: '#1d0f38',
+    speckA: '#e879f9',
+    speckB: '#12081f',
+    flowerA: '#d946ef',
+    flowerB: '#c084fc',
+    runeColor: '#e879f9',
+    runeGlow: 'rgba(232, 121, 249, 0.7)',
+  },
+  'void-mage': {
+    seed: 1212,
+    baseTop: '#2c1450',
+    baseMid: '#1a0b32',
+    baseOuter: '#09031a',
+    pathColor: '#43246c',
+    pathEdge: '#220f3f',
+    slabLight: '#64409a',
+    slabMid: '#3a2262',
+    slabDark: '#150a2a',
+    speckA: '#f0abfc',
+    speckB: '#0b0418',
+    flowerA: '#d946ef',
+    flowerB: '#a21caf',
+    runeColor: '#f0abfc',
+    runeGlow: 'rgba(217, 70, 239, 0.75)',
+  },
 };
 
 function drawCarvedFlagstoneRing(ctx, cx, cy, innerR, outerR, segments, theme, rand) {
@@ -479,6 +530,7 @@ export function createLiquidTexture(kind = 'water') {
       spore: { base: '#146b5e', mid: '#2dd4bf', hi: '#b8ffea' },
       lava: { base: '#9e1c0e', mid: '#ff5500', hi: '#ffe46b' },
       ice: { base: '#0c4a6e', mid: '#38bdf8', hi: '#e0f2fe' },
+      void: { base: '#2e1065', mid: '#a21caf', hi: '#f0abfc' },
     };
     const p = palettes[kind] ?? palettes.water;
     ctx.fillStyle = p.base;
@@ -504,6 +556,10 @@ export function createLiquidTexture(kind = 'water') {
     return finishTexture(canvas, { repeat: true, rx: 3, ry: 1 });
   });
 }
+
+// Every kind createSurfaceTexture draws on purpose. 'stone' is the plain sculpted-stone default; any other
+// name would silently fall back to it, so callers (and tests) check their kind against this list.
+export const SURFACE_KINDS = ['stone', 'moss-stone', 'magma-rock', 'ice-rock', 'foliage', 'dragon-scale', 'armor'];
 
 // Procedural surface detail maps for 3D rocks, trees, magma, dragon scales, and armor
 export function createSurfaceTexture(kind) {

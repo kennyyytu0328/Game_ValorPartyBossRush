@@ -22,6 +22,7 @@ const CHAPTER_SCENES = Object.freeze({
   1: Object.freeze({ sky: 0x0f2e2a, stage: 0x1d4a40 }),
   2: Object.freeze({ sky: 0x2a0d10, stage: 0x4d2220 }),
   3: Object.freeze({ sky: 0x0c2440, stage: 0x1a3d5e }),
+  4: Object.freeze({ sky: 0x1e0a36, stage: 0x3a1860 }),
 });
 
 export function chapterScene(chapter) {

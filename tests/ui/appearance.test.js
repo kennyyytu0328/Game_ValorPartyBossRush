@@ -9,7 +9,7 @@ import {
 import { ENEMY_BUILDERS } from '../../src/ui/3d/models.js';
 import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
 import { ENV_PRESETS, PROP_BUILDERS } from '../../src/ui/3d/environments.js';
-import { GROUND_THEMES } from '../../src/ui/3d/textures.js';
+import { GROUND_THEMES, SURFACE_KINDS } from '../../src/ui/3d/textures.js';
 import { BOSS_THEME } from '../../src/ui/3d/showcase.js';
 import { CHAPTER_TRACKS } from '../../src/ui/audio/bgm.js';
 
@@ -31,6 +31,10 @@ describe('boss appearance tables', () => {
     for (const kind of kinds) expect(typeof PROP_BUILDERS[kind]).toBe('function');
   });
 
+  it.each(Object.keys(BOSS_LOOK))('%s has at least one arena prop', (id) => {
+    expect(BOSS_LOOK[id].props.length).toBeGreaterThan(0);
+  });
+
   it.each(MINION_IDS)('minion %s has a look and a builder', (id) => {
     expect(MINION_LOOK[id]).toBeDefined();
     expect(typeof ENEMY_BUILDERS[MINION_LOOK[id].model]).toBe('function');
@@ -45,6 +49,15 @@ describe('chapter appearance tables', () => {
     expect(CHAPTER_BY_ID[id]).toBeDefined();
     expect(chapterScene(id)).not.toBe(HUB_SCENE);
     expect(GROUND_THEMES[CHAPTER_LOOK[id].map.groundKey]).toBeDefined();
+  });
+});
+
+describe('map surface textures', () => {
+  const maps = Object.entries(CHAPTER_LOOK).map(([id, look]) => [id, look.map]);
+
+  it.each(maps)('chapter %s uses surface kinds that are actually drawn', (_id, map) => {
+    expect(SURFACE_KINDS).toContain(map.rockTexture);
+    if (map.crownTexture !== 'rock') expect(SURFACE_KINDS).toContain(map.crownTexture);
   });
 });
 

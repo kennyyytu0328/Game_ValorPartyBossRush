@@ -59,6 +59,9 @@ export const BOSS_THEME = {
   'frost-yeti': { floor: 0x2e4d6e, ring: 0x7dd3fc },
   'ice-lich': { floor: 0x1e2e5c, ring: 0x67e8f9 },
   'frost-wyrm': { floor: 0x1b3b5c, ring: 0x5eead4 },
+  'abyss-gargoyle': { floor: 0x3a2060, ring: 0xc084fc },
+  'abyss-assassin': { floor: 0x2e1650, ring: 0xe879f9 },
+  'void-mage': { floor: 0x1a0b30, ring: 0xd946ef },
 };
 
 function bossTheme(bossId) {

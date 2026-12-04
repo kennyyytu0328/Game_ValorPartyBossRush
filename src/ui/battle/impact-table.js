@@ -69,6 +69,12 @@ export const ABILITY_FX = {
   'frost-barrier': fx('shockwave', 'boss', 'bossRoar', 'light'),
   'blizzard-breath': fx('blizzard', 'heroes', 'ultBlizzard', 'heavy'),
   'absolute-zero': fx('shockwave', 'boss', 'bossRoar', 'light'),
+  'stone-dive': fx('fist', 'target', 'bossBoom', 'heavy-v'),
+  'abyss-howl': fx('boss-wave', 'heroes', 'bossBoom', 'heavy'),
+  'shadow-ambush': fx('slash', 'target', 'bossBoom', 'heavy-v'),
+  'shadow-veil': fx('shockwave', 'boss', 'bossRoar', 'light'),
+  'void-chant': fx('boss-wave', 'heroes', 'bossBoom', 'heavy'),
+  'void-cage': fx('burst', 'target', 'bossRoar', 'light'),
 };
 
 const hasEffect = (def, type) => (def.effects ?? []).some((e) => e.type === type);

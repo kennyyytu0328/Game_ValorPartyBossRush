@@ -11,10 +11,15 @@ const CH2_ARP = [1, 1.059, 1.498, 1.587, 1.498, 1.189, 1.059, 1.498];
 const CH3_BASS = [1, 1, 1.122, 1.189, 1.498, 1.335, 1.189, 1.122];
 const CH3_ARP = [1.189, 1.498, 1.782, 2.0, 1.782, 1.498, 1.335, 1.498];
 
+// Chapter 4 Void Abyss: tritone-tinged minor bass with a wide, eerie arpeggio
+const CH4_BASS = [1, 1, 1.414, 1.335, 1.059, 1.059, 1.189, 1.414];
+const CH4_ARP = [1, 1.414, 1.587, 2.0, 1.888, 1.587, 1.414, 1.189];
+
 export const CHAPTER_TRACKS = {
   1: { bass: CH1_BASS, arp: CH1_ARP },
   2: { bass: CH2_BASS, arp: CH2_ARP },
   3: { bass: CH3_BASS, arp: CH3_ARP },
+  4: { bass: CH4_BASS, arp: CH4_ARP },
 };
 
 export function createBattleBgm({ audio, chapter = 1 }) {
