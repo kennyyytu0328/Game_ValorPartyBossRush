@@ -47,6 +47,7 @@ import {
 } from './textures.js';
 import { createEnemyModel, createHeroModel } from './models.js';
 import { HUB_SCENE, ROLE_HEX, chapterScene, roleBackdrop } from './palette.js';
+import { chapterLook } from './appearance.js';
 
 export const BOSS_THEME = {
   'stone-golem': { floor: 0x3b7346, ring: 0x5ce6ff },
@@ -59,6 +60,12 @@ export const BOSS_THEME = {
   'ice-lich': { floor: 0x1e2e5c, ring: 0x67e8f9 },
   'frost-wyrm': { floor: 0x1b3b5c, ring: 0x5eead4 },
 };
+
+function bossTheme(bossId) {
+  const theme = BOSS_THEME[bossId];
+  if (!theme) throw new Error(`missing appearance: boss theme ${bossId}`);
+  return theme;
+}
 
 function initRenderer(container, className) {
   if (!container || typeof globalThis.document === 'undefined') return null;
@@ -191,8 +198,7 @@ export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
   const renderer = initRenderer(container, 'showcase-canvas');
   if (!renderer) return { active: false, dispose() {} };
 
-  const isLava = chapter === 2;
-  const isFrost = chapter === 3;
+  const look = chapterLook(chapter).map;
   const skyHex = chapterScene(chapter).sky;
   const scene = new Scene();
   scene.background = new Color(skyHex);
@@ -202,10 +208,10 @@ export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
   camera.position.set(0, 6.2, 12.2);
   camera.lookAt(0, 1.3, -0.5);
 
-  addBaseLights(scene, isLava ? 0xff6b2b : isFrost ? 0x7dd3fc : 0x5ce6ff);
+  addBaseLights(scene, look.rimColor);
 
   // Stylized textured island floor
-  const floorTex = createArenaGroundTexture(isLava ? 'magma-dragon' : isFrost ? 'frost-wyrm' : 'stone-golem');
+  const floorTex = createArenaGroundTexture(look.groundKey);
   const floorBump = createArenaBumpTexture();
   const floor = new Mesh(
     new PlaneGeometry(34, 16),
@@ -216,16 +222,16 @@ export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
   scene.add(floor);
 
   // Decorative background trees/rocks, volcanic basalt/magma spires, or glacier crystals
-  const rockTex = createSurfaceTexture(isLava ? 'magma-rock' : isFrost ? 'ice-rock' : 'moss-stone');
-  const leafTex = createSurfaceTexture('foliage');
+  const rockTex = createSurfaceTexture(look.rockTexture);
+  const crownTex = look.crownTexture === 'rock' ? rockTex : createSurfaceTexture(look.crownTexture);
   const rockMat = new MeshStandardMaterial({
-    color: isLava ? 0xd8c8d0 : isFrost ? 0xdbf4ff : 0x9aa8b4, map: rockTex, bumpMap: rockTex, bumpScale: 0.1, roughness: 0.88, flatShading: true,
+    color: look.rockColor, map: rockTex, bumpMap: rockTex, bumpScale: 0.1, roughness: 0.88, flatShading: true,
   });
   const topMat = new MeshStandardMaterial({
-    color: isLava ? 0xff6b2b : isFrost ? 0x7dd3fc : 0xb8f0c8,
-    map: isLava || isFrost ? rockTex : leafTex,
-    emissive: isLava ? 0xff3b00 : isFrost ? 0x38bdf8 : 0x000000,
-    emissiveIntensity: isLava ? 0.65 : isFrost ? 0.45 : 0,
+    color: look.crownColor,
+    map: crownTex,
+    emissive: look.crownEmissive,
+    emissiveIntensity: look.crownEmissiveIntensity,
     roughness: 0.78,
     flatShading: true,
   });
@@ -260,7 +266,7 @@ export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
 
   nodes.forEach((node, idx) => {
     const x = positions[idx] ?? 0;
-    const theme = BOSS_THEME[node.bossId] ?? BOSS_THEME['stone-golem'];
+    const theme = bossTheme(node.bossId);
     const locked = node.status === 'locked';
     const cleared = node.status === 'cleared';
 
@@ -321,7 +327,7 @@ export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
     entries.push({ node, pedestal, rig, ring, ringMat, crownRing, baseX: x, hovered: false });
   });
 
-  const particles = makeParticles(isLava ? 0xffa63d : 0xb8ff94, 48, 22, 8, 4.2);
+  const particles = makeParticles(look.particleColor, 48, 22, 8, 4.2);
   scene.add(particles.points);
 
   const raycaster = new Raycaster();
@@ -382,7 +388,7 @@ export function createPartyShowcase({ container, bossId }) {
   const renderer = initRenderer(container, 'showcase-canvas');
   if (!renderer) return { active: false, setParty() {}, dispose() {} };
 
-  const theme = BOSS_THEME[bossId] ?? BOSS_THEME['stone-golem'];
+  const theme = bossTheme(bossId);
   const backdrop = chapterScene(BOSS_BY_ID[bossId]?.chapter);
   const scene = new Scene();
   scene.background = new Color(backdrop.sky);
@@ -512,7 +518,7 @@ export function createTurntableShowcase({ container, kind, id }) {
     return { active: false, dispose() {} };
   }
 
-  const accent = isHero ? (ROLE_HEX[def.role] ?? 0x60a5fa) : (BOSS_THEME[id]?.ring ?? 0xff7043);
+  const accent = isHero ? (ROLE_HEX[def.role] ?? 0x60a5fa) : bossTheme(id).ring;
   const backdrop = isHero ? roleBackdrop(def.role) : chapterScene(def.chapter);
   const scene = new Scene();
   scene.background = new Color(backdrop.sky);
