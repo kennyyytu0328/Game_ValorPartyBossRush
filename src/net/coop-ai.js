@@ -2,22 +2,37 @@
 // Unlike basic single-player autoCast (which only casts auto small skills),
 // Co-op AI uses both small skills and tactical ultimates so a 1-4 player squad still plays smoothly.
 
-const HARMFUL_STATUSES = new Set(['dot', 'slow', 'freeze', 'vulnerable']);
+const SMALL_HEAL_BELOW = 0.88;
+const ULTIMATE_HEAL_BELOW = 0.65;
+const CLEANSE_HEAL_BELOW = 0.65;
+const URGENT_CAST_REMAINING = 1.5;
+const EXECUTE_BOSS_BELOW = 0.2;
+const SMALL_SLOT = 0;
+const ULTIMATE_SLOT = 1;
+const MITIGATE_STATUS_KINDS = ['mitigate', 'immune'];
 
-function hasEffect(skill, kinds) {
-  return (skill?.effects ?? []).some((e) => kinds.includes(e.kind));
-}
-
-function hasBonusIfCasting(skill) {
-  return (skill?.effects ?? []).some((e) => (e.bonusIfCasting ?? 0) > 1);
+// Effects carry a `type` (damage, heal, shield, cleanse, interrupt, status); only a
+// status effect also carries a `kind`.
+function skillTraits(skill) {
+  const effects = skill?.effects ?? [];
+  const hasType = (type) => effects.some((e) => e.type === type);
+  return {
+    interrupt: hasType('interrupt'),
+    cleanse: hasType('cleanse'),
+    heal: hasType('heal'),
+    shield: hasType('shield'),
+    mitigate: effects.some((e) => e.type === 'status' && MITIGATE_STATUS_KINDS.includes(e.kind)),
+    damage: hasType('damage'),
+    castBonus: effects.some((e) => (e.bonusIfCasting ?? 0) > 1),
+  };
 }
 
 function anyHeroBelow(state, ratio) {
   return state.heroes.some((h) => h.alive && h.hp / h.maxHp < ratio);
 }
 
-function anyHeroDebuffed(state) {
-  return state.heroes.some((h) => h.alive && h.statuses.some((s) => HARMFUL_STATUSES.has(s.kind)));
+function anyHeroCleansable(state) {
+  return state.heroes.some((h) => h.alive && h.statuses.some((s) => s.cleansable === true));
 }
 
 function activeBossAbility(state) {
@@ -26,49 +41,37 @@ function activeBossAbility(state) {
   return def.abilities.find((a) => a.id === cast.abilityId) ?? null;
 }
 
-function shouldCastSmall(state, hero) {
-  if (hero.cooldowns[0] > 0) return false;
-  const skill = hero.def.skills[0];
-  if (!skill) return false;
-  if (hasEffect(skill, ['cleanse'])) return anyHeroDebuffed(state);
-  if (hasEffect(skill, ['heal', 'hot']) && !hasEffect(skill, ['damage'])) {
-    return anyHeroBelow(state, 0.88);
+function bossBelow(state, ratio) {
+  const boss = state.enemies[0];
+  return Boolean(boss) && boss.hp / boss.maxHp < ratio;
+}
+
+function shouldHealOrShield(state, isUltimate) {
+  if (!isUltimate) return anyHeroBelow(state, SMALL_HEAL_BELOW);
+  if (anyHeroBelow(state, ULTIMATE_HEAL_BELOW)) return true;
+  const ability = activeBossAbility(state);
+  if (!ability) return false;
+  return !ability.interruptible || state.boss.cast.remaining <= URGENT_CAST_REMAINING;
+}
+
+function shouldCastSkill(state, skill, isUltimate) {
+  const traits = skillTraits(skill);
+  const ability = activeBossAbility(state);
+  if (traits.interrupt) return Boolean(ability?.interruptible);
+  if (traits.cleanse) {
+    return anyHeroCleansable(state) || (traits.heal && anyHeroBelow(state, CLEANSE_HEAL_BELOW));
   }
+  if ((traits.heal || traits.shield) && !traits.damage) return shouldHealOrShield(state, isUltimate);
+  if (traits.mitigate && !traits.damage) return Boolean(ability?.responds?.includes('mitigate'));
+  if (traits.castBonus && isUltimate) return Boolean(ability) || bossBelow(state, EXECUTE_BOSS_BELOW);
   return true;
 }
 
-function shouldCastUltimate(state, hero) {
-  if (hero.cooldowns[1] > 0) return false;
-  const skill = hero.def.skills[1];
+function shouldCastSlot(state, hero, slot) {
+  if (hero.cooldowns[slot] > 0) return false;
+  const skill = hero.def.skills[slot];
   if (!skill) return false;
-  const bossAbility = activeBossAbility(state);
-  const cast = state.boss.cast;
-
-  // Interrupt ultimates wait specifically for an interruptible boss cast.
-  if (hasEffect(skill, ['interrupt'])) {
-    return Boolean(bossAbility?.interruptible);
-  }
-
-  // Cleanse ultimates trigger whenever anyone has a harmful debuff.
-  if (hasEffect(skill, ['cleanse']) && !hasEffect(skill, ['damage'])) {
-    return anyHeroDebuffed(state) || anyHeroBelow(state, 0.65);
-  }
-
-  // Defensive / healing ultimates trigger during dangerous casts or low HP.
-  if (hasEffect(skill, ['heal', 'shield', 'mitigate', 'immune']) && !hasEffect(skill, ['damage'])) {
-    if (anyHeroBelow(state, 0.65)) return true;
-    if (bossAbility && (!bossAbility.interruptible || (cast && cast.remaining <= 1.5))) return true;
-    return false;
-  }
-
-  // Assassin cast-bonus ultimates prefer casting windows (or execute when boss is low).
-  if (hasBonusIfCasting(skill)) {
-    const boss = state.enemies[0];
-    return Boolean(bossAbility) || (boss && boss.hp / boss.maxHp < 0.2);
-  }
-
-  // Offensive / AoE / buff ultimates fire when ready.
-  return true;
+  return shouldCastSkill(state, skill, slot === ULTIMATE_SLOT);
 }
 
 export function getCoopAiCommands(state, aiHeroIds) {
@@ -76,10 +79,10 @@ export function getCoopAiCommands(state, aiHeroIds) {
   const commands = [];
   for (const hero of state.heroes) {
     if (!hero.alive || !aiSet.has(hero.id)) continue;
-    if (shouldCastUltimate(state, hero)) {
-      commands.push({ type: 'cast', heroId: hero.id, skillIndex: 1 });
-    } else if (shouldCastSmall(state, hero)) {
-      commands.push({ type: 'cast', heroId: hero.id, skillIndex: 0 });
+    if (shouldCastSlot(state, hero, ULTIMATE_SLOT)) {
+      commands.push({ type: 'cast', heroId: hero.id, skillIndex: ULTIMATE_SLOT });
+    } else if (shouldCastSlot(state, hero, SMALL_SLOT)) {
+      commands.push({ type: 'cast', heroId: hero.id, skillIndex: SMALL_SLOT });
     }
   }
   return commands;

@@ -69,27 +69,103 @@ describe('net/protocol', () => {
 });
 
 describe('net/coop-ai', () => {
-  it('only commands unassigned AI heroes and saves interrupt for interruptible casts', () => {
-    const state = makeSampleBattle('stone-golem');
-    // Reset all cooldowns to 0
+  const FULL_PARTY = ['shield-knight', 'shadow-blade', 'dawn-priest', 'aurora-oracle', 'star-mage'];
+
+  function makeAiBattle(bossId, partyIds = FULL_PARTY) {
+    const save = createNewSave(1000);
+    const config = buildBattleConfig({ save, bossId, partyIds, inspireStacks: 0, seed: 42 });
+    const state = createBattle(config);
     for (const h of state.heroes) h.cooldowns = [0, 0];
-    const interruptHero = state.heroes.find((h) => h.def.skills[1].effects.some((e) => e.kind === 'interrupt'));
-    const aiIds = interruptHero ? [interruptHero.id] : [state.heroes[0].id];
+    return state;
+  }
 
-    // No boss cast -> interrupt ultimate should NOT fire
-    const cmdsIdle = getCoopAiCommands(state, aiIds);
-    expect(cmdsIdle.every((c) => c.heroId === aiIds[0])).toBe(true);
-    if (interruptHero) {
-      expect(cmdsIdle.some((c) => c.heroId === interruptHero.id && c.skillIndex === 1)).toBe(false);
-    }
+  const cast = (heroId, skillIndex) => ({ type: 'cast', heroId, skillIndex });
+  const withCast = (state, abilityId, remaining = 2) => {
+    state.boss.cast = { abilityId, remaining, total: 3, targetIds: [] };
+  };
+  const heroOf = (state, id) => state.heroes.find((h) => h.id === id);
+  // The AI casts at most one skill per hero per tick (ultimate first), so a test of one
+  // skill puts the other on cooldown to keep it from shadowing the one under test.
+  const isolateSkill = (state, heroId, skillIndex) => {
+    heroOf(state, heroId).cooldowns[1 - skillIndex] = 99;
+  };
 
-    // Interruptible boss cast -> interrupt ultimate SHOULD fire!
-    const interruptibleAbility = state.boss.def.abilities.find((a) => a.interruptible);
-    if (interruptHero && interruptibleAbility) {
-      state.boss.cast = { abilityId: interruptibleAbility.id, remaining: 2.0, total: 3.0 };
-      const cmdsCast = getCoopAiCommands(state, aiIds);
-      expect(cmdsCast).toContainEqual({ type: 'cast', heroId: interruptHero.id, skillIndex: 1 });
-    }
+  it('only commands the heroes it is given', () => {
+    const state = makeAiBattle('goblin-chief');
+    withCast(state, 'war-cry');
+    const cmds = getCoopAiCommands(state, ['shadow-blade']);
+    expect(cmds.length).toBeGreaterThan(0);
+    expect(cmds.every((c) => c.heroId === 'shadow-blade')).toBe(true);
+  });
+
+  it('saves an interrupt skill for an interruptible boss cast', () => {
+    const state = makeAiBattle('goblin-chief');
+    isolateSkill(state, 'shadow-blade', 0);
+    expect(getCoopAiCommands(state, ['shadow-blade'])).not.toContainEqual(cast('shadow-blade', 0));
+    withCast(state, 'war-cry');
+    expect(getCoopAiCommands(state, ['shadow-blade'])).toContainEqual(cast('shadow-blade', 0));
+  });
+
+  it('casts a cleanse skill only when a hero has a cleansable status', () => {
+    const state = makeAiBattle('goblin-chief');
+    isolateSkill(state, 'aurora-oracle', 0);
+    expect(getCoopAiCommands(state, ['aurora-oracle'])).not.toContainEqual(cast('aurora-oracle', 0));
+    heroOf(state, 'shield-knight').statuses.push({ kind: 'dot', value: 0.2, remaining: 5, cleansable: true });
+    expect(getCoopAiCommands(state, ['aurora-oracle'])).toContainEqual(cast('aurora-oracle', 0));
+  });
+
+  it('ignores a status that is not cleansable when deciding to cleanse', () => {
+    const state = makeAiBattle('goblin-chief');
+    isolateSkill(state, 'aurora-oracle', 0);
+    heroOf(state, 'shield-knight').statuses.push({ kind: 'dot', value: 0.2, remaining: 5 });
+    expect(getCoopAiCommands(state, ['aurora-oracle'])).not.toContainEqual(cast('aurora-oracle', 0));
+  });
+
+  it('casts a cleanse-and-heal skill when a hero is hurt even without a debuff', () => {
+    const state = makeAiBattle('goblin-chief');
+    isolateSkill(state, 'aurora-oracle', 0);
+    const knight = heroOf(state, 'shield-knight');
+    knight.hp = knight.maxHp * 0.5;
+    expect(getCoopAiCommands(state, ['aurora-oracle'])).toContainEqual(cast('aurora-oracle', 0));
+  });
+
+  it('casts a heal skill only when a hero is hurt', () => {
+    const state = makeAiBattle('goblin-chief');
+    isolateSkill(state, 'dawn-priest', 0);
+    expect(getCoopAiCommands(state, ['dawn-priest'])).not.toContainEqual(cast('dawn-priest', 0));
+    const knight = heroOf(state, 'shield-knight');
+    knight.hp = knight.maxHp * 0.5;
+    expect(getCoopAiCommands(state, ['dawn-priest'])).toContainEqual(cast('dawn-priest', 0));
+  });
+
+  it('casts a mitigate skill only while the boss casts an ability that can be mitigated', () => {
+    const state = makeAiBattle('stone-golem');
+    isolateSkill(state, 'shield-knight', 0);
+    expect(getCoopAiCommands(state, ['shield-knight'])).not.toContainEqual(cast('shield-knight', 0));
+    withCast(state, 'earth-smash');
+    expect(getCoopAiCommands(state, ['shield-knight'])).toContainEqual(cast('shield-knight', 0));
+  });
+
+  it('holds a team-shield ultimate until a hero is low or the boss casts something dangerous', () => {
+    const state = makeAiBattle('stone-golem');
+    isolateSkill(state, 'shield-knight', 1);
+    expect(getCoopAiCommands(state, ['shield-knight'])).not.toContainEqual(cast('shield-knight', 1));
+    withCast(state, 'earth-smash');
+    expect(getCoopAiCommands(state, ['shield-knight'])).toContainEqual(cast('shield-knight', 1));
+  });
+
+  it('holds a cast-bonus ultimate until the boss is casting or nearly dead', () => {
+    const state = makeAiBattle('goblin-chief');
+    isolateSkill(state, 'shadow-blade', 1);
+    expect(getCoopAiCommands(state, ['shadow-blade'])).not.toContainEqual(cast('shadow-blade', 1));
+    withCast(state, 'war-cry');
+    expect(getCoopAiCommands(state, ['shadow-blade'])).toContainEqual(cast('shadow-blade', 1));
+  });
+
+  it('still casts an ordinary damage skill whenever it is ready', () => {
+    const state = makeAiBattle('goblin-chief');
+    isolateSkill(state, 'star-mage', 0);
+    expect(getCoopAiCommands(state, ['star-mage'])).toContainEqual(cast('star-mage', 0));
   });
 });
 
