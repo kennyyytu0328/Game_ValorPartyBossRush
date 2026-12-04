@@ -7,18 +7,18 @@ import { portrait } from '../portrait.js';
 import { bossNameUnlocking, skillRows, upgradeRecommendations } from '../view-models.js';
 import { createTurntableShowcase } from '../3d/showcase.js';
 
-function rosterButton(app, hero, unlocked, active, recommended) {
+function rosterButton(goHero, hero, unlocked, active, recommended) {
   return h('button', {
     class: `hero-tab${active ? ' active' : ''}${unlocked ? '' : ' locked'}${recommended ? ' has-rec' : ''}`,
     attrs: { 'aria-pressed': active, 'data-role': hero.role },
-    onClick: () => app.navigate('heroes', { heroId: hero.id }),
+    onClick: () => goHero(hero.id),
   },
   h('span', { class: `role-dot role-${hero.role}` }),
   h('span', { class: 'hero-tab-name', text: unlocked ? hero.name : `🔒 ${hero.name}` }),
   recommended ? h('span', { class: 'rec-pill', text: '推薦' }) : null);
 }
 
-function guideBanner(app, guide, currentHeroId) {
+function guideBanner(goHero, guide, currentHeroId) {
   if (!guide.targetBoss) {
     return h('div', { class: 'upgrade-guide' },
       h('strong', { class: 'guide-title', text: '★ 全關卡已通關！可自由強化你最喜歡的英雄技能。' }));
@@ -31,7 +31,7 @@ function guideBanner(app, guide, currentHeroId) {
     ? h('div', { class: 'guide-picks' }, ...guide.picks.map((p) => h('button', {
       class: `btn guide-pick-btn${p.heroId === currentHeroId ? ' active' : ''}`,
       text: `${p.heroName}・${p.skillName}（${p.tags.join('/')}）`,
-      onClick: () => app.navigate('heroes', { heroId: p.heroId }),
+      onClick: () => goHero(p.heroId),
     })))
     : h('p', { class: 'dim guide-done', text: '對應此魔王的關鍵技能都已經滿級了，可自由強化輸出大招！' });
   return h('div', { class: 'upgrade-guide' }, head, picks);
@@ -57,7 +57,7 @@ function skillCard(row, onUpgrade, bossName) {
     h('p', { class: 'skill-note dim', text: row.blockedText }));
 }
 
-function detail(app, hero, stageBox, guide) {
+function detail(app, hero, stageBox, guide, goHero) {
   const save = app.state.save;
   const unlocked = Boolean(save.heroes[hero.id]?.unlocked);
   const rowLabel = ROLE_ROW[hero.role] === 'front' ? '前排' : '後排';
@@ -76,7 +76,7 @@ function detail(app, hero, stageBox, guide) {
       const result = upgradeSkill(s, hero.id, index);
       return result.ok ? result.save : s;
     });
-    app.navigate('heroes', { heroId: hero.id });
+    goHero(hero.id);
   };
   const upgrade = (row) => () => app.confirm(
     `花 ${row.cost} 點把【${row.name}】升到 Lv ${row.level + 1}?`,
@@ -92,6 +92,17 @@ function detail(app, hero, stageBox, guide) {
     })));
 }
 
+// 換英雄或升級會重畫整個畫面:沿用名單原本的捲動位置,並確保選中的英雄看得到
+function restoreListScroll(list, previousTop) {
+  list.scrollTop = previousTop ?? 0;
+  const active = list.querySelector('.hero-tab.active');
+  if (!active) return;
+  const box = list.getBoundingClientRect();
+  const item = active.getBoundingClientRect();
+  if (item.top < box.top) list.scrollTop -= box.top - item.top;
+  else if (item.bottom > box.bottom) list.scrollTop += item.bottom - box.bottom;
+}
+
 export function render(app, params) {
   const save = app.state.save;
   const guide = upgradeRecommendations(save);
@@ -100,16 +111,22 @@ export function render(app, params) {
   const showcase = createTurntableShowcase({ container: stageBox, kind: 'hero', id: hero.id });
   if (!showcase.active) stageBox.replaceWith(portrait('hero', hero.id));
   const visual = showcase.active ? stageBox : portrait('hero', hero.id);
+  const list = h('div', { class: 'hero-list' });
+  // 舊畫面已被換掉時(例如疊了兩個確認視窗)list 已脫離畫面,沿用上次記下的位置
+  const goHero = (heroId) => app.navigate('heroes', { heroId, listScroll: list.isConnected ? list.scrollTop : params.listScroll });
+  list.append(...HEROES.map((x) => rosterButton(
+    goHero, x, Boolean(save.heroes[x.id]?.unlocked), x.id === hero.id, guide.heroIds.has(x.id),
+  )));
   const el = h('section', { class: 'screen heroes' },
     h('div', { class: 'screen-head' },
       h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') }),
       h('h1', { text: '英雄' }),
       h('div', { class: 'stat-chip stat-skill' }, h('span', { class: 'stat-label', text: '技能點' }), h('strong', { text: String(save.skillPoints) }))),
-    guideBanner(app, guide, hero.id),
+    guideBanner(goHero, guide, hero.id),
     h('div', { class: 'heroes-grid' },
-      h('div', { class: 'hero-list' }, ...HEROES.map((x) => rosterButton(
-        app, x, Boolean(save.heroes[x.id]?.unlocked), x.id === hero.id, guide.heroIds.has(x.id),
-      ))),
-      detail(app, hero, visual, guide)));
-  return { el, dispose: () => showcase.dispose() };
+      list,
+      detail(app, hero, visual, guide, goHero)));
+  // render 回傳後畫面才掛上,下一個畫格前再調整捲動(不會閃到最上面)
+  const frame = requestAnimationFrame(() => restoreListScroll(list, params.listScroll));
+  return { el, dispose: () => { cancelAnimationFrame(frame); showcase.dispose(); } };
 }
