@@ -371,6 +371,8 @@
 }
 
 .skill-btn:disabled .sk-note { color: #cfd6ff; font-size: var(--font-size-md); }
+.skill-btn.is-sealed:disabled { border-color: #c026d3; background: #2a1033; color: #f0abfc; }
+.skill-btn.is-sealed:disabled .sk-note { color: #f0abfc; }
 .skill-btn.queued { border-color: #7fe0a4; background: #173a2a; }
 
 .skill-btn.respond {

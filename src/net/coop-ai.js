@@ -2,6 +2,8 @@
 // Unlike basic single-player autoCast (which only casts auto small skills),
 // Co-op AI uses both small skills and tactical ultimates so a 1-4 player squad still plays smoothly.
 
+import { isSealed } from '../engine/statuses.js';
+
 const SMALL_HEAL_BELOW = 0.88;
 const ULTIMATE_HEAL_BELOW = 0.65;
 const CLEANSE_HEAL_BELOW = 0.65;
@@ -89,7 +91,7 @@ export function getCoopAiCommands(state, aiHeroIds) {
   const aiSet = aiHeroIds instanceof Set ? aiHeroIds : new Set(aiHeroIds);
   const commands = [];
   for (const hero of state.heroes) {
-    if (!hero.alive || !aiSet.has(hero.id)) continue;
+    if (!hero.alive || isSealed(hero) || !aiSet.has(hero.id)) continue;
     if (shouldCastSlot(state, hero, ULTIMATE_SLOT)) {
       commands.push({ type: 'cast', heroId: hero.id, skillIndex: ULTIMATE_SLOT });
     } else if (shouldCastSlot(state, hero, SMALL_SLOT)) {

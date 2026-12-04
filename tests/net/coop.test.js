@@ -14,6 +14,7 @@ import {
   serializeState,
 } from '../../src/net/protocol.js';
 import { getCoopAiCommands } from '../../src/net/coop-ai.js';
+import { evaluateStars } from '../../src/game/stars.js';
 import { createCoopSession } from '../../src/net/coop.js';
 
 function makeSampleBattle(bossId = 'goblin-chief') {
@@ -46,6 +47,18 @@ describe('net/protocol', () => {
     expect(hydrated.enemies[1].def).toBe(minionDef);
     expect(hydrated.heroes[0].def).toBe(HERO_BY_ID[state.heroes[0].id]);
     expect(hydrated.heroes.length).toBe(5);
+  });
+
+  it('keeps the seal status and statusExpiries through a JSON round trip', () => {
+    const state = makeSampleBattle('void-mage');
+    state.heroes[0].statuses.push({ kind: 'seal', value: 0, remaining: 5, cleansable: true });
+    state.log.statusExpiries = { seal: 2 };
+    const hydrated = hydrateState(JSON.parse(JSON.stringify(serializeState(state))));
+    expect(hydrated.heroes[0].statuses).toContainEqual({ kind: 'seal', value: 0, remaining: 5, cleansable: true });
+    expect(hydrated.log.statusExpiries).toEqual({ seal: 2 });
+    const win = (log) => ({ outcome: 'win', heroesDowned: 0, log });
+    expect(evaluateStars(win(hydrated.log), BOSS_BY_ID['void-mage'])[2]).toBe(false);
+    expect(evaluateStars(win({ ...hydrated.log, statusExpiries: {} }), BOSS_BY_ID['void-mage'])[2]).toBe(true);
   });
 
   it('enforces hero ownership and Host AI intervention rules', () => {
@@ -189,6 +202,29 @@ describe('net/coop-ai', () => {
     const state = makeAiBattle('goblin-chief');
     isolateSkill(state, 'star-mage', 0);
     expect(getCoopAiCommands(state, ['star-mage'])).toContainEqual(cast('star-mage', 0));
+  });
+
+  describe('seal', () => {
+    const SEALED = { kind: 'seal', value: 0, remaining: 8, cleansable: true };
+    const sealed = (state, heroId) => heroOf(state, heroId).statuses.push({ ...SEALED });
+
+    it('casts a cleanse skill when an ally is sealed', () => {
+      const state = makeAiBattle('void-mage', ['shield-knight', 'shadow-blade', 'dawn-priest', 'curse-breaker', 'star-mage']);
+      isolateSkill(state, 'curse-breaker', 0);
+      sealed(state, 'shield-knight');
+      expect(getCoopAiCommands(state, ['curse-breaker'])).toContainEqual(cast('curse-breaker', 0));
+    });
+    it('casts aurora-oracle cleanse when an ally is sealed', () => {
+      const state = makeAiBattle('void-mage');
+      sealed(state, 'shield-knight');
+      const cmds = getCoopAiCommands(state, ['aurora-oracle']);
+      expect(cmds.map((c) => c.heroId)).toEqual(['aurora-oracle']);
+    });
+    it('issues no command for an AI hero that is itself sealed', () => {
+      const state = makeAiBattle('void-mage');
+      sealed(state, 'star-mage');
+      expect(getCoopAiCommands(state, ['star-mage'])).toEqual([]);
+    });
   });
 });
 

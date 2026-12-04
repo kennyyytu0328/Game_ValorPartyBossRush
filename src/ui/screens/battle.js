@@ -4,6 +4,7 @@ import { COMBO_BY_ID } from '../../data/combos.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
 import { createBattle } from '../../engine/state.js';
 import { canCastCombo } from '../../engine/skills.js';
+import { isSealed } from '../../engine/statuses.js';
 import { summarize } from '../../engine/result.js';
 import { getAutoCastCommands } from '../../game/assist.js';
 import { getCoopAiCommands } from '../../net/coop-ai.js';
@@ -154,10 +155,16 @@ function pruneQueues(ui, state) {
   ui.queued = new Set([...ui.queued].filter((key) => {
     const [heroId, index] = key.split(':');
     const hero = state.heroes.find((x) => x.id === heroId);
-    return hero.alive && hero.cooldowns[Number(index)] === 0;
+    return hero.alive && !isSealed(hero) && hero.cooldowns[Number(index)] === 0;
   }));
   const focus = state.enemies.find((e) => e.id === ui.pendingFocus);
   if (!focus?.alive || state.focusId === ui.pendingFocus) ui.pendingFocus = null;
+}
+
+function isSealedCast(state, cmd) {
+  if (cmd.type !== 'cast') return false;
+  const hero = state.heroes.find((x) => x.id === cmd.heroId);
+  return !hero || isSealed(hero);
 }
 
 function makeInputHandlers(ctx, refresh) {
@@ -166,7 +173,7 @@ function makeInputHandlers(ctx, refresh) {
     onCast(heroId, skillIndex) {
       const hero = ui.state.heroes.find((x) => x.id === heroId);
       const key = `${heroId}:${skillIndex}`;
-      if (ui.ended || !hero?.alive || hero.cooldowns[skillIndex] > 0 || ui.queued.has(key)) return;
+      if (ui.ended || !hero?.alive || isSealed(hero) || hero.cooldowns[skillIndex] > 0 || ui.queued.has(key)) return;
       if (ctx.coopMode) {
         const st = ctx.app.coop.getState();
         if (!canPlayerControlHero(st.room?.assignments, st.myId, heroId, ctx.coopMode === 'host')) return;
@@ -470,6 +477,7 @@ export function render(app, params) {
       }
       if (coopMode === 'host') {
         if (ev.type === 'remoteCmd' && ev.cmd) {
+          if (isSealedCast(ctx.ui.state, ev.cmd)) return;
           ctx.loop.queue(ev.cmd);
           if (ev.cmd.type === 'cast' && ev.cmd.skillIndex === ULTIMATE_INDEX) {
             ctx.stage.announceUltimate(ev.cmd.heroId);

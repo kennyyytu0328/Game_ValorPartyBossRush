@@ -7,6 +7,8 @@ const HIT_MEANS_UNANSWERED = ['mitigate', 'interrupt'];
 const HEAL_CLASSES = ['heal', 'cleanse'];
 const MINION_ADVICE = '小怪留在場上太久了。點小怪集火,再用範圍技能清掉牠們!';
 
+const SEAL_ADVICE = '隊友被【虛空牢籠】關住時,用解除狀態的技能把他救出來!';
+
 const FALLBACK = '差一點點!再試一次,或先去升級技能。';
 
 // 隊伍順序在前的英雄、小招在前,找出能應對該類別的技能
@@ -93,6 +95,7 @@ export function getFailureAdvice(result, bossDef, partyDefs) {
   const found = worstUnansweredAbility(safe, bossDef);
   if (found) return abilityAdvice(found, party);
   const log = safe.log ?? {};
+  if (log.statusExpiries?.seal > 0) return SEAL_ADVICE;
   if (log.bossShieldsExpired > 0) return '魔王的護盾沒有及時打破。護盾出現時把大招一起放出來!';
   if (log.minionSeconds > ADVICE_MINION_SECONDS) return MINION_ADVICE;
   const healAbility = healDeathAbility(safe, bossDef);

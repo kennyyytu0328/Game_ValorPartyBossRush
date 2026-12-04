@@ -30,6 +30,10 @@ const MINION_SLOTS = [
   [-3.8, -2.5], [3.8, -2.5], [-2.3, -1.6], [2.3, -1.6], [-4.8, -3.5], [4.8, -3.5],
 ];
 
+const FREEZE_CAGE_COLOR = 0x99f6ff;
+const FREEZE_CAGE_EMISSIVE = 0x38e8ff;
+const SEAL_CAGE_COLOR = 0xc026d3;
+
 const STATUS_AURA_COLOR = {
   dot: 0x80ed45,
   atkUp: 0xff5a26,
@@ -267,7 +271,11 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
 
     // Statuses
     const kinds = new Set(unit.statuses.map((s) => s.kind));
-    rig.freezeCage.visible = unit.alive && kinds.has('freeze');
+    const sealed = kinds.has('seal');
+    rig.freezeCage.visible = unit.alive && (kinds.has('freeze') || sealed);
+    const cageMat = rig.freezeCage.material;
+    cageMat.color.setHex(sealed ? SEAL_CAGE_COLOR : FREEZE_CAGE_COLOR);
+    cageMat.emissive.setHex(sealed ? SEAL_CAGE_COLOR : FREEZE_CAGE_EMISSIVE);
     rig.staggerGroup.visible = unit.alive && kinds.has('stagger');
 
     const auraKind = Object.keys(STATUS_AURA_COLOR).find((k) => kinds.has(k));
@@ -290,6 +298,12 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
     }
   }
 
+  // The id of the one hero a cast is aimed at, or null when it is aimed at several or none.
+  function singleHeroTarget(state, cast) {
+    const heroIds = (cast.targetIds ?? []).filter((id) => state.heroes.some((x) => x.id === id));
+    return heroIds.length === 1 ? heroIds[0] : null;
+  }
+
   function syncState(state, { focusId, bossTargetId }) {
     if (disposed) return;
     ensureUnits(state);
@@ -304,8 +318,9 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
       let radius = 4.6;
       let cx = 0;
       let cz = 2.65;
-      if (ability?.target === 'currentTarget' && cast.targetIds?.[0]) {
-        const tUnit = units.get(cast.targetIds[0]);
+      const single = singleHeroTarget(state, cast);
+      if (single) {
+        const tUnit = units.get(single);
         if (tUnit) { cx = tUnit.basePos.x; cz = tUnit.basePos.z; }
         radius = 1.75;
       } else if (ability?.target === 'allEnemies' || ability?.target === 'self') {

@@ -2,6 +2,7 @@
 // All text goes through h() (textContent); there is no innerHTML here.
 import { activeCombosForParty } from '../../data/combos.js';
 import { canCastCombo } from '../../engine/skills.js';
+import { isSealed } from '../../engine/statuses.js';
 import { getBossTarget, getFocus } from '../../engine/targeting.js';
 import { canPlayerControlHero, comboControlForPlayer } from '../../net/protocol.js';
 import { clear, h } from '../dom.js';
@@ -13,9 +14,11 @@ const RATIO_PRECISION = 1000;
 const PAUSED_TEXT = '暫停中';
 const QUEUED_TEXT = '已排定';
 const DOWN_TEXT = '倒下';
+const SEALED_TEXT = '被封印';
+const COMBO_SEALED_TEXT = '搭檔被封印';
 const STATUS_LABEL = {
   dot: '毒', regen: '癒', mitigate: '減', slow: '慢', freeze: '凍', vulnerable: '破',
-  haste: '速', atkUp: '攻', reflect: '反', immune: '免', stagger: '破綻',
+  haste: '速', atkUp: '攻', reflect: '反', immune: '免', stagger: '破綻', seal: '封',
 };
 
 const ratioOf = (value, max) => (max > 0 ? Math.min(1, Math.max(0, value / max)) : 0);
@@ -378,6 +381,7 @@ function castBonusOf(hero, skillIndex, bossCasting) {
 function skillFlags(hero, key, cooling, ctx, castBonus) {
   return [
     cooling || !hero.alive ? 'cooling' : '',
+    hero.alive && isSealed(hero) ? 'is-sealed' : '',
     !cooling && hero.alive && ctx.respond.has(key) ? 'respond' : '',
     castBonus > 1 ? 'bonus-window' : '',
     ctx.coach === key ? 'coach' : '',
@@ -387,22 +391,33 @@ function skillFlags(hero, key, cooling, ctx, castBonus) {
 
 function skillNote(hero, cd, queued, castBonus) {
   if (!hero.alive) return DOWN_TEXT;
+  if (isSealed(hero)) return SEALED_TEXT;
   if (queued) return QUEUED_TEXT;
   if (cd > 0) return `${Math.ceil(cd)} 秒`;
   if (castBonus > 1) return `⚡重創 x${castBonus}`;
   return '';
 }
 
-function patchSkillButton(cache, btn, hero, i, ctx, lockedByOther = false) {
+// Pure view state of one skill button; a sealed hero's buttons are disabled everywhere.
+export function skillButtonState(hero, i, ctx, lockedByOther = false) {
   const key = `${hero.id}:${i}`;
   const cd = hero.cooldowns[i];
   const cooling = cd > 0;
   const castBonus = lockedByOther ? 0 : castBonusOf(hero, i, ctx.bossCasting);
   const flags = skillFlags(hero, key, cooling, ctx, castBonus);
   if (lockedByOther) flags.push('locked-other');
+  return {
+    key,
+    flags,
+    note: skillNote(hero, cd, ctx.queued?.has(key) ?? false, castBonus),
+    disabled: lockedByOther || cooling || !hero.alive || isSealed(hero),
+  };
+}
+
+function patchSkillButton(cache, btn, hero, i, ctx, lockedByOther = false) {
+  const { key, flags, note, disabled: off } = skillButtonState(hero, i, ctx, lockedByOther);
   setClass(cache, `sk:${key}`, btn.el, ['skill-btn', ...flags].join(' '));
-  setText(cache, `skn:${key}`, btn.note, skillNote(hero, cd, ctx.queued?.has(key) ?? false, castBonus));
-  const off = lockedByOther || cooling || !hero.alive;
+  setText(cache, `skn:${key}`, btn.note, note);
   if (cache.get(`skd:${key}`) !== off) {
     cache.set(`skd:${key}`, off);
     btn.el.disabled = off;
@@ -472,11 +487,14 @@ function updateControls(v, extras) {
   }
 }
 
-function comboPresentation(combo, state, coopInfo) {
+export function comboPresentation(combo, state, coopInfo) {
   const pair = combo.heroes.map((id) => state.heroes.find((h) => h.id === id));
   const bothAlive = pair.every((h) => h?.alive);
   if (!bothAlive) {
     return { title: combo.name, note: '搭檔倒下', cls: 'combo-btn is-cooling', disabled: true };
+  }
+  if (pair.some((h) => isSealed(h))) {
+    return { title: combo.name, note: COMBO_SEALED_TEXT, cls: 'combo-btn is-cooling', disabled: true };
   }
   const ready = canCastCombo(state, combo.id);
   if (!ready) {

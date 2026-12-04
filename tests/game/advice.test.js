@@ -38,4 +38,13 @@ describe('getFailureAdvice', () => {
     expect(getFailureAdvice(result({}), chief, [])).toContain('再試一次');
     expect(getFailureAdvice(result({ deaths: [death(30, 'dot')] }), chief, defs('dawn-priest')).length).toBeGreaterThan(0);
   });
+  it('被虛空牢籠關住的隊友自然解封:建議用解除狀態救人', () => {
+    const mage = BOSS_BY_ID['void-mage'];
+    const text = getFailureAdvice(result({ statusExpiries: { seal: 2 }, deaths: [death(40, 'attack')] }), mage, defs('shield-knight'));
+    expect(text).toBe('隊友被【虛空牢籠】關住時,用解除狀態的技能把他救出來!');
+  });
+  it('沒人應對的讀條招式優先於封印建議', () => {
+    const text = getFailureAdvice(result({ statusExpiries: { seal: 2 }, abilityUses: [cry(10, 'hit')], deaths: [death(40, 'attack')] }), chief, defs('shadow-blade'));
+    expect(text).toContain('【狂暴戰吼】');
+  });
 });
