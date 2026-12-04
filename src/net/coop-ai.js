@@ -64,6 +64,8 @@ function shouldCastSkill(state, skill, isUltimate) {
   const traits = skillTraits(skill);
   const ability = activeBossAbility(state);
   const supports = (traits.heal || traits.shield) && !traits.damage;
+  // A small shield with no heal (moon-mystic's barrier) is a mitigation answer, not a heal.
+  const barrier = supports && traits.shield && !traits.heal && !isUltimate;
   // Rules 1 and 4 hold a skill only if this boss can ever give it a moment to fire.
   if (traits.interrupt && bossCanEver(state, (a) => a.interruptible)) {
     return Boolean(ability?.interruptible);
@@ -72,8 +74,10 @@ function shouldCastSkill(state, skill, isUltimate) {
     const cleanseNow = anyHeroCleansable(state) || (traits.heal && anyHeroBelow(state, CLEANSE_HEAL_BELOW));
     return cleanseNow || (supports && shouldHealOrShield(state, isUltimate));
   }
-  if (supports) return shouldHealOrShield(state, isUltimate);
-  if (traits.mitigate && !traits.damage && bossCanEver(state, (a) => a.responds?.includes('mitigate'))) {
+  if (supports && !(barrier && bossCanEver(state, (a) => a.responds?.includes('mitigate')))) {
+    return shouldHealOrShield(state, isUltimate);
+  }
+  if ((traits.mitigate || barrier) && !traits.damage && bossCanEver(state, (a) => a.responds?.includes('mitigate'))) {
     return Boolean(ability?.responds?.includes('mitigate'));
   }
   if (traits.castBonus && isUltimate) return Boolean(ability) || bossBelow(state, EXECUTE_BOSS_BELOW);

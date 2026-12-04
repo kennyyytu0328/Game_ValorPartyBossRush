@@ -179,6 +179,27 @@ describe('net/coop-ai', () => {
     expect(getCoopAiCommands(state, ['shield-knight'])).toContainEqual(cast('shield-knight', 0));
   });
 
+  describe('moon-mystic barrier', () => {
+    const PARTY = ['shield-knight', 'shadow-blade', 'dawn-priest', 'moon-mystic', 'star-mage'];
+    const hurt = (state) => { heroOf(state, 'shield-knight').hp = heroOf(state, 'shield-knight').maxHp * 0.5; };
+
+    it('holds the barrier on 4-2 until a shadow-ambush cast, even when someone is hurt', () => {
+      const state = makeAiBattle('abyss-assassin', PARTY);
+      isolateSkill(state, 'moon-mystic', 0);
+      hurt(state);
+      expect(getCoopAiCommands(state, ['moon-mystic'])).not.toContainEqual(cast('moon-mystic', 0));
+      withCast(state, 'shadow-ambush');
+      expect(getCoopAiCommands(state, ['moon-mystic'])).toContainEqual(cast('moon-mystic', 0));
+    });
+    it('still follows the heal rule on a boss that never casts anything mitigable', () => {
+      const state = makeAiBattle('spore-king', PARTY);
+      isolateSkill(state, 'moon-mystic', 0);
+      expect(getCoopAiCommands(state, ['moon-mystic'])).not.toContainEqual(cast('moon-mystic', 0));
+      hurt(state);
+      expect(getCoopAiCommands(state, ['moon-mystic'])).toContainEqual(cast('moon-mystic', 0));
+    });
+  });
+
   it('holds a shield-and-cleanse ultimate until a dangerous cast, a low hero or a cleansable status', () => {
     const state = makeAiBattle('stone-golem', ['glacier-paladin', 'shield-knight', 'dawn-priest', 'star-mage', 'shadow-blade']);
     isolateSkill(state, 'glacier-paladin', 1);
