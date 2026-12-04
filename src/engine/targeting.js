@@ -42,6 +42,21 @@ export function getMinionTarget(state) {
   return lowestRatio(state.heroes.filter((h) => h.alive));
 }
 
+function canCleanse(hero) {
+  return hero.def.skills.some((skill) => skill.effects.some((e) => e.type === 'cleanse'));
+}
+
+// 沒有解除技能的英雄中 atk 最高者(不含增益);全員都能解除時取全部中最高者;同值取站位靠前者
+function topAtkNonCleanser(aliveHeroes) {
+  const plain = aliveHeroes.filter((h) => !canCleanse(h));
+  const pool = plain.length > 0 ? plain : aliveHeroes;
+  let best = null;
+  for (const hero of pool) {
+    if (best === null || hero.atk > best.atk) best = hero;
+  }
+  return best;
+}
+
 // 魔王招式的目標;沒有後排英雄時,lowestHpBack 改取所有活著的英雄中最低者
 export function resolveAbilityTargets(state, target) {
   const aliveHeroes = state.heroes.filter((h) => h.alive);
@@ -52,6 +67,7 @@ export function resolveAbilityTargets(state, target) {
       const back = aliveHeroes.filter((h) => h.row === 'back');
       return [lowestRatio(back.length > 0 ? back : aliveHeroes)].filter(Boolean);
     }
+    case 'topAtkNonCleanser': return [topAtkNonCleanser(aliveHeroes)].filter(Boolean);
     case 'self': return [state.enemies.find((e) => e.id === BOSS_ID)];
     case 'allEnemies': return state.enemies.filter((e) => e.alive);
     default: return [];

@@ -240,6 +240,8 @@ function validateStar3(star3, abilityIds) {
     need(errors, STAR3_OUTCOMES.includes(star3.outcome), `star3 outcome 不認得: ${star3.outcome}`);
   } else if (star3.type === 'minHeroHpRatioAtLeast') {
     need(errors, isRatio(star3.threshold), 'star3 threshold 必須在 0..1');
+  } else if (star3.type === 'noStatusExpired') {
+    need(errors, STATUS_KINDS.includes(star3.kind), `star3 kind 不認得: ${star3.kind}`);
   }
   return errors;
 }

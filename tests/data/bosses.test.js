@@ -43,6 +43,20 @@ describe('validateBoss', () => {
   });
 });
 
+describe('validateBoss 的第四章詞彙', () => {
+  it('接受 noStatusExpired(kind: seal) 與 topAtkNonCleanser', () => {
+    const boss = valid();
+    boss.star3 = { type: 'noStatusExpired', kind: 'seal', label: '封印從未自然解除' };
+    boss.abilities[1].target = 'topAtkNonCleanser';
+    expect(validateBoss(boss, heroIds)).toEqual([]);
+  });
+  it('noStatusExpired 的 kind 不認得時回報錯誤', () => {
+    const boss = valid();
+    boss.star3 = { type: 'noStatusExpired', kind: 'nope', label: '封印從未自然解除' };
+    expect(validateBoss(boss, heroIds)).not.toEqual([]);
+  });
+});
+
 describe('progression 常數', () => {
   it('等級上限遞增、輸的經驗比例介於 0 與 1', () => {
     expect(P.CHAPTER_LEVEL_CAPS).toEqual([...P.CHAPTER_LEVEL_CAPS].sort((a, b) => a - b));

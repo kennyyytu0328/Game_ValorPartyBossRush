@@ -64,7 +64,7 @@ function expireStatuses(work, unit, events) {
   unit.statuses = unit.statuses.filter((s) => s.remaining > TIMER_EPSILON);
   for (const s of expired) {
     events.push({ type: 'statusExpired', time: work.time, targetId: unit.id, kind: s.kind });
-    if (unit.kind === 'hero') work.log.statusExpiries[s.kind] = (work.log.statusExpiries[s.kind] ?? 0) + 1;
+    if (unit.kind === 'hero' && unit.alive) work.log.statusExpiries[s.kind] = (work.log.statusExpiries[s.kind] ?? 0) + 1;
   }
 }
 

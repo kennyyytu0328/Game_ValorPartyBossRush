@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { step } from '../../src/engine/step.js';
-import { getFocus } from '../../src/engine/targeting.js';
+import { getFocus, resolveAbilityTargets } from '../../src/engine/targeting.js';
 import { createMinion } from '../../src/engine/state.js';
 import { heroDef, bossDef, battle, run } from '../fixtures.js';
 
@@ -144,5 +144,40 @@ describe('其他', () => {
   it('minHeroHpRatio 記錄最低的血量比例', () => {
     const { state } = run(battle({ heroes: [tank()] , boss: bossDef() }), 2.5);
     expect(state.log.minHeroHpRatio).toBeCloseTo(0.9, 5);
+  });
+});
+
+describe('topAtkNonCleanser 目標', () => {
+  const cleanse = { type: 'cleanse' };
+  const member = (id, atk, canCleanse) => heroDef({
+    id, base: { atk, attackInterval: 999 },
+    skills: [skill({ effects: canCleanse ? [cleanse] : [] }), skill({ cooldown: 20 })],
+  });
+  const targetIds = (heroes, mutate = (s) => s) => resolveAbilityTargets(mutate(battle({ heroes })), 'topAtkNonCleanser').map((u) => u.id);
+  const kill = (id) => (s) => ({ ...s, heroes: s.heroes.map((h) => (h.id === id ? { ...h, alive: false, hp: 0 } : h)) });
+  it('在沒有解除技能的英雄中取攻擊最高者', () => {
+    expect(targetIds([member('a', 80, false), member('b', 90, true), member('c', 60, false)])).toEqual(['a']);
+  });
+  it('全員都能解除時取攻擊最高者', () => {
+    expect(targetIds([member('a', 80, true), member('b', 90, true), member('c', 60, true)])).toEqual(['b']);
+  });
+  it('攻擊相同時取較前面的英雄', () => {
+    expect(targetIds([member('a', 80, false), member('b', 80, false)])).toEqual(['a']);
+  });
+  it('最高者倒下改取次高;只剩一人就是他;全滅回傳空陣列', () => {
+    const party = [member('a', 80, false), member('b', 70, false), member('c', 60, true)];
+    expect(targetIds(party, kill('a'))).toEqual(['b']);
+    expect(targetIds(party, (s) => kill('b')(kill('a')(s)))).toEqual(['c']);
+    expect(targetIds(party, (s) => kill('c')(kill('b')(kill('a')(s))))).toEqual([]);
+  });
+  it('讀條開始時選定的目標在結算前倒下:招式無目標且不丟錯', () => {
+    const b = boss([ability({ target: 'topAtkNonCleanser', trigger: { type: 'interval', every: 15, first: 1 }, castTime: 3 })]);
+    const started = run(battle({ heroes: [member('a', 80, false), member('b', 70, false)], boss: b }), 1.1).state;
+    expect(started.boss.cast.targetIds).toEqual(['a']);
+    const dead = { ...started, heroes: started.heroes.map((h) => (h.id === 'a' ? { ...h, alive: false, hp: 0 } : h)) };
+    const { state } = run(dead, 3.1);
+    expect(state.boss.cast).toBeNull();
+    expect(state.heroes.find((h) => h.id === 'b').hp).toBe(1000);
+    expect(state.log.abilityUses).toHaveLength(1);
   });
 });

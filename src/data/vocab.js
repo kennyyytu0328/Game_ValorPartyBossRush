@@ -33,7 +33,7 @@ export const PASSIVE_TYPES = [
   'none', 'lifesteal', 'bonusVsMinions', 'stackingHaste', 'crit', 'healOnAttack', 'lowHpMitigation', 'bonusVsControlled',
 ];
 export const SKILL_TARGETS = ['focus', 'self', 'allEnemies', 'allAllies', 'lowestAlly'];
-export const ABILITY_TARGETS = ['currentTarget', 'allHeroes', 'lowestHpBack', 'self', 'allEnemies'];
+export const ABILITY_TARGETS = ['currentTarget', 'allHeroes', 'lowestHpBack', 'self', 'allEnemies', 'topAtkNonCleanser'];
 
 export const GENDERS = ['f', 'm'];
 export const SKILL_COUNT = 2;
@@ -42,5 +42,5 @@ export const SMALL_SKILL_COOLDOWN = { min: 7, max: 12 };
 export const ULTIMATE_COOLDOWN = { min: 20, max: 26 };
 export const SKILL_DESC_MAX_LENGTH = 20;
 export const CAST_TIME_RANGE = { min: 2.5, max: 3 };
-export const STAR3_TYPES = ['allAbilityUsesCountered', 'minHeroHpRatioAtLeast'];
+export const STAR3_TYPES = ['allAbilityUsesCountered', 'minHeroHpRatioAtLeast', 'noStatusExpired'];
 export const STAR3_OUTCOMES = ['mitigated', 'interrupted'];

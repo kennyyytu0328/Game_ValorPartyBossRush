@@ -4,6 +4,7 @@ import { evaluateStars } from '../../src/game/stars.js';
 const log = (over = {}) => ({ abilityUses: [], deaths: [], minHeroHpRatio: 1, minionSeconds: 0, bossShieldsExpired: 0, bossShieldsBroken: 0, healingDone: 0, ...over });
 const result = (over = {}) => ({ bossId: 'b', outcome: 'win', duration: 100, heroesDowned: 0, partyIds: [], log: log(), ...over });
 const countered = { star3: { type: 'allAbilityUsesCountered', abilityId: 'smash', outcome: 'mitigated', label: '' } };
+const noSeal = { star3: { type: 'noStatusExpired', kind: 'seal', label: '' } };
 const ratio = { star3: { type: 'minHeroHpRatioAtLeast', threshold: 0.3, label: '' } };
 
 describe('evaluateStars', () => {
@@ -22,5 +23,11 @@ describe('evaluateStars', () => {
   it('最低血量比例門檻', () => {
     expect(evaluateStars(result({ log: log({ minHeroHpRatio: 0.3 }) }), ratio)[2]).toBe(true);
     expect(evaluateStars(result({ log: log({ minHeroHpRatio: 0.29 }) }), ratio)[2]).toBe(false);
+  });
+  it('noStatusExpired:沒有紀錄或次數為 0 才有第三顆,前兩顆不受影響', () => {
+    expect(evaluateStars(result(), noSeal)).toEqual([true, true, true]);
+    expect(evaluateStars(result({ log: log({ statusExpiries: { seal: 0 } }) }), noSeal)[2]).toBe(true);
+    expect(evaluateStars(result({ log: log({ statusExpiries: { slow: 2 } }) }), noSeal)[2]).toBe(true);
+    expect(evaluateStars(result({ log: log({ statusExpiries: { seal: 1 } }) }), noSeal)).toEqual([true, true, false]);
   });
 });

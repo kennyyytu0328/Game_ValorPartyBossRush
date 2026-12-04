@@ -4,6 +4,7 @@ import { addStatus, isSealed } from '../../src/engine/statuses.js';
 import { canCastCombo } from '../../src/engine/skills.js';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
 import { COMBO_BY_ID } from '../../src/data/combos.js';
+import { TICK } from '../../src/engine/constants.js';
 import { heroDef, bossDef, battle, run, deepFreeze } from '../fixtures.js';
 
 const cast = (heroId, skillIndex = 0) => ({ type: 'cast', heroId, skillIndex });
@@ -119,13 +120,27 @@ describe('封印 seal', () => {
   it('封印中倒下或戰鬥結束都不計自然到期', () => {
     const weak = heroDef({ base: { hp: 1 } });
     const killer = bossDef({ base: { attackInterval: 0.5 } });
-    const died = run(withSeal(battle({ heroes: [weak], boss: killer }), 0, { remaining: 3 }), 5);
+    const durable = heroDef({ id: 'durable', base: { hp: 999999, attackInterval: 999 } });
+    const died = run(withSeal(battle({ heroes: [weak, durable], boss: killer }), 0, { remaining: 3 }), 5);
     expect(died.state.heroes[0].alive).toBe(false);
+    expect(died.state.outcome).toBeNull();
     expect(died.state.log.statusExpiries.seal ?? 0).toBe(0);
     const frail = battle({ heroes: [heroDef()], boss: bossDef({ base: { hp: 1 } }) });
     const won = withSeal({ ...frail, enemies: frail.enemies.map((e) => ({ ...e, hp: 0, alive: false })) }, 0, { remaining: 0.5 });
     const ended = run({ ...won, outcome: 'win' }, 2);
     expect(ended.state.log.statusExpiries.seal ?? 0).toBe(0);
+  });
+  it('同一步被持續傷害打倒時,到期的封印不計入', () => {
+    const dot = { kind: 'dot', value: 1, remaining: 5, sourceAtk: 1000, sourceId: 'boss', damageType: 'physical', cleansable: false };
+    const weak = heroDef({ id: 'weak', base: { hp: 1, attackInterval: 999 } });
+    const durable = heroDef({ id: 'durable', base: { hp: 999999, attackInterval: 999 } });
+    const s0 = withSeal(battle({ heroes: [weak, durable], boss: bossDef({ base: { attackInterval: 999 } }) }), 0, { remaining: TICK });
+    addStatus(s0.heroes[0], { ...dot });
+    s0.heroes[0].statuses.find((s) => s.kind === 'dot').tickTimer = TICK;
+    const { state } = step(s0, TICK);
+    expect(state.heroes[0].alive).toBe(false);
+    expect(state.outcome).toBeNull();
+    expect(state.log.statusExpiries.seal ?? 0).toBe(0);
   });
   it('對魔王或小怪施加 seal 不會生效也不發 statusApplied', () => {
     const sealer = hero('s', { target: 'allEnemies', effects: [{ type: 'status', kind: 'seal', value: 0, duration: 5, cleansable: true }] }, idle);
