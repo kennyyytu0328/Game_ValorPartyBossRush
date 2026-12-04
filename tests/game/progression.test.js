@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as prog from '../../src/game/progression.js';
 import { createNewSave } from '../../src/save/schema.js';
-import { BOSS_BY_ID } from '../../src/data/bosses.js';
+import { BOSS_BY_ID, BOSSES } from '../../src/data/bosses.js';
 import { CHAPTER_LEVEL_CAPS, LOSS_XP_RATIO, STAR_SKILL_POINTS } from '../../src/data/progression.js';
 
 const starters = ['shield-knight', 'flame-swordsman', 'star-mage', 'gale-ranger', 'shadow-blade'];
@@ -56,6 +56,10 @@ describe('applyBattleResult', () => {
     const { save, summary } = apply(before, chief, win('goblin-chief'));
     expect(prog.levelCap(save)).toBe(CHAPTER_LEVEL_CAPS[1]);
     expect(summary.levelCapLifted).toBe(true);
+  });
+  it('打贏四個章節王後等級上限是 50', () => {
+    const bosses = Object.fromEntries(BOSSES.filter((b) => b.chapterBoss).map((b) => [b.id, { cleared: true }]));
+    expect(prog.levelCap({ ...createNewSave(0), bosses })).toBe(50);
   });
   it('不修改傳入的存檔', () => {
     const start = createNewSave(0); const copy = structuredClone(start);

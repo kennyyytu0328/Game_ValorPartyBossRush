@@ -3,15 +3,24 @@ import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
 import { HEROES } from '../../src/data/heroes.js';
 import { validateBoss } from '../../src/data/validate.js';
 import * as P from '../../src/data/progression.js';
+import { step } from '../../src/engine/step.js';
+import { TICK } from '../../src/engine/constants.js';
+import { buildBattleConfig } from '../../src/game/party.js';
+import { createBattle } from '../../src/engine/state.js';
+import { createNewSave } from '../../src/save/schema.js';
+import { DEFAULT_PARTIES } from '../../tools/sim/runner.mjs';
+import { heroDef, battle } from '../fixtures.js';
 
 const heroIds = HEROES.map((h) => h.id);
 const valid = () => structuredClone(BOSSES[2]);
 
 describe('BOSSES', () => {
-  it('九隻王依 1-1..3-3 排列,每章最後一隻是章節王', () => {
-    expect(BOSSES.map((b) => b.stage)).toEqual(['1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3']);
-    expect(BOSSES.map((b) => b.chapterBoss)).toEqual([false, false, true, false, false, true, false, false, true]);
-    expect(Object.keys(BOSS_BY_ID)).toHaveLength(9);
+  it('十二隻王依 1-1..4-3 排列,每章最後一隻是章節王', () => {
+    expect(BOSSES.map((b) => b.stage)).toEqual([
+      '1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-3']);
+    expect(BOSSES.map((b) => b.chapterBoss)).toEqual([
+      false, false, true, false, false, true, false, false, true, false, false, true]);
+    expect(Object.keys(BOSS_BY_ID)).toHaveLength(12);
   });
   it('每一隻都通過資料檢查', () => {
     for (const boss of BOSSES) expect(validateBoss(boss, heroIds), boss.id).toEqual([]);
@@ -64,5 +73,69 @@ describe('progression 常數', () => {
     expect(P.LOSS_XP_RATIO).toBeLessThan(1);
     expect(P.ASSIST_LOSS_STREAK).toBe(3);
     expect(P.INSPIRE_MAX_STACKS).toBe(3);
+  });
+});
+
+describe('第四章魔王', () => {
+  const CH4 = ['abyss-gargoyle', 'abyss-assassin', 'void-mage'];
+  const HUGE_HP = 1e9;
+  const CHANT_SECONDS = 240;
+  const AMBUSH_LEVEL = 17;
+  const MIN_CAGES = 9;
+
+  it('第四章三隻王的結構與獎勵', () => {
+    expect(CH4.map((id) => BOSS_BY_ID[id].stage)).toEqual(['4-1', '4-2', '4-3']);
+    expect(BOSS_BY_ID['void-mage']).toMatchObject({ chapterBoss: true });
+    expect(BOSS_BY_ID['void-mage'].rewards.liftsLevelCap).toBe(true);
+    expect(CH4.map((id) => BOSS_BY_ID[id].rewards.unlockHero)).toEqual(['moon-mystic', 'curse-breaker', 'void-walker']);
+  });
+  it('第四章三隻王通過資料檢查(需第 10 項任務的新英雄)', () => {
+    for (const id of CH4) expect(validateBoss(BOSS_BY_ID[id], heroIds), id).toEqual([]);
+  });
+  it('虛空吟唱讀條開始時,隊友身上沒有封印', () => {
+    const heroes = ['a', 'b', 'c', 'd', 'e'].map((id, i) => heroDef({
+      id, role: i === 0 ? 'tank' : 'fighter', base: { hp: HUGE_HP, atk: 50 + i * 10, attackInterval: 999 },
+    }));
+    let state = battle({ heroes, boss: BOSS_BY_ID['void-mage'] });
+    const chantStarts = [];
+    const cages = [];
+    while (state.time < CHANT_SECONDS) {
+      const result = step(state, TICK, []);
+      state = result.state;
+      const anySeal = () => state.heroes.some((h) => h.statuses.some((st) => st.kind === 'seal'));
+      for (const e of result.events) {
+        if (e.type === 'castStart' && e.abilityId === 'void-chant') {
+          chantStarts.push(e.time);
+          expect(anySeal(), `chant @${e.time}`).toBe(false);
+        }
+        if (e.type === 'statusApplied' && e.kind === 'seal') cages.push({ start: e.time, end: null });
+      }
+      if (cages.length && cages.at(-1).end === null && !anySeal()) cages.at(-1).end = state.time;
+    }
+    expect(chantStarts.length).toBeGreaterThanOrEqual(MIN_CAGES);
+    expect(cages.length).toBeGreaterThanOrEqual(MIN_CAGES);
+    for (const cage of cages) {
+      expect(cage.end).not.toBeNull();
+      expect(chantStarts.some((t) => t > cage.start && t < cage.end), `cage ${cage.start}-${cage.end}`).toBe(false);
+    }
+  });
+  it('暗影突襲在 17 級打不死滿血的最脆後排英雄', () => {
+    const save = { ...createNewSave(0), teamLevel: AMBUSH_LEVEL };
+    const partyIds = DEFAULT_PARTIES['frost-wyrm'];
+    const heroes = partyIds.reduce((acc, id) => ({ ...acc, [id]: { unlocked: true, skillLevels: [1, 1] } }), save.heroes);
+    const config = buildBattleConfig({ save: { ...save, heroes }, bossId: 'abyss-assassin', partyIds, inspireStacks: 0, seed: 1 });
+    let state = createBattle(config);
+    const back = state.heroes.filter((h) => h.row === 'back');
+    const weakest = back.reduce((a, b) => (b.maxHp < a.maxHp ? b : a));
+    let ambush = null;
+    while (ambush === null && state.time < CHANT_SECONDS) {
+      const result = step(state, TICK, []);
+      state = { ...result.state, heroes: result.state.heroes.map((h) => ({ ...h, hp: h.maxHp })) };
+      const end = result.events.findIndex((e) => e.type === 'castEnd' && e.abilityId === 'shadow-ambush');
+      ambush = end < 0 ? null : result.events.slice(end).find((e) => e.type === 'damage') ?? null;
+    }
+    expect(back.length).toBeGreaterThan(0);
+    expect(ambush).not.toBeNull();
+    expect(ambush.amount).toBeLessThan(weakest.maxHp);
   });
 });

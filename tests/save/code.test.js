@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { exportCode, importCode, shouldRemindBackup, MAX_CODE_LENGTH, IMPORT_ERROR_TEXT } from '../../src/save/code.js';
 import { createNewSave } from '../../src/save/schema.js';
-import { BACKUP_REMIND_MS } from '../../src/data/progression.js';
+import { BACKUP_REMIND_MS, CHAPTER_LEVEL_CAPS } from '../../src/data/progression.js';
 
 const save = () => ({ ...createNewSave(1), teamLevel: 7, skillPoints: 4 });
 
@@ -31,7 +31,7 @@ describe('存檔碼', () => {
   it('匯入的內容會經過 sanitize', () => {
     const cheat = exportCode({ ...save(), teamLevel: 99999, skillPoints: 1e9 });
     const { save: loaded } = importCode(cheat, 1);
-    expect(loaded.teamLevel).toBeLessThanOrEqual(40);
+    expect(loaded.teamLevel).toBeLessThanOrEqual(CHAPTER_LEVEL_CAPS.at(-1));
     expect(loaded.skillPoints).toBe(999);
   });
   it('每種失敗原因都有對應的中文訊息', () => {

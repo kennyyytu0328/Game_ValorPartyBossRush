@@ -346,6 +346,118 @@ export const BOSSES = [
     star3: { type: 'minHeroHpRatioAtLeast', threshold: 0.3, label: '沒有英雄的血量低於 30%' },
     rewards: { xp: 750, skillPoints: 3, unlockHero: 'winter-berserker', liftsLevelCap: true },
   },
+  {
+    id: 'abyss-gargoyle', name: '深淵石像鬼', stage: '4-1', chapter: 4, chapterBoss: false, recommendedLevel: 16,
+    base: { hp: 52000, atk: 262, attackInterval: 2.4, mitigation: { physical: 0.3, magic: 0 }, damageType: 'physical' },
+    info: {
+      traits: ['深淵石像鬼會張開石翼俯衝,重擊前排。', '牠的深淵尖嘯會震傷全隊,還會留下燒灼。'],
+      recommendedRoles: ['tank', 'support', 'mage'],
+      required: ['mitigate', 'heal'],
+      tips: [
+        '看到「石翼重擊」(不可打斷)讀條,立刻讓坦克開護盾或減傷扛住。',
+        '「深淵尖嘯」會讓全隊持續掉血,準備好群體補血與驅散!',
+        '石像鬼的石皮很硬,魔法攻擊打起來更有效!',
+      ],
+    },
+    abilities: [
+      {
+        id: 'stone-dive', name: '石翼重擊', hint: '俯衝重擊前排!讓坦克開護盾',
+        trigger: { type: 'interval', every: 15, first: 12 },
+        castTime: 3, interruptible: false, target: 'currentTarget',
+        responds: ['mitigate'], effects: [{ type: 'damage', power: 6 }],
+      },
+      {
+        id: 'abyss-howl', name: '深淵尖嘯', hint: '全隊被尖嘯震傷!準備補血或驅散',
+        trigger: { type: 'interval', every: 18, first: 9 },
+        castTime: 2.5, interruptible: false, target: 'allHeroes',
+        responds: ['heal', 'cleanse'],
+        effects: [
+          { type: 'damage', power: 1.3, damageType: 'magic' },
+          status('dot', 0.24, 6, { cleansable: true, damageType: 'magic' }),
+        ],
+      },
+    ],
+    minions: {},
+    star3: {
+      type: 'allAbilityUsesCountered', abilityId: 'stone-dive', outcome: 'mitigated',
+      label: '每次石翼重擊都用護盾或減傷擋住',
+    },
+    rewards: { xp: 860, skillPoints: 2, unlockHero: 'moon-mystic' },
+  },
+  {
+    id: 'abyss-assassin', name: '深淵暗殺者', stage: '4-2', chapter: 4, chapterBoss: false, recommendedLevel: 17,
+    base: { hp: 54000, atk: 270, attackInterval: 2.1, mitigation: { physical: 0.05, magic: 0.28 }, damageType: 'physical' },
+    info: {
+      traits: ['深淵暗殺者會躲進陰影,突襲血量最低的後排英雄。', '牠還會展開暗影帷幕,沒打破就會爆炸。'],
+      recommendedRoles: ['tank', 'support', 'assassin'],
+      required: ['mitigate', 'heal', 'burst'],
+      tips: [
+        '看到「暗影突襲」(不可打斷)讀條,幫被盯上的後排英雄開護盾或補血!',
+        '暗殺者開「暗影帷幕」時,集中爆發技能打破護盾,避免爆炸!',
+        '剛加入的月影祕術師,她的月光結界能為全隊上盾,突襲來臨前先開!',
+      ],
+    },
+    abilities: [
+      {
+        id: 'shadow-ambush', name: '暗影突襲', hint: '突襲最脆弱的後排!開護盾或補血',
+        trigger: { type: 'interval', every: 16, first: 10 },
+        castTime: 3, interruptible: false, target: 'lowestHpBack',
+        responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 4.2 }],
+      },
+      {
+        id: 'shadow-veil', name: '暗影帷幕', hint: '暗殺者開盾了!快用爆發打破護盾',
+        trigger: { type: 'interval', every: 20, first: 15 },
+        castTime: 0, interruptible: false, target: 'self',
+        responds: ['burst'],
+        effects: [{
+          type: 'bossShield', percentMaxHp: 0.04, duration: 7,
+          onExpire: [{ type: 'damage', power: 1.5, damageType: 'magic' }],
+        }],
+      },
+    ],
+    minions: {},
+    star3: {
+      type: 'allAbilityUsesCountered', abilityId: 'shadow-ambush', outcome: 'mitigated',
+      label: '每次暗影突襲都用護盾或減傷擋住',
+    },
+    rewards: { xp: 960, skillPoints: 2, unlockHero: 'curse-breaker' },
+  },
+  {
+    id: 'void-mage', name: '虛空法師', stage: '4-3', chapter: 4, chapterBoss: true, recommendedLevel: 19,
+    base: { hp: 60000, atk: 285, attackInterval: 2.35, mitigation: { physical: 0, magic: 0.3 }, damageType: 'magic' },
+    info: {
+      traits: ['虛空深淵的終極魔王,虛空吟唱會重創並灼燒全隊。', '牠的虛空牢籠會封印攻擊最強的英雄,讓他無法出手。'],
+      recommendedRoles: ['support', 'assassin', 'fighter'],
+      required: ['interrupt', 'cleanse'],
+      tips: [
+        '看到「虛空吟唱」(可打斷)讀條,務必立刻打斷,不然全隊會重傷!',
+        '被「虛空牢籠」封印的英雄無法行動,要用解除狀態救他;會解除壞狀態的英雄不會被關。',
+        '剛加入的破魔弓手,她的破咒箭能救出被關住的隊友!',
+      ],
+    },
+    abilities: [
+      {
+        id: 'void-chant', name: '虛空吟唱', hint: '法師正在吟唱!快用打斷技能阻止',
+        trigger: { type: 'interval', every: 20, first: 10 },
+        castTime: 3, interruptible: true, target: 'allHeroes',
+        responds: ['interrupt'],
+        effects: [
+          { type: 'damage', power: 2, damageType: 'magic' },
+          status('dot', 0.25, 6, { cleansable: true, damageType: 'magic' }),
+        ],
+      },
+      {
+        id: 'void-cage', name: '虛空牢籠', hint: '有人被關進牢籠!用解除狀態救他',
+        trigger: { type: 'interval', every: 20, first: 13 },
+        castTime: 2.5, interruptible: false, target: 'topAtkNonCleanser',
+        responds: ['cleanse'],
+        effects: [status('seal', 0, 8, { cleansable: true })],
+      },
+    ],
+    minions: {},
+    star3: { type: 'noStatusExpired', kind: 'seal', label: '每次虛空牢籠都用解除狀態救出隊友' },
+    rewards: { xp: 1200, skillPoints: 3, unlockHero: 'void-walker', liftsLevelCap: true },
+  },
 ];
 
 export const BOSS_BY_ID = Object.fromEntries(BOSSES.map((boss) => [boss.id, boss]));

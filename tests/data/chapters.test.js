@@ -10,16 +10,18 @@ import {
 describe('chapters data helpers', () => {
   it('derives playable chapters from boss data in ascending order', () => {
     const chapters = playableChapters();
-    expect(chapters.map((c) => c.id)).toEqual([1, 2, 3]);
+    expect(chapters.map((c) => c.id)).toEqual([1, 2, 3, 4]);
     expect(chapters[0].title).toBe('第一章・迷霧森林');
     expect(chapters[1].title).toBe('第二章・熔岩地穴');
     expect(chapters[2].title).toBe('第三章・寒霜雪原');
+    expect(chapters[3].title).toBe('第四章・虛空深淵');
   });
 
   it('announces next chapter unlock when next chapter exists, and upcoming when at the last chapter', () => {
     expect(chapterClearMessage(1)).toBe('第一章・迷霧森林通關！第二章・熔岩地穴已解鎖！');
     expect(chapterClearMessage(2)).toBe('第二章・熔岩地穴通關！第三章・寒霜雪原已解鎖！');
-    expect(chapterClearMessage(3)).toBe('第三章・寒霜雪原通關！更多章節製作中，先回去挑戰三星吧！');
+    expect(chapterClearMessage(3)).toBe('第三章・寒霜雪原通關！第四章・虛空深淵已解鎖！');
+    expect(chapterClearMessage(4)).toBe('第四章・虛空深淵通關！更多章節製作中，先回去挑戰三星吧！');
   });
 
   it('scales cleanly to arbitrary future chapters without hardcoded strings', () => {
