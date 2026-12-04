@@ -35,6 +35,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from './vendor/three-slim.js';
+import { dimLockedRig } from './rig-dim.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
 import { BOSS_BY_ID } from '../../data/bosses.js';
 import { orderParty } from '../../game/party.js';
@@ -299,11 +300,7 @@ export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
     rig.root.position.set(0, 0.45, 0);
     rig.root.scale.setScalar(0.82);
     rig.baseRing.visible = false;
-    if (locked) {
-      for (const m of rig.flashMeshes) {
-        if (m.material?.color) m.material.color.multiplyScalar(0.32);
-      }
-    }
+    if (locked) dimLockedRig(rig);
     pedestal.add(rig.root);
 
     // Cleared golden crown ring floating above boss
