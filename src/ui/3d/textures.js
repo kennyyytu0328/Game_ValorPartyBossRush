@@ -518,21 +518,25 @@ export function createTitleFloorTexture() {
   });
 }
 
-// Seamless repeatable animated liquid texture ('water', 'spore', 'lava')
+const LIQUID_PALETTES = {
+  water: { base: '#2178a8', mid: '#3bb2db', hi: '#c2f3ff' },
+  spore: { base: '#146b5e', mid: '#2dd4bf', hi: '#b8ffea' },
+  lava: { base: '#9e1c0e', mid: '#ff5500', hi: '#ffe46b' },
+  ice: { base: '#0c4a6e', mid: '#38bdf8', hi: '#e0f2fe' },
+  void: { base: '#2e1065', mid: '#a21caf', hi: '#f0abfc' },
+};
+
+// Every liquid kind createLiquidTexture draws on purpose; any other name falls back to water.
+export const LIQUID_KINDS = Object.freeze(Object.keys(LIQUID_PALETTES));
+
+// Seamless repeatable animated liquid texture (see LIQUID_KINDS)
 export function createLiquidTexture(kind = 'water') {
   return cached(`liquid:${kind}`, () => {
     const size = 256;
     const { canvas, ctx } = makeCanvas(size);
     const rand = seededRand(kind === 'lava' ? 611 : kind === 'spore' ? 511 : 411);
 
-    const palettes = {
-      water: { base: '#2178a8', mid: '#3bb2db', hi: '#c2f3ff' },
-      spore: { base: '#146b5e', mid: '#2dd4bf', hi: '#b8ffea' },
-      lava: { base: '#9e1c0e', mid: '#ff5500', hi: '#ffe46b' },
-      ice: { base: '#0c4a6e', mid: '#38bdf8', hi: '#e0f2fe' },
-      void: { base: '#2e1065', mid: '#a21caf', hi: '#f0abfc' },
-    };
-    const p = palettes[kind] ?? palettes.water;
+    const p = LIQUID_PALETTES[kind] ?? LIQUID_PALETTES.water;
     ctx.fillStyle = p.base;
     ctx.fillRect(0, 0, size, size);
 

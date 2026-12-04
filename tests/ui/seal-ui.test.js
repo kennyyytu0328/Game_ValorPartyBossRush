@@ -32,12 +32,14 @@ describe('skillButtonState', () => {
       expect(st.note).toBe('被封印');
     }
   });
-  it('a sealed hero gets no respond, coach or bonus-window flag', () => {
-    const hero = { ...knight(), statuses: [{ ...SEAL }] };
-    const busy = { respond: new Set(['k:0']), coach: 'k:0', queued: new Set(), bossCasting: true };
-    const { flags } = skillButtonState(hero, 0, busy, false);
+  it('a sealed hero gets no respond, coach or bonus-window flag; an unsealed one gets all three', () => {
+    const blade = (statuses) => ({ id: 'b', alive: true, cooldowns: [0, 0], statuses, def: HERO_BY_ID['shadow-blade'] });
+    const ULTIMATE = 1; // 背刺 carries bonusIfCasting
+    const busy = { respond: new Set(['b:1']), coach: 'b:1', queued: new Set(), bossCasting: true };
+    const open = skillButtonState(blade([]), ULTIMATE, busy, false).flags;
+    for (const flag of ['respond', 'coach', 'bonus-window']) expect(open).toContain(flag);
+    const { flags } = skillButtonState(blade([{ ...SEAL }]), ULTIMATE, busy, false);
     for (const flag of ['respond', 'coach', 'bonus-window']) expect(flags).not.toContain(flag);
-    expect(skillButtonState({ ...hero, statuses: [] }, 0, busy, false).flags).toContain('respond');
   });
   it('an unsealed ready hero is enabled with no is-sealed flag', () => {
     const st = skillButtonState(knight(), 0, ctx, false);

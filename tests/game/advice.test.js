@@ -40,8 +40,13 @@ describe('getFailureAdvice', () => {
   });
   it('被虛空牢籠關住的隊友自然解封:建議用解除狀態救人', () => {
     const mage = BOSS_BY_ID['void-mage'];
-    const text = getFailureAdvice(result({ statusExpiries: { seal: 2 }, deaths: [death(40, 'attack')] }), mage, defs('shield-knight'));
+    const text = getFailureAdvice(result({ statusExpiries: { seal: 2 }, deaths: [death(40, 'attack')] }), mage, defs('shield-knight', 'curse-breaker'));
     expect(text).toBe('隊友被【虛空牢籠】關住時,用解除狀態的技能把他救出來!');
+  });
+  it('被虛空牢籠關住但隊上沒有人能解除:建議換一隻會解除狀態的英雄', () => {
+    const mage = BOSS_BY_ID['void-mage'];
+    const text = getFailureAdvice(result({ statusExpiries: { seal: 2 }, deaths: [death(40, 'attack')] }), mage, defs('shield-knight', 'star-mage'));
+    expect(text).toBe('這隻王的【虛空牢籠】需要解除狀態。換一隻會解除狀態的英雄上場吧!');
   });
   it('沒人應對的讀條招式優先於封印建議', () => {
     const text = getFailureAdvice(result({ statusExpiries: { seal: 2 }, abilityUses: [cry(10, 'hit')], deaths: [death(40, 'attack')] }), chief, defs('shadow-blade'));

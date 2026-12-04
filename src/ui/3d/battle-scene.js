@@ -45,13 +45,16 @@ const STATUS_AURA_COLOR = {
   reflect: 0xd06bff,
 };
 
-const PROJ_STYLE = {
+export const PROJ_STYLE = {
   'gale-ranger': 'arrow',
   'frost-queen': 'ice',
   'ember-gunner': 'cannon',
   'star-mage': 'star',
   'moon-mystic': 'star',
   'curse-breaker': 'arrow',
+  'dawn-priest': 'orb',
+  'starlight-bard': 'orb',
+  'aurora-oracle': 'orb',
 };
 
 function createNoopScene() {

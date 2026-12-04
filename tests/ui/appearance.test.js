@@ -9,7 +9,8 @@ import {
 import { ENEMY_BUILDERS } from '../../src/ui/3d/models.js';
 import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
 import { ENV_PRESETS, PROP_BUILDERS } from '../../src/ui/3d/environments.js';
-import { GROUND_THEMES, SURFACE_KINDS } from '../../src/ui/3d/textures.js';
+import { GROUND_THEMES, SURFACE_KINDS, LIQUID_KINDS } from '../../src/ui/3d/textures.js';
+import { PROJ_STYLE } from '../../src/ui/3d/battle-scene.js';
 import { BOSS_THEME } from '../../src/ui/3d/showcase.js';
 import { CHAPTER_TRACKS } from '../../src/ui/audio/bgm.js';
 
@@ -58,6 +59,26 @@ describe('map surface textures', () => {
   it.each(maps)('chapter %s uses surface kinds that are actually drawn', (_id, map) => {
     expect(SURFACE_KINDS).toContain(map.rockTexture);
     if (map.crownTexture !== 'rock') expect(SURFACE_KINDS).toContain(map.crownTexture);
+  });
+});
+
+describe('boss arena textures', () => {
+  it.each(Object.keys(BOSS_LOOK))('%s liquid and prop textures are kinds that are actually drawn', (id) => {
+    expect(LIQUID_KINDS).toContain(BOSS_LOOK[id].liquid.kind);
+    for (const prop of BOSS_LOOK[id].props) {
+      if (prop.texture !== undefined) expect(SURFACE_KINDS).toContain(prop.texture);
+    }
+  });
+});
+
+describe('hero projectile styles', () => {
+  const rangedHeroes = HEROES.filter((h) => HERO_STYLE[h.id].ranged).map((h) => h.id);
+
+  it('there are ranged heroes to check', () => {
+    expect(rangedHeroes.length).toBeGreaterThan(0);
+  });
+  it.each(rangedHeroes)('ranged hero %s has an explicit projectile style', (id) => {
+    expect(PROJ_STYLE[id]).toBeDefined();
   });
 });
 

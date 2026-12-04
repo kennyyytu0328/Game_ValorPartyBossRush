@@ -1,4 +1,4 @@
-import { RESPONSE_LABEL } from '../data/vocab.js';
+import { RESPONSE_LABEL, SEAL_TARGET } from '../data/vocab.js';
 
 export const ADVICE_MINION_SECONDS = 30;
 
@@ -7,7 +7,7 @@ const HIT_MEANS_UNANSWERED = ['mitigate', 'interrupt'];
 const HEAL_CLASSES = ['heal', 'cleanse'];
 const MINION_ADVICE = '小怪留在場上太久了。點小怪集火,再用範圍技能清掉牠們!';
 
-const SEAL_ADVICE = '隊友被【虛空牢籠】關住時,用解除狀態的技能把他救出來!';
+const CLEANSE_NEED = 'cleanse';
 
 const FALLBACK = '差一點點!再試一次,或先去升級技能。';
 
@@ -21,6 +21,14 @@ function findResponder(partyDefs, need) {
 }
 
 // 最後一筆死亡之前(含同一時刻)沒被應對的讀條招式:取 hit 最多者,同數取 abilities 順序在前
+// 隊友被封印(自然解封)時的建議;招式名取自這隻王的封印招式,隊上沒人能解除就建議換人
+function sealAdvice(bossDef, partyDefs) {
+  const name = (bossDef?.abilities ?? []).find((a) => a.target === SEAL_TARGET)?.name ?? '封印';
+  if (findResponder(partyDefs, CLEANSE_NEED)) return `隊友被【${name}】關住時,用解除狀態的技能把他救出來!`;
+  const label = RESPONSE_LABEL[CLEANSE_NEED] ?? CLEANSE_NEED;
+  return `這隻王的【${name}】需要${label}。換一隻會${label}的英雄上場吧!`;
+}
+
 function worstUnansweredAbility(result, bossDef) {
   const { deaths = [], abilityUses = [] } = result.log ?? {};
   const cutoff = deaths.length > 0 ? deaths[deaths.length - 1].time : Infinity;
@@ -95,7 +103,7 @@ export function getFailureAdvice(result, bossDef, partyDefs) {
   const found = worstUnansweredAbility(safe, bossDef);
   if (found) return abilityAdvice(found, party);
   const log = safe.log ?? {};
-  if (log.statusExpiries?.seal > 0) return SEAL_ADVICE;
+  if (log.statusExpiries?.seal > 0) return sealAdvice(bossDef, party);
   if (log.bossShieldsExpired > 0) return '魔王的護盾沒有及時打破。護盾出現時把大招一起放出來!';
   if (log.minionSeconds > ADVICE_MINION_SECONDS) return MINION_ADVICE;
   const healAbility = healDeathAbility(safe, bossDef);
