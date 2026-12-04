@@ -6,7 +6,7 @@ const PROJ_SPORE = 0x52ffc8;
 const PROJ_FROST = 0x7dd3fc;
 const PROJ_VOID = 0xd946ef;
 
-const VOID_ROCK = 0x2a2038;
+const VOID_ROCK = 0x9a88b8;
 const VOID_ROCK_GLOW = 0xa21caf;
 const VOID_ORCHID = 0xd946ef;
 // Fresh arrays per call so no two bosses share a mutable spot list.
