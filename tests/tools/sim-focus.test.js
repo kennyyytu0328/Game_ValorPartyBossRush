@@ -24,6 +24,9 @@ function freshSummon() {
     const result = step(state, TICK, []);
     state = result.state;
     if (result.events.some((e) => e.type === 'summon')) return state;
+    if (state.outcome) throw new Error(`battle ended (${state.outcome}) at t=${state.time} before any summon`);
+    // Keep the command-less party alive so the boss can reach its summon threshold.
+    state = { ...state, heroes: state.heroes.map((h) => ({ ...h, alive: true, hp: h.maxHp })) };
   }
   throw new Error('no summon happened');
 }
