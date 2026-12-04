@@ -23,12 +23,16 @@ describe('sanitizeSave', () => {
   it('第四章之前的舊存檔可讀,新英雄鎖住、新魔王未通關', () => {
     const old = fresh();
     const newHeroes = ['moon-mystic', 'curse-breaker', 'void-walker'];
-    const newBosses = Object.keys(old.bosses).slice(-3);
+    const newBosses = ['abyss-gargoyle', 'abyss-assassin', 'void-mage'];
     for (const id of newHeroes) delete old.heroes[id];
+    for (const id of newBosses) delete old.bosses[id];
+    old.bosses['stone-golem'] = { ...old.bosses['stone-golem'], cleared: true };
     const { ok, save } = clean(old);
     expect(ok).toBe(true);
     for (const id of newHeroes) expect(save.heroes[id].unlocked).toBe(false);
     for (const id of newBosses) expect(save.bosses[id].cleared).toBe(false);
+    expect(save.heroes['shield-knight'].unlocked).toBe(true);
+    expect(save.bosses['stone-golem'].cleared).toBe(true);
   });
   it('數值被夾回合理範圍', () => {
     const raw = { ...fresh(), teamLevel: 9999, xp: -5, skillPoints: 1e9 };

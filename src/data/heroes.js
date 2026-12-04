@@ -191,9 +191,9 @@ export const HEROES = [
     base: { hp: 720, atk: 76, mitigation: 0, attackInterval: 2.0, damageType: 'magic' },
     passive: { type: 'bonusVsControlled', name: '月影壓制', desc: '對被控制的敵人傷害更高', mult: 1.25 },
     skills: [
-      small({ name: '月光結界', desc: '全隊獲得護盾並減少受傷', cooldown: 12, target: 'allAllies', responds: ['mitigate'],
+      small({ name: '月光結界', desc: '全隊獲得一層薄護盾', cooldown: 12, target: 'allAllies', responds: ['mitigate'],
         effects: [{ type: 'shield', percentMaxHp: 0.08, duration: 4 }] }),
-      ultimate({ name: '月蝕', desc: '月蝕傷害全場並讓敵人怕魔法', cooldown: 23, target: 'allEnemies', responds: ['aoe'],
+      ultimate({ name: '月蝕', desc: '月蝕打全場,讓敵人更怕魔法', cooldown: 23, target: 'allEnemies', responds: ['aoe'],
         effects: [{ type: 'damage', power: 2.5, damageType: 'magic' }, status('vulnerable', 0.25, 6, { damageType: 'magic' })] }),
     ],
   },
@@ -204,7 +204,7 @@ export const HEROES = [
     skills: [
       small({ name: '破咒箭', desc: '射出破咒箭,解除全隊壞狀態', cooldown: 11, target: 'allAllies', responds: ['cleanse'],
         effects: [{ type: 'cleanse' }] }),
-      ultimate({ name: '貫日一箭', desc: '一箭重擊目標,打斷施法更痛', cooldown: 21, target: 'focus', responds: ['burst'],
+      ultimate({ name: '貫日一箭', desc: '一箭重擊,目標施法中更痛', cooldown: 21, target: 'focus', responds: ['burst'],
         effects: [{ type: 'damage', power: 4.2, damageType: 'physical', bonusIfCasting: 1.6 }] }),
     ],
   },
@@ -215,7 +215,7 @@ export const HEROES = [
     skills: [
       small({ name: '虛空斬', desc: '斬擊目標,讓目標更怕魔法', cooldown: 8, target: 'focus', auto: true,
         effects: [{ type: 'damage', power: 2.0, damageType: 'magic' }, status('vulnerable', 0.2, 6, { damageType: 'magic' })] }),
-      ultimate({ name: '次元裂斬', desc: '撕裂空間重擊,打斷施法更痛', cooldown: 21, target: 'focus', responds: ['burst'],
+      ultimate({ name: '次元裂斬', desc: '撕裂空間重擊,施法中更痛', cooldown: 21, target: 'focus', responds: ['burst'],
         effects: [{ type: 'damage', power: 4.1, damageType: 'magic', bonusIfCasting: 1.6 }] }),
     ],
   },
