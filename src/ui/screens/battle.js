@@ -26,7 +26,7 @@ import {
 import { createStage } from '../battle/stage.js';
 import { createBattleScene } from '../3d/battle-scene.js';
 import { createBattleBgm } from '../audio/bgm.js';
-import { getBossTarget, getFocus } from '../../engine/targeting.js';
+import { displayedBossTarget, getFocus } from '../../engine/targeting.js';
 import { createCueTracker } from '../battle/cues.js';
 import { ULTIMATE_INDEX } from '../battle/impact-table.js';
 import { prefersReducedMotion, resolveStrongFx } from '../fx-settings.js';
@@ -310,7 +310,7 @@ function makeHandlers(ctx) {
       ctx.scene3d.setPaused(ctx.loop.isPaused());
       ctx.scene3d.syncState(ui.state, {
         focusId: extras.focusId ?? getFocus(ui.state).id,
-        bossTargetId: getBossTarget(ui.state)?.id ?? null,
+        bossTargetId: displayedBossTarget(ui.state)?.id ?? null,
       });
     }
   };

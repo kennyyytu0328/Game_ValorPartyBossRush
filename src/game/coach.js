@@ -1,11 +1,10 @@
 import { getFocus, getLowestAlly } from '../engine/targeting.js';
 import { isSealed } from '../engine/statuses.js';
+import { BACK_ROW_TARGET, SEAL_TARGET } from '../data/vocab.js';
 
 export const COACH_HP_DANGER = 0.35;
 const FOCUS_TEXT = '點一下小怪,全隊先打牠!';
 
-const BACK_ROW_TARGET = 'lowestHpBack';
-const SEAL_TARGET = 'topAtkNonCleanser';
 const TEAM_SKILL_TARGET = 'allAllies';
 const ALLY_SKILL_TARGET = 'lowestAlly';
 const CLEANSE = 'cleanse';

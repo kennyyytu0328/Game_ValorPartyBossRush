@@ -35,6 +35,11 @@ export const PASSIVE_TYPES = [
 export const SKILL_TARGETS = ['focus', 'self', 'allEnemies', 'allAllies', 'lowestAlly'];
 export const ABILITY_TARGETS = ['currentTarget', 'allHeroes', 'lowestHpBack', 'self', 'allEnemies', 'topAtkNonCleanser'];
 
+// Chapter 4 boss casts that single out a hero other than the usual tank (ambush on a back-row hero, cage on a non-cleanser).
+export const BACK_ROW_TARGET = 'lowestHpBack';
+export const SEAL_TARGET = 'topAtkNonCleanser';
+export const PICKED_TARGET_KINDS = Object.freeze([BACK_ROW_TARGET, SEAL_TARGET]);
+
 export const GENDERS = ['f', 'm'];
 export const SKILL_COUNT = 2;
 export const UPGRADE_COUNT = 2;

@@ -1,4 +1,4 @@
-import { ROLE_TARGET_PRIORITY } from '../data/vocab.js';
+import { ROLE_TARGET_PRIORITY, PICKED_TARGET_KINDS } from '../data/vocab.js';
 import { BOSS_ID } from './constants.js';
 
 export function getBossTarget(state) {
@@ -8,6 +8,17 @@ export function getBossTarget(state) {
     if (best === null || ROLE_TARGET_PRIORITY[hero.role] < ROLE_TARGET_PRIORITY[best.role]) best = hero;
   }
   return best;
+}
+
+// 畫面上「被盯上」要標在誰身上:第四章的突襲 / 牢籠讀條打的是被點名的英雄,其餘情況與 getBossTarget 相同
+export function displayedBossTarget(state) {
+  const { cast, def } = state.boss;
+  const ability = cast ? def.abilities.find((a) => a.id === cast.abilityId) : undefined;
+  if (PICKED_TARGET_KINDS.includes(ability?.target)) {
+    const picked = state.heroes.find((h) => h.id === cast.targetIds?.[0] && h.alive);
+    if (picked) return picked;
+  }
+  return getBossTarget(state);
 }
 
 export function findUnit(state, id) {

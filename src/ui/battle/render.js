@@ -3,7 +3,7 @@
 import { activeCombosForParty } from '../../data/combos.js';
 import { canCastCombo } from '../../engine/skills.js';
 import { isSealed } from '../../engine/statuses.js';
-import { getBossTarget, getFocus } from '../../engine/targeting.js';
+import { displayedBossTarget, getFocus } from '../../engine/targeting.js';
 import { canPlayerControlHero, comboControlForPlayer } from '../../net/protocol.js';
 import { clear, h } from '../dom.js';
 import { portrait } from '../portrait.js';
@@ -569,7 +569,7 @@ export function createBattleView(handlers) {
     updateBossBar(v, state, focusId);
     updateEnemies(v, state, focusId, handlers.onFocus, prompt?.kind === 'focus' ? prompt.enemyId : null, extras.scene3d);
     updateCast(v, state, extras.banner);
-    updateHeroes(v, state, extras, getBossTarget(state)?.id ?? null);
+    updateHeroes(v, state, extras, displayedBossTarget(state)?.id ?? null);
     updateCombos(v, state, extras);
     updateControls(v, extras);
   }
