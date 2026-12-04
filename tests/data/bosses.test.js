@@ -121,14 +121,14 @@ describe('第四章魔王', () => {
   });
   it('暗影突襲在 17 級打不死滿血的最脆後排英雄', () => {
     const save = { ...createNewSave(0), teamLevel: AMBUSH_LEVEL };
-    const partyIds = DEFAULT_PARTIES['frost-wyrm'];
+    const partyIds = DEFAULT_PARTIES['abyss-assassin'];
     const heroes = partyIds.reduce((acc, id) => ({ ...acc, [id]: { unlocked: true, skillLevels: [1, 1] } }), save.heroes);
     const config = buildBattleConfig({ save: { ...save, heroes }, bossId: 'abyss-assassin', partyIds, inspireStacks: 0, seed: 1 });
     let state = createBattle(config);
     const back = state.heroes.filter((h) => h.row === 'back');
     const weakest = back.reduce((a, b) => (b.maxHp < a.maxHp ? b : a));
     let ambush = null;
-    while (ambush === null && state.time < CHANT_SECONDS) {
+    while (ambush === null && state.outcome === null && state.time < CHANT_SECONDS) {
       const result = step(state, TICK, []);
       // 全員滿血,只讓最脆後排少 1 點,確保 lowestHpBack 選中他(不依賴隊伍順序)
       state = {

@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { simulateBattle, simulateMany, DEFAULT_PARTIES, expectedLevelOnArrival } from '../../tools/sim/runner.mjs';
 import { POLICIES } from '../../tools/sim/policies.mjs';
-import { BOSSES } from '../../src/data/bosses.js';
+import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
+import { COMBOS } from '../../src/data/combos.js';
+import { measureComboShares } from '../../tools/sim/combo-share.mjs';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
 import { createNewSave } from '../../src/save/schema.js';
 import { validateParty, partyCoverage } from '../../src/game/party.js';
@@ -56,5 +58,52 @@ describe('配隊有意義', () => {
     const noInterrupt = ['shield-knight', 'flame-swordsman', 'star-mage', 'gale-ranger', 'dawn-priest'];
     const without = simulateMany({ runs: RUNS, seed: 1, bossId: boss.id, partyIds: noInterrupt, level: boss.recommendedLevel, policy: POLICIES.average });
     expect(without.winRate).toBeLessThan(sim(boss, POLICIES.average).winRate);
+  });
+});
+
+const NEW_HERO_IDS = ['moon-mystic', 'curse-breaker', 'void-walker'];
+const NEW_COMBO_IDS = ['sun-moon', 'thorn-breaker', 'star-shadow'];
+const WIN_FLOOR = 0.9;
+const COMBO_SHARE_FLOOR = 2 / 3;
+const COMBO_RUNS = 10;
+
+const simAt = (bossId, partyIds, extra = {}) => simulateMany({
+  runs: RUNS, seed: 1, bossId, partyIds, level: BOSS_BY_ID[bossId].recommendedLevel, policy: POLICIES.skilled, ...extra,
+});
+const cleansers = (partyIds) => partyIds.filter((id) => HERO_BY_ID[id].skills.some((s) => s.effects.some((e) => e.type === 'cleanse')));
+
+const OLD_HERO_PARTIES = {
+  'abyss-gargoyle': DEFAULT_PARTIES['abyss-gargoyle'],
+  'abyss-assassin': ['glacier-paladin', 'shield-knight', 'thunder-valkyrie', 'storm-duelist', 'starlight-bard'],
+  'void-mage': ['glacier-paladin', 'thunder-valkyrie', 'storm-duelist', 'aurora-oracle', 'starlight-bard'],
+};
+const CURSE_BREAKER_ONLY = ['shield-knight', 'thunder-valkyrie', 'storm-duelist', 'curse-breaker', 'starlight-bard'];
+
+describe('第四章配隊', () => {
+  it.each(Object.entries(OLD_HERO_PARTIES))('%s 不帶任何新英雄也能過', (bossId, partyIds) => {
+    expect(partyIds.filter((id) => NEW_HERO_IDS.includes(id))).toEqual([]);
+    expect(partyCoverage(partyIds, BOSS_BY_ID[bossId]).missingRequired).toEqual([]);
+    expect(simAt(bossId, partyIds).winRate).toBeGreaterThanOrEqual(WIN_FLOOR);
+  });
+  it('深淵暗殺者有兩種不同隊伍都能三星', () => {
+    const partyIds = [DEFAULT_PARTIES['abyss-assassin'], OLD_HERO_PARTIES['abyss-assassin']];
+    expect(new Set(partyIds.map((p) => [...p].sort().join())).size).toBe(2);
+    for (const party of partyIds) expect(simAt('abyss-assassin', party).threeStarRate).toBeGreaterThanOrEqual(WIN_FLOOR);
+  });
+  it('虛空法師有兩種不同隊伍都能三星,其中一隊只有破魔弓手能解除', () => {
+    expect(cleansers(CURSE_BREAKER_ONLY)).toEqual(['curse-breaker']);
+    const partyIds = [DEFAULT_PARTIES['void-mage'], CURSE_BREAKER_ONLY];
+    expect(new Set(partyIds.map((p) => [...p].sort().join())).size).toBe(2);
+    for (const party of partyIds) expect(simAt('void-mage', party).threeStarRate).toBeGreaterThanOrEqual(WIN_FLOOR);
+  });
+});
+
+describe('連攜絕招的傷害占比', () => {
+  it('新連攜的占比不低於既有連攜最低者的三分之二', () => {
+    const shares = measureComboShares({ runs: COMBO_RUNS });
+    const existing = COMBOS.filter((c) => !NEW_COMBO_IDS.includes(c.id)).map((c) => shares[c.id]);
+    const floor = Math.min(...existing) * COMBO_SHARE_FLOOR;
+    expect(Math.min(...existing)).toBeGreaterThan(0);
+    for (const id of NEW_COMBO_IDS) expect(shares[id], id).toBeGreaterThanOrEqual(floor);
   });
 });

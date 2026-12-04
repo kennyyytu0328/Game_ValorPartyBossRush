@@ -372,8 +372,8 @@ export const BOSSES = [
         castTime: 2.5, interruptible: false, target: 'allHeroes',
         responds: ['heal', 'cleanse'],
         effects: [
-          { type: 'damage', power: 1.3, damageType: 'magic' },
-          status('dot', 0.24, 6, { cleansable: true, damageType: 'magic' }),
+          { type: 'damage', power: 1.15, damageType: 'magic' },
+          status('dot', 0.2, 6, { cleansable: true, damageType: 'magic' }),
         ],
       },
     ],
@@ -402,7 +402,7 @@ export const BOSSES = [
         id: 'shadow-ambush', name: '暗影突襲', hint: '突襲最脆弱的後排!開護盾或補血',
         trigger: { type: 'interval', every: 16, first: 10 },
         castTime: 3, interruptible: false, target: 'lowestHpBack',
-        responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 4.2 }],
+        responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 2.5 }],
       },
       {
         id: 'shadow-veil', name: '暗影帷幕', hint: '暗殺者開盾了!快用爆發打破護盾',
@@ -424,7 +424,7 @@ export const BOSSES = [
   },
   {
     id: 'void-mage', name: '虛空法師', stage: '4-3', chapter: 4, chapterBoss: true, recommendedLevel: 19,
-    base: { hp: 60000, atk: 285, attackInterval: 2.35, mitigation: { physical: 0, magic: 0.3 }, damageType: 'magic' },
+    base: { hp: 74000, atk: 285, attackInterval: 2.35, mitigation: { physical: 0, magic: 0.3 }, damageType: 'magic' },
     info: {
       traits: ['虛空深淵的終極魔王,虛空吟唱會重創並灼燒全隊。', '牠的虛空牢籠會封印不會解除狀態的英雄裡攻擊最強的,讓他無法出手。'],
       recommendedRoles: ['support', 'assassin', 'fighter'],
@@ -442,7 +442,7 @@ export const BOSSES = [
         castTime: 3, interruptible: true, target: 'allHeroes',
         responds: ['interrupt'],
         effects: [
-          { type: 'damage', power: 2, damageType: 'magic' },
+          { type: 'damage', power: 3.3, damageType: 'magic' },
           status('dot', 0.25, 6, { cleansable: true, damageType: 'magic' }),
         ],
       },
