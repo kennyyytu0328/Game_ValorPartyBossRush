@@ -1,11 +1,22 @@
 import { DEFAULT_DAMAGE_TYPE, STATUS_TICK_INTERVAL, TIMER_EPSILON } from './constants.js';
 import { applyHeal, dealDamage } from './damage.js';
 
+// 全隊減傷不該蓋掉坦克身上較強的自身減傷:這些狀態可以並存(較強或較久的都留著),
+// 數值取最高;只丟掉數值和剩餘時間都不勝出的那一份
+const STACK_BEST = ['mitigate'];
+
+const covers = (a, b) => a.value >= b.value && a.remaining >= b.remaining;
+
 // 以下三個函式會修改傳入的單位;只用在 step 的工作副本上
 export function addStatus(unit, status) {
   const fresh = { ...status, tickTimer: STATUS_TICK_INTERVAL };
   const sameSlot = (s) => s.kind === status.kind && (s.damageType ?? null) === (status.damageType ?? null);
-  unit.statuses = [...unit.statuses.filter((s) => !sameSlot(s)), fresh];
+  if (!STACK_BEST.includes(status.kind)) {
+    unit.statuses = [...unit.statuses.filter((s) => !sameSlot(s)), fresh];
+    return unit;
+  }
+  if (unit.statuses.some((s) => sameSlot(s) && covers(s, fresh))) return unit;
+  unit.statuses = [...unit.statuses.filter((s) => !(sameSlot(s) && covers(fresh, s))), fresh];
   return unit;
 }
 
@@ -16,6 +27,9 @@ export function removeCleansable(unit) {
 }
 
 export function statusValue(unit, kind) {
+  if (STACK_BEST.includes(kind)) {
+    return unit.statuses.reduce((best, s) => (s.kind === kind ? Math.max(best, s.value) : best), 0);
+  }
   return unit.statuses.find((s) => s.kind === kind)?.value ?? 0;
 }
 

@@ -31,7 +31,7 @@ function copyBoss(boss) {
     ...boss,
     timers: { ...boss.timers },
     firedThresholds,
-    cast: boss.cast ? { ...boss.cast, targetIds: [...boss.cast.targetIds] } : null,
+    cast: boss.cast ? { ...boss.cast, targetIds: [...boss.cast.targetIds], healedIds: [...(boss.cast.healedIds ?? [])] } : null,
     shield: boss.shield ? { ...boss.shield } : null,
   };
 }

@@ -230,7 +230,10 @@ function validateMinions(minions) {
   return errors;
 }
 
-function validateStar3(star3, abilityIds) {
+const HEALED_STAR3_OUTCOME = 'mitigatedOrHealed';
+
+function validateStar3(star3, abilities) {
+  const abilityIds = abilities.map((a) => a?.id);
   if (!star3 || typeof star3 !== 'object') return ['缺少 star3'];
   const errors = [];
   need(errors, STAR3_TYPES.includes(star3.type), `star3 type 不認得: ${star3.type}`);
@@ -238,6 +241,11 @@ function validateStar3(star3, abilityIds) {
   if (star3.type === 'allAbilityUsesCountered') {
     need(errors, abilityIds.includes(star3.abilityId), `star3 指向不存在的招式: ${star3.abilityId}`);
     need(errors, STAR3_OUTCOMES.includes(star3.outcome), `star3 outcome 不認得: ${star3.outcome}`);
+    if (star3.outcome === HEALED_STAR3_OUTCOME) {
+      const ability = abilities.find((a) => a?.id === star3.abilityId);
+      need(errors, ability?.castTime > 0 && Array.isArray(ability.responds) && ability.responds.includes('heal'),
+        `star3 ${star3.outcome} 的招式必須有讀條且接受補血應對: ${star3.abilityId}`);
+    }
   } else if (star3.type === 'minHeroHpRatioAtLeast') {
     need(errors, isRatio(star3.threshold), 'star3 threshold 必須在 0..1');
   } else if (star3.type === 'noStatusExpired') {
@@ -290,7 +298,7 @@ export function validateBoss(def, heroIds) {
   need(errors, abilities.length > 0, '魔王至少要有一個招式');
   const minionIds = Object.keys(def.minions ?? {});
   abilities.forEach((a) => errors.push(...validateAbility(a, minionIds)));
-  errors.push(...validatePhases(def, abilities), ...validateMinions(def.minions), ...validateStar3(def.star3, abilities.map((a) => a?.id)),
+  errors.push(...validatePhases(def, abilities), ...validateMinions(def.minions), ...validateStar3(def.star3, abilities),
     ...validateRewards(def.rewards, heroIds));
   return errors;
 }

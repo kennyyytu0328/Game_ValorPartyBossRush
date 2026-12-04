@@ -30,7 +30,17 @@ function damageEffect(work, source, targets, effect, cause) {
   return events;
 }
 
+// 魔王讀條中被技能補到的點名目標記進 cast.healedIds(滿血也算),結算時可記為 healed
+function markCastHeals(work, targets) {
+  const { cast } = work.boss;
+  if (!cast) return;
+  const healed = new Set(cast.healedIds ?? []);
+  for (const t of targets) if (cast.targetIds.includes(t.id)) healed.add(t.id);
+  cast.healedIds = [...healed];
+}
+
 function healEffect(work, source, targets, effect) {
+  markCastHeals(work, targets);
   return targets.flatMap((t) => applyHeal(work, {
     sourceId: source.id, targetId: t.id, amount: Math.round(t.maxHp * effect.percentMaxHp),
   }));

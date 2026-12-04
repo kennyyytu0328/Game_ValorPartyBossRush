@@ -32,6 +32,27 @@ describe('讀條招式', () => {
     expect(state.log.abilityUses[0].outcome).toBe('mitigated');
     expect(state.heroes[0].hp).toBe(1000 - 150);
   });
+  describe('讀條期間補血', () => {
+    const healer = (target = 'allAllies') => hero('p', { target, effects: [{ type: 'heal', percentMaxHp: 0.2 }] }, { role: 'support', base: { attackInterval: 999 } });
+    const healable = ability({ responds: ['mitigate', 'heal'] });
+    const outcomeOf = (b, h, at) => run(battle({ heroes: [tank(), h], boss: boss([b]) }), 8.5, { [at]: [cast('p')] }).state.log.abilityUses[0].outcome;
+    it('招式可用補血應對時,讀條中補到被點名的英雄記為 healed(滿血也算)', () => {
+      expect(outcomeOf(healable, healer(), 6)).toBe('healed');
+    });
+    it('讀條開始前的補血不算', () => {
+      expect(outcomeOf(healable, healer(), 4)).toBe('hit');
+    });
+    it('只補到別人不算', () => {
+      expect(outcomeOf(healable, healer('self'), 6)).toBe('hit');
+    });
+    it('招式不接受補血時仍記為 hit', () => {
+      expect(outcomeOf(ability(), healer(), 6)).toBe('hit');
+    });
+    it('同時有護盾時記為 mitigated', () => {
+      const both = hero('p', { target: 'allAllies', effects: [{ type: 'shield', percentMaxHp: 0.2, duration: 5 }, { type: 'heal', percentMaxHp: 0.2 }] }, { role: 'support', base: { attackInterval: 999 } });
+      expect(outcomeOf(healable, both, 6)).toBe('mitigated');
+    });
+  });
   it('讀條期間魔王不普攻', () => {
     const b = bossDef({ abilities: [ability({ trigger: { type: 'interval', every: 15, first: 1 }, effects: [] })], base: { attackInterval: 2.5 } });
     expect(run(battle({ heroes: [tank()], boss: b }), 3.9).state.heroes[0].hp).toBe(1000);

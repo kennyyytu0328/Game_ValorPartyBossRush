@@ -75,10 +75,21 @@ function isMitigated(effects, targets) {
   return targets.every((t) => (t.shield !== null && t.shield.hp > 0) || hasStatus(t, 'mitigate'));
 }
 
+// 招式接受補血應對,且讀條中每個活著的目標都被技能補過
+function isHealed(ability, targets, healedIds) {
+  if (!ability.responds?.includes('heal') || targets.length === 0) return false;
+  return targets.every((t) => healedIds.includes(t.id));
+}
+
+function abilityOutcome(ability, targets, healedIds) {
+  if (isMitigated(ability.effects, targets)) return 'mitigated';
+  return isHealed(ability, targets, healedIds) ? 'healed' : 'hit';
+}
+
 // 結算招式:略過已倒下的目標,寫入 log.abilityUses
-function resolveAbility(work, ability, targetIds) {
+function resolveAbility(work, ability, targetIds, healedIds = []) {
   const targets = targetIds.map((id) => findUnit(work, id)).filter((u) => u?.alive);
-  const outcome = isMitigated(ability.effects, targets) ? 'mitigated' : 'hit';
+  const outcome = abilityOutcome(ability, targets, healedIds);
   work.log.abilityUses.push({ abilityId: ability.id, time: work.time, outcome });
   return applyEffects(work, {
     source: findUnit(work, BOSS_ID), targets, effects: ability.effects, cause: ability.id,
@@ -94,7 +105,7 @@ function startAbility(work, ability) {
     return [{ type: 'abilityUsed', time: work.time, abilityId: ability.id, name, hint, responds },
       ...resolveAbility(work, ability, targetIds)];
   }
-  work.boss.cast = { abilityId: ability.id, remaining: ability.castTime, total: ability.castTime, targetIds };
+  work.boss.cast = { abilityId: ability.id, remaining: ability.castTime, total: ability.castTime, targetIds, healedIds: [] };
   return [{
     type: 'castStart', time: work.time, abilityId: ability.id, name, hint, total: ability.castTime,
     interruptible: ability.interruptible, responds, targetIds,
@@ -110,7 +121,7 @@ function tickCast(work, dt) {
   const ability = work.boss.def.abilities.find((a) => a.id === cast.abilityId);
   return [
     { type: 'castEnd', time: work.time, abilityId: cast.abilityId, interrupted: false },
-    ...resolveAbility(work, ability, cast.targetIds),
+    ...resolveAbility(work, ability, cast.targetIds, cast.healedIds ?? []),
   ];
 }
 

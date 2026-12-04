@@ -417,8 +417,8 @@ export const BOSSES = [
     ],
     minions: {},
     star3: {
-      type: 'allAbilityUsesCountered', abilityId: 'shadow-ambush', outcome: 'mitigated',
-      label: '每次暗影突襲都用護盾或減傷擋住',
+      type: 'allAbilityUsesCountered', abilityId: 'shadow-ambush', outcome: 'mitigatedOrHealed',
+      label: '每次暗影突襲都用護盾、減傷或補血接住',
     },
     rewards: { xp: 960, skillPoints: 2, unlockHero: 'curse-breaker' },
   },

@@ -17,6 +17,20 @@ describe('狀態', () => {
     const t = hero('t', { target: 'self', effects: [{ type: 'status', kind: 'mitigate', value: 0.6, duration: 4 }] }, { role: 'tank' });
     expect(run(battle({ heroes: [t] }), 2.5, { 0: [cast('t')] }).state.heroes[0].hp).toBe(960);
   });
+  it('較弱的減傷不會蓋掉身上較強的減傷;較強的會取代較弱的', () => {
+    const strong = hero('t', { target: 'self', effects: [{ type: 'status', kind: 'mitigate', value: 0.6, duration: 4 }] }, { role: 'tank' });
+    const team = hero('p', { target: 'allAllies', effects: [{ type: 'status', kind: 'mitigate', value: 0.3, duration: 5 }] }, { role: 'support', ...idle });
+    const hpAfter = (order) => run(battle({ heroes: [strong, team] }), 2.5, order).state.heroes[0].hp;
+    expect(hpAfter({ 0: [cast('t')], 0.1: [cast('p')] })).toBe(960);
+    expect(hpAfter({ 0: [cast('p')], 0.1: [cast('t')] })).toBe(960);
+  });
+  it('較強的減傷先到期後,較久的較弱減傷仍然有效', () => {
+    const short = hero('t', { target: 'self', effects: [{ type: 'status', kind: 'mitigate', value: 0.6, duration: 1 }] }, { role: 'tank' });
+    const team = hero('p', { target: 'allAllies', effects: [{ type: 'status', kind: 'mitigate', value: 0.3, duration: 5 }] }, { role: 'support', ...idle });
+    const { state } = run(battle({ heroes: [short, team] }), 2.5, { 0: [cast('t')], 0.1: [cast('p')] });
+    expect(state.heroes[0].hp).toBe(930);
+    expect(state.heroes[0].statuses.filter((s) => s.kind === 'mitigate')).toHaveLength(1);
+  });
   it('vulnerable 只放大指定的傷害類型', () => {
     const a = hero('a', { effects: [{ type: 'status', kind: 'vulnerable', value: 0.2, duration: 6, damageType: 'physical' }] }, idle);
     const phys = hero('p', { effects: [{ type: 'damage', power: 2 }] }, idle);

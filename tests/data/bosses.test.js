@@ -43,6 +43,11 @@ describe('validateBoss', () => {
     ['summon 指向不存在的小怪', (b) => { b.abilities[0].effects[0].unitId = 'dragon'; }],
     ['unlockHero 不存在', (b) => { b.rewards.unlockHero = 'nobody'; }],
     ['star3 指向不存在的招式', (b) => { b.star3.abilityId = 'nope'; }],
+    ['mitigatedOrHealed 指向不接受補血的招式', (b) => { b.star3.outcome = 'mitigatedOrHealed'; }],
+    ['mitigatedOrHealed 指向沒有讀條的招式', (b) => {
+      const a = b.abilities.find((x) => x.id === b.star3.abilityId);
+      a.responds = ['heal']; a.castTime = 0; b.star3.outcome = 'mitigatedOrHealed';
+    }],
     ['hpBelow 門檻不在 0..1', (b) => { b.abilities[0].trigger.thresholds = [1.5]; }],
     ['responds 不認得', (b) => { b.abilities[1].responds = ['pray']; }],
     ['target 不認得', (b) => { b.abilities[1].target = 'everyone'; }],
@@ -88,6 +93,9 @@ describe('第四章魔王', () => {
     expect(BOSS_BY_ID['void-mage']).toMatchObject({ chapterBoss: true });
     expect(BOSS_BY_ID['void-mage'].rewards.liftsLevelCap).toBe(true);
     expect(CH4.map((id) => BOSS_BY_ID[id].rewards.unlockHero)).toEqual(['moon-mystic', 'curse-breaker', 'void-walker']);
+  });
+  it('4-2 第三顆星:暗影突襲用護盾、減傷或補血接住都算', () => {
+    expect(BOSS_BY_ID['abyss-assassin'].star3).toMatchObject({ abilityId: 'shadow-ambush', outcome: 'mitigatedOrHealed' });
   });
   it('第四章三隻王通過資料檢查(需第 10 項任務的新英雄)', () => {
     for (const id of CH4) expect(validateBoss(BOSS_BY_ID[id], heroIds), id).toEqual([]);

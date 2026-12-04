@@ -48,4 +48,4 @@ export const ULTIMATE_COOLDOWN = { min: 20, max: 26 };
 export const SKILL_DESC_MAX_LENGTH = 20;
 export const CAST_TIME_RANGE = { min: 2.5, max: 3 };
 export const STAR3_TYPES = ['allAbilityUsesCountered', 'minHeroHpRatioAtLeast', 'noStatusExpired'];
-export const STAR3_OUTCOMES = ['mitigated', 'interrupted'];
+export const STAR3_OUTCOMES = ['mitigated', 'interrupted', 'mitigatedOrHealed'];

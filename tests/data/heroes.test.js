@@ -35,3 +35,13 @@ describe('HEROES', () => {
     for (const cls of ['mitigate', 'heal', 'interrupt', 'aoe', 'cleanse']) expect(all.has(cls)).toBe(true);
   });
 });
+
+describe('技能標籤與效果一致', () => {
+  const blocks = (e) => e.type === 'shield' || (e.type === 'status' && e.kind === 'mitigate');
+  it('標成減傷應對的技能,一定帶護盾或減傷狀態', () => {
+    const missing = HEROES.flatMap((h) => h.skills
+      .filter((s) => s.responds.includes('mitigate') && !s.effects.some(blocks))
+      .map((s) => `${h.name}【${s.name}】`));
+    expect(missing).toEqual([]);
+  });
+});

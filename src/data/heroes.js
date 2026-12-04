@@ -171,8 +171,8 @@ export const HEROES = [
     skills: [
       small({ name: '極光驅散', desc: '解除全隊壞狀態並小幅回血', cooldown: 9, target: 'allAllies', responds: ['cleanse', 'heal'],
         effects: [{ type: 'cleanse' }, { type: 'heal', percentMaxHp: 0.14 }] }),
-      ultimate({ name: '星穹聖光', desc: '全隊大幅回血並持續再生', cooldown: 24, target: 'allAllies', responds: ['heal', 'mitigate'],
-        effects: [{ type: 'heal', percentMaxHp: 0.28 }, status('regen', 0.05, 6)] }),
+      ultimate({ name: '星穹聖光', desc: '全隊大幅回血、短暫減傷並持續再生', cooldown: 24, target: 'allAllies', responds: ['heal', 'mitigate'],
+        effects: [{ type: 'heal', percentMaxHp: 0.28 }, status('mitigate', 0.3, 5), status('regen', 0.05, 6)] }),
     ],
   },
   {

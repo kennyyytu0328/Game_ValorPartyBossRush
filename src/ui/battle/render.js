@@ -182,13 +182,15 @@ function setText(cache, key, node, text) {
   node.textContent = text;
 }
 
+// 同一種狀態可能並存兩份(例如自身減傷加全隊減傷),畫面上只顯示一個
 function paintStatuses(cache, key, row, unit) {
-  const sig = unit.statuses.map((s) => s.kind).join(',');
+  const kinds = [...new Set(unit.statuses.map((s) => s.kind))];
+  const sig = kinds.join(',');
   if (cache.get(key) === sig) return;
   cache.set(key, sig);
   clear(row);
-  for (const s of unit.statuses) {
-    row.append(h('span', { class: `status-chip st-${s.kind}`, text: STATUS_LABEL[s.kind] ?? '?' }));
+  for (const kind of kinds) {
+    row.append(h('span', { class: `status-chip st-${kind}`, text: STATUS_LABEL[kind] ?? '?' }));
   }
 }
 
