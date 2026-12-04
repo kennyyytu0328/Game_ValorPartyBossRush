@@ -424,7 +424,7 @@ export const BOSSES = [
   },
   {
     id: 'void-mage', name: '虛空法師', stage: '4-3', chapter: 4, chapterBoss: true, recommendedLevel: 19,
-    base: { hp: 74000, atk: 285, attackInterval: 2.35, mitigation: { physical: 0, magic: 0.3 }, damageType: 'magic' },
+    base: { hp: 76000, atk: 350, attackInterval: 2.35, mitigation: { physical: 0, magic: 0.3 }, damageType: 'magic' },
     info: {
       traits: ['虛空深淵的終極魔王,虛空吟唱會重創並灼燒全隊。', '牠的虛空牢籠會封印不會解除狀態的英雄裡攻擊最強的,讓他無法出手。'],
       recommendedRoles: ['support', 'assassin', 'fighter'],
@@ -442,7 +442,7 @@ export const BOSSES = [
         castTime: 3, interruptible: true, target: 'allHeroes',
         responds: ['interrupt'],
         effects: [
-          { type: 'damage', power: 3.3, damageType: 'magic' },
+          { type: 'damage', power: 2.5, damageType: 'magic' },
           status('dot', 0.25, 6, { cleansable: true, damageType: 'magic' }),
         ],
       },

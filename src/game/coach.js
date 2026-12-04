@@ -1,14 +1,45 @@
-import { getFocus } from '../engine/targeting.js';
+import { getFocus, getLowestAlly } from '../engine/targeting.js';
 import { isSealed } from '../engine/statuses.js';
 
 export const COACH_HP_DANGER = 0.35;
 const FOCUS_TEXT = '點一下小怪,全隊先打牠!';
 
-function castNeeds(state) {
+const BACK_ROW_TARGET = 'lowestHpBack';
+const SEAL_TARGET = 'topAtkNonCleanser';
+const TEAM_SKILL_TARGET = 'allAllies';
+const ALLY_SKILL_TARGET = 'lowestAlly';
+const CLEANSE = 'cleanse';
+
+function currentAbility(state) {
   const { cast, def } = state.boss;
-  if (!cast) return [];
-  const ability = def.abilities.find((a) => a.id === cast.abilityId);
-  return ability?.responds ?? [];
+  return cast ? def.abilities.find((a) => a.id === cast.abilityId) : undefined;
+}
+
+// 虛空牢籠讀條時封印還沒生效,現在解除什麼都解不掉;等有人被封印(conditionNeeds)再提示解除
+function castNeeds(state) {
+  const ability = currentAbility(state);
+  const needs = ability?.responds ?? [];
+  return ability?.target === SEAL_TARGET ? needs.filter((need) => need !== CLEANSE) : needs;
+}
+
+// 技能實際碰得到被點名的後排英雄:全隊技能、剛好選中他的最低血量技能、或他自己的技能
+function reachesTarget(state, hero, skill, targetId) {
+  if (skill.target === TEAM_SKILL_TARGET) return true;
+  if (skill.target === ALLY_SKILL_TARGET) return getLowestAlly(state)?.id === targetId;
+  return hero.id === targetId;
+}
+
+// 暗影突襲點名單一後排英雄:只留碰得到他的應對技能(全隊技能排前),避免提示坦克對自己開盾
+function targetedCastSkills(state, usable) {
+  const ability = currentAbility(state);
+  if (ability?.target !== BACK_ROW_TARGET) return usable;
+  const [targetId] = state.boss.cast.targetIds;
+  const answers = ability.responds;
+  const fits = usable.filter(({ hero, skill }) => (
+    !skill.responds.some((r) => answers.includes(r)) || reachesTarget(state, hero, skill, targetId)
+  ));
+  const team = (entry) => (entry.skill.target === TEAM_SKILL_TARGET ? 0 : 1);
+  return [...fits].sort((x, y) => team(x) - team(y));
 }
 
 function conditionNeeds(state) {
@@ -26,7 +57,7 @@ export function getNeeds(state) {
   return [...new Set([...castNeeds(state), ...conditionNeeds(state)])];
 }
 
-function usableSkills(state) {
+function readySkills(state) {
   const out = [];
   for (const hero of state.heroes) {
     if (!hero.alive || isSealed(hero)) continue;
@@ -35,6 +66,10 @@ function usableSkills(state) {
     });
   }
   return out;
+}
+
+function usableSkills(state) {
+  return targetedCastSkills(state, readySkills(state));
 }
 
 // 可用且對得上目前需求的技能(供按鈕發亮)

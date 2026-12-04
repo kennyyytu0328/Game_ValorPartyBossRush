@@ -19,36 +19,6 @@ const isDamageSkill = (skill) => skill.responds.every((r) => r === 'burst');
 
 const lowestHp = (minions) => minions.reduce((low, m) => (m.hp < low.hp ? m : low));
 
-const BACK_ROW_CAST_TARGET = 'lowestHpBack';
-const TEAM_SKILL_TARGET = 'allAllies';
-const SELF_ONLY_SKILL_TARGET = 'self';
-
-function readyAnswers(state, need) {
-  const answers = [];
-  for (const hero of state.heroes) {
-    if (!hero.alive || isSealed(hero)) continue;
-    hero.def.skills.forEach((skill, skillIndex) => {
-      if (hero.cooldowns[skillIndex] === 0 && skill.responds.includes(need)) answers.push({ hero, skill, skillIndex });
-    });
-  }
-  return answers;
-}
-
-// A boss cast aimed at the weakest back-row hero is only certain to be covered by a team-wide skill; a self-only skill
-// (e.g. the tank's own shield) can never reach that hero. A player presses a team skill first, then any skill that reaches
-// an ally. Returns that prompt, or null to keep the coach's choice.
-function backRowCastPrompt(state) {
-  const { cast, def } = state.boss;
-  const ability = cast && def.abilities.find((a) => a.id === cast.abilityId);
-  if (ability?.target !== BACK_ROW_CAST_TARGET) return null;
-  for (const need of ability.responds) {
-    const answers = readyAnswers(state, need).filter(({ skill }) => skill.target !== SELF_ONLY_SKILL_TARGET);
-    const pick = answers.find(({ skill }) => skill.target === TEAM_SKILL_TARGET) ?? answers[0];
-    if (pick) return { kind: 'cast', heroId: pick.hero.id, skillIndex: pick.skillIndex };
-  }
-  return null;
-}
-
 const ULTIMATE_INDEX = 1;
 const COMBO_HOLD_SECONDS = 8;
 
@@ -57,7 +27,7 @@ function isHeldForCombo(state, hero, skillIndex) {
   if (skillIndex !== ULTIMATE_INDEX) return false;
   const soon = (id) => {
     const mate = state.heroes.find((h) => h.id === id);
-    return Boolean(mate?.alive) && mate.cooldowns[ULTIMATE_INDEX] <= COMBO_HOLD_SECONDS;
+    return Boolean(mate?.alive) && !isSealed(mate) && mate.cooldowns[ULTIMATE_INDEX] <= COMBO_HOLD_SECONDS;
   };
   return COMBOS.some((combo) => combo.heroes.includes(hero.id) && combo.heroes.every(soon));
 }
@@ -67,16 +37,6 @@ function comboCommands(state) {
   return COMBOS
     .filter((combo) => combo.heroes.every((id) => heroIds.has(id)) && canCastCombo(state, combo.id))
     .map((combo) => ({ type: 'combo', comboId: combo.id }));
-}
-
-const SEAL_CAST_TARGET = 'topAtkNonCleanser';
-
-// A cast that seals one hero (void-cage) can only be answered once the seal has landed: pressing the cleanse during the
-// cast removes nothing and leaves it on cooldown when the seal arrives. A player waits for the sealed hero, so the policy does too.
-function isWaitingForSeal(state) {
-  const { cast, def } = state.boss;
-  const ability = cast && def.abilities.find((a) => a.id === cast.abilityId);
-  return ability?.target === SEAL_CAST_TARGET;
 }
 
 // Taps a minion only `focusDelay` seconds after a living minion appears without focus; returns boss focus when none live.
@@ -118,14 +78,13 @@ export function createPolicy({
   };
 
   function respond(state, casts) {
-    if (isWaitingForSeal(state)) return;
     const key = getNeeds(state).join(',');
     if (key !== lastNeeds) {
       lastNeeds = key;
       pendingAt = key !== '' && roll() < respondChance ? state.time + reactionDelay : null;
     }
     if (pendingAt === null || state.time + TIME_SLACK < pendingAt) return;
-    const prompt = backRowCastPrompt(state) ?? getCoachPrompt(state);
+    const prompt = getCoachPrompt(state);
     if (!prompt) return;
     pendingAt = null;
     if (prompt.kind === 'focus') {

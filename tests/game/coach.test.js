@@ -63,3 +63,36 @@ describe('getCoachPrompt with a sealed hero', () => {
   });
 });
 
+
+const ambush = { ...smash, id: 'ambush', target: 'lowestHpBack', responds: ['mitigate', 'heal'] };
+const cage = { id: 'cage', name: '牢籠', hint: 'h', trigger: { type: 'interval', every: 30, first: 1 }, castTime: 3,
+  interruptible: false, target: 'topAtkNonCleanser', responds: ['cleanse'], effects: [{ type: 'status', kind: 'seal', value: 0, duration: 8, cleansable: true }] };
+const castingWith = (ability, heroes) => run(battle({ heroes, boss: bossDef({ abilities: [ability], base: { attackInterval: 999 } }) }), 1.2).state;
+const mage = hero('m', '術士', { name: '結界', target: 'allAllies', responds: ['mitigate'] }, {}, { role: 'mage' });
+const singer = hero('s', '詩人', { name: '小調', target: 'lowestAlly', responds: ['mitigate', 'heal'] }, {}, { role: 'support' });
+const cleanser = hero('c', '弓手', { name: '破咒', target: 'allAllies', responds: ['cleanse'] }, {}, { role: 'marksman' });
+
+describe('第四章招式的提示', () => {
+  it('暗影突襲:不叫坦克對自己開盾,改提示碰得到後排的全隊技能', () => {
+    const s = castingWith(ambush, [knight, singer, mage]);
+    expect(getCoachPrompt(s)).toMatchObject({ heroId: 'm', skillIndex: 0, need: 'mitigate' });
+    expect(getResponseSkills(s)).not.toContainEqual({ heroId: 'k', skillIndex: 0 });
+  });
+  it('暗影突襲:最低血量技能只在剛好選中被點名者時才提示', () => {
+    const base = castingWith(ambush, [knight, singer]);
+    const hurt = (id) => ({ ...base, heroes: base.heroes.map((h) => (h.id === id ? { ...h, hp: h.maxHp - 1 } : h)) });
+    expect(base.boss.cast.targetIds).toEqual(['s']);
+    expect(getCoachPrompt(hurt('s'))).toMatchObject({ heroId: 's', skillIndex: 0 });
+    expect(getResponseSkills(hurt('k'))).not.toContainEqual({ heroId: 's', skillIndex: 0 });
+  });
+  it('虛空牢籠讀條時不提示解除,有人被封印後才提示', () => {
+    const s = castingWith(cage, [knight, cleanser]);
+    expect(getNeeds(s)).toEqual([]);
+    expect(getCoachPrompt(s)).toBeNull();
+    const sealed = { ...s, heroes: s.heroes.map((h) => (h.id === 'k' ? { ...h, statuses: [{ kind: 'seal', value: 0, remaining: 8, cleansable: true }] } : h)) };
+    expect(getCoachPrompt(sealed)).toMatchObject({ heroId: 'c', need: 'cleanse' });
+  });
+  it('第一到第三章的單體招式提示不變(騎士聖盾仍排第一)', () => {
+    expect(getCoachPrompt(casting([knight, mage]))).toMatchObject({ heroId: 'k', skillIndex: 0 });
+  });
+});
