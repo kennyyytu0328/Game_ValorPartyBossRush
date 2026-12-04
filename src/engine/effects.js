@@ -30,23 +30,28 @@ function damageEffect(work, source, targets, effect, cause) {
   return events;
 }
 
-// 魔王讀條中被技能補到的點名目標記進 cast.healedIds(滿血也算),結算時可記為 healed
-function markCastHeals(work, targets) {
+// 魔王讀條中英雄被補血 / 上盾 / 減傷:點名目標被補到記進 cast.healedIds(滿血也算),結算時可記為 healed;
+// 給到其他英雄的記進 cast.otherIds,沒接住時用來說明「給錯人了」(招式不接受補血時,給別人的補血不記)
+function markCastSupport(work, targets, healing) {
   const { cast } = work.boss;
   if (!cast) return;
-  const healed = new Set(cast.healedIds ?? []);
-  for (const t of targets) if (cast.targetIds.includes(t.id)) healed.add(t.id);
-  cast.healedIds = [...healed];
+  const heroes = targets.filter((t) => t.kind === 'hero');
+  const add = (list, units) => [...new Set([...(list ?? []), ...units.map((t) => t.id)])];
+  if (healing) cast.healedIds = add(cast.healedIds, heroes.filter((t) => cast.targetIds.includes(t.id)));
+  const ability = work.boss.def.abilities.find((a) => a.id === cast.abilityId);
+  if (healing && !ability?.responds?.includes('heal')) return;
+  cast.otherIds = add(cast.otherIds, heroes.filter((t) => !cast.targetIds.includes(t.id)));
 }
 
 function healEffect(work, source, targets, effect) {
-  markCastHeals(work, targets);
+  markCastSupport(work, targets, true);
   return targets.flatMap((t) => applyHeal(work, {
     sourceId: source.id, targetId: t.id, amount: Math.round(t.maxHp * effect.percentMaxHp),
   }));
 }
 
 function shieldEffect(work, source, targets, effect) {
+  markCastSupport(work, targets, false);
   return targets.flatMap((t) => applyShield(work, {
     sourceId: source.id, targetId: t.id, amount: Math.round(t.maxHp * effect.percentMaxHp), duration: effect.duration,
   }));
@@ -69,6 +74,7 @@ function bossSafeEffect(target, effect) {
 }
 
 function statusEffect(work, source, targets, effect) {
+  if (effect.kind === 'mitigate') markCastSupport(work, targets, false);
   return targets.filter((target) => effect.kind !== 'seal' || target.kind === 'hero').map((target) => {
     const applied = bossSafeEffect(target, effect);
     addStatus(target, buildStatus(source, applied));

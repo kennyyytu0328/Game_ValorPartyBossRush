@@ -850,6 +850,13 @@
 .result-star.on { color: var(--color-accent); }
 .star-glyph { font-size: 64px; line-height: 1; }
 .star-cond { min-height: 3em; font-size: var(--font-size-md); font-weight: 700; }
+.star3-log { margin: 0 auto var(--space-3); max-width: 560px; text-align: left; }
+.star3-log-title { margin: 0 0 var(--space-1); color: var(--color-text-dim); font-weight: 800; }
+.star3-log ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-1); }
+.star3-log li { display: flex; gap: var(--space-2); font-size: var(--font-size-md); font-weight: 700; line-height: 1.4; }
+.star3-log li.ok { color: var(--color-good); }
+.star3-log li.miss { color: var(--color-danger); }
+.star3-log-mark { flex: none; }
 .result-rewards { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); margin-bottom: var(--space-3); }
 .reward-line { margin: 0; font-size: var(--font-size-lg); font-weight: 700; }
 .level-up, .feature-line { color: var(--color-good); }
@@ -1414,6 +1421,10 @@
 
 .result.has-report .star-cond {
   min-height: 2.2em;
+  font-size: 13px;
+}
+
+.result.has-report .star3-log li {
   font-size: 13px;
 }
 

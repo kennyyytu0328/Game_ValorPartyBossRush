@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { evaluateStars } from '../../src/game/stars.js';
+import { evaluateStars, star3Uses } from '../../src/game/stars.js';
 
 const log = (over = {}) => ({ abilityUses: [], deaths: [], minHeroHpRatio: 1, minionSeconds: 0, bossShieldsExpired: 0, bossShieldsBroken: 0, healingDone: 0, ...over });
 const result = (over = {}) => ({ bossId: 'b', outcome: 'win', duration: 100, heroesDowned: 0, partyIds: [], log: log(), ...over });
@@ -36,5 +36,20 @@ describe('evaluateStars', () => {
     expect(evaluateStars(result({ log: log({ statusExpiries: { seal: 0 } }) }), noSeal)[2]).toBe(true);
     expect(evaluateStars(result({ log: log({ statusExpiries: { slow: 2 } }) }), noSeal)[2]).toBe(true);
     expect(evaluateStars(result({ log: log({ statusExpiries: { seal: 1 } }) }), noSeal)).toEqual([true, true, false]);
+  });
+});
+
+describe('star3Uses', () => {
+  const use = (outcome, extra = {}) => ({ abilityId: 'smash', time: 1, outcome, ...extra });
+  it('只列第三顆星指定招式的每一次,並標出算不算', () => {
+    const uses = [use('mitigated'), { abilityId: 'other', time: 2, outcome: 'hit' }, use('healed'), use('hit')];
+    expect(star3Uses(result({ log: log({ abilityUses: uses }) }), countered).map((u) => u.ok)).toEqual([true, false, false]);
+  });
+  it('mitigatedOrHealed 時補血接住也算', () => {
+    const either = { star3: { ...countered.star3, outcome: 'mitigatedOrHealed' } };
+    expect(star3Uses(result({ log: log({ abilityUses: [use('healed')] }) }), either)[0].ok).toBe(true);
+  });
+  it('第三顆星不是招式類型時回傳 null', () => {
+    expect(star3Uses(result(), ratio)).toBeNull();
   });
 });

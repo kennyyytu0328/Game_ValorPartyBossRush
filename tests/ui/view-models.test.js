@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mapNodes, partyScreenModel, assistOptions, skillRows, upgradeRecommendations } from '../../src/ui/view-models.js';
+import { mapNodes, partyScreenModel, assistOptions, skillRows, upgradeRecommendations, star3Breakdown } from '../../src/ui/view-models.js';
 import { createNewSave } from '../../src/save/schema.js';
 import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
@@ -120,5 +120,53 @@ describe('upgradeRecommendations', () => {
     const guide = upgradeRecommendations({ ...base, bosses });
     expect(guide.targetBoss).toBeNull();
     expect(guide.picks).toEqual([]);
+  });
+});
+
+describe('star3Breakdown', () => {
+  const assassin = BOSS_BY_ID['abyss-assassin'];
+  const bard = 'starlight-bard';
+  const won = (uses) => ({ outcome: 'win', heroesDowned: 0, log: { abilityUses: uses } });
+  const ambush = (over) => ({ abilityId: 'shadow-ambush', time: 12.9, targetIds: [bard], ...over });
+  it('每一次突襲一行:第幾次、秒數、被盯上的英雄、接住方式', () => {
+    const lines = star3Breakdown(won([ambush({ outcome: 'mitigated', via: 'shield' }), ambush({ time: 31.9, outcome: 'healed', via: 'heal' })]), assassin).lines;
+    expect(lines).toEqual([
+      { ok: true, text: '第 1 次(13 秒)星輝詩人:護盾擋住' },
+      { ok: true, text: '第 2 次(32 秒)星輝詩人:補血接住' },
+    ]);
+  });
+  it('沒接住時說明原因', () => {
+    const text = (over) => star3Breakdown(won([ambush({ outcome: 'hit', ...over })]), assassin).lines[0].text;
+    expect(text({ miss: 'expired' })).toBe('第 1 次(13 秒)星輝詩人:被打中,護盾或減傷在打到前就消失了,要在讀條時再開');
+    expect(text({ miss: 'otherTarget', otherIds: ['thunder-valkyrie'] })).toBe('第 1 次(13 秒)星輝詩人:被打中,護盾、減傷或補血給了雷霆女武神,沒給到被盯上的人');
+    expect(text({})).toBe('第 1 次(13 秒)星輝詩人:被打中,讀條時沒有對被盯上的人用護盾、減傷或補血');
+  });
+  it('只接受護盾或減傷的星:補血不算,也不提補血', () => {
+    const gargoyle = BOSS_BY_ID['abyss-gargoyle'];
+    const dive = (over) => ({ abilityId: 'stone-dive', time: 5, targetIds: [bard], ...over });
+    expect(star3Breakdown(won([dive({ outcome: 'hit', miss: 'healNotCounted' })]), gargoyle).lines[0])
+      .toEqual({ ok: false, text: '第 1 次(5 秒)星輝詩人:被打中,補血不算,要用護盾或減傷' });
+    expect(star3Breakdown(won([dive({ outcome: 'hit' })]), gargoyle).lines[0].text).toBe('第 1 次(5 秒)星輝詩人:被打中,打到時沒有護盾或減傷');
+  });
+  it('打斷類的星:打斷了 / 沒有打斷', () => {
+    const chief = BOSS_BY_ID['goblin-chief'];
+    const cry = (outcome) => ({ abilityId: 'war-cry', time: 20, targetIds: ['boss', 'minion-1'], outcome });
+    expect(star3Breakdown(won([cry('interrupted'), cry('hit')]), chief).lines.map((l) => l.text))
+      .toEqual(['第 1 次(20 秒):打斷了', '第 2 次(20 秒):沒有打斷']);
+  });
+  it('打斷類的星打全隊時也不寫目標', () => {
+    const shaman = BOSS_BY_ID['flame-shaman'];
+    const chant = (outcome, targetIds) => ({ abilityId: 'inferno-chant', time: 29, targetIds, outcome });
+    expect(star3Breakdown(won([chant('interrupted', undefined), chant('hit', [bard, 'thunder-valkyrie'])]), shaman).lines.map((l) => l.text))
+      .toEqual(['第 1 次(29 秒):打斷了', '第 2 次(29 秒):沒有打斷']);
+  });
+  it('多個目標寫「全隊」;標題用招式名', () => {
+    const b = star3Breakdown(won([ambush({ targetIds: [bard, 'thunder-valkyrie'], outcome: 'mitigated', via: 'mitigate' })]), assassin);
+    expect(b.title).toBe('暗影突襲紀錄');
+    expect(b.lines[0].text).toBe('第 1 次(13 秒)全隊:減傷擋住');
+  });
+  it('第三顆星不是招式類型、或招式一次都沒放,回傳 null', () => {
+    expect(star3Breakdown(won([]), assassin)).toBeNull();
+    expect(star3Breakdown(won([]), BOSS_BY_ID['spore-king'])).toBeNull();
   });
 });

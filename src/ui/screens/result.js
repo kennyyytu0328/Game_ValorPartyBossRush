@@ -8,6 +8,7 @@ import { buildBattleReport } from '../../engine/result.js';
 import { assistsOffered } from '../../game/progression.js';
 import { clear, h } from '../dom.js';
 import { portrait } from '../portrait.js';
+import { star3Breakdown } from '../view-models.js';
 
 const STAR_SLOTS = [0, 1, 2];
 const SECOND_STAR_TEXT = '沒有英雄倒下';
@@ -30,6 +31,17 @@ function starRow(stars, boss) {
     h('span', { class: 'star-glyph', text: stars[i] ? '★' : '☆' }),
     h('span', { class: 'star-cond', text: stars[i] ? '' : conditions[i] })));
   return h('div', { class: 'result-stars' }, ...cells);
+}
+
+// 沒拿到第三顆星時,列出指定招式每一次接住或沒接住的原因
+function star3Log(result, boss) {
+  const breakdown = result ? star3Breakdown(result, boss) : null;
+  if (!breakdown) return null;
+  return h('div', { class: 'star3-log' },
+    h('p', { class: 'star3-log-title', text: breakdown.title }),
+    h('ul', {}, ...breakdown.lines.map((line) => h('li', { class: line.ok ? 'ok' : 'miss' },
+      h('span', { class: 'star3-log-mark', text: line.ok ? '✓' : '✗' }),
+      h('span', { text: line.text })))));
 }
 
 function rewardLines(summary, save) {
@@ -59,6 +71,7 @@ function winBody(params, boss, save) {
   return [
     h('h1', { class: 'result-title win', text: '勝利!' }),
     starRow(params.stars, boss),
+    params.stars[2] ? null : star3Log(params.result, boss),
     summary
       ? h('div', { class: 'result-rewards' }, ...rewardLines(summary, save), ...unlockBlocks(summary))
       : h('div', { class: 'result-rewards' }, h('p', { class: 'reward-line', text: '👥 組隊討伐成功！太神啦！' })),

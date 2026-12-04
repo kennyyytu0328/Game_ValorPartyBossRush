@@ -53,6 +53,35 @@ describe('讀條招式', () => {
       expect(outcomeOf(healable, both, 6)).toBe('mitigated');
     });
   });
+  describe('結算紀錄說明怎麼接住或為什麼沒接住', () => {
+    const support = (effects, target = 'allAllies') => hero('p', { target, effects }, { role: 'support', base: { attackInterval: 999 } });
+    const healable = ability({ responds: ['mitigate', 'heal'] });
+    const useOf = (b, h, at) => run(battle({ heroes: [tank(), h], boss: boss([b]) }), 8.5, { [at]: [cast('p')] }).state.log.abilityUses[0];
+    it('記下被點名的英雄', () => {
+      expect(useOf(ability(), support([]), 6).targetIds).toEqual(['t']);
+    });
+    it('via 標出是護盾、減傷還是補血接住', () => {
+      expect(useOf(ability(), support([{ type: 'shield', percentMaxHp: 0.2, duration: 5 }]), 6).via).toBe('shield');
+      expect(useOf(ability(), support([{ type: 'status', kind: 'mitigate', value: 0.3, duration: 5 }]), 6).via).toBe('mitigate');
+      expect(useOf(healable, support([{ type: 'heal', percentMaxHp: 0.2 }]), 6).via).toBe('heal');
+    });
+    it('讀條中有護盾、打到前就消失:miss 記為 expired', () => {
+      const use = useOf(ability(), support([{ type: 'shield', percentMaxHp: 0.2, duration: 1 }]), 6);
+      expect(use).toMatchObject({ outcome: 'hit', miss: 'expired' });
+    });
+    it('讀條中護盾或補血只給到別人:miss 記為 otherTarget 並記下給了誰', () => {
+      const use = useOf(healable, support([{ type: 'shield', percentMaxHp: 0.2, duration: 5 }, { type: 'heal', percentMaxHp: 0.2 }], 'self'), 6);
+      expect(use).toMatchObject({ outcome: 'hit', miss: 'otherTarget', otherIds: ['p'] });
+    });
+    it('招式不接受補血時,讀條中補到被點名者:miss 記為 healNotCounted', () => {
+      expect(useOf(ability(), support([{ type: 'heal', percentMaxHp: 0.2 }]), 6)).toMatchObject({ outcome: 'hit', miss: 'healNotCounted' });
+    });
+    it('讀條中完全沒應對:沒有 miss', () => {
+      const use = useOf(ability(), support([]), 6);
+      expect(use.outcome).toBe('hit');
+      expect(use.miss).toBeUndefined();
+    });
+  });
   it('讀條期間魔王不普攻', () => {
     const b = bossDef({ abilities: [ability({ trigger: { type: 'interval', every: 15, first: 1 }, effects: [] })], base: { attackInterval: 2.5 } });
     expect(run(battle({ heroes: [tank()], boss: b }), 3.9).state.heroes[0].hp).toBe(1000);

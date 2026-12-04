@@ -1,11 +1,12 @@
 // Pure view-models for the map, party, and hero screens. No DOM, no mutation.
 import { BOSSES } from '../data/bosses.js';
-import { HEROES } from '../data/heroes.js';
+import { HEROES, HERO_BY_ID } from '../data/heroes.js';
 import { RESPONSE_LABEL, ROLE_LABEL } from '../data/vocab.js';
 import { SKILL_MAX_LEVEL, SKILL_UPGRADE_COST } from '../data/progression.js';
 import { PARTY_SIZE, partyCoverage, roleDistribution, validateParty } from '../game/party.js';
 import { assistsOffered, inspireStacksFor, isBossUnlocked, levelCap } from '../game/progression.js';
 import { resolveSkill } from '../engine/skills.js';
+import { acceptedOutcomes, star3Uses } from '../game/stars.js';
 
 const FEATURE_SKILL_UPGRADE = 'skillUpgrade';
 const STAR_SLOTS = [0, 1, 2];
@@ -162,4 +163,50 @@ export function upgradeRecommendations(save) {
     skillKeys,
     picks: scored.slice(0, 4),
   };
+}
+
+const VIA_TEXT = { shield: '護盾擋住', mitigate: '減傷擋住', heal: '補血接住' };
+const INTERRUPTED_TEXT = '打斷了';
+const NOT_INTERRUPTED_TEXT = '沒有打斷';
+const TEAM_TEXT = '全隊';
+
+const heroName = (id) => HERO_BY_ID[id]?.name ?? id;
+
+// 只算英雄目標(有些招式點名的是魔王或小怪)
+function whoText(targetIds = []) {
+  const heroIds = targetIds.filter((id) => HERO_BY_ID[id]);
+  if (heroIds.length > 1) return TEAM_TEXT;
+  return heroIds.length === 1 ? heroName(heroIds[0]) : '';
+}
+
+function missText(use, healCounts) {
+  if (use.outcome === 'healed' || use.miss === 'healNotCounted') return '補血不算,要用護盾或減傷';
+  if (use.miss === 'expired') return '護盾或減傷在打到前就消失了,要在讀條時再開';
+  if (use.miss === 'otherTarget') {
+    const names = (use.otherIds ?? []).map(heroName).join('、');
+    return `${healCounts ? '護盾、減傷或補血' : '護盾或減傷'}給了${names},沒給到被盯上的人`;
+  }
+  return healCounts ? '讀條時沒有對被盯上的人用護盾、減傷或補血' : '打到時沒有護盾或減傷';
+}
+
+function useText(use, accepted) {
+  const interruptStar = accepted.includes('interrupted');
+  if (use.ok) return use.outcome === 'interrupted' ? INTERRUPTED_TEXT : VIA_TEXT[use.via] ?? '接住了';
+  if (interruptStar) return NOT_INTERRUPTED_TEXT;
+  return `被打中,${missText(use, accepted.includes('healed'))}`;
+}
+
+// 第三顆星是「每次某招都接住」時,列出每一次的結果與原因;其他類型或招式沒放過回傳 null
+export function star3Breakdown(result, bossDef) {
+  const uses = star3Uses(result, bossDef);
+  if (!uses || uses.length === 0) return null;
+  const ability = bossDef.abilities.find((a) => a.id === bossDef.star3.abilityId);
+  const accepted = acceptedOutcomes(bossDef.star3);
+  // 打斷類的星只看有沒有打斷,打到誰不重要,不寫目標
+  const interruptStar = accepted.includes('interrupted');
+  const lines = uses.map((use, i) => ({
+    ok: use.ok,
+    text: `第 ${i + 1} 次(${Math.round(use.time)} 秒)${interruptStar ? '' : whoText(use.targetIds)}:${useText(use, accepted)}`,
+  }));
+  return { title: `${ability?.name ?? ''}紀錄`, lines };
 }

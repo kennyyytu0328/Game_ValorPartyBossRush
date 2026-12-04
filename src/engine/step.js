@@ -24,6 +24,13 @@ function copyUnit(unit) {
   };
 }
 
+function copyCast(cast) {
+  const copy = (list) => [...(list ?? [])];
+  return {
+    ...cast, targetIds: [...cast.targetIds], healedIds: copy(cast.healedIds), otherIds: copy(cast.otherIds), coveredIds: copy(cast.coveredIds),
+  };
+}
+
 function copyBoss(boss) {
   const firedThresholds = {};
   for (const [id, list] of Object.entries(boss.firedThresholds)) firedThresholds[id] = [...list];
@@ -31,7 +38,7 @@ function copyBoss(boss) {
     ...boss,
     timers: { ...boss.timers },
     firedThresholds,
-    cast: boss.cast ? { ...boss.cast, targetIds: [...boss.cast.targetIds], healedIds: [...(boss.cast.healedIds ?? [])] } : null,
+    cast: boss.cast ? copyCast(boss.cast) : null,
     shield: boss.shield ? { ...boss.shield } : null,
   };
 }

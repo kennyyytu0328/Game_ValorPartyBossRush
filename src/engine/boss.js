@@ -70,9 +70,11 @@ function tickTimers(work, dt) {
   work.boss.timers = timers;
 }
 
+const isCovered = (t) => (t.shield !== null && t.shield.hp > 0) || hasStatus(t, 'mitigate');
+
 function isMitigated(effects, targets) {
   if (!effects.some((e) => e.type === 'damage') || targets.length === 0) return false;
-  return targets.every((t) => (t.shield !== null && t.shield.hp > 0) || hasStatus(t, 'mitigate'));
+  return targets.every(isCovered);
 }
 
 // 招式接受補血應對,且讀條中每個活著的目標都被技能補過
@@ -81,16 +83,32 @@ function isHealed(ability, targets, healedIds) {
   return targets.every((t) => healedIds.includes(t.id));
 }
 
-function abilityOutcome(ability, targets, healedIds) {
-  if (isMitigated(ability.effects, targets)) return 'mitigated';
-  return isHealed(ability, targets, healedIds) ? 'healed' : 'hit';
+// 結算紀錄:接住的寫 via(shield / mitigate / heal);沒接住的寫 miss —
+// expired:護盾或減傷在打到前消失;healNotCounted:補到了但這招不吃補血;
+// otherTarget:讀條中的護盾、減傷或補血只給到別人,otherIds 記下給了誰
+function missOf(ability, targets, cast) {
+  const covered = cast.coveredIds ?? [];
+  if (targets.some((t) => !isCovered(t) && covered.includes(t.id))) return { miss: 'expired' };
+  const healed = cast.healedIds ?? [];
+  if (!ability.responds?.includes('heal') && targets.some((t) => healed.includes(t.id))) return { miss: 'healNotCounted' };
+  const otherIds = cast.otherIds ?? [];
+  return otherIds.length > 0 ? { miss: 'otherTarget', otherIds: [...otherIds] } : {};
+}
+
+// targetIds 記讀條點名的全部目標(含讀條中倒下的),結算判定只看還活著的
+function abilityUse(work, ability, targetIds, targets, cast) {
+  const base = { abilityId: ability.id, time: work.time, targetIds: [...targetIds] };
+  if (isMitigated(ability.effects, targets)) {
+    return { ...base, outcome: 'mitigated', via: targets.every((t) => t.shield?.hp > 0) ? 'shield' : 'mitigate' };
+  }
+  if (isHealed(ability, targets, cast.healedIds ?? [])) return { ...base, outcome: 'healed', via: 'heal' };
+  return { ...base, outcome: 'hit', ...missOf(ability, targets, cast) };
 }
 
 // 結算招式:略過已倒下的目標,寫入 log.abilityUses
-function resolveAbility(work, ability, targetIds, healedIds = []) {
+function resolveAbility(work, ability, targetIds, cast = {}) {
   const targets = targetIds.map((id) => findUnit(work, id)).filter((u) => u?.alive);
-  const outcome = abilityOutcome(ability, targets, healedIds);
-  work.log.abilityUses.push({ abilityId: ability.id, time: work.time, outcome });
+  work.log.abilityUses.push(abilityUse(work, ability, targetIds, targets, cast));
   return applyEffects(work, {
     source: findUnit(work, BOSS_ID), targets, effects: ability.effects, cause: ability.id,
   });
@@ -105,7 +123,7 @@ function startAbility(work, ability) {
     return [{ type: 'abilityUsed', time: work.time, abilityId: ability.id, name, hint, responds },
       ...resolveAbility(work, ability, targetIds)];
   }
-  work.boss.cast = { abilityId: ability.id, remaining: ability.castTime, total: ability.castTime, targetIds, healedIds: [] };
+  work.boss.cast = { abilityId: ability.id, remaining: ability.castTime, total: ability.castTime, targetIds, healedIds: [], otherIds: [], coveredIds: [] };
   return [{
     type: 'castStart', time: work.time, abilityId: ability.id, name, hint, total: ability.castTime,
     interruptible: ability.interruptible, responds, targetIds,
@@ -115,13 +133,18 @@ function startAbility(work, ability) {
 // 讀條倒數;歸零時結算
 function tickCast(work, dt) {
   const { cast } = work.boss;
+  const covered = cast.targetIds.filter((id) => {
+    const unit = findUnit(work, id);
+    return unit?.alive && isCovered(unit);
+  });
+  cast.coveredIds = [...new Set([...(cast.coveredIds ?? []), ...covered])];
   cast.remaining -= dt;
   if (cast.remaining > TIMER_EPSILON) return [];
   work.boss.cast = null;
   const ability = work.boss.def.abilities.find((a) => a.id === cast.abilityId);
   return [
     { type: 'castEnd', time: work.time, abilityId: cast.abilityId, interrupted: false },
-    ...resolveAbility(work, ability, cast.targetIds, cast.healedIds ?? []),
+    ...resolveAbility(work, ability, cast.targetIds, cast),
   ];
 }
 
