@@ -6,7 +6,8 @@ import { HUB_SCENE, chapterScene } from '../../src/ui/3d/palette.js';
 import {
   BOSS_LOOK, MINION_LOOK, CHAPTER_LOOK, bossLook, minionLook, chapterLook,
 } from '../../src/ui/3d/appearance.js';
-import { ENEMY_BUILDERS, HERO_STYLE } from '../../src/ui/3d/models.js';
+import { ENEMY_BUILDERS } from '../../src/ui/3d/models.js';
+import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
 import { ENV_PRESETS, PROP_BUILDERS } from '../../src/ui/3d/environments.js';
 import { GROUND_THEMES } from '../../src/ui/3d/textures.js';
 import { BOSS_THEME } from '../../src/ui/3d/showcase.js';
