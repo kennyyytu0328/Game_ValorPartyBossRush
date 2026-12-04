@@ -1,0 +1,64 @@
+import { describe, it, expect } from 'vitest';
+import { BOSSES } from '../../src/data/bosses.js';
+import { HEROES } from '../../src/data/heroes.js';
+import { CHAPTER_BY_ID, playableChapters } from '../../src/data/chapters.js';
+import { HUB_SCENE, chapterScene } from '../../src/ui/3d/palette.js';
+import {
+  BOSS_LOOK, MINION_LOOK, CHAPTER_LOOK, bossLook, minionLook, chapterLook,
+} from '../../src/ui/3d/appearance.js';
+import { ENEMY_BUILDERS, HERO_STYLE } from '../../src/ui/3d/models.js';
+import { ENV_PRESETS } from '../../src/ui/3d/environments.js';
+import { GROUND_THEMES } from '../../src/ui/3d/textures.js';
+import { BOSS_THEME } from '../../src/ui/3d/showcase.js';
+import { CHAPTER_TRACKS } from '../../src/ui/audio/bgm.js';
+
+const TRACK_STEPS = 8;
+const MINION_IDS = [...new Set(BOSSES.flatMap((b) => Object.keys(b.minions ?? {})))];
+
+describe('boss appearance tables', () => {
+  it.each(BOSSES.map((b) => b.id))('%s has a complete appearance record', (id) => {
+    expect(BOSS_LOOK[id]).toBeDefined();
+    expect(ENV_PRESETS[id]).toBeDefined();
+    expect(GROUND_THEMES[id]).toBeDefined();
+    expect(BOSS_THEME[id]).toBeDefined();
+    expect(typeof ENEMY_BUILDERS[BOSS_LOOK[id].model]).toBe('function');
+  });
+
+  it.todo('every BOSS_LOOK prop kind is a key of PROP_BUILDERS (Task 3)');
+
+  it.each(MINION_IDS)('minion %s has a look and a builder', (id) => {
+    expect(MINION_LOOK[id]).toBeDefined();
+    expect(typeof ENEMY_BUILDERS[MINION_LOOK[id].model]).toBe('function');
+  });
+});
+
+describe('chapter appearance tables', () => {
+  it.each(playableChapters().map((c) => c.id))('chapter %s is fully described', (id) => {
+    expect(CHAPTER_LOOK[id]).toBeDefined();
+    expect(CHAPTER_TRACKS[id].bass).toHaveLength(TRACK_STEPS);
+    expect(CHAPTER_TRACKS[id].arp).toHaveLength(TRACK_STEPS);
+    expect(CHAPTER_BY_ID[id]).toBeDefined();
+    expect(chapterScene(id)).not.toBe(HUB_SCENE);
+    expect(GROUND_THEMES[CHAPTER_LOOK[id].map.groundKey]).toBeDefined();
+  });
+});
+
+describe('hero styles', () => {
+  it.each(HEROES.map((h) => h.id))('%s has a style', (id) => {
+    expect(HERO_STYLE[id]).toBeDefined();
+  });
+});
+
+describe('lookup helpers', () => {
+  it('return records for known ids', () => {
+    expect(bossLook('spore-king')).toBe(BOSS_LOOK['spore-king']);
+    expect(minionLook('goblin')).toBe(MINION_LOOK.goblin);
+    expect(chapterLook(1)).toBe(CHAPTER_LOOK[1]);
+  });
+
+  it('throw on a missing record instead of falling back', () => {
+    expect(() => bossLook('nope')).toThrow('missing appearance: boss nope');
+    expect(() => minionLook('nope')).toThrow('missing appearance: minion nope');
+    expect(() => chapterLook(99)).toThrow('missing appearance: chapter 99');
+  });
+});

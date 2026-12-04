@@ -48,16 +48,16 @@ import {
 import { createEnemyModel, createHeroModel } from './models.js';
 import { HUB_SCENE, ROLE_HEX, chapterScene, roleBackdrop } from './palette.js';
 
-const BOSS_THEME = {
-  'stone-golem': { floor: 0x3b7346, ring: 0x5ce6ff, light: 0xffe6a3 },
-  'spore-king': { floor: 0x382866, ring: 0x52ffc8, light: 0x8dffcf },
-  'goblin-chief': { floor: 0x6b3d28, ring: 0xff7b36, light: 0xffa654 },
-  'lava-colossus': { floor: 0x5c2620, ring: 0xff6b2b, light: 0xffaa55 },
-  'flame-shaman': { floor: 0x611c2b, ring: 0xffb733, light: 0xffcc66 },
-  'magma-dragon': { floor: 0x4a1414, ring: 0xff4500, light: 0xffd152 },
-  'frost-yeti': { floor: 0x2e4d6e, ring: 0x7dd3fc, light: 0xbae6fd },
-  'ice-lich': { floor: 0x1e2e5c, ring: 0x67e8f9, light: 0xa5f3fc },
-  'frost-wyrm': { floor: 0x1b3b5c, ring: 0x5eead4, light: 0x99f6e4 },
+export const BOSS_THEME = {
+  'stone-golem': { floor: 0x3b7346, ring: 0x5ce6ff },
+  'spore-king': { floor: 0x382866, ring: 0x52ffc8 },
+  'goblin-chief': { floor: 0x6b3d28, ring: 0xff7b36 },
+  'lava-colossus': { floor: 0x5c2620, ring: 0xff6b2b },
+  'flame-shaman': { floor: 0x611c2b, ring: 0xffb733 },
+  'magma-dragon': { floor: 0x4a1414, ring: 0xff4500 },
+  'frost-yeti': { floor: 0x2e4d6e, ring: 0x7dd3fc },
+  'ice-lich': { floor: 0x1e2e5c, ring: 0x67e8f9 },
+  'frost-wyrm': { floor: 0x1b3b5c, ring: 0x5eead4 },
 };
 
 function initRenderer(container, className) {

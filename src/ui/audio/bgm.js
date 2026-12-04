@@ -11,14 +11,15 @@ const CH2_ARP = [1, 1.059, 1.498, 1.587, 1.498, 1.189, 1.059, 1.498];
 const CH3_BASS = [1, 1, 1.122, 1.189, 1.498, 1.335, 1.189, 1.122];
 const CH3_ARP = [1.189, 1.498, 1.782, 2.0, 1.782, 1.498, 1.335, 1.498];
 
-const CHAPTER_TRACKS = {
+export const CHAPTER_TRACKS = {
   1: { bass: CH1_BASS, arp: CH1_ARP },
   2: { bass: CH2_BASS, arp: CH2_ARP },
   3: { bass: CH3_BASS, arp: CH3_ARP },
 };
 
 export function createBattleBgm({ audio, chapter = 1 }) {
-  const track = CHAPTER_TRACKS[chapter] ?? CHAPTER_TRACKS[((chapter - 1) % 3) + 1] ?? CHAPTER_TRACKS[1];
+  const track = CHAPTER_TRACKS[chapter];
+  if (!track) throw new Error(`missing bgm track: chapter ${chapter}`);
   const bassSeq = track.bass;
   const arpSeq = track.arp;
   let timer = null;

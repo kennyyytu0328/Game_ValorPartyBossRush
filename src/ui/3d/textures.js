@@ -52,7 +52,7 @@ export function createGlowTexture(inner = '#ffffff', mid = 'rgba(255,255,255,0.4
   });
 }
 
-const GROUND_THEMES = {
+export const GROUND_THEMES = {
   'stone-golem': {
     seed: 101,
     baseTop: '#4e9150',

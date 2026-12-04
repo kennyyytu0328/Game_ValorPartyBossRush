@@ -35,7 +35,7 @@ import {
   createSurfaceTexture,
 } from './textures.js';
 
-const ENV_PRESETS = {
+export const ENV_PRESETS = {
   'stone-golem': {
     sky: 0x1c3148,
     fog: 0x1e384b,

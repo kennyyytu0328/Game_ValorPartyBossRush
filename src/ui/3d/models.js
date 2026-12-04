@@ -17,6 +17,9 @@ import {
   SphereGeometry,
   TorusGeometry,
 } from './vendor/three-slim.js';
+import { addPart, mat } from './model-parts.js';
+import { bossLook, minionLook } from './appearance.js';
+import { BOSS_BY_ID } from '../../data/bosses.js';
 import { createLiquidTexture, createSurfaceTexture } from './textures.js';
 
 const ROLE_RING = {
@@ -29,7 +32,7 @@ const ROLE_RING = {
   enemy: 0xff4d4d,
 };
 
-const HERO_STYLE = {
+export const HERO_STYLE = {
   'shield-knight': {
     armor: 0x4b7be5, trim: 0xffd15c, cape: 0x1e3a8a, skin: 0xffdfc4, hair: 0xf5d07a,
     weapon: 'sword-shield', ranged: false, projColor: 0x7fd4ff,
@@ -91,35 +94,6 @@ const HERO_STYLE = {
     weapon: 'greatsword', ranged: false, projColor: 0xbae6fd,
   },
 };
-
-function mat(color, opts = {}) {
-  return new MeshStandardMaterial({
-    color,
-    map: opts.map ?? null,
-    bumpMap: opts.bumpMap ?? null,
-    bumpScale: opts.bumpScale ?? 0.06,
-    emissiveMap: opts.emissiveMap ?? null,
-    roughness: opts.roughness ?? 0.62,
-    metalness: opts.metalness ?? 0.15,
-    flatShading: opts.flat ?? true,
-    emissive: opts.emissive ?? 0x000000,
-    emissiveIntensity: opts.emissiveIntensity ?? 0,
-    transparent: opts.transparent ?? false,
-    opacity: opts.opacity ?? 1,
-    side: opts.side,
-  });
-}
-
-function addPart(parent, geo, material, x, y, z, rx = 0, ry = 0, rz = 0, flashList = null) {
-  const m = new Mesh(geo, material);
-  m.position.set(x, y, z);
-  m.rotation.set(rx, ry, rz);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  parent.add(m);
-  if (flashList) flashList.push(m);
-  return m;
-}
 
 function attachSharedOverlays(root, radius, height, ringColor) {
   // Base ground ring
@@ -813,6 +787,29 @@ function buildFrostWisp(body, flashMeshes) {
   return { leftArm, rightArm, headHeight: 1.65, radius: 0.65 };
 }
 
+export const ENEMY_BUILDERS = {
+  'stone-golem': buildStoneGolem,
+  'spore-king': buildSporeKing,
+  'goblin-chief': buildGoblinChief,
+  'lava-colossus': buildLavaColossus,
+  'flame-shaman': buildFlameShaman,
+  'magma-dragon': buildMagmaDragon,
+  'frost-yeti': buildFrostYeti,
+  'ice-lich': buildIceLich,
+  'frost-wyrm': buildFrostWyrm,
+  goblin: buildGoblinMinion,
+  'ember-imp': buildEmberImp,
+  'frost-wisp': buildFrostWisp,
+};
+
+// The minion id is the key of unit.def inside the boss's minions table (matched by identity).
+function minionIdOf(unit, bossId) {
+  const minions = BOSS_BY_ID[bossId]?.minions ?? {};
+  const found = Object.keys(minions).find((id) => minions[id] === unit.def);
+  if (!found) throw new Error(`missing appearance: minion of ${bossId}`);
+  return found;
+}
+
 export function createEnemyModel(unit, bossId) {
   const root = new Group();
   const body = new Group();
@@ -821,35 +818,9 @@ export function createEnemyModel(unit, bossId) {
   const flashMeshes = [];
   const orbitals = [];
 
-  let built;
-  if (unit.kind === 'minion') {
-    built = bossId === 'flame-shaman'
-      ? buildEmberImp(body, flashMeshes)
-      : bossId === 'ice-lich'
-        ? buildFrostWisp(body, flashMeshes)
-        : buildGoblinMinion(body, flashMeshes);
-  } else if (bossId === 'spore-king') {
-    built = buildSporeKing(body, flashMeshes, orbitals);
-  } else if (bossId === 'goblin-chief') {
-    built = buildGoblinChief(body, flashMeshes, orbitals);
-  } else if (bossId === 'lava-colossus') {
-    built = buildLavaColossus(body, flashMeshes, orbitals);
-  } else if (bossId === 'flame-shaman') {
-    built = buildFlameShaman(body, flashMeshes, orbitals);
-  } else if (bossId === 'magma-dragon') {
-    built = buildMagmaDragon(body, flashMeshes, orbitals);
-  } else if (bossId === 'frost-yeti') {
-    built = buildFrostYeti(body, flashMeshes, orbitals);
-  } else if (bossId === 'ice-lich') {
-    built = buildIceLich(body, flashMeshes, orbitals);
-  } else if (bossId === 'frost-wyrm') {
-    built = buildFrostWyrm(body, flashMeshes, orbitals);
-  } else {
-    built = buildStoneGolem(body, flashMeshes, orbitals);
-  }
-
+  const look = unit.kind === 'minion' ? minionLook(minionIdOf(unit, bossId)) : bossLook(bossId);
+  const built = ENEMY_BUILDERS[look.model](body, flashMeshes, orbitals);
   const overlays = attachSharedOverlays(root, built.radius, built.headHeight * 0.85, ROLE_RING.enemy);
-  const isFrostBoss = bossId === 'frost-yeti' || bossId === 'ice-lich' || bossId === 'frost-wyrm';
 
   return {
     id: unit.id,
@@ -861,9 +832,8 @@ export function createEnemyModel(unit, bossId) {
     rightArm: built.rightArm,
     orbitals,
     flashMeshes,
-    ranged: (unit.kind === 'boss' && (bossId === 'spore-king' || bossId === 'flame-shaman' || bossId === 'magma-dragon' || bossId === 'ice-lich' || bossId === 'frost-wyrm'))
-      || (unit.kind === 'minion' && (bossId === 'flame-shaman' || bossId === 'ice-lich')),
-    projColor: bossId === 'spore-king' ? 0x52ffc8 : isFrostBoss ? 0x7dd3fc : 0xff7043,
+    ranged: look.ranged,
+    projColor: look.projColor,
     headHeight: built.headHeight,
     ...overlays,
   };
