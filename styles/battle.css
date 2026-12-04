@@ -1130,7 +1130,18 @@
   background: linear-gradient(135deg, #facc15, #f97316);
   border-color: #fef08a;
   color: #1c1004;
-  box-shadow: 0 0 16px rgba(250, 204, 21, 0.7);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+}
+
+/* The strong glow is static on a pseudo-element; only its opacity pulses (compositor-only). */
+.combo-btn.is-ready::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 26px rgba(250, 204, 21, 0.95), 0 0 6px rgba(254, 240, 138, 0.9);
+  opacity: 0;
   animation: comboReadyGlow 1.6s ease-in-out infinite;
 }
 
@@ -1164,8 +1175,8 @@
 }
 
 @keyframes comboReadyGlow {
-  0%, 100% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.55); }
-  50% { box-shadow: 0 0 26px rgba(250, 204, 21, 0.95), 0 0 6px rgba(254, 240, 138, 0.9); }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 
 @keyframes comboPartnerPulse {
