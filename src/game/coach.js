@@ -82,10 +82,14 @@ export function getResponseSkills(state) {
     .map(({ hero, skillIndex }) => ({ heroId: hero.id, skillIndex }));
 }
 
-// 魔王讀條時「本來該按、但還在冷卻」的技能(供按鈕標示,讓玩家知道這招這時候該用)。
-// 只看讀條需求,不看血量危險等狀況需求;碰不到被點名者的技能一樣排除
+// 魔王造成、有時限的狀況:有人中了可解除的壞狀態(例如虛空牢籠的封印)、魔王開了護盾
+const TIMED_CONDITION_NEEDS = ['cleanse', 'burst'];
+
+// 魔王讀條或上述狀況時「本來該按、但還在冷卻」的技能(供按鈕標示,讓玩家知道這招這時候該用)。
+// 不看血量危險、小怪等一般狀況需求;碰不到被點名者的技能一樣排除
 export function getCoolingResponseSkills(state) {
-  const needs = castNeeds(state);
+  const timed = conditionNeeds(state).filter((need) => TIMED_CONDITION_NEEDS.includes(need));
+  const needs = [...new Set([...castNeeds(state), ...timed])];
   if (needs.length === 0) return [];
   return targetedCastSkills(state, heroSkills(state, true))
     .filter(({ skill }) => skill.responds.some((r) => needs.includes(r)))

@@ -110,6 +110,19 @@ describe('getCoolingResponseSkills', () => {
     const hurt = { ...calm, heroes: calm.heroes.map((h) => (h.id === 'k' ? { ...h, hp: 100 } : h)) };
     expect(getCoolingResponseSkills(hurt)).toEqual([]);
   });
+  it('虛空牢籠:有人被封印後,還在冷卻的解除技能要列', () => {
+    const s0 = castingWith(cage, [knight, cleanser]);
+    const sealed = { ...s0, boss: { ...s0.boss, cast: null }, heroes: s0.heroes.map((h) => (h.id === 'k'
+      ? { ...h, statuses: [{ kind: 'seal', value: 0, remaining: 8, cleansable: true }] }
+      : { ...h, cooldowns: [5, 5] })) };
+    expect(getCoolingResponseSkills(sealed)).toEqual([{ heroId: 'c', skillIndex: 0 }]);
+  });
+  it('魔王開盾時,還在冷卻的爆發技能要列', () => {
+    const blaster = hero('b', '刺客', { name: '爆', target: 'focus', responds: ['burst'] }, {}, { role: 'assassin' });
+    const s0 = cooling(battle({ heroes: [knight, blaster] }), ['b']);
+    const shielded = { ...s0, boss: { ...s0.boss, shield: { hp: 100, max: 100, remaining: 5 } } };
+    expect(getCoolingResponseSkills(shielded)).toEqual([{ heroId: 'b', skillIndex: 0 }]);
+  });
   it('倒下或被封印的英雄不列', () => {
     const s = cooling(casting([knight]), ['k']);
     expect(getCoolingResponseSkills({ ...s, heroes: s.heroes.map((h) => ({ ...h, alive: false, hp: 0 })) })).toEqual([]);
