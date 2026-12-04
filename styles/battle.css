@@ -404,6 +404,24 @@
   animation: pulse 0.5s ease-in-out infinite alternate;
 }
 
+/* 這招本來該用來應對讀條,但還在冷卻:金色虛線框、不閃,讓玩家知道「該按但沒轉好」 */
+.skill-btn.respond-cd:disabled {
+  border-color: rgba(255, 209, 102, 0.6);
+  color: #e6d39a;
+}
+
+.skill-btn.respond-cd::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 3px dashed var(--glow-gold);
+  border-radius: 12px;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.skill-btn.respond-cd:disabled .sk-note { color: var(--glow-gold); }
+
 .skill-btn.bonus-window {
   border-color: #e879f9;
   background: linear-gradient(180deg, #7e22ce, #4c1d95);

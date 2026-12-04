@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getNeeds, getResponseSkills, getCoachPrompt } from '../../src/game/coach.js';
+import { getNeeds, getResponseSkills, getCoachPrompt, getCoolingResponseSkills } from '../../src/game/coach.js';
 import { heroDef, bossDef, battle, run } from '../fixtures.js';
 
 const skill = (over) => ({ name: 's', desc: '', cooldown: 8, target: 'self', auto: false, responds: [], effects: [], upgrades: [{}, {}], ...over });
@@ -94,5 +94,30 @@ describe('第四章招式的提示', () => {
   });
   it('第一到第三章的單體招式提示不變(騎士聖盾仍排第一)', () => {
     expect(getCoachPrompt(casting([knight, mage]))).toMatchObject({ heroId: 'k', skillIndex: 0 });
+  });
+});
+
+describe('getCoolingResponseSkills', () => {
+  const cooling = (state, ids) => ({ ...state, heroes: state.heroes.map((h) => (ids.includes(h.id) ? { ...h, cooldowns: [5, 5] } : h)) });
+  it('讀條時列出對得上、但還在冷卻的技能', () => {
+    expect(getCoolingResponseSkills(cooling(casting([knight, priest]), ['k']))).toEqual([{ heroId: 'k', skillIndex: 0 }, { heroId: 'k', skillIndex: 1 }]);
+  });
+  it('轉好的技能不列(它們已經在 getResponseSkills 裡)', () => {
+    expect(getCoolingResponseSkills(casting([knight, priest]))).toEqual([]);
+  });
+  it('沒有讀條時不列,血量危險的補血需求也不算', () => {
+    const calm = cooling(battle({ heroes: [knight, priest] }), ['p']);
+    const hurt = { ...calm, heroes: calm.heroes.map((h) => (h.id === 'k' ? { ...h, hp: 100 } : h)) };
+    expect(getCoolingResponseSkills(hurt)).toEqual([]);
+  });
+  it('倒下或被封印的英雄不列', () => {
+    const s = cooling(casting([knight]), ['k']);
+    expect(getCoolingResponseSkills({ ...s, heroes: s.heroes.map((h) => ({ ...h, alive: false, hp: 0 })) })).toEqual([]);
+    expect(getCoolingResponseSkills({ ...s, heroes: s.heroes.map((h) => ({ ...h, statuses: [{ kind: 'seal', value: 0, remaining: 8, cleansable: true }] })) })).toEqual([]);
+  });
+  it('暗影突襲:碰不到被點名者的冷卻技能不列', () => {
+    const s = cooling(castingWith(ambush, [knight, singer, mage]), ['k', 'm']);
+    expect(getCoolingResponseSkills(s)).toContainEqual({ heroId: 'm', skillIndex: 0 });
+    expect(getCoolingResponseSkills(s)).not.toContainEqual({ heroId: 'k', skillIndex: 0 });
   });
 });

@@ -56,16 +56,19 @@ export function getNeeds(state) {
   return [...new Set([...castNeeds(state), ...conditionNeeds(state)])];
 }
 
-function readySkills(state) {
+// 活著、沒被封印的英雄的技能;cooling 決定取轉好的(冷卻 0)或還在冷卻的
+function heroSkills(state, cooling) {
   const out = [];
   for (const hero of state.heroes) {
     if (!hero.alive || isSealed(hero)) continue;
     hero.def.skills.forEach((skill, skillIndex) => {
-      if (hero.cooldowns[skillIndex] === 0) out.push({ hero, skill, skillIndex });
+      if ((hero.cooldowns[skillIndex] > 0) === cooling) out.push({ hero, skill, skillIndex });
     });
   }
   return out;
 }
+
+const readySkills = (state) => heroSkills(state, false);
 
 function usableSkills(state) {
   return targetedCastSkills(state, readySkills(state));
@@ -75,6 +78,16 @@ function usableSkills(state) {
 export function getResponseSkills(state) {
   const needs = getNeeds(state);
   return usableSkills(state)
+    .filter(({ skill }) => skill.responds.some((r) => needs.includes(r)))
+    .map(({ hero, skillIndex }) => ({ heroId: hero.id, skillIndex }));
+}
+
+// 魔王讀條時「本來該按、但還在冷卻」的技能(供按鈕標示,讓玩家知道這招這時候該用)。
+// 只看讀條需求,不看血量危險等狀況需求;碰不到被點名者的技能一樣排除
+export function getCoolingResponseSkills(state) {
+  const needs = castNeeds(state);
+  if (needs.length === 0) return [];
+  return targetedCastSkills(state, heroSkills(state, true))
     .filter(({ skill }) => skill.responds.some((r) => needs.includes(r)))
     .map(({ hero, skillIndex }) => ({ heroId: hero.id, skillIndex }));
 }

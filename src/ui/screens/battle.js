@@ -11,7 +11,7 @@ import { getCoopAiCommands } from '../../net/coop-ai.js';
 import {
   QUICK_PINGS, canPlayerControlHero, comboControlForPlayer, hydrateState, serializeState,
 } from '../../net/protocol.js';
-import { getCoachPrompt, getResponseSkills } from '../../game/coach.js';
+import { getCoachPrompt, getCoolingResponseSkills, getResponseSkills } from '../../game/coach.js';
 import { getFailureAdvice } from '../../game/advice.js';
 import { buildBattleConfig, validateParty } from '../../game/party.js';
 import { applyBattleResult, isBossUnlocked } from '../../game/progression.js';
@@ -140,6 +140,7 @@ function viewExtras(ctx) {
   const { ui, loop } = ctx;
   return {
     responseSkills: getResponseSkills(ui.state),
+    coolingResponseSkills: getCoolingResponseSkills(ui.state),
     coachPrompt: ui.prompt,
     paused: loop.isPaused(),
     speed: ui.speed,

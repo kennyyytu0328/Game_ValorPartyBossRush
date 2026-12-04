@@ -23,6 +23,13 @@ function comboBattle(combo) {
 describe('skillButtonState', () => {
   const knight = () => ({ id: 'k', alive: true, cooldowns: [0, 0], statuses: [], def: HERO_BY_ID['shield-knight'] });
 
+  it('a cooling skill that answers the cast is flagged respond-cd, a ready one is not', () => {
+    const busy = { ...ctx, respondCooling: new Set(['k:0']), bossCasting: true };
+    expect(skillButtonState({ ...knight(), cooldowns: [4, 0] }, 0, busy, false).flags).toContain('respond-cd');
+    expect(skillButtonState(knight(), 0, busy, false).flags).not.toContain('respond-cd');
+    expect(skillButtonState({ ...knight(), cooldowns: [4, 0], statuses: [{ ...SEAL }] }, 0, busy, false).flags).not.toContain('respond-cd');
+  });
+
   it('a sealed hero has disabled skill buttons flagged is-sealed', () => {
     const hero = { ...knight(), statuses: [{ ...SEAL }] };
     for (const i of [0, 1]) {

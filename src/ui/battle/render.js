@@ -386,6 +386,7 @@ function skillFlags(hero, key, cooling, ctx, castBonus) {
     cooling || !hero.alive ? 'cooling' : '',
     sealed ? 'is-sealed' : '',
     !cooling && hero.alive && !sealed && ctx.respond.has(key) ? 'respond' : '',
+    cooling && hero.alive && !sealed && ctx.respondCooling?.has(key) ? 'respond-cd' : '',
     castBonus > 1 ? 'bonus-window' : '',
     ctx.coach === key && !sealed ? 'coach' : '',
     ctx.queued?.has(key) ? 'queued' : '',
@@ -450,7 +451,8 @@ function updateHeroes(v, state, extras, bossTarget) {
   const respond = new Set((extras.responseSkills ?? []).map((r) => `${r.heroId}:${r.skillIndex}`));
   const prompt = extras.coachPrompt;
   const coach = prompt && prompt.kind !== 'focus' ? `${prompt.heroId}:${prompt.skillIndex}` : '';
-  const ctx = { respond, coach, queued: extras.queued, bossCasting: Boolean(state.boss.cast) };
+  const respondCooling = new Set((extras.coolingResponseSkills ?? []).map((r) => `${r.heroId}:${r.skillIndex}`));
+  const ctx = { respond, respondCooling, coach, queued: extras.queued, bossCasting: Boolean(state.boss.cast) };
   for (const hero of state.heroes) {
     const view = v.heroViews.get(hero.id);
     patchUnit(v.cache, view.card, hero, null);
