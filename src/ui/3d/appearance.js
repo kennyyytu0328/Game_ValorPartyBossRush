@@ -9,7 +9,8 @@ const PROJ_VOID = 0xd946ef;
 const VOID_ROCK = 0x2a2038;
 const VOID_ROCK_GLOW = 0xa21caf;
 const VOID_ORCHID = 0xd946ef;
-const VOID_LANTERN_SPOTS = [[-6.0, -3.8], [6.0, -3.8], [-6.8, 3.0], [6.8, 3.0], [-4.2, -7.2], [4.2, -7.2]];
+// Fresh arrays per call so no two bosses share a mutable spot list.
+const voidLanternSpots = () => [[-6.0, -3.8], [6.0, -3.8], [-6.8, 3.0], [6.8, 3.0], [-4.2, -7.2], [4.2, -7.2]];
 const VOID_LANTERNS_SMALL = 4;
 const VOID_LANTERNS_BIG = 6;
 
@@ -105,8 +106,8 @@ const frostProps = (accent) => [
 ];
 
 const voidProps = (lanternCount) => [
-  { kind: 'rocks', spots: volcanicRockSpots(), color: VOID_ROCK, accent: VOID_ROCK_GLOW },
-  { kind: 'lanterns', spots: VOID_LANTERN_SPOTS.slice(0, lanternCount), color: VOID_ORCHID },
+  { kind: 'rocks', spots: volcanicRockSpots(), color: VOID_ROCK, accent: VOID_ROCK_GLOW, texture: 'stone' },
+  { kind: 'lanterns', spots: voidLanternSpots().slice(0, lanternCount), color: VOID_ORCHID },
 ];
 
 const bossRecord = (model, ranged, projColor, liquidKind, props) => ({
@@ -128,8 +129,8 @@ export const BOSS_LOOK = {
   'frost-yeti': bossRecord('frost-yeti', false, PROJ_FROST, 'ice', frostProps(ICE_SKY)),
   'ice-lich': bossRecord('ice-lich', true, PROJ_FROST, 'ice', frostProps(ICE_SKY)),
   'frost-wyrm': bossRecord('frost-wyrm', true, PROJ_FROST, 'ice', frostProps(ICE_AURORA)),
-  'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_DEFAULT, 'void', voidProps(VOID_LANTERNS_SMALL)),
-  'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_DEFAULT, 'void', voidProps(VOID_LANTERNS_SMALL)),
+  'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_VOID, 'void', voidProps(VOID_LANTERNS_SMALL)),
+  'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_VOID, 'void', voidProps(VOID_LANTERNS_SMALL)),
   'void-mage': bossRecord('void-mage', true, PROJ_VOID, 'void', voidProps(VOID_LANTERNS_BIG)),
 };
 

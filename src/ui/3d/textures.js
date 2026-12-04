@@ -559,7 +559,7 @@ export function createLiquidTexture(kind = 'water') {
 
 // Every kind createSurfaceTexture draws on purpose. 'stone' is the plain sculpted-stone default; any other
 // name would silently fall back to it, so callers (and tests) check their kind against this list.
-export const SURFACE_KINDS = ['stone', 'moss-stone', 'magma-rock', 'ice-rock', 'foliage', 'dragon-scale', 'armor'];
+export const SURFACE_KINDS = Object.freeze(['stone', 'moss-stone', 'magma-rock', 'ice-rock', 'foliage', 'dragon-scale', 'armor']);
 
 // Procedural surface detail maps for 3D rocks, trees, magma, dragon scales, and armor
 export function createSurfaceTexture(kind) {

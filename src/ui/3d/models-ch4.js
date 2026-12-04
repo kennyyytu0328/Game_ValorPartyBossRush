@@ -21,7 +21,8 @@ const GLOW_STRONG = 1.8;
 const GLOW_SOFT = 0.7;
 const MAGE_ORB_COUNT = 3;
 const MAGE_ORB_RADIUS = 2.0;
-const MAGE_ORB_HEIGHT = 2.4;
+// The battle loop owns the orbs' y (it bobs them around this height each frame); this is only their start.
+const MAGE_ORB_HEIGHT = 1.65;
 const FULL_TURN = Math.PI * 2;
 
 const glowMat = (color, intensity = GLOW_STRONG) => mat(color, { emissive: color, emissiveIntensity: intensity, roughness: 0.2 });
@@ -60,9 +61,9 @@ function buildGargoyleWing(side, flash, wingMat, boneMat) {
 
 function buildAbyssGargoyle(body, flashMeshes) {
   const tex = createSurfaceTexture('stone');
-  const stone = mat(0x4a3a6e, { map: tex, bumpMap: tex, bumpScale: 0.1, roughness: 0.85, metalness: 0.1 });
-  const horn = mat(0x1e1233, { metalness: 0.4, roughness: 0.4 });
-  const wingMat = mat(0x2a1650, { emissive: DEEP_MAGENTA, emissiveIntensity: 0.35, roughness: 0.6 });
+  const stone = mat(0x9a78d8, { map: tex, bumpMap: tex, bumpScale: 0.1, roughness: 0.8, metalness: 0.1, emissive: 0x5b21b6, emissiveIntensity: 0.4 });
+  const horn = mat(0x4c2a80, { metalness: 0.4, roughness: 0.4, emissive: 0x6d28d9, emissiveIntensity: 0.4 });
+  const wingMat = mat(0x7e3fc4, { emissive: DEEP_MAGENTA, emissiveIntensity: 0.6, roughness: 0.6 });
 
   addGargoyleBody(body, flashMeshes, stone, horn);
   addGargoyleHead(body, flashMeshes, stone, horn);
@@ -86,7 +87,7 @@ function addAssassinHood(body, flash, cloth) {
   const eye = glowMat(ORCHID);
   addPart(body, new ConeGeometry(0.62, 1.25, 7), cloth, 0, 3.05, 0, 0, 0, 0, flash);
   addPart(body, new SphereGeometry(0.5, 8, 8), cloth, 0, 2.6, 0.02, 0, 0, 0, flash);
-  addPart(body, new SphereGeometry(0.34, 7, 7), mat(0x0b0614), 0, 2.58, 0.28);
+  addPart(body, new SphereGeometry(0.34, 7, 7), mat(0x120824), 0, 2.58, 0.28);
   addPart(body, new SphereGeometry(0.09, 6, 6), eye, -0.14, 2.62, 0.55);
   addPart(body, new SphereGeometry(0.09, 6, 6), eye, 0.14, 2.62, 0.55);
 }
@@ -103,8 +104,8 @@ function buildBladeArm(side, flash, cloth, blade) {
 }
 
 function buildAbyssAssassin(body, flashMeshes) {
-  const cloth = mat(0x2e1065, { roughness: 0.75 });
-  const trim = mat(0x7e22ce, { metalness: 0.5, roughness: 0.3 });
+  const cloth = mat(0x6a35b0, { roughness: 0.75, emissive: 0x4c1d95, emissiveIntensity: 0.5 });
+  const trim = mat(0xc026d3, { metalness: 0.5, roughness: 0.3, emissive: DEEP_MAGENTA, emissiveIntensity: 0.6 });
   const blade = mat(0xe9d5ff, { metalness: 0.85, roughness: 0.15, emissive: DEEP_MAGENTA, emissiveIntensity: 0.5 });
 
   addAssassinTorso(body, flashMeshes, cloth, trim);
@@ -160,8 +161,8 @@ function buildMageArms(body, flash, robe, trim) {
 }
 
 function buildVoidMage(body, flashMeshes, orbitals) {
-  const robe = mat(0x1a0b30, { roughness: 0.7, emissive: 0x3b0764, emissiveIntensity: 0.25 });
-  const trim = mat(0xa21caf, { metalness: 0.55, roughness: 0.25 });
+  const robe = mat(0x3b1c6e, { roughness: 0.7, emissive: 0x6b21a8, emissiveIntensity: 0.55 });
+  const trim = mat(0xd946ef, { metalness: 0.55, roughness: 0.25, emissive: DEEP_MAGENTA, emissiveIntensity: 0.8 });
 
   addMageRobe(body, flashMeshes, robe, trim);
   addMageHood(body, flashMeshes, robe, trim);
