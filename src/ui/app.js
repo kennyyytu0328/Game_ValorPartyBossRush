@@ -115,15 +115,28 @@ export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO,
     }, TOAST_MS);
   }
 
+  let openDialog = null;
+
+  // 同時只開一個確認視窗;開啟時焦點移到「取消」,背後的按鈕再按 Enter / 空白鍵不會又疊一個,
+  // 誤按 Enter 也只是取消。關閉後焦點回到原本的按鈕(還在畫面上的話)
   function confirm(text, onYes) {
-    const close = () => backdrop.remove();
+    if (openDialog) return;
+    const opener = document.activeElement;
+    const close = () => {
+      backdrop.remove();
+      openDialog = null;
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+    const cancel = h('button', { class: 'btn', text: '取消', onClick: close });
     const dialog = h('div', { class: 'dialog', attrs: { role: 'dialog', 'aria-modal': 'true' } },
       h('p', { class: 'dialog-text', text }),
       h('div', { class: 'dialog-actions' },
-        h('button', { class: 'btn', text: '取消', onClick: close }),
+        cancel,
         h('button', { class: 'btn btn-danger', text: '確定', onClick: () => { close(); onYes(); } })));
     const backdrop = h('div', { class: 'backdrop' }, dialog);
+    openDialog = backdrop;
     overlays.append(backdrop);
+    cancel.focus();
   }
 
   const app = { state, storage, now, audio, coop, navigate, openSlot, newGame, closeSlot, updateSave, toast, confirm };

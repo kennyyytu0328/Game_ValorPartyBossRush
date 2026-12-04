@@ -112,7 +112,7 @@ export function render(app, params) {
   if (!showcase.active) stageBox.replaceWith(portrait('hero', hero.id));
   const visual = showcase.active ? stageBox : portrait('hero', hero.id);
   const list = h('div', { class: 'hero-list' });
-  // 舊畫面已被換掉時(例如疊了兩個確認視窗)list 已脫離畫面,沿用上次記下的位置
+  // 舊畫面已被換掉時 list 已脫離畫面,沿用上次記下的位置
   const goHero = (heroId) => app.navigate('heroes', { heroId, listScroll: list.isConnected ? list.scrollTop : params.listScroll });
   list.append(...HEROES.map((x) => rosterButton(
     goHero, x, Boolean(save.heroes[x.id]?.unlocked), x.id === hero.id, guide.heroIds.has(x.id),
