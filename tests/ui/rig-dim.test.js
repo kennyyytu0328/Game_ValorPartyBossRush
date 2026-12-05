@@ -1,26 +1,20 @@
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 const CH4_BOSSES = ['void-mage', 'abyss-gargoyle'];
 const CH1_BOSS = 'spore-king';
-
-function fakeContext() {
-  const fn = () => ({ addColorStop() {} });
-  return new Proxy({}, { get: (_t, key) => (key === 'canvas' ? {} : fn), set: () => true });
-}
 
 let createEnemyModel;
 let dimLockedRig;
 let consts;
 
 beforeAll(async () => {
-  vi.stubGlobal('document', {
-    createElement: () => ({ width: 0, height: 0, getContext: fakeContext }),
-  });
+  stubCanvas();
   ({ createEnemyModel } = await import('../../src/ui/3d/models.js'));
   ({ dimLockedRig, ...consts } = await import('../../src/ui/3d/rig-dim.js'));
 });
 
-afterAll(() => { vi.unstubAllGlobals(); });
+afterAll(() => { unstubCanvas(); });
 
 function snapshot(rig) {
   const out = [];

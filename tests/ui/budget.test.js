@@ -1,0 +1,82 @@
+import { describe, it, expect, vi } from 'vitest';
+import { Group, Mesh, BoxGeometry, MeshStandardMaterial } from '../../src/ui/3d/vendor/three-slim.js';
+import { countTree, disposeTree } from '../../src/ui/3d/budget.js';
+import { addPart, addDetail, flashRig, clearFlash } from '../../src/ui/3d/model-parts.js';
+
+const BOX_TRIANGLES = 12;
+const GLOW_HEX = 0x5b21b6;
+const GLOW_INTENSITY = 0.4;
+const FLASH_AMOUNT = 0.85;
+const WHITE = 0xffffff;
+
+function box(material = new MeshStandardMaterial()) {
+  return new Mesh(new BoxGeometry(1, 1, 1), material);
+}
+
+describe('countTree', () => {
+  it('counts visible meshes only, with triangles and shadow casters', () => {
+    const root = new Group();
+    const shown = box();
+    const caster = box();
+    caster.castShadow = true;
+    const hidden = box();
+    hidden.visible = false;
+    const hiddenGroup = new Group();
+    hiddenGroup.visible = false;
+    hiddenGroup.add(box());
+    root.add(shown, caster, hidden, hiddenGroup);
+
+    expect(countTree(root)).toEqual({ meshes: 2, triangles: 2 * BOX_TRIANGLES, shadowCasters: 1 });
+  });
+
+  it('skips meshes whose material is hidden', () => {
+    const root = new Group();
+    const material = new MeshStandardMaterial();
+    material.visible = false;
+    root.add(box(material));
+    expect(countTree(root)).toEqual({ meshes: 0, triangles: 0, shadowCasters: 0 });
+  });
+});
+
+describe('disposeTree', () => {
+  it('disposes a shared geometry and material once', () => {
+    const geo = new BoxGeometry(1, 1, 1);
+    const material = new MeshStandardMaterial();
+    const geoSpy = vi.spyOn(geo, 'dispose');
+    const matSpy = vi.spyOn(material, 'dispose');
+    const root = new Group();
+    root.add(new Mesh(geo, material), new Mesh(geo, material));
+
+    disposeTree(root);
+
+    expect(geoSpy).toHaveBeenCalledTimes(1);
+    expect(matSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('hit flash', () => {
+  function glowingPart(list) {
+    const material = new MeshStandardMaterial({ emissive: GLOW_HEX, emissiveIntensity: GLOW_INTENSITY });
+    return addPart(new Group(), new BoxGeometry(1, 1, 1), material, 0, 0, 0, 0, 0, 0, list);
+  }
+
+  it('restores the part own glow after flashing white', () => {
+    const list = [];
+    const part = glowingPart(list);
+
+    flashRig(list, FLASH_AMOUNT);
+    expect(part.material.emissiveIntensity).toBe(FLASH_AMOUNT);
+    expect(part.material.emissive.getHex()).toBe(WHITE);
+
+    clearFlash(list);
+    expect(part.material.emissive.getHex()).toBe(GLOW_HEX);
+    expect(part.material.emissiveIntensity).toBe(GLOW_INTENSITY);
+  });
+
+  it('addDetail makes a non-shadow mesh and never joins a flash list', () => {
+    const detail = addDetail(new Group(), new BoxGeometry(1, 1, 1), new MeshStandardMaterial(), 1, 2, 3);
+    expect(detail.castShadow).toBe(false);
+    expect(detail.position.y).toBe(2);
+    expect(detail.userData.baseEmissive).toBeUndefined();
+  });
+});

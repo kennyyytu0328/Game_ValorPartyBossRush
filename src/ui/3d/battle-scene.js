@@ -21,6 +21,7 @@ import {
 } from './vendor/three-slim.js';
 import { buildArenaEnvironment } from './environments.js';
 import { createEnemyModel, createHeroModel } from './models.js';
+import { flashRig, clearFlash } from './model-parts.js';
 import { createVfxManager } from './vfx.js';
 import { telegraphFollowId } from './telegraph.js';
 
@@ -31,6 +32,8 @@ const MINION_SLOTS = [
   [-3.8, -2.5], [3.8, -2.5], [-2.3, -1.6], [2.3, -1.6], [-4.8, -3.5], [4.8, -3.5],
 ];
 
+// Peak emissive intensity of the white hit flash, scaled by the recoil curve.
+const HIT_FLASH_GAIN = 0.85;
 const FREEZE_CAGE_COLOR = 0x99f6ff;
 const FREEZE_CAGE_EMISSIVE = 0x38e8ff;
 const SEAL_CAGE_COLOR = 0xc026d3;
@@ -507,18 +510,11 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
         zOff += (u.side === 'hero' ? 1 : -1) * recoil * 0.35;
         rig.body.rotation.x = (u.side === 'hero' ? -1 : 1) * recoil * 0.22;
         rig.body.scale.set(1 + recoil * 0.16, 1 - recoil * 0.14, 1 + recoil * 0.16);
-        for (const m of rig.flashMeshes) {
-          if (m.material?.emissive) {
-            m.material.emissive.setHex(0xffffff);
-            m.material.emissiveIntensity = recoil * 0.85;
-          }
-        }
+        flashRig(rig.flashMeshes, recoil * HIT_FLASH_GAIN);
       } else {
         rig.body.rotation.x = 0;
         rig.body.scale.set(1, 1, 1);
-        for (const m of rig.flashMeshes) {
-          if (m.material?.emissiveIntensity > 0) m.material.emissiveIntensity = 0;
-        }
+        clearFlash(rig.flashMeshes);
       }
 
       rig.body.position.y = yOff;

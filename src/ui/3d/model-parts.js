@@ -26,8 +26,42 @@ export function addPart(parent, geo, material, x, y, z, rx = 0, ry = 0, rz = 0, 
   m.castShadow = true;
   m.receiveShadow = true;
   parent.add(m);
-  if (flashList) flashList.push(m);
+  if (flashList) {
+    const { emissive, emissiveIntensity } = material;
+    if (emissive) m.userData.baseEmissive = { hex: emissive.getHex(), intensity: emissiveIntensity };
+    flashList.push(m);
+  }
   return m;
+}
+
+// Small decoration: never casts a shadow and never joins a flash list.
+export function addDetail(parent, geo, material, x, y, z, rx = 0, ry = 0, rz = 0) {
+  const m = new Mesh(geo, material);
+  m.position.set(x, y, z);
+  m.rotation.set(rx, ry, rz);
+  m.castShadow = false;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+export const FLASH_COLOR = 0xffffff;
+
+export function flashRig(flashMeshes, amount) {
+  for (const m of flashMeshes) {
+    if (!m.material?.emissive) continue;
+    m.material.emissive.setHex(FLASH_COLOR);
+    m.material.emissiveIntensity = amount;
+  }
+}
+
+export function clearFlash(flashMeshes) {
+  for (const m of flashMeshes) {
+    const base = m.userData.baseEmissive;
+    if (!base || !m.material?.emissive) continue;
+    m.material.emissive.setHex(base.hex);
+    m.material.emissiveIntensity = base.intensity;
+  }
 }
 
 export function addShadowMesh(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
