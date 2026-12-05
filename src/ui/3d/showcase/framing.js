@@ -4,10 +4,13 @@ import { Vector3 } from '../vendor/three-slim.js';
 
 const PITCH = 0.2;
 const FLOOR_Y = -0.3;
-const MARGIN = 1.07;
+// The boss itself fills this fraction of the square; the pedestal only has to stay inside it.
+export const FILL_FRACTION = 0.8;
+const PEDESTAL_FILL = 0.97;
 const MIN_DISTANCE = 4;
 const MAX_DISTANCE = 80;
 const DISTANCE_STEP = 0.1;
+const AIM_STEP = 0.1;
 const RING_SAMPLES = 16;
 const FULL_TURN = Math.PI * 2;
 
@@ -38,25 +41,38 @@ function ringPoints(radius, y) {
   });
 }
 
-function fits(points, target, distance, tanHalf) {
+// Largest |ndc| any point reaches from a camera at `distance` aiming at `target`.
+function spread(points, target, distance, tanHalf) {
   const eye = [0, target + distance * Math.sin(PITCH), distance * Math.cos(PITCH)];
-  const forward = [0, -Math.sin(PITCH), -Math.cos(PITCH)];
-  const up = [0, Math.cos(PITCH), -Math.sin(PITCH)];
-  return points.every(([x, y, z]) => {
-    const rel = [x - eye[0], y - eye[1], z - eye[2]];
-    const depth = rel[1] * forward[1] + rel[2] * forward[2];
-    const v = rel[1] * up[1] + rel[2] * up[2];
-    return depth > 0 && Math.abs(x) <= depth * tanHalf && Math.abs(v) <= depth * tanHalf;
-  });
+  const forward = [-Math.sin(PITCH), -Math.cos(PITCH)];
+  const up = [Math.cos(PITCH), -Math.sin(PITCH)];
+  let widest = 0;
+  for (const [x, y, z] of points) {
+    const dy = y - eye[1];
+    const dz = z - eye[2];
+    const depth = dy * forward[0] + dz * forward[1];
+    if (depth <= 0) return Infinity;
+    widest = Math.max(widest, Math.abs(x) / (depth * tanHalf), Math.abs(dy * up[0] + dz * up[1]) / (depth * tanHalf));
+  }
+  return widest;
 }
 
-// Square viewport: the same half-angle applies both ways. `floorReach` keeps the pedestal's near edge in view.
+// Square viewport: the same half-angle applies both ways. The model's own top and widest ring (it spins, so
+// the ring is the horizontal extent) must fit FILL_FRACTION; the pedestal's near edge must stay in view.
 export function frameBoss({ top, reach, floorReach, fov }) {
-  const tanHalf = Math.tan((fov * Math.PI) / 360) / MARGIN;
-  const target = (top + FLOOR_Y) / 2;
-  const points = [...ringPoints(reach, top), ...ringPoints(Math.max(reach, floorReach), FLOOR_Y)];
-  let distance = MIN_DISTANCE;
-  while (distance < MAX_DISTANCE && !fits(points, target, distance, tanHalf)) distance += DISTANCE_STEP;
+  const tanHalf = Math.tan((fov * Math.PI) / 360);
+  const model = [...ringPoints(reach, top), ...ringPoints(reach, 0)];
+  const pedestal = ringPoints(Math.max(reach, floorReach), FLOOR_Y);
+  const fitsAt = (target, distance) => spread(model, target, distance, tanHalf) <= FILL_FRACTION
+    && spread(pedestal, target, distance, tanHalf) <= PEDESTAL_FILL;
+  // Aim anywhere between the floor and the middle of the boss: the nearest camera that fits wins.
+  let best = { distance: MAX_DISTANCE, target: (top + FLOOR_Y) / 2 };
+  for (let target = FLOOR_Y; target <= top / 2; target += AIM_STEP) {
+    let distance = MIN_DISTANCE;
+    while (distance < best.distance && !fitsAt(target, distance)) distance += DISTANCE_STEP;
+    if (distance < best.distance) best = { distance, target };
+  }
+  const { distance, target } = best;
   return {
     position: [0, target + distance * Math.sin(PITCH), distance * Math.cos(PITCH)],
     target: [0, target, 0],

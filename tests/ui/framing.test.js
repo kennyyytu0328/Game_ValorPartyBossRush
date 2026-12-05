@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 import { BoxGeometry, Group, Mesh } from '../../src/ui/3d/vendor/three-slim.js';
-import { frameBoss, measureRig } from '../../src/ui/3d/showcase/framing.js';
+import { FILL_FRACTION, frameBoss, measureRig } from '../../src/ui/3d/showcase/framing.js';
 
 const FOV = 34;
 
@@ -56,5 +57,40 @@ describe('measureRig', () => {
     const { top, reach } = measureRig(root);
     expect(top).toBeCloseTo(2);
     expect(reach).toBeCloseTo(Math.hypot(4, 1));
+  });
+});
+
+describe('real rigs on the turntable', () => {
+  let createEnemyModel;
+  beforeAll(async () => {
+    stubCanvas();
+    ({ createEnemyModel } = await import('../../src/ui/3d/models.js'));
+  });
+  afterAll(() => { unstubCanvas(); });
+
+  it.each(['stone-golem', 'void-mage'])('%s: every vertex stays in frame for a full turn and the boss fills the card', (id) => {
+    const rig = createEnemyModel({ id, kind: 'boss' }, id);
+    const { top, reach } = measureRig(rig.root);
+    const frame = frameBoss({ top, reach, floorReach: 2.35, fov: FOV });
+    rig.root.updateMatrixWorld(true);
+    let widest = 0;
+    for (let deg = 0; deg < 360; deg += 30) {
+      const a = (deg * Math.PI) / 180;
+      rig.root.traverse((n) => {
+        if (!n.isMesh || !n.visible) return;
+        const pos = n.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i += 1) {
+          const v = { x: pos.getX(i), y: pos.getY(i), z: pos.getZ(i) };
+          const e = n.matrixWorld.elements;
+          const wx = e[0] * v.x + e[4] * v.y + e[8] * v.z + e[12];
+          const wy = e[1] * v.x + e[5] * v.y + e[9] * v.z + e[13];
+          const wz = e[2] * v.x + e[6] * v.y + e[10] * v.z + e[14];
+          const p = project(frame, [wx * Math.cos(a) + wz * Math.sin(a), wy, -wx * Math.sin(a) + wz * Math.cos(a)]);
+          widest = Math.max(widest, Math.abs(p.x), Math.abs(p.y));
+        }
+      });
+    }
+    expect(widest).toBeLessThanOrEqual(1);
+    expect(widest).toBeGreaterThan(FILL_FRACTION - 0.1);
   });
 });
