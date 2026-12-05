@@ -7,6 +7,10 @@ const BOX_TRIANGLES = 12;
 const GLOW_HEX = 0x5b21b6;
 const GLOW_INTENSITY = 0.4;
 const FLASH_AMOUNT = 0.85;
+const DARK_BODY = 0x302040;
+const LIGHT_BODY = 0xc8c8c8;
+const LIGHT_FLASH_MAX = 0.45;
+const DARK_FLASH_MIN = 0.8;
 const WHITE = 0xffffff;
 
 function box(material = new MeshStandardMaterial()) {
@@ -66,8 +70,8 @@ describe('disposeRenderer', () => {
 });
 
 describe('hit flash', () => {
-  function glowingPart(list) {
-    const material = new MeshStandardMaterial({ emissive: GLOW_HEX, emissiveIntensity: GLOW_INTENSITY });
+  function glowingPart(list, color = DARK_BODY) {
+    const material = new MeshStandardMaterial({ color, emissive: GLOW_HEX, emissiveIntensity: GLOW_INTENSITY });
     return addPart(new Group(), new BoxGeometry(1, 1, 1), material, 0, 0, 0, 0, 0, 0, list);
   }
 
@@ -76,12 +80,28 @@ describe('hit flash', () => {
     const part = glowingPart(list);
 
     flashRig(list, FLASH_AMOUNT);
-    expect(part.material.emissiveIntensity).toBe(FLASH_AMOUNT);
+    expect(part.material.emissiveIntensity).toBeGreaterThanOrEqual(DARK_FLASH_MIN);
     expect(part.material.emissive.getHex()).toBe(WHITE);
 
     clearFlash(list);
     expect(part.material.emissive.getHex()).toBe(GLOW_HEX);
     expect(part.material.emissiveIntensity).toBe(GLOW_INTENSITY);
+  });
+
+  it('flashes a light body weakly and a dark body strongly, and clearFlash restores both exactly', () => {
+    const list = [];
+    const light = glowingPart(list, LIGHT_BODY);
+    const dark = glowingPart(list, DARK_BODY);
+
+    flashRig(list, FLASH_AMOUNT);
+    expect(light.material.emissiveIntensity).toBeLessThanOrEqual(LIGHT_FLASH_MAX);
+    expect(dark.material.emissiveIntensity).toBeGreaterThanOrEqual(DARK_FLASH_MIN);
+
+    clearFlash(list);
+    for (const part of [light, dark]) {
+      expect(part.material.emissive.getHex()).toBe(GLOW_HEX);
+      expect(part.material.emissiveIntensity).toBe(GLOW_INTENSITY);
+    }
   });
 
   it('addDetail makes a non-shadow mesh and never joins a flash list', () => {

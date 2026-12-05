@@ -469,7 +469,8 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
         if (u.deathProgress === 0) {
           clearFlash(rig.flashMeshes);
           rig.body.scale.set(1, 1, 1);
-          applyDeathLook(rig);
+          // Heroes keep their staff orb and halo; only enemies go dark.
+          applyDeathLook(rig, { glowOff: u.side === 'enemy' });
         }
         u.deathProgress = Math.min(1, u.deathProgress + dt * 2.5);
         rig.body.rotation.x = u.deathProgress * (Math.PI / 2.2);

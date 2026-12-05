@@ -1,5 +1,6 @@
 // Shared mesh/material helpers for the procedural 3D models.
 import { Mesh, MeshStandardMaterial } from './vendor/three-slim.js';
+import { luminanceOf } from './palette.js';
 
 export function mat(color, opts = {}) {
   const params = {
@@ -49,18 +50,25 @@ export function addDetail(parent, geo, material, x, y, z, rx = 0, ry = 0, rz = 0
 
 export const FLASH_COLOR = 0xffffff;
 
+// How much a body's brightness damps the white flash: a white body flashes at (1 - k) of the amount.
+// A light body already reads near white, so a full flash turns it into a blob.
+export const FLASH_LUMINANCE_DAMPING = 0.85;
+
+const isDarkened = (material) => material.userData.deathLook !== undefined;
+
 export function flashRig(flashMeshes, amount) {
   for (const m of flashMeshes) {
-    if (!m.material?.emissive) continue;
+    if (!m.material?.emissive || isDarkened(m.material)) continue;
+    const damping = 1 - FLASH_LUMINANCE_DAMPING * luminanceOf(m.material.color.getHex());
     m.material.emissive.setHex(FLASH_COLOR);
-    m.material.emissiveIntensity = amount;
+    m.material.emissiveIntensity = amount * damping;
   }
 }
 
 export function clearFlash(flashMeshes) {
   for (const m of flashMeshes) {
     const base = m.userData.baseEmissive;
-    if (!base || !m.material?.emissive) continue;
+    if (!base || !m.material?.emissive || isDarkened(m.material)) continue;
     m.material.emissive.setHex(base.hex);
     m.material.emissiveIntensity = base.intensity;
   }
@@ -76,14 +84,48 @@ function setDeathLookVisible(rig, visible) {
   });
 }
 
+// Every glow sprite is hidden and every emissive material goes to intensity 0; the earlier values are kept
+// on the node / material so restoreDeathLook can put them back exactly. flashRig and clearFlash skip a
+// darkened material, so no later frame relights a fallen unit.
+function setGlowDark(rig, dark) {
+  const seen = new Set();
+  rig.root.traverse((node) => {
+    if (node.userData.isGlow) {
+      if (dark) {
+        node.userData.preDeathVisible = node.visible;
+        node.visible = false;
+      } else if (node.userData.preDeathVisible !== undefined) {
+        node.visible = node.userData.preDeathVisible;
+        delete node.userData.preDeathVisible;
+      }
+    }
+    const mats = Array.isArray(node.material) ? node.material : [node.material];
+    for (const material of mats) {
+      if (!material?.emissive || seen.has(material)) continue;
+      seen.add(material);
+      if (dark && !isDarkened(material)) {
+        material.userData.deathLook = { intensity: material.emissiveIntensity };
+        material.emissiveIntensity = 0;
+      } else if (!dark && isDarkened(material)) {
+        material.emissiveIntensity = material.userData.deathLook.intensity;
+        delete material.userData.deathLook;
+      }
+    }
+  });
+}
+
 // A fallen unit keeps the pose it died in, so anything that orbits or glows would be left hanging.
 // Orbitals with an orbitRadius and every node flagged userData.hideOnDeath are hidden; restoreDeathLook undoes it on revive.
-export function applyDeathLook(rig) {
+// Pass { glowOff: false } to keep the unit's glow (heroes keep their staff orb and halo).
+export function applyDeathLook(rig, { glowOff = true } = {}) {
+  // Glow first, so a sprite that is also flagged hideOnDeath records its visibility before it is hidden.
+  if (glowOff) setGlowDark(rig, true);
   setDeathLookVisible(rig, false);
 }
 
 export function restoreDeathLook(rig) {
   setDeathLookVisible(rig, true);
+  setGlowDark(rig, false);
 }
 
 export function addShadowMesh(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {

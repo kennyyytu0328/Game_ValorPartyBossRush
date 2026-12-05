@@ -7,7 +7,7 @@ import { glowSprite, jitter, membrane, tube } from '../model-kit.js';
 import { mergedMesh } from '../props/merge.js';
 import { createSkinTexture } from '../textures.js';
 import {
-  GOLD, HALO, HOVER, LILAC, RADIUS, addOrbs, buildArms, buildRing, buildWisps, goldMesh, hideOnDeath,
+  GOLD, HALO, HOVER, LILAC, MODEL_SCALE, RADIUS, addOrbs, buildArms, buildRing, buildWisps, goldMesh, hideOnDeath,
 } from './void-mage-parts.js';
 
 const HEAD_HEIGHT = 5.2;
@@ -214,9 +214,16 @@ function makeIdle({ inner, wisps, ring, staff, palm, eyes }) {
   };
 }
 
+// Arms hang off `body` (the battle loop rotates them), so they are shrunk and moved in by hand.
+function shrinkArm(arm) {
+  arm.position.multiplyScalar(MODEL_SCALE);
+  arm.scale.setScalar(MODEL_SCALE);
+}
+
 export function buildVoidMage(body, flashMeshes, orbitals) {
   const m = materials();
   const inner = new Group();
+  inner.scale.setScalar(MODEL_SCALE);
   body.add(inner);
   const gold = [];
   addRobe(inner, m, flashMeshes, gold);
@@ -228,5 +235,7 @@ export function buildVoidMage(body, flashMeshes, orbitals) {
   const ring = buildRing(inner);
   addOrbs(body, m, orbitals);
   const { leftArm, rightArm, staff, palm } = buildArms(body, m, flashMeshes);
-  return { leftArm, rightArm, headHeight: HEAD_HEIGHT, radius: RADIUS, idle: makeIdle({ inner, wisps, ring, staff, palm, eyes }) };
+  shrinkArm(leftArm);
+  shrinkArm(rightArm);
+  return { leftArm, rightArm, headHeight: HEAD_HEIGHT * MODEL_SCALE, radius: RADIUS, idle: makeIdle({ inner, wisps, ring, staff, palm, eyes }) };
 }

@@ -6,7 +6,10 @@ import { mergedMesh } from '../props/merge.js';
 import { seededRand } from '../textures/core.js';
 
 export const HOVER = 1.05;
-export const RADIUS = 2.0;
+// The whole mage is drawn at full size and shrunk by this factor so it clears the top bar on a wide screen.
+export const MODEL_SCALE = 0.87;
+// Hitbox and orb orbit radius, kept in step with MODEL_SCALE (2.0 at full size).
+export const RADIUS = 2.0 * MODEL_SCALE;
 export const LILAC = 0xf0abfc;
 export const GOLD = 0xf2b640;
 export const GOLD_GLOW = 0x8a5a10;

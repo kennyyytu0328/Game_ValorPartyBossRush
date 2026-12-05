@@ -8,15 +8,24 @@ const REBUILT = ['stone-golem', 'void-mage'];
 const BUDGET = { triangles: 12000, meshes: 45, shadowCasters: 15 };
 const TRIANGLE_FLOOR = 2500;
 const MIN_FLASH_PARTS = 4;
+// Void Mage top (collar tips, staff star) measured before the 13B shrink, and the shrink the gate asked for.
+const MAGE_OLD_TOP = 5.2914;
+const MAGE_SHRINK_MAX = 0.9;
+const MAGE_SHRINK_MIN = 0.8;
+const HEAD_TOLERANCE = 0.15;
 const BOSSES_DIR = new URL('../../src/ui/3d/bosses/', import.meta.url);
 
 let createEnemyModel;
 let countTree;
+let Vector3;
+let modelParts;
 
 beforeAll(async () => {
   stubCanvas();
   ({ createEnemyModel } = await import('../../src/ui/3d/models.js'));
   ({ countTree } = await import('../../src/ui/3d/budget.js'));
+  ({ Vector3 } = await import('../../src/ui/3d/vendor/three-slim.js'));
+  modelParts = await import('../../src/ui/3d/model-parts.js');
 });
 
 afterAll(() => { unstubCanvas(); });
@@ -78,6 +87,70 @@ describe('rebuilt boss models', () => {
     const built = ENEMY_BUILDERS[id](new Group(), [], []);
     expect(built.radius).toBeGreaterThan(0);
     expect(built.headHeight).toBeGreaterThan(0);
+  });
+});
+
+function glowSprites(rig) {
+  const list = [];
+  rig.root.traverse((n) => { if (n.userData.isGlow) list.push(n); });
+  return list;
+}
+
+function emissiveMaterials(rig) {
+  return [...materialSet(rig)].filter((m) => m.emissive);
+}
+
+describe('death look darkens every glow', () => {
+  it.each(REBUILT)('%s: glow sprites hidden, emissive 0, stays dark through clearFlash, restore is exact', (id) => {
+    const rig = build(id);
+    const before = emissiveMaterials(rig).map((m) => [m, m.emissiveIntensity]);
+    const visibleBefore = glowSprites(rig).map((n) => [n, n.visible]);
+    expect(glowSprites(rig).length).toBeGreaterThan(0);
+    expect(before.some(([, v]) => v > 0)).toBe(true);
+
+    modelParts.applyDeathLook(rig);
+    for (const n of glowSprites(rig)) expect(n.visible).toBe(false);
+    for (const m of emissiveMaterials(rig)) expect(m.emissiveIntensity).toBe(0);
+
+    modelParts.clearFlash(rig.flashMeshes);
+    modelParts.flashRig(rig.flashMeshes, 0.85);
+    for (const m of emissiveMaterials(rig)) expect(m.emissiveIntensity).toBe(0);
+
+    modelParts.restoreDeathLook(rig);
+    for (const [m, v] of before) expect(m.emissiveIntensity).toBe(v);
+    for (const [n, v] of visibleBefore) expect(n.visible).toBe(v);
+  });
+
+  it.each(REBUILT)('%s: glowOff false leaves the glow alone (heroes keep theirs)', (id) => {
+    const rig = build(id);
+    const before = emissiveMaterials(rig).map((m) => [m, m.emissiveIntensity]);
+    modelParts.applyDeathLook(rig, { glowOff: false });
+    for (const [m, v] of before) expect(m.emissiveIntensity).toBe(v);
+    for (const n of glowSprites(rig).filter((s) => !s.userData.hideOnDeath)) expect(n.visible).toBe(true);
+    modelParts.restoreDeathLook(rig);
+    for (const [m, v] of before) expect(m.emissiveIntensity).toBe(v);
+  });
+});
+
+function meshTop(rig) {
+  rig.root.updateMatrixWorld(true);
+  const v = new Vector3();
+  let top = -Infinity;
+  rig.body.traverse((n) => {
+    if (!n.isMesh || rig.orbitals.includes(n)) return;
+    const p = n.geometry.attributes.position;
+    for (let i = 0; i < p.count; i += 1) top = Math.max(top, v.fromBufferAttribute(p, i).applyMatrix4(n.matrixWorld).y);
+  });
+  return top;
+}
+
+describe('void mage size', () => {
+  it('is shrunk by the gate factor and headHeight follows the measured top', () => {
+    const rig = build('void-mage');
+    const top = meshTop(rig);
+    expect(top).toBeLessThanOrEqual(MAGE_OLD_TOP * MAGE_SHRINK_MAX);
+    expect(top).toBeGreaterThanOrEqual(MAGE_OLD_TOP * MAGE_SHRINK_MIN);
+    expect(Math.abs(rig.headHeight - top)).toBeLessThanOrEqual(HEAD_TOLERANCE);
   });
 });
 
