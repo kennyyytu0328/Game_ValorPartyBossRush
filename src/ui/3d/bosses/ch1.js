@@ -8,48 +8,166 @@ import {
   OctahedronGeometry,
   SphereGeometry,
 } from '../vendor/three-slim.js';
-import { addPart, mat } from '../model-parts.js';
+import { addDetail, addPart, mat } from '../model-parts.js';
+import { glowSprite, jitter, lathe, tube } from '../model-kit.js';
 import { createSurfaceTexture } from '../textures.js';
 
+// ---- Stone Golem: hunched mossy boulder giant with one oversized arm -------------------------------
+
+const GOLEM_HEAD_HEIGHT = 4.35;
+const GOLEM_RADIUS = 1.9;
+const GOLEM_STONE = 0xb4bcc4;
+const GOLEM_STONE_DARK = 0x86919b;
+const GOLEM_MOSS = 0x7ccf3c;
+const GOLEM_AMBER = 0xffd34a;
+const GOLEM_AMBER_GLOW = 0xff9d00;
+const GOLEM_EYE_Y = 3.3;
+const BIG_ARM_FLARE = -0.2;
+const SMALL_ARM_FLARE = 0.12;
+const GOLEM_SEED = { torso: 11, hump: 23, head: 31, legL: 41, legR: 43, bigArm: 53, smallArm: 61, fist: 71, brow: 83 };
+
+// Half-ellipse outline (bottom to top) for a boulder lathe.
+function blobProfile(rx, ry, rings) {
+  const points = [];
+  for (let i = 0; i <= rings; i += 1) {
+    const a = (Math.PI * i) / rings;
+    points.push([Math.sin(a) * rx, -Math.cos(a) * ry]);
+  }
+  return points;
+}
+
+function rock(rx, ry, seed, { rings = 9, segs = 14, amount = 0.1 } = {}) {
+  return jitter(lathe(blobProfile(rx, ry, rings), segs), amount, seed);
+}
+
+function golemMaterials() {
+  const stoneTex = createSurfaceTexture('stone');
+  const stoneOpts = { bumpMap: stoneTex, bumpScale: 0.1, roughness: 0.9, metalness: 0.05 };
+  return {
+    stone: mat(GOLEM_STONE, stoneOpts),
+    dark: mat(GOLEM_STONE_DARK, stoneOpts),
+    moss: mat(GOLEM_MOSS, { roughness: 0.85, metalness: 0, flat: false }),
+    amber: mat(GOLEM_AMBER, { emissive: GOLEM_AMBER_GLOW, emissiveIntensity: 1.5, roughness: 0.3 }),
+    mouth: mat(0x20252b, { roughness: 1, metalness: 0 }),
+    petalWhite: mat(0xf6f1e4, { roughness: 0.7, metalness: 0, flat: false }),
+    petalPink: mat(0xf0a0c0, { roughness: 0.7, metalness: 0, flat: false }),
+  };
+}
+
+function addMossCap(parent, m, [x, y, z], radius, tilt = 0) {
+  const cap = addDetail(parent, new SphereGeometry(radius, 12, 7), m.moss, x, y, z, tilt, 0, 0);
+  cap.scale.set(1, 0.5, 1);
+  return cap;
+}
+
+function addTuft(parent, m, [x, y, z], height) {
+  return addDetail(parent, new ConeGeometry(height * 0.28, height, 5), m.moss, x, y + height * 0.5, z);
+}
+
+function addFlower(parent, m, [x, y, z], white) {
+  return addDetail(parent, new SphereGeometry(0.075, 6, 4), white ? m.petalWhite : m.petalPink, x, y, z);
+}
+
+function buildLegs(body, m, flash) {
+  const foot = (x, seed) => {
+    const leg = addPart(body, rock(0.62, 0.62, seed, { rings: 8, segs: 12, amount: 0.07 }), m.dark, x, 0.55, 0.05, 0, 0, 0, flash);
+    leg.scale.set(1, 1, 1.18);
+  };
+  foot(-0.72, GOLEM_SEED.legL);
+  foot(0.72, GOLEM_SEED.legR);
+}
+
+function buildTorso(body, m, flash) {
+  const torso = addPart(body, rock(1.2, 1.5, GOLEM_SEED.torso, { rings: 12, segs: 18, amount: 0.14 }), m.stone, 0, 2.15, -0.05, 0.55, 0.2, 0, flash);
+  torso.scale.set(1, 1, 0.95);
+  const hump = addPart(body, rock(1.05, 0.9, GOLEM_SEED.hump, { rings: 9, segs: 14, amount: 0.12 }), m.stone, 0.55, 3.15, -0.95, -0.25, 0.3, 0.25, flash);
+  hump.scale.set(1.15, 1.1, 1);
+  addMossCap(body, m, [0.55, 3.95, -1.0], 0.8, -0.25);
+  addTuft(body, m, [0.8, 4.05, -1.05], 0.4);
+  addFlower(body, m, [0.3, 4.15, -0.95], true);
+  addFlower(body, m, [0.9, 4.0, -1.15], false);
+  return torso;
+}
+
+function buildCracks(body, m) {
+  const crack = (points, radius) => addDetail(body, tube(points, radius, { tubular: 12, radial: 4, endScale: 0.4 }), m.amber, 0, 0, 0);
+  crack([[-0.5, 2.6, 1.15], [-0.35, 2.3, 1.3], [-0.5, 1.95, 1.4], [-0.25, 1.6, 1.5], [-0.4, 1.15, 1.45]], 0.04);
+  crack([[0.7, 2.5, 1.0], [0.55, 2.2, 1.2], [0.8, 1.85, 1.3], [0.65, 1.4, 1.38]], 0.035);
+  const core = addDetail(body, new OctahedronGeometry(0.32, 0), m.amber, 0.05, 2.0, 1.5);
+  core.scale.set(0.8, 1.2, 0.8);
+  return core;
+}
+
+function buildFace(body, m) {
+  const brow = addDetail(body, jitter(new BoxGeometry(1.45, 0.22, 0.5, 3, 1, 2), 0.04, GOLEM_SEED.brow), m.dark, 0, GOLEM_EYE_Y + 0.27, 1.55, 0.05, 0, 0);
+  for (const side of [-1, 1]) {
+    addDetail(body, new BoxGeometry(0.46, 0.16, 0.1), m.amber, side * 0.34, GOLEM_EYE_Y, 1.62, 0, 0, side * 0.35);
+    const halo = glowSprite(GOLEM_AMBER, 0.42);
+    halo.position.set(side * 0.34, GOLEM_EYE_Y, 1.72);
+    body.add(halo);
+  }
+  addDetail(body, new BoxGeometry(0.95, 0.34, 0.3), m.mouth, 0, 2.95, 1.6, 0.1, 0, 0);
+  for (const x of [-0.28, 0, 0.28]) addDetail(body, new BoxGeometry(0.09, 0.26, 0.06), m.amber, x, 2.95, 1.76, 0.1, 0, 0);
+  return brow;
+}
+
+function buildHead(body, m, flash) {
+  const head = addPart(body, rock(0.7, 0.62, GOLEM_SEED.head, { rings: 9, segs: 14, amount: 0.07 }), m.stone, 0, 3.2, 1.1, 0.1, 0, 0, flash);
+  head.scale.set(1.2, 1, 1.05);
+  buildFace(body, m);
+  addMossCap(body, m, [-0.15, 3.72, 1.0], 0.5, 0.2);
+  addFlower(body, m, [-0.3, 3.85, 1.0], false);
+}
+
+function addFist(arm, m, flash, { y, z, rx, ry, seed, finger, fingers }) {
+  addPart(arm, rock(rx, ry, seed, { rings: 8, segs: 12, amount: 0.1 }), m.dark, 0, y, z, 0, 0.3, 0, flash);
+  const size = fingers > 0 ? (rx * 1.5) / fingers : 0;
+  for (let i = 0; i < fingers; i += 1) {
+    const x = (i - (fingers - 1) / 2) * size * 1.12;
+    addDetail(arm, new BoxGeometry(size, finger, size * 1.3), m.stone, x, y - ry * 0.55, z + rx * 0.5);
+  }
+}
+
+function buildBigArm(body, m, flash) {
+  const arm = new Group();
+  arm.position.set(-1.55, 3.25, 0.1);
+  arm.rotation.z = BIG_ARM_FLARE;
+  const seed = GOLEM_SEED.bigArm;
+  const part = (y, geo, x, z, rot, material) => addPart(arm, geo, material, x, y, z, rot[0], rot[1], rot[2], flash);
+  part(0.05, rock(0.95, 0.8, seed, { rings: 8, segs: 14, amount: 0.12 }), 0, 0, [0, 0.5, 0], m.stone);
+  part(-0.95, rock(0.72, 0.75, seed + 1, { rings: 8, segs: 14, amount: 0.1 }), -0.15, 0.1, [0, 0.2, 0.1], m.stone);
+  part(-1.75, rock(0.88, 0.8, seed + 2, { rings: 8, segs: 14, amount: 0.1 }), -0.1, 0.2, [0.1, 0.5, 0], m.dark);
+  addFist(arm, m, flash, { y: -2.55, z: 0.3, rx: 1.0, ry: 0.6, seed: GOLEM_SEED.fist, finger: 0.42, fingers: 4 });
+  addMossCap(arm, m, [0, 0.7, 0], 0.7, 0.1);
+  addTuft(arm, m, [-0.25, 0.8, 0.1], 0.36);
+  addFlower(arm, m, [0.2, 0.9, 0.2], true);
+  addFlower(arm, m, [-0.1, 0.85, -0.2], false);
+  body.add(arm);
+  return arm;
+}
+
+function buildSmallArm(body, m, flash) {
+  const arm = new Group();
+  arm.position.set(1.35, 3.0, 0.25);
+  arm.rotation.z = SMALL_ARM_FLARE;
+  const seed = GOLEM_SEED.smallArm;
+  addPart(arm, rock(0.55, 0.5, seed, { rings: 7, segs: 10, amount: 0.08 }), m.stone, 0, 0, 0, 0, 0.4, 0, flash);
+  addPart(arm, rock(0.32, 0.6, seed + 1, { rings: 7, segs: 10, amount: 0.07 }), m.dark, 0.05, -0.75, 0.1, 0, 0, -0.1, flash);
+  addFist(arm, m, flash, { y: -1.5, z: 0.18, rx: 0.4, ry: 0.34, seed: GOLEM_SEED.fist + 2, finger: 0.22, fingers: 0 });
+  addMossCap(arm, m, [0, 0.38, 0], 0.4, -0.1);
+  body.add(arm);
+  return arm;
+}
+
 export function buildStoneGolem(body, flashMeshes, orbitals) {
-  const stoneTex = createSurfaceTexture('moss-stone');
-  const leafTex = createSurfaceTexture('foliage');
-  const stoneMat = mat(0x9aa8ad, { map: stoneTex, bumpMap: stoneTex, bumpScale: 0.12, roughness: 0.88 });
-  const mossMat = mat(0x8be08a, { map: leafTex, bumpMap: leafTex, bumpScale: 0.08, roughness: 0.82 });
-  const coreMat = mat(0xffb703, { emissive: 0xff8800, emissiveIntensity: 1.4, roughness: 0.25 });
-
-  // Massive legs
-  addPart(body, new BoxGeometry(0.7, 0.9, 0.7), stoneMat, -0.65, 0.45, 0, 0, 0, 0, flashMeshes);
-  addPart(body, new BoxGeometry(0.7, 0.9, 0.7), stoneMat, 0.65, 0.45, 0, 0, 0, 0, flashMeshes);
-
-  // Towering mossy boulder torso
-  addPart(body, new DodecahedronGeometry(1.35, 0), stoneMat, 0, 1.85, 0, 0.1, 0.4, 0, flashMeshes);
-  addPart(body, new DodecahedronGeometry(0.68, 0), mossMat, -0.95, 2.55, 0.1, 0.2, 0.5, 0.3, flashMeshes);
-  addPart(body, new DodecahedronGeometry(0.68, 0), mossMat, 0.95, 2.55, -0.1, 0.4, 0.2, 0.1, flashMeshes);
-
-  // Glowing amber rune core in chest
-  const core = addPart(body, new OctahedronGeometry(0.42, 0), coreMat, 0, 1.95, 1.05);
-  orbitals.push(core);
-
-  // Head + glowing eyes
-  addPart(body, new BoxGeometry(0.92, 0.68, 0.82), stoneMat, 0, 3.05, 0.2, 0, 0, 0, flashMeshes);
-  addPart(body, new BoxGeometry(0.2, 0.12, 0.12), coreMat, -0.22, 3.08, 0.62);
-  addPart(body, new BoxGeometry(0.2, 0.12, 0.12), coreMat, 0.22, 3.08, 0.62);
-
-  // Giant articulated stone fists
-  const rightArm = new Group();
-  rightArm.position.set(-1.55, 2.25, 0.15);
-  addPart(rightArm, new BoxGeometry(0.62, 1.15, 0.62), stoneMat, 0, -0.55, 0.1, 0, 0, 0.1, flashMeshes);
-  addPart(rightArm, new DodecahedronGeometry(0.62, 0), stoneMat, 0, -1.25, 0.28, 0, 0, 0, flashMeshes);
-  body.add(rightArm);
-
-  const leftArm = new Group();
-  leftArm.position.set(1.55, 2.25, 0.15);
-  addPart(leftArm, new BoxGeometry(0.62, 1.15, 0.62), stoneMat, 0, -0.55, 0.1, 0, 0, -0.1, flashMeshes);
-  addPart(leftArm, new DodecahedronGeometry(0.62, 0), stoneMat, 0, -1.25, 0.28, 0, 0, 0, flashMeshes);
-  body.add(leftArm);
-
-  return { leftArm, rightArm, headHeight: 4.35, radius: 1.9 };
+  const m = golemMaterials();
+  buildLegs(body, m, flashMeshes);
+  buildTorso(body, m, flashMeshes);
+  buildHead(body, m, flashMeshes);
+  orbitals.push(buildCracks(body, m));
+  const rightArm = buildBigArm(body, m, flashMeshes);
+  const leftArm = buildSmallArm(body, m, flashMeshes);
+  return { leftArm, rightArm, headHeight: GOLEM_HEAD_HEIGHT, radius: GOLEM_RADIUS };
 }
 
 export function buildSporeKing(body, flashMeshes, orbitals) {

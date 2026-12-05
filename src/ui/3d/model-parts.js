@@ -2,7 +2,7 @@
 import { Mesh, MeshStandardMaterial } from './vendor/three-slim.js';
 
 export function mat(color, opts = {}) {
-  return new MeshStandardMaterial({
+  const params = {
     color,
     map: opts.map ?? null,
     bumpMap: opts.bumpMap ?? null,
@@ -15,8 +15,10 @@ export function mat(color, opts = {}) {
     emissiveIntensity: opts.emissiveIntensity ?? 0,
     transparent: opts.transparent ?? false,
     opacity: opts.opacity ?? 1,
-    side: opts.side,
-  });
+  };
+  // three.js warns about parameters whose value is undefined, so side is passed only when set.
+  if (opts.side !== undefined) params.side = opts.side;
+  return new MeshStandardMaterial(params);
 }
 
 export function addPart(parent, geo, material, x, y, z, rx = 0, ry = 0, rz = 0, flashList = null) {
