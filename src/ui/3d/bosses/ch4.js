@@ -1,4 +1,4 @@
-// Chapter 4 (Void Abyss) boss models: a winged stone gargoyle, a twin-blade assassin and a floating void mage.
+// Chapter 4 (Void Abyss) boss models: a winged stone gargoyle, a twin-blade assassin and (in void-mage.js) a floating void mage.
 // Palette runs from deep violet to magenta; the mage is the darkest. Each builder returns the shared enemy shape.
 import {
   BoxGeometry,
@@ -7,23 +7,18 @@ import {
   CylinderGeometry,
   DodecahedronGeometry,
   Group,
-  OctahedronGeometry,
   SphereGeometry,
   TorusGeometry,
 } from '../vendor/three-slim.js';
 import { addPart, mat } from '../model-parts.js';
 import { createSurfaceTexture } from '../textures.js';
+import { buildVoidMage } from './void-mage.js';
 
 const ORCHID = 0xd946ef;
 const MAGENTA_GLOW = 0xe879f9;
 const DEEP_MAGENTA = 0xa21caf;
 const GLOW_STRONG = 1.8;
 const GLOW_SOFT = 0.7;
-const MAGE_ORB_COUNT = 3;
-const MAGE_ORB_RADIUS = 2.0;
-// The battle loop owns the orbs' y (it bobs them around this height each frame); this is only their start.
-const MAGE_ORB_HEIGHT = 1.65;
-const FULL_TURN = Math.PI * 2;
 
 const glowMat = (color, intensity = GLOW_STRONG) => mat(color, { emissive: color, emissiveIntensity: intensity, roughness: 0.2 });
 
@@ -115,60 +110,6 @@ function buildAbyssAssassin(body, flashMeshes) {
   body.add(rightArm);
   body.add(leftArm);
   return { leftArm, rightArm, headHeight: 3.7, radius: 1.35 };
-}
-
-function addMageRobe(body, flash, robe, trim) {
-  addPart(body, new ConeGeometry(1.2, 2.5, 8), robe, 0, 1.9, 0, 0, 0, 0, flash);
-  addPart(body, new TorusGeometry(0.98, 0.1, 6, 16), trim, 0, 2.75, 0, Math.PI / 2, 0, 0);
-  addPart(body, new TorusGeometry(1.12, 0.07, 6, 16), glowMat(DEEP_MAGENTA, GLOW_SOFT), 0, 1.2, 0, Math.PI / 2, 0, 0);
-  addPart(body, new CylinderGeometry(0.55, 0.85, 0.9, 8), robe, 0, 3.15, 0, 0, 0, 0, flash);
-}
-
-function addMageHood(body, flash, robe, trim) {
-  const eye = glowMat(MAGENTA_GLOW, GLOW_STRONG);
-  addPart(body, new ConeGeometry(0.78, 1.5, 7), robe, 0, 4.0, -0.05, 0, 0, 0, flash);
-  addPart(body, new SphereGeometry(0.5, 8, 8), mat(0x05020d), 0, 3.7, 0.2);
-  addPart(body, new SphereGeometry(0.11, 6, 6), eye, -0.18, 3.74, 0.62);
-  addPart(body, new SphereGeometry(0.11, 6, 6), eye, 0.18, 3.74, 0.62);
-  addPart(body, new TorusGeometry(0.62, 0.06, 6, 14), trim, 0, 4.9, -0.1, Math.PI / 2, 0, 0.3);
-  addPart(body, new OctahedronGeometry(0.2, 0), glowMat(ORCHID), 0, 5.05, -0.1);
-}
-
-function addMageOrbs(body, orbitals) {
-  const orb = glowMat(ORCHID, GLOW_STRONG);
-  for (let i = 0; i < MAGE_ORB_COUNT; i += 1) {
-    const a = (i / MAGE_ORB_COUNT) * FULL_TURN;
-    const sphere = addPart(body, new SphereGeometry(0.32, 8, 8), orb, Math.cos(a) * MAGE_ORB_RADIUS, MAGE_ORB_HEIGHT, Math.sin(a) * MAGE_ORB_RADIUS);
-    sphere.userData.orbitAngle = a;
-    sphere.userData.orbitRadius = MAGE_ORB_RADIUS;
-    orbitals.push(sphere);
-  }
-}
-
-function buildMageArms(body, flash, robe, trim) {
-  const rightArm = new Group();
-  rightArm.position.set(-1.0, 3.0, 0.15);
-  addPart(rightArm, new CylinderGeometry(0.08, 0.08, 3.0, 6), trim, 0, 0, 0.4, 0.2, 0, 0);
-  addPart(rightArm, new OctahedronGeometry(0.42, 0), glowMat(ORCHID), 0, 1.65, 0.7);
-  addPart(rightArm, new CapsuleGeometry(0.2, 0.7, 4, 6), robe, 0, -0.35, 0.1, 0.4, 0, 0.25, flash);
-  const leftArm = new Group();
-  leftArm.position.set(1.0, 3.0, 0.15);
-  addPart(leftArm, new CapsuleGeometry(0.2, 0.8, 4, 6), robe, 0, -0.35, 0.25, 0.7, 0, -0.3, flash);
-  addPart(leftArm, new SphereGeometry(0.26, 7, 7), glowMat(MAGENTA_GLOW, GLOW_SOFT), 0, -0.85, 0.8);
-  body.add(rightArm);
-  body.add(leftArm);
-  return { leftArm, rightArm };
-}
-
-function buildVoidMage(body, flashMeshes, orbitals) {
-  const robe = mat(0x3b1c6e, { roughness: 0.7, emissive: 0x6b21a8, emissiveIntensity: 0.55 });
-  const trim = mat(0xd946ef, { metalness: 0.55, roughness: 0.25, emissive: DEEP_MAGENTA, emissiveIntensity: 0.8 });
-
-  addMageRobe(body, flashMeshes, robe, trim);
-  addMageHood(body, flashMeshes, robe, trim);
-  addMageOrbs(body, orbitals);
-  const arms = buildMageArms(body, flashMeshes, robe, trim);
-  return { ...arms, headHeight: 5.2, radius: 2.0 };
 }
 
 export const CH4_BUILDERS = {

@@ -460,6 +460,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
 
       // Alive vs Down
       if (!u.alive) {
+        if (u.deathProgress === 0) clearFlash(rig.flashMeshes);
         u.deathProgress = Math.min(1, u.deathProgress + dt * 2.5);
         rig.body.rotation.x = u.deathProgress * (Math.PI / 2.2);
         rig.body.position.y = -u.deathProgress * 0.35;
@@ -527,6 +528,8 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
           o.rotation.y = t * 2.0 + i;
         }
       }
+
+      rig.idle?.(t);
 
       // Overlays animation
       if (rig.shieldDome.visible) rig.shieldDome.rotation.y = t * 0.9;

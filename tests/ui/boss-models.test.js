@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 // Later boss tasks append their ids here.
-const REBUILT = ['stone-golem'];
+const REBUILT = ['stone-golem', 'void-mage'];
 
 const BUDGET = { triangles: 12000, meshes: 45, shadowCasters: 15 };
 const TRIANGLE_FLOOR = 2500;
@@ -78,6 +78,36 @@ describe('rebuilt boss models', () => {
     const built = ENEMY_BUILDERS[id](new Group(), [], []);
     expect(built.radius).toBeGreaterThan(0);
     expect(built.headHeight).toBeGreaterThan(0);
+  });
+});
+
+// Snapshot of every descendant's position and rotation, to tell whether idle moved anything.
+function poseOf(rig) {
+  const pose = [];
+  rig.root.traverse((n) => pose.push([n.position.x, n.position.y, n.position.z, n.rotation.x, n.rotation.y, n.rotation.z]));
+  return pose;
+}
+
+describe('idle hook', () => {
+  it('void-mage: exposes idle and idle moves something', () => {
+    const rig = build('void-mage');
+    expect(typeof rig.idle).toBe('function');
+    rig.idle(0);
+    const first = poseOf(rig);
+    rig.idle(1.5);
+    expect(poseOf(rig)).not.toEqual(first);
+  });
+
+  it('void-mage: idle leaves what the battle loop owns alone', () => {
+    const rig = build('void-mage');
+    const owned = () => [rig.body.position.y, rig.body.rotation.x, rig.leftArm.rotation.x, rig.rightArm.rotation.x, ...rig.orbitals.map((o) => o.position.y)];
+    const before = owned();
+    rig.idle(2.2);
+    expect(owned()).toEqual(before);
+  });
+
+  it('a boss without an idle hook gets null', () => {
+    expect(build('stone-golem').idle).toBeNull();
   });
 });
 

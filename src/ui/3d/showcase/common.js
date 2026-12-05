@@ -125,6 +125,7 @@ export function animateRigIdle(rig, t, phase = 0) {
       o.rotation.y = t * 2 + i;
     }
   }
+  rig.idle?.(t);
 }
 
 // Passing the scene lets the returned stop function release its geometry and materials as well.

@@ -322,6 +322,7 @@ export function createEnemyModel(unit, bossId) {
     ranged: look.ranged,
     projColor: look.projColor,
     headHeight: built.headHeight,
+    idle: built.idle ?? null,
     ...overlays,
   };
 }
