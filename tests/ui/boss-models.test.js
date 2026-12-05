@@ -18,9 +18,9 @@ const IDLE_TIMES = [0, 0.7, 1.5, 2.9];
 const SRC_3D = new URL('../../src/ui/3d/', import.meta.url);
 // Files under src/ui/3d allowed to call Math.random, each with the reason. Everything else must be deterministic.
 const RANDOM_ALLOWED = Object.freeze({
-  'battle-scene.js': 'runtime screen shake and effect jitter, never part of a built model',
+  'battle-scene.js': 'the idle phase of each unit at runtime (addUnitRig) and screen shake, never part of a built model',
   'vfx.js': 'transient particles and bursts at runtime',
-  'showcase/common.js': 'showcase ambient particles at runtime',
+  'showcase/common.js': 'makeParticles places showcase particles at build time; showcase screens only, never a battle arena or model',
   'vendor/three-slim.js': 'vendored three.js (uuid generation)',
 });
 let createEnemyModel;

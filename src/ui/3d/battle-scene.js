@@ -21,7 +21,7 @@ import { stepUnit, syncCasting } from './unit-step.js';
 import { BOSS_HITBOX, MINION_HITBOX } from './constants.js';
 import { createVfxManager } from './vfx.js';
 import { telegraphFollowId } from './telegraph.js';
-import { createTelegraph } from './markers.js';
+import { createTelegraph, markerStyleFor, styleMarker } from './markers.js';
 import { SCENE_RECIPES } from './scene-recipes.js';
 
 const CAMERA_BASE = new Vector3(0, 12.2, 16.8);
@@ -136,6 +136,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
   const {
     group: telegraphGroup, border: telegraphBorder, fill: telegraphFill, fillMat: telegraphFillMat,
   } = createTelegraph(SCENE_RECIPES[bossId]);
+  const markerStyle = markerStyleFor(SCENE_RECIPES[bossId]);
   scene.add(telegraphGroup);
 
   const units = new Map(); // id -> { rig, basePos, anim, alive, ... }
