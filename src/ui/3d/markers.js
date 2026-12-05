@@ -14,6 +14,7 @@ import {
 const BACKING_MARGIN = 0.12; // of the ring width, on each side
 const BACKING_DROP = 0.005; // backing sits this far under the coloured shape
 const BACKING_STRENGTH = 0.6; // backing opacity relative to the coloured shape
+const BACKING_RENDER_ORDER = -1; // every backing draws before every coloured mark
 const RING_SEGMENTS = 32;
 const DISC_SEGMENTS = 40;
 
@@ -23,17 +24,30 @@ function colouredMaterial(color, opacity) {
   });
 }
 
+// Makes the backing's opacity a pure function of the coloured material's opacity: every
+// `mat.opacity = x` write updates both at once, so no render hook (and no late frame) is involved.
+function linkOpacity(mat, backMat) {
+  let value = mat.opacity;
+  Object.defineProperty(mat, 'opacity', {
+    configurable: true,
+    get: () => value,
+    set: (next) => {
+      value = next;
+      backMat.opacity = next * BACKING_STRENGTH;
+    },
+  });
+}
+
 function backingMesh(geometry, mat) {
   const backMat = new MeshBasicMaterial({
     color: 0x000000, transparent: true, opacity: mat.opacity * BACKING_STRENGTH,
-    side: DoubleSide, depthWrite: false, // default blending is normal
+    depthWrite: false, // default blending (normal) and default side (front only: faces up, one pass)
   });
+  linkOpacity(mat, backMat);
   const back = new Mesh(geometry, backMat);
   back.rotation.x = -Math.PI / 2;
   back.position.y = -BACKING_DROP;
-  back.onBeforeRender = () => {
-    backMat.opacity = mat.opacity * BACKING_STRENGTH;
-  };
+  back.renderOrder = BACKING_RENDER_ORDER;
   return back;
 }
 
@@ -57,9 +71,7 @@ export function makeGroundRing({ inner, outer, color, opacity, segments = RING_S
 export function makeGroundDisc({ radius, color, opacity, segments = DISC_SEGMENTS }) {
   const mat = colouredMaterial(color, opacity);
   const group = new Group();
-  group.add(
-    backingMesh(new CircleGeometry(radius, segments), mat),
-    flatMesh(new CircleGeometry(radius, segments), mat),
-  );
+  const geometry = new CircleGeometry(radius, segments);
+  group.add(backingMesh(geometry, mat), flatMesh(geometry, mat));
   return { group, mat };
 }

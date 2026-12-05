@@ -57,12 +57,20 @@ describe('makeGroundRing', () => {
     const { group, mat } = makeGroundRing(RING);
     const back = backingOf(group, mat);
     mat.opacity = 0;
-    back.onBeforeRender();
     expect(back.material.opacity).toBe(0);
     mat.opacity = 0.5;
-    back.onBeforeRender();
+    expect(mat.opacity).toBe(0.5);
     expect(back.material.opacity).toBeGreaterThan(0);
     expect(back.material.opacity).toBeLessThanOrEqual(0.5);
+  });
+
+  it('draws every backing before every coloured mark, single sided', () => {
+    [makeGroundRing(RING), makeGroundDisc({ radius: 1, color: 0xff2d2d, opacity: 0.34 })].forEach(({ group, mat }) => {
+      const back = backingOf(group, mat);
+      const front = meshesOf(group).find((m) => m.material === mat);
+      expect(back.renderOrder).toBeLessThan(front.renderOrder);
+      expect(back.material.side).toBe(new MeshBasicMaterial().side);
+    });
   });
 
   it('lies flat: children are rotated, the group is not', () => {
@@ -78,6 +86,11 @@ describe('makeGroundDisc', () => {
     expect(meshesOf(group)).toHaveLength(2);
     expect(mat.blending).toBe(AdditiveBlending);
     expect(backingOf(group, mat).material.blending).toBe(NORMAL_BLENDING);
+  });
+
+  it('shares one geometry between the disc and its backing', () => {
+    const { group } = makeGroundDisc({ radius: 1, color: 0xff2d2d, opacity: 0.34 });
+    expect(meshesOf(group)[0].geometry).toBe(meshesOf(group)[1].geometry);
   });
 });
 
