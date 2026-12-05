@@ -2,12 +2,12 @@
 // hanging sleeves with claw hands, a staff topped by a caged void star, a ring of rune tablets and a
 // hem that frays into void wisps. Everything that moves on its own is driven by `idle(t)`.
 import { BackSide, Group, LatheGeometry, SphereGeometry, Vector2 } from '../vendor/three-slim.js';
-import { addDetail, addPart, mat } from '../model-parts.js';
+import { addDetail, addPart, hideOnDeath, mat } from '../model-parts.js';
 import { glowSprite, jitter, membrane, tube } from '../model-kit.js';
-import { mergedMesh } from '../props/merge.js';
+import { mergedMesh } from '../merge.js';
 import { createSkinTexture } from '../textures.js';
 import {
-  GOLD, HALO, HOVER, LILAC, MODEL_SCALE, RADIUS, addOrbs, buildArms, buildRing, buildWisps, goldMesh, hideOnDeath,
+  GOLD, HALO, HOVER, LILAC, MODEL_SCALE, RADIUS, addOrbs, buildArms, buildRing, buildWisps, goldMesh,
 } from './void-mage-parts.js';
 
 const HEAD_HEIGHT = 5.2;

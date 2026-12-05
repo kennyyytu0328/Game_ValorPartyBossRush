@@ -16,7 +16,7 @@ import { roleColour } from '../scene-recipes.js';
 import { BLACK, SEED_RANGE, TAU, WHITE } from '../constants.js';
 import { createSurfaceTexture } from '../textures.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
-import { mergedMesh, mergeParts, propRand, settle, topCap, vary } from './merge.js';
+import { mergedMesh, mergeParts, propRand, settle, topCap, vary } from '../merge.js';
 
 // Legacy arenas (no recipe) keep the old cluster's reach (about 1.3 x scale) and a cap that is the rock
 // colour nudged towards the accent, so lava rock stays dark rock with a hint of glow.

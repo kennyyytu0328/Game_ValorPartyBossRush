@@ -15,7 +15,7 @@ import { recipeLiquidTexture } from '../textures.js';
 import { BLACK, TAU, WHITE } from '../constants.js';
 import { STREAM_ARC, arcToWorld } from '../stream-arc.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
-import { mergedMesh, mergeParts, propRand } from './merge.js';
+import { mergedMesh, mergeParts, propRand } from '../merge.js';
 
 const WATER_Y = 0.03;
 const SHORE_Y = 0.012;

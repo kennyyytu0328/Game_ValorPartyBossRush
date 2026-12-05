@@ -5,7 +5,7 @@ import { glowSprite, jitter, lathe } from '../model-kit.js';
 import { crystalHues, mixHex, stoneTint } from '../palette.js';
 import { BLACK, FLOOR_Y, SEED_RANGE, TAU, WHITE } from '../constants.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
-import { mergedMesh, mergeParts, propRand, vary } from './merge.js';
+import { mergedMesh, mergeParts, propRand, vary } from '../merge.js';
 
 // Back half of the ring, as angles measured from +x through +z (z grows towards the camera).
 const ARC_START = Math.PI + 0.05;

@@ -3,7 +3,7 @@
 
 import { WHITE } from './constants.js';
 
-const BYTE = 0xff;
+export const BYTE = 0xff;
 const DARK_BASE = 0x0d1024;
 const ROLE_SKY_MIX = 0.2;
 const ROLE_STAGE_MIX = 0.38;
@@ -31,7 +31,7 @@ export function chapterScene(chapter) {
   return CHAPTER_SCENES[chapter] ?? HUB_SCENE;
 }
 
-const channelsOf = (hex) => [(hex >> 16) & BYTE, (hex >> 8) & BYTE, hex & BYTE];
+export const channelsOf = (hex) => [(hex >> 16) & BYTE, (hex >> 8) & BYTE, hex & BYTE];
 
 // Canvas colour string: '#rrggbb', or rgba(...) when alpha is below 1.
 export const css = (hex, alpha = 1) => {

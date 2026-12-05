@@ -1,14 +1,15 @@
 // Void Mage parts: hem wisps, the rune ring, sleeves with claw hands, the staff and the orbiting orbs.
 import { ConeGeometry, Group, OctahedronGeometry, SphereGeometry, TorusGeometry } from '../vendor/three-slim.js';
-import { addDetail, addPart } from '../model-parts.js';
+import { addDetail, addPart, hideOnDeath } from '../model-parts.js';
 import { glowSprite, membrane, tube } from '../model-kit.js';
-import { mergedMesh } from '../props/merge.js';
+import { mergedMesh } from '../merge.js';
 import { seededRand } from '../textures/core.js';
 
 export const HOVER = 1.05;
 // The whole mage is drawn at full size and shrunk by this factor so it clears the top bar on a wide screen.
 export const MODEL_SCALE = 0.87;
-// Hitbox and orb orbit radius, kept in step with MODEL_SCALE (2.0 at full size).
+// Orbit radius of the orbs and the rig's reach, scaled with the model (2.0 at full size). The orbs themselves are not
+// scaled. The tap hitbox is a fixed BOSS_HITBOX in constants.js, not derived from this.
 export const RADIUS = 2.0 * MODEL_SCALE;
 export const LILAC = 0xf0abfc;
 export const GOLD = 0xf2b640;
@@ -42,12 +43,6 @@ const TABLETS = 6;
 const TABLET_DEPTH = 0.07;
 const WISPS = 7;
 const WISP_SEED = 71;
-
-// Parts the death look hides (see applyDeathLook in model-parts.js).
-export const hideOnDeath = (node) => {
-  node.userData.hideOnDeath = true;
-  return node;
-};
 
 export function goldMesh(parts) {
   return mergedMesh(parts, { roughness: 0.3, metalness: 0.6, flat: false, emissive: GOLD_GLOW, emissiveIntensity: 0.4 });

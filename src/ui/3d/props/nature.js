@@ -17,7 +17,7 @@ import { mixHex } from '../palette.js';
 import { BLACK, SEED_RANGE, TAU, WHITE } from '../constants.js';
 import { createSurfaceTexture } from '../textures.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
-import { mergedMesh, mergeParts, propRand, settle, vary } from './merge.js';
+import { mergedMesh, mergeParts, propRand, settle, vary } from '../merge.js';
 
 const FALLBACK_GREEN = 0x4f9a3a;
 const BARK = 0x6b4b38;

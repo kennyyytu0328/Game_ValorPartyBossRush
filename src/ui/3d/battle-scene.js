@@ -18,7 +18,8 @@ import {
 import { buildArenaEnvironment } from './environments.js';
 import { disposeRenderer, disposeTree } from './budget.js';
 import { createEnemyModel, createHeroModel } from './models.js';
-import { flashRig, clearFlash, applyDeathLook, restoreDeathLook } from './model-parts.js';
+import { stepUnit } from './unit-step.js';
+import { BOSS_HITBOX, MINION_HITBOX } from './constants.js';
 import { createVfxManager } from './vfx.js';
 import { telegraphFollowId } from './telegraph.js';
 import { makeGroundDisc, makeGroundRing, markerStyleFor, styleMarker } from './markers.js';
@@ -31,8 +32,6 @@ const MINION_SLOTS = [
   [-3.8, -2.5], [3.8, -2.5], [-2.3, -1.6], [2.3, -1.6], [-4.8, -3.5], [4.8, -3.5],
 ];
 
-// Peak emissive intensity of the white hit flash, scaled by the recoil curve.
-const HIT_FLASH_GAIN = 0.85;
 const FREEZE_CAGE_COLOR = 0x99f6ff;
 const FREEZE_CAGE_EMISSIVE = 0x38e8ff;
 const SEAL_CAGE_COLOR = 0xc026d3;
@@ -166,7 +165,6 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
   let ultZoom = 0;
   let ultDim = 0;
   let minionSlotIdx = 0;
-  let bossCasting = false;
   let disposed = false;
 
   function resize() {
@@ -216,7 +214,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
 
     let hitbox = null;
     if (unit.side === 'enemy') {
-      hitbox = makeHitbox(unit.id, unit.kind === 'boss' ? 2.1 : 0.9, unit.kind === 'boss' ? 4.0 : 1.7);
+      hitbox = makeHitbox(unit.id, ...(unit.kind === 'boss' ? BOSS_HITBOX : MINION_HITBOX));
       rig.root.add(hitbox);
       hitboxes.push(hitbox);
     }
@@ -235,6 +233,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
       castAnim: 0,
       spawnAnim: unit.kind === 'minion' ? 1 : 0,
       deathProgress: 0,
+      casting: false,
       focused: false,
       targeted: false,
     });
@@ -310,7 +309,9 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
     if (disposed) return;
     ensureUnits(state);
     const { cast } = state.boss;
-    bossCasting = Boolean(cast);
+    for (const u of units.values()) {
+      if (u.kind === 'boss') u.casting = Boolean(cast);
+    }
 
     // Update red ground telegraph circle under boss cast target(s)
     if (cast) {
@@ -454,112 +455,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
   }
 
   function animateUnits(dt, t) {
-    for (const u of units.values()) {
-      const { rig } = u;
-
-      // Minion spawn pop-in
-      if (u.spawnAnim > 0) {
-        u.spawnAnim = Math.max(0, u.spawnAnim - dt * 3.5);
-        const s = 1 - u.spawnAnim * 0.7;
-        rig.root.scale.setScalar(s);
-      }
-
-      // Alive vs Down
-      if (!u.alive) {
-        if (u.deathProgress === 0) {
-          clearFlash(rig.flashMeshes);
-          rig.body.scale.set(1, 1, 1);
-          // Heroes keep their staff orb and halo; only enemies go dark.
-          applyDeathLook(rig, { glowOff: u.side === 'enemy' });
-        }
-        u.deathProgress = Math.min(1, u.deathProgress + dt * 2.5);
-        rig.body.rotation.x = u.deathProgress * (Math.PI / 2.2);
-        rig.body.position.y = -u.deathProgress * 0.35;
-        if (u.kind === 'minion' && u.deathProgress >= 1) rig.root.visible = false;
-        continue;
-      }
-
-      // Revived: undo the death look so the next death starts from a clean state
-      if (u.deathProgress > 0) {
-        u.deathProgress = 0;
-        restoreDeathLook(rig);
-      }
-
-      // Idle breathing & subtle sway
-      const bobSpeed = u.kind === 'boss' ? 2.1 : 3.2;
-      const bobAmp = u.kind === 'boss' ? 0.08 : 0.055;
-      let yOff = Math.sin(t * bobSpeed + u.phase) * bobAmp;
-      let zOff = 0;
-
-      // Attack lunge & arm swing
-      if (u.attackAnim > 0) {
-        u.attackAnim = Math.max(0, u.attackAnim - dt * 3.8);
-        const swing = Math.sin(u.attackAnim * Math.PI);
-        const dir = u.side === 'hero' ? -1 : 1;
-        zOff += dir * swing * (u.rig.ranged ? 0.25 : 0.85);
-        rig.rightArm.rotation.x = -swing * 1.45;
-        rig.leftArm.rotation.x = swing * 0.45;
-      } else if (u.castAnim > 0) {
-        u.castAnim = Math.max(0, u.castAnim - dt * 2.6);
-        const raise = Math.sin(u.castAnim * Math.PI);
-        rig.rightArm.rotation.x = -raise * 2.1;
-        rig.leftArm.rotation.x = -raise * 2.1;
-        yOff += raise * 0.28;
-      } else if (u.kind === 'boss' && bossCasting) {
-        // Dramatic boss windup pose: raise both arms & pulse!
-        const pulse = Math.sin(t * 14) * 0.12;
-        rig.rightArm.rotation.x = -2.1 + pulse;
-        rig.leftArm.rotation.x = -2.1 - pulse;
-        yOff += 0.22 + Math.sin(t * 8) * 0.08;
-      } else {
-        rig.rightArm.rotation.x = Math.sin(t * 2.4 + u.phase) * 0.14;
-        rig.leftArm.rotation.x = -Math.sin(t * 2.4 + u.phase) * 0.14;
-      }
-
-      // Hit recoil, squash & stretch, and white flash
-      if (u.hitAnim > 0) {
-        u.hitAnim = Math.max(0, u.hitAnim - dt * 5.2);
-        const recoil = Math.sin(u.hitAnim * Math.PI);
-        zOff += (u.side === 'hero' ? 1 : -1) * recoil * 0.35;
-        rig.body.rotation.x = (u.side === 'hero' ? -1 : 1) * recoil * 0.22;
-        rig.body.scale.set(1 + recoil * 0.16, 1 - recoil * 0.14, 1 + recoil * 0.16);
-        flashRig(rig.flashMeshes, recoil * HIT_FLASH_GAIN, { damped: u.side === 'enemy' });
-      } else {
-        rig.body.rotation.x = 0;
-        rig.body.scale.set(1, 1, 1);
-        clearFlash(rig.flashMeshes);
-      }
-
-      rig.body.position.y = yOff;
-      rig.root.position.set(u.basePos.x, 0, u.basePos.z + zOff);
-
-      // Orbitals (crystals, halos, spore pods)
-      for (let i = 0; i < rig.orbitals.length; i += 1) {
-        const o = rig.orbitals[i];
-        if (o.userData.orbitRadius) {
-          const a = o.userData.orbitAngle + t * 1.4;
-          o.position.x = Math.cos(a) * o.userData.orbitRadius;
-          o.position.z = Math.sin(a) * o.userData.orbitRadius;
-          o.position.y = 1.65 + Math.sin(t * 3 + i) * 0.22;
-        } else {
-          o.rotation.y = t * 2.0 + i;
-        }
-      }
-
-      rig.idle?.(t);
-
-      // Overlays animation
-      if (rig.shieldDome.visible) rig.shieldDome.rotation.y = t * 0.9;
-      if (rig.statusAura.visible) {
-        rig.statusAura.position.y = 0.35 + Math.sin(t * 4.5 + u.phase) * 0.14;
-        rig.statusAura.rotation.z = t * 2.2;
-      }
-      if (rig.staggerGroup.visible) rig.staggerGroup.rotation.y = t * 4.5;
-      if (rig.focusRing.visible) {
-        const s = 1 + Math.sin(t * 7) * 0.08;
-        rig.focusRing.scale.set(s, 1, s);
-      }
-    }
+    for (const u of units.values()) stepUnit(u, dt, t);
   }
 
   function updateCamera(dt, t) {

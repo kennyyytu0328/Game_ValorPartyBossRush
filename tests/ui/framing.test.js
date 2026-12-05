@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 import { BoxGeometry, Group, Mesh, Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
+import { BOSS_FLOOR_REACH } from '../../src/ui/3d/showcase/turntable.js';
 import { FILL_FRACTION, frameBoss, measureRig } from '../../src/ui/3d/showcase/framing.js';
 
 const FOV = 34;
 const FAR = 40;
-const PEDESTAL_REACH = 2.65;
 const TURN_STEPS = 12;
 const IDLE_TIMES = [0, 1.3, 2.9];
 
@@ -72,7 +72,7 @@ describe('frameBoss on the shrunk void mage', () => {
     pedestal = new Group();
     pedestal.add(rig.root);
     const { top, reach } = measureRig(rig.root);
-    frame = frameBoss({ top: Math.max(top, rig.headHeight), reach, floorReach: PEDESTAL_REACH, fov: FOV, far: FAR });
+    frame = frameBoss({ top: Math.max(top, rig.headHeight), reach, floorReach: BOSS_FLOOR_REACH, fov: FOV, far: FAR });
   });
   afterAll(() => { unstubCanvas(); });
 

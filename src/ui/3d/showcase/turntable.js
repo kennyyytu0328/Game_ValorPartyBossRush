@@ -30,6 +30,10 @@ import { disposeRenderer } from '../budget.js';
 const CAMERA_FOV = 34;
 const CAMERA_FAR = 40;
 const PEDESTAL_RING_OUTER = 1.02;
+const BOSS_PEDESTAL_RADIUS = 2.3;
+const HERO_PEDESTAL_RADIUS = 1.25;
+// How far the boss pedestal's ring reaches on the floor; the framing must keep it in view.
+export const BOSS_FLOOR_REACH = BOSS_PEDESTAL_RADIUS * PEDESTAL_RING_OUTER;
 
 // ---- 3. 3D Single-Unit Turntable Showcase (Heroes & Boss Info) ----
 export function createTurntableShowcase({ container, kind, id }) {
@@ -60,7 +64,7 @@ export function createTurntableShowcase({ container, kind, id }) {
   const pedestal = new Group();
   scene.add(pedestal);
 
-  const r = isHero ? 1.25 : 2.3;
+  const r = isHero ? HERO_PEDESTAL_RADIUS : BOSS_PEDESTAL_RADIUS;
   const base = new Mesh(
     new CylinderGeometry(r, r * 1.15, 0.28, 24),
     new MeshStandardMaterial({ color: backdrop.stage, roughness: 0.7, flatShading: true }),
@@ -86,7 +90,7 @@ export function createTurntableShowcase({ container, kind, id }) {
   pedestal.add(rig.root);
   if (!isHero) {
     const { top, reach } = measureRig(rig.root);
-    const frame = frameBoss({ top: Math.max(top, rig.headHeight), reach, floorReach: r * PEDESTAL_RING_OUTER, fov: CAMERA_FOV, far: CAMERA_FAR });
+    const frame = frameBoss({ top: Math.max(top, rig.headHeight), reach, floorReach: BOSS_FLOOR_REACH, fov: CAMERA_FOV, far: CAMERA_FAR });
     camera.position.set(...frame.position);
     camera.lookAt(...frame.target);
   }

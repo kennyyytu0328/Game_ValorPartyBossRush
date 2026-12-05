@@ -14,7 +14,7 @@ import { roleColour } from '../scene-recipes.js';
 import { BLACK, CRYSTAL_HEIGHT, TAU } from '../constants.js';
 import { createSurfaceTexture } from '../textures.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
-import { mergedMesh, mergeParts } from './merge.js';
+import { mergedMesh, mergeParts } from '../merge.js';
 
 export function buildCrystalLantern(x, z, glowHex) {
   const g = new Group();

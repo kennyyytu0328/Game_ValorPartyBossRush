@@ -1,6 +1,32 @@
-// Shared mesh/material helpers for the procedural 3D models.
+// Shared mesh/material helpers for the procedural 3D models, and the rig contract the battle loop relies on.
+//
+// RIG CONTRACT (every enemy builder in bosses/; tested for each rebuilt boss in tests/ui/boss-models.test.js,
+// the loop's side in tests/ui/battle-step.test.js, the loop itself in unit-step.js)
+//
+// 1. Builder: `(body, flashMeshes, orbitals) => { leftArm, rightArm, headHeight, radius, idle? }`.
+//    Everything is added under `body`; both arms are Groups whose parent is `body`. `headHeight` is the top
+//    of the model at rest (within 0.15), because the HP label sits there. `radius` is the model's reach on
+//    the floor and must not exceed the boss hitbox radius (BOSS_HITBOX in constants.js).
+// 2. flashMeshes: parts added with addPart(..., flashList). Each has an emissive material and
+//    `userData.baseEmissive`, which clearFlash restores. The loop flashes them on a hit (flashRig, damped by
+//    body luminance for enemies) and clears them every other frame.
+// 3. orbitals: pushed onto `orbitals`. One with `userData.orbitRadius` also needs a finite `userData.orbitAngle`:
+//    the loop floats it around the unit at that radius and sets its position every frame (a missing angle
+//    gives NaN). One without `orbitRadius` only spins in place.
+// 4. hideOnDeath(node): marks a node the death look hides and revive shows. Floating orbitals are hidden too;
+//    spinning orbitals, cores and staff orbs fall with the body.
+// 5. isGlow: a glow sprite (glowSprite in model-kit.js). Hidden on locked pedestals (dimLockedRig).
+// 6. Death look (applyDeathLook / restoreDeathLook), on the first dead frame after clearFlash:
+//    hideOnDeath nodes and floating orbitals are hidden; and, for enemy rigs only ({ glowOff: true }), every
+//    isGlow sprite is hidden and every emissive material goes to intensity 0. Hero rigs keep their glow.
+//    The earlier values are kept so restoreDeathLook puts back exactly what was there; applying twice is
+//    safe; flashRig and clearFlash skip a darkened material, so a fallen unit never relights.
+// 7. idle(t), optional (rig.idle is null without it): runs last each frame, only while the unit is alive.
+//    It may move only nodes the loop does not own. It never writes `visible`, any material property, or
+//    the transforms of `root`, `body`, `leftArm`, `rightArm` and the floating orbitals; those belong to the
+//    hit flash, the death look, the locked-map dim and the unit step.
 import { Mesh, MeshStandardMaterial } from './vendor/three-slim.js';
-import { luminanceOf } from './palette.js';
+import { BYTE, channelsOf, luminanceOf } from './palette.js';
 
 export function mat(color, opts = {}) {
   const params = {
@@ -55,9 +81,6 @@ export const FLASH_COLOR = 0xffffff;
 // light ones keep a small visible fraction.
 export const FLASH_LUMINANCE_DAMPING = 1.5;
 export const FLASH_FLOOR_FRACTION = 0.15;
-
-const BYTE = 255;
-const channelsOf = (hex) => [(hex >> 16) & BYTE, (hex >> 8) & BYTE, hex & BYTE];
 
 // Luminance of the colour the body visibly shows: the diffuse colour times the painted map's
 // representative colour (texture.userData.baseColor) when it has one.
@@ -145,6 +168,12 @@ export function restoreDeathLook(rig) {
   setDeathLookVisible(rig, true);
   setGlowDark(rig, false);
 }
+
+// Marks a node the death look hides (see applyDeathLook).
+export const hideOnDeath = (node) => {
+  node.userData.hideOnDeath = true;
+  return node;
+};
 
 export function addShadowMesh(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
   const m = new Mesh(geo, mat);

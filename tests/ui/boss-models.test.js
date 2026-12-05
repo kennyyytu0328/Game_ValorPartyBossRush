@@ -12,6 +12,8 @@ const MIN_FLASH_PARTS = 4;
 const MAGE_OLD_TOP = 5.2914;
 const SCALE_TOLERANCE = 0.01;
 const HEAD_TOLERANCE = 0.15;
+const MODEL_SCALE_FLOOR = 0.8;
+const IDLE_TIMES = [0, 0.7, 1.5, 2.9];
 const BOSSES_DIR = new URL('../../src/ui/3d/bosses/', import.meta.url);
 
 let createEnemyModel;
@@ -160,7 +162,7 @@ describe('void mage size', () => {
     const rig = build('void-mage');
     const robe = rig.flashMeshes.find((m) => m.material.map?.userData.baseColor !== undefined);
     expect(robe).toBeDefined();
-    modelParts.flashRig([robe], 0.85);
+    modelParts.flashRig([robe], 0.85, { damped: true });
     expect(robe.material.emissiveIntensity).toBeGreaterThanOrEqual(0.7);
   });
 
@@ -168,6 +170,7 @@ describe('void mage size', () => {
     const rig = build('void-mage');
     const top = meshTop(rig);
     expect(MODEL_SCALE).toBeLessThan(1);
+    expect(MODEL_SCALE).toBeGreaterThanOrEqual(MODEL_SCALE_FLOOR);
     expect(top).toBeLessThanOrEqual(MAGE_OLD_TOP * MODEL_SCALE + SCALE_TOLERANCE);
     expect(top).toBeGreaterThanOrEqual(MAGE_OLD_TOP * MODEL_SCALE - SCALE_TOLERANCE);
     expect(Math.abs(rig.headHeight - top)).toBeLessThanOrEqual(HEAD_TOLERANCE);
@@ -181,24 +184,116 @@ function poseOf(rig) {
   return pose;
 }
 
-describe('idle hook', () => {
-  it('void-mage: exposes idle and idle moves something', () => {
-    const rig = build('void-mage');
-    expect(typeof rig.idle).toBe('function');
+function nodes(rig) {
+  const list = [];
+  rig.root.traverse((n) => list.push(n));
+  return list;
+}
+
+function transformOf(n) {
+  return [n.position.x, n.position.y, n.position.z, n.rotation.x, n.rotation.y, n.rotation.z, n.scale.x, n.scale.y, n.scale.z];
+}
+
+// Everything idle must leave alone: visibility, material state, and the transforms the loop owns.
+function guardedState(rig) {
+  const owned = [rig.root, rig.body, rig.leftArm, rig.rightArm];
+  return {
+    visible: nodes(rig).map((n) => n.visible),
+    materials: [...materialSet(rig)].map((m) => ({
+      color: m.color?.getHex(),
+      emissive: m.emissive?.getHex(),
+      emissiveIntensity: m.emissiveIntensity,
+      opacity: m.opacity,
+      transparent: m.transparent,
+      map: m.map,
+    })),
+    owned: owned.map(transformOf),
+  };
+}
+
+function runIdle(rig) {
+  const before = guardedState(rig);
+  for (const t of IDLE_TIMES) rig.idle(t);
+  expect(guardedState(rig)).toEqual(before);
+}
+
+describe('rig contract', () => {
+  it.each(REBUILT)('%s: every flash mesh has an emissive material and baseEmissive', (id) => {
+    const rig = build(id);
+    for (const m of rig.flashMeshes) {
+      expect(m.material.emissive).toBeDefined();
+      expect(m.userData.baseEmissive).toEqual({ hex: expect.any(Number), intensity: expect.any(Number) });
+    }
+  });
+
+  it.each(REBUILT)('%s: every floating orbital has a finite orbitAngle', (id) => {
+    const rig = build(id);
+    for (const o of rig.orbitals.filter((n) => n.userData.orbitRadius)) {
+      expect(o.userData.orbitRadius).toBeGreaterThan(0);
+      expect(Number.isFinite(o.userData.orbitAngle)).toBe(true);
+    }
+  });
+
+  it.each(REBUILT)('%s: headHeight is within tolerance of the measured top at rest', (id) => {
+    const rig = build(id);
+    expect(Math.abs(rig.headHeight - meshTop(rig))).toBeLessThanOrEqual(HEAD_TOLERANCE);
+  });
+
+  it.each(REBUILT)('%s: the enemy hitbox covers the rig radius', async (id) => {
+    const { ENEMY_BUILDERS } = await import('../../src/ui/3d/bosses/index.js');
+    const { Group } = await import('../../src/ui/3d/vendor/three-slim.js');
+    const { BOSS_HITBOX } = await import('../../src/ui/3d/constants.js');
+    const built = ENEMY_BUILDERS[id](new Group(), [], []);
+    expect(BOSS_HITBOX[0]).toBeGreaterThanOrEqual(built.radius);
+  });
+
+  it.each(REBUILT)('%s: hideOnDeath is exported by model-parts and marks nodes', (id) => {
+    expect(typeof modelParts.hideOnDeath).toBe('function');
+    const marked = nodes(build(id)).filter((n) => n.userData.hideOnDeath);
+    for (const n of marked) expect(n.userData.hideOnDeath).toBe(true);
+  });
+
+  it.each(REBUILT)('%s: idle (when present) changes no visibility, material, body, arm or root', (id) => {
+    const rig = build(id);
+    if (!rig.idle) return;
+    runIdle(rig);
+  });
+
+  it.each(REBUILT)('%s: idle stays hands-off after dimLockedRig', async (id) => {
+    const rig = build(id);
+    if (!rig.idle) return;
+    const { dimLockedRig } = await import('../../src/ui/3d/rig-dim.js');
+    dimLockedRig(rig);
+    runIdle(rig);
+  });
+
+  it.each(REBUILT)('%s: idle stays hands-off after applyDeathLook', (id) => {
+    const rig = build(id);
+    if (!rig.idle) return;
+    modelParts.applyDeathLook(rig);
+    runIdle(rig);
+  });
+
+  it.each(REBUILT)('%s: idle moves something', (id) => {
+    const rig = build(id);
+    if (!rig.idle) return;
     rig.idle(0);
     const first = poseOf(rig);
     rig.idle(1.5);
     expect(poseOf(rig)).not.toEqual(first);
   });
 
-  it('void-mage: idle leaves what the battle loop owns alone', () => {
-    const rig = build('void-mage');
-    const owned = () => [rig.body.position.y, rig.body.rotation.x, rig.leftArm.rotation.x, rig.rightArm.rotation.x, ...rig.orbitals.map((o) => o.position.y)];
-    const before = owned();
-    rig.idle(2.2);
-    expect(owned()).toEqual(before);
+  it.each(REBUILT)('%s: two builds match on every vertex', (id) => {
+    const a = meshes(build(id));
+    const b = meshes(build(id));
+    expect(a).toHaveLength(b.length);
+    a.forEach((mesh, i) => {
+      expect(Array.from(mesh.geometry.attributes.position.array)).toEqual(Array.from(b[i].geometry.attributes.position.array));
+    });
   });
+});
 
+describe('idle hook', () => {
   it('a boss without an idle hook gets null', () => {
     expect(build('stone-golem').idle).toBeNull();
   });

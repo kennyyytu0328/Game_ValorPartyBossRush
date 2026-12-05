@@ -1,8 +1,8 @@
 // Geometry merging for repeated props. The vendored three has no InstancedMesh, so a builder that
 // scatters many copies (grass, flowers, shards, boulders) bakes them into one BufferGeometry and
 // draws one mesh. A part is { geo, x, y, z, rx, ry, rz, sx, sy, sz, color | gradient }.
-import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial } from '../vendor/three-slim.js';
-import { seededRand } from '../textures/core.js';
+import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial } from './vendor/three-slim.js';
+import { seededRand } from './textures/core.js';
 
 const POSITION_SIZE = 3;
 const UV_SIZE = 2;
