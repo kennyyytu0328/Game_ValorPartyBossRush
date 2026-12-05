@@ -13,7 +13,8 @@ import { ENV_PRESETS, PROP_BUILDERS } from '../../src/ui/3d/environments.js';
 import {
   GROUND_THEMES, GROUND_PAINTERS, SURFACE_KINDS, LIQUID_KINDS, createArenaGroundTexture, createLiquidTexture, liquidPalette,
 } from '../../src/ui/3d/textures.js';
-import { buildSlabs } from '../../src/ui/3d/textures/ground-painters.js';
+import { buildSlabs } from '../../src/ui/3d/textures/ground/slabs.js';
+import { paintGround, paintGroundBump } from '../../src/ui/3d/textures/ground/index.js';
 import { mixHex } from '../../src/ui/3d/palette.js';
 import { PROJ_STYLE } from '../../src/ui/3d/battle-scene.js';
 import { BOSS_THEME } from '../../src/ui/3d/showcase.js';
@@ -177,8 +178,8 @@ describe('recipe scenes take every colour from their recipe', () => {
     }
   });
 
-  it.each(RECIPE_SCENES)('%s GROUND_THEMES row is exactly { seed, layout }', (id) => {
-    expect(Object.keys(GROUND_THEMES[id]).sort()).toEqual(['layout', 'seed']);
+  it.each(RECIPE_SCENES)('%s GROUND_THEMES row is exactly { seed, slabSeed, layout }', (id) => {
+    expect(Object.keys(GROUND_THEMES[id]).sort()).toEqual(['layout', 'seed', 'slabSeed']);
   });
 
   it('the star liquid kind is gone', () => {
@@ -210,6 +211,11 @@ describe('missing appearance data throws instead of falling back', () => {
   });
 
   it('an unknown slab layout', () => {
-    expect(() => buildSlabs('nope')).toThrow('missing appearance: ground layout nope');
+    expect(() => buildSlabs('nope', 1)).toThrow('unknown ground layout: nope');
+  });
+
+  it('an unregistered ground painter', () => {
+    expect(() => paintGround('nope', {}, 1, {})).toThrow('unknown ground layout: nope');
+    expect(() => paintGroundBump('nope', {}, 1, {})).toThrow('unknown ground layout: nope');
   });
 });

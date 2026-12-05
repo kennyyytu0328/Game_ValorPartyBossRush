@@ -19,7 +19,7 @@ import {
 } from '../vendor/three-slim.js';
 import { dimLockedRig } from '../rig-dim.js';
 import { BOSS_BY_ID } from '../../../data/bosses.js';
-import { groundLayout, createArenaBumpTexture, createArenaGroundTexture, createSurfaceTexture } from '../textures.js';
+import { createArenaBumpTexture, createArenaGroundTexture, createSurfaceTexture } from '../textures.js';
 import { createEnemyModel } from '../models.js';
 import { chapterScene } from '../palette.js';
 import { chapterLook } from '../appearance.js';
@@ -52,7 +52,7 @@ export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
 
   // Stylized textured island floor
   const floorTex = createArenaGroundTexture(look.groundKey);
-  const floorBump = createArenaBumpTexture(groundLayout(look.groundKey));
+  const floorBump = createArenaBumpTexture(look.groundKey);
   const floor = new Mesh(
     new PlaneGeometry(34, 16),
     new MeshStandardMaterial({ map: floorTex, bumpMap: floorBump, bumpScale: 0.1, roughness: 0.88 }),

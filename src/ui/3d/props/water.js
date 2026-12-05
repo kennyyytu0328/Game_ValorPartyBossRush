@@ -13,6 +13,7 @@ import {
 import { mixHex, stoneTint } from '../palette.js';
 import { recipeLiquidTexture } from '../textures.js';
 import { BLACK, TAU, WHITE } from '../constants.js';
+import { STREAM_ARC, arcToWorld } from '../stream-arc.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
 import { mergedMesh, mergeParts, propRand } from './merge.js';
 
@@ -20,7 +21,8 @@ const WATER_Y = 0.03;
 const SHORE_Y = 0.012;
 const SEGMENTS = 44;
 // Angles run from +x through +z, the same convention as the painted ground (z grows towards the camera).
-const RIVER = { radius: 12.3, from: -1.52, to: -0.06, half: 1.5 };
+// The river follows the painted stream arc (stream-arc.js), converted to world units.
+const RIVER = { ...arcToWorld(STREAM_ARC), half: 1.5 };
 const POND_RADIUS = 3;
 const SHORE_REACH = 1.25;
 const PEBBLES = 40;

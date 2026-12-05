@@ -21,7 +21,6 @@ import {
 } from './vendor/three-slim.js';
 import {
   createArenaBumpTexture,
-  groundLayout,
   createArenaGroundTexture,
   createEdgeFadeTexture,
   createGlowTexture,
@@ -107,7 +106,7 @@ function addLegacyLights(root, preset) {
 function addGround(root, bossId, { feather }) {
   const groundMat = new MeshStandardMaterial({
     map: createArenaGroundTexture(bossId),
-    bumpMap: createArenaBumpTexture(groundLayout(bossId)),
+    bumpMap: createArenaBumpTexture(bossId),
     bumpScale: 0.14,
     roughness: 0.86,
     metalness: 0.06,

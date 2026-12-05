@@ -1,0 +1,35 @@
+// Ground layout registry. A painter is `(ctx, size, scene) => void` where
+// `scene = { recipe, seed, slabSeed, liquid, colors }`: `recipe` and `liquid` belong to recipe scenes, `colors` to
+// the legacy classic scenes. A layout name that is not registered throws.
+import { paintClassicBump, paintClassicGround } from './classic.js';
+import { paintMeadow } from './meadow.js';
+import { paintVoid } from './void.js';
+import { paintSlabBump } from './slabs.js';
+
+export { ARENA_CLEAR_RADIUS } from './brushes.js';
+
+export const GROUND_PAINTERS = Object.freeze({
+  classic: paintClassicGround,
+  meadow: paintMeadow,
+  void: paintVoid,
+});
+
+const BUMP_PAINTERS = Object.freeze({
+  classic: (ctx, size) => paintClassicBump(ctx, size),
+  meadow: (ctx, size, scene) => paintSlabBump(ctx, size, 'meadow', scene.slabSeed),
+  void: (ctx, size, scene) => paintSlabBump(ctx, size, 'void', scene.slabSeed),
+});
+
+function registered(table, layout) {
+  const painter = table[layout];
+  if (!painter) throw new Error(`unknown ground layout: ${layout}`);
+  return painter;
+}
+
+export function paintGround(layout, ctx, size, scene) {
+  registered(GROUND_PAINTERS, layout)(ctx, size, scene);
+}
+
+export function paintGroundBump(layout, ctx, size, scene) {
+  registered(BUMP_PAINTERS, layout)(ctx, size, scene);
+}
