@@ -46,6 +46,30 @@ describe('tube', () => {
   });
 });
 
+describe('tube normals', () => {
+  const lengths = (geo) => {
+    const n = geo.attributes.normal;
+    return Array.from({ length: n.count }, (_, i) => Math.hypot(n.getX(i), n.getY(i), n.getZ(i)));
+  };
+
+  it('matches the normals of the duplicated seam column', () => {
+    const geo = kit.tube([[0, 0, 0], [0.5, 1, 0], [0, 2, 0.5]], 0.4, { radial: 8 });
+    const n = geo.attributes.normal;
+    for (let ring = 0; ring <= 16; ring += 1) {
+      const a = ring * 9;
+      const b = a + 8;
+      expect(n.getX(a)).toBeCloseTo(n.getX(b), 6);
+      expect(n.getY(a)).toBeCloseTo(n.getY(b), 6);
+      expect(n.getZ(a)).toBeCloseTo(n.getZ(b), 6);
+    }
+  });
+
+  it.each([1, 0.25, 0])('has unit-length normals everywhere at endScale %s', (endScale) => {
+    const geo = kit.tube([[0, 0, 0], [0, 1, 0], [0, 2, 0]], 0.4, { endScale });
+    lengths(geo).forEach((len) => expect(Math.abs(len - 1)).toBeLessThan(1e-4));
+  });
+});
+
 describe('membrane', () => {
   it('extrudes a flat outline with no bevel', () => {
     const geo = kit.membrane([[0, 0], [2, 0], [2, 1], [0, 1]], 0.1);
@@ -93,6 +117,30 @@ describe('jitter', () => {
     }
   });
 
+  function expectNoCracks(source) {
+    const moved = kit.jitter(source, 0.1, 7);
+    const orig = source.attributes.position;
+    const now = moved.attributes.position;
+    const byPos = new Map();
+    let worst = 0;
+    for (let i = 0; i < orig.count; i += 1) {
+      const key = [orig.getX(i), orig.getY(i), orig.getZ(i)].map((n) => Math.round(n * 1e4) + 0).join(',');
+      const p = [now.getX(i), now.getY(i), now.getZ(i)];
+      const first = byPos.get(key);
+      if (!first) byPos.set(key, p);
+      else worst = Math.max(worst, Math.hypot(p[0] - first[0], p[1] - first[1], p[2] - first[2]));
+    }
+    expect(worst).toBeLessThan(1e-6);
+  }
+
+  it('opens no cracks on a sphere', () => {
+    expectNoCracks(new three.SphereGeometry(1, 12, 8));
+  });
+
+  it('opens no cracks on a closed lathe', () => {
+    expectNoCracks(kit.lathe([[0, 0], [1, 0.5], [0.6, 1], [0, 1.4]], 12));
+  });
+
   it('does not depend on Math.random', () => {
     const baseline = positions(kit.jitter(make(), 0.1, 3));
     const real = Math.random;
@@ -112,6 +160,20 @@ describe('eye', () => {
     expect(meshes(plain).every((m) => m.castShadow === false)).toBe(true);
     expect(meshes(plain).every((m) => m.material.emissiveIntensity === 0)).toBe(true);
     expect(meshes(lit).some((m) => m.material.emissiveIntensity > 0)).toBe(true);
+  });
+});
+
+describe('eye geometry', () => {
+  it('pushes the iris out of the white and the pupil out of the iris', () => {
+    const radius = 0.2;
+    const group = kit.eye(new three.Group(), { x: 0, y: 0, z: 0, radius, iris: 0x00ff00 });
+    const front = group.children.map((m) => {
+      m.geometry.computeBoundingBox();
+      return m.position.z + m.geometry.boundingBox.max.z;
+    });
+    expect(front[1]).toBeGreaterThan(front[0]);
+    expect(front[2]).toBeGreaterThan(front[1]);
+    expect(front[0]).toBeCloseTo(radius, 6);
   });
 });
 

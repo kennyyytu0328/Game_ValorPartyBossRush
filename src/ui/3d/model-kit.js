@@ -10,12 +10,12 @@ const LATHE_SEGMENTS = 16;
 const TUBE_TUBULAR = 16;
 const TUBE_RADIAL = 8;
 const MEMBRANE_DEPTH = 0.04;
-const POSITION_KEY_DIGITS = 4;
+const POSITION_KEY_SCALE = 1e4;
 const EYE_SEGMENTS = [8, 6];
 const IRIS_SCALE = 0.62;
-const IRIS_PUSH = 0.28;
+const IRIS_PUSH = 0.55;
 const PUPIL_SCALE = 0.3;
-const PUPIL_PUSH = 0.62;
+const PUPIL_PUSH = 0.95;
 const EYE_WHITE = 0xf4f4ee;
 const EYE_PUPIL = 0x0a0a0e;
 
@@ -24,7 +24,27 @@ export function lathe(profile, segments = LATHE_SEGMENTS) {
   return new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), segments);
 }
 
+// Averages normals over vertices at the same position (the duplicated seam column and a collapsed
+// tip ring). A group whose normals cancel out falls back to `fallback`, so no normal is zero-length.
+function weldNormals(geo, fallback) {
+  const normal = geo.attributes.normal;
+  const groups = new Map();
+  for (let i = 0; i < normal.count; i += 1) {
+    const key = positionKey(geo.attributes.position, i);
+    if (!groups.has(key)) groups.set(key, { indices: [], sum: new Vector3() });
+    const group = groups.get(key);
+    group.indices.push(i);
+    group.sum.add(new Vector3().fromBufferAttribute(normal, i));
+  }
+  for (const { indices, sum } of groups.values()) {
+    const n = sum.lengthSq() > 0 ? sum.normalize() : fallback;
+    for (const i of indices) normal.setXYZ(i, n.x, n.y, n.z);
+  }
+  normal.needsUpdate = true;
+}
+
 // Tube along a Catmull-Rom curve. Radius shrinks linearly to radius * endScale at the last point.
+// Both ends are open (no caps): bury them inside another part, or taper to a small non-zero endScale.
 export function tube(points, radius, { tubular = TUBE_TUBULAR, radial = TUBE_RADIAL, endScale = 1 } = {}) {
   const curve = new CatmullRomCurve3(points.map(([x, y, z]) => new Vector3(x, y, z)));
   const geo = new TubeGeometry(curve, tubular, radius, radial, false);
@@ -43,6 +63,7 @@ export function tube(points, radius, { tubular = TUBE_TUBULAR, radial = TUBE_RAD
   }
   pos.needsUpdate = true;
   geo.computeVertexNormals();
+  weldNormals(geo, curve.getTangentAt(1));
   return geo;
 }
 
@@ -52,8 +73,13 @@ export function membrane(outline, depth = MEMBRANE_DEPTH) {
   return new ExtrudeGeometry(shape, { depth, bevelEnabled: false });
 }
 
+// Integer quantisation: "+ 0" folds -0 into 0, so a seam at -1e-16 and its twin at 0 share a key.
+function quantise(n) {
+  return Math.round(n * POSITION_KEY_SCALE) + 0;
+}
+
 function positionKey(pos, i) {
-  return [pos.getX(i), pos.getY(i), pos.getZ(i)].map((n) => n.toFixed(POSITION_KEY_DIGITS)).join(',');
+  return `${quantise(pos.getX(i))},${quantise(pos.getY(i))},${quantise(pos.getZ(i))}`;
 }
 
 // Groups vertex indices by position; a group's direction is the sum of its vertex normals.
