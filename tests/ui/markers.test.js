@@ -163,7 +163,8 @@ describe('marker styles per scene tone', () => {
   it('bright recipes draw normally blended, scale opacity and thin or drop the backing', () => {
     const style = markerStyleFor(sceneRecipe('stone-golem'));
     expect(style).toBe(MARKER_STYLES.bright);
-    expect(style.additive).toBe(false);
+    expect(style).toEqual({ additive: false, ring: 0.4, disc: 0, opacityScale: 1.35 });
+    expect(markerStyleFor({ tone: 'mid' })).toEqual(style);
     const ring = makeGroundRing({ ...RING, opacity: 0.5 });
     styleMarker(ring.group, style);
     expect(ring.mat.blending).toBe(NORMAL_BLENDING);
@@ -176,6 +177,24 @@ describe('marker styles per scene tone', () => {
     styleMarker(disc.group, style);
     expect(backingOf(disc.group, disc.mat).visible).toBe(false);
     expect(countTree(disc.group).meshes).toBe(1);
+  });
+
+  it('draws backing, then a normally blended fill, then the rings', () => {
+    const style = MARKER_STYLES.bright;
+    const ring = makeGroundRing(RING);
+    const disc = makeGroundDisc({ radius: 1, color: 0xff2d2d, opacity: 0.34 });
+    [ring, disc].forEach(({ group }) => styleMarker(group, style));
+    const fill = meshesOf(disc.group).find((m) => m.material === disc.mat);
+    const ringFront = meshesOf(ring.group).find((m) => m.material === ring.mat);
+    const back = backingOf(ring.group, ring.mat);
+    expect(back.renderOrder).toBeLessThan(fill.renderOrder);
+    expect(fill.renderOrder).toBeLessThan(ringFront.renderOrder);
+  });
+
+  it('leaves the fill at render order 0 for additive styles', () => {
+    const disc = makeGroundDisc({ radius: 1, color: 0xff2d2d, opacity: 0.34 });
+    styleMarker(disc.group, MARKER_STYLES.dark);
+    expect(meshesOf(disc.group).find((m) => m.material === disc.mat).renderOrder).toBe(0);
   });
 
   it('never lets the scaled opacity pass 1', () => {

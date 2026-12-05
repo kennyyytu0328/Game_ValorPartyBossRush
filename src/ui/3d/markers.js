@@ -17,6 +17,10 @@ import {
 const BACKING_MARGIN = 0.12; // of the ring width, on each side
 const BACKING_DROP = 0.005; // backing sits this far under the coloured shape
 const BACKING_RENDER_ORDER = -1; // every backing draws before every coloured mark
+// A normally blended fill must not paint over the unit rings standing on it: it draws after the
+// backings and before the rings. (Additive fills are order independent and keep order 0.)
+const FILL_RENDER_ORDER = -0.5;
+const NORMAL_BLENDING = new MeshBasicMaterial().blending;
 const RING_SEGMENTS = 32;
 const DISC_SEGMENTS = 40;
 
@@ -25,13 +29,13 @@ const DISC_SEGMENTS = 40;
 export const MARKER_STYLES = Object.freeze({
   legacy: Object.freeze({ additive: true, ring: 0.6, disc: 0.6, opacityScale: 1 }),
   dark: Object.freeze({ additive: true, ring: 0.6, disc: 0.6, opacityScale: 1 }),
+  mid: Object.freeze({ additive: false, ring: 0.4, disc: 0, opacityScale: 1.35 }),
   bright: Object.freeze({ additive: false, ring: 0.4, disc: 0, opacityScale: 1.35 }),
 });
 
-// Scenes without a recipe keep the legacy look; only the dark tone and the legacy look are additive.
+// Scenes without a recipe keep the legacy look; otherwise the recipe's tone picks the row.
 export function markerStyleFor(recipe) {
-  if (!recipe) return MARKER_STYLES.legacy;
-  return recipe.tone === 'dark' ? MARKER_STYLES.dark : MARKER_STYLES.bright;
+  return recipe ? MARKER_STYLES[recipe.tone] : MARKER_STYLES.legacy;
 }
 
 function colouredMaterial(color, opacity) {
@@ -42,8 +46,8 @@ function colouredMaterial(color, opacity) {
 
 // The marker's opacity is a pure function of the value written to `mat.opacity`: every write
 // updates the coloured shape and its backing at once, so no render hook (and no late frame) is involved.
-function linkOpacity(mat, backMat, style) {
-  const state = { written: mat.opacity, style };
+function linkOpacity(mat, backMat) {
+  const state = { written: mat.opacity, style: MARKER_STYLES.legacy };
   const effective = () => Math.min(1, state.written * state.style.opacityScale);
   const apply = (strength) => {
     backMat.opacity = effective() * strength;
@@ -69,7 +73,7 @@ function backingMesh(geometry, mat, style, strength) {
   const backMat = new MeshBasicMaterial({
     color: 0x000000, transparent: true, depthWrite: false, // default blending (normal), front side only
   });
-  const link = linkOpacity(mat, backMat, style);
+  const link = linkOpacity(mat, backMat);
   link.restyle(style, strength);
   const back = new Mesh(geometry, backMat);
   back.rotation.x = -Math.PI / 2;
@@ -89,15 +93,17 @@ function assemble(kind, backGeometry, frontGeometry, mat) {
   const style = MARKER_STYLES.legacy;
   const { back, link } = backingMesh(backGeometry, mat, style, style[kind]);
   const group = new Group();
-  group.add(back, flatMesh(frontGeometry, mat));
-  group.userData.marker = { kind, mat, back, link };
+  const front = flatMesh(frontGeometry, mat);
+  group.add(back, front);
+  group.userData.marker = { kind, mat, back, front, link };
   return { group, mat };
 }
 
 // Re-draws a marker made by makeGroundRing / makeGroundDisc in the given style.
 export function styleMarker(group, style) {
-  const { kind, mat, back, link } = group.userData.marker;
-  mat.blending = style.additive ? AdditiveBlending : new MeshBasicMaterial().blending;
+  const { kind, mat, back, front, link } = group.userData.marker;
+  mat.blending = style.additive ? AdditiveBlending : NORMAL_BLENDING;
+  front.renderOrder = kind === 'disc' && !style.additive ? FILL_RENDER_ORDER : 0;
   mat.needsUpdate = true;
   link.restyle(style, style[kind]);
   back.visible = style[kind] > 0;
