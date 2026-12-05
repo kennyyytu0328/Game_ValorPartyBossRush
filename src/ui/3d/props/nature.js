@@ -15,7 +15,8 @@ import { addShadowMesh } from '../model-parts.js';
 import { jitter, lathe } from '../model-kit.js';
 import { mixHex } from '../palette.js';
 import { createSurfaceTexture } from '../textures.js';
-import { mergedMesh, propRand, settle, vary } from './merge.js';
+import { cachedBuild, keyOf } from './geometry-cache.js';
+import { mergedMesh, mergeParts, propRand, settle, vary } from './merge.js';
 
 const TAU = Math.PI * 2;
 const BLACK = 0x000000;
@@ -129,10 +130,12 @@ function clumpParts(rand, [x, z, scale], colours) {
 }
 
 export function addGrass(root, params, _anim, recipe) {
-  const rand = propRand('grass', params);
-  const colours = leafColours(recipe);
-  const parts = params.spots.flatMap((spot) => clumpParts(rand, spot, colours));
-  root.add(mergedMesh(parts, { roughness: 0.95, flat: false }));
+  const geometry = cachedBuild(recipe, keyOf('grass', params), () => {
+    const rand = propRand('grass', params);
+    const colours = leafColours(recipe);
+    return mergeParts(params.spots.flatMap((spot) => clumpParts(rand, spot, colours)));
+  });
+  root.add(mergedMesh(geometry, { roughness: 0.95, flat: false }));
 }
 
 // ---------------------------------------------------------------- flowers
@@ -160,11 +163,11 @@ function flowerParts(rand, x, z, scale, bloom, stem) {
   ];
 }
 
-export function addFlowers(root, params, _anim, recipe) {
+function flowerPatches(params, recipe) {
   const rand = propRand('flowers', params);
   const stem = leafColours(recipe);
   const palette = bloomPalette(recipe);
-  const parts = params.spots.flatMap(([x, z, scale], patch) => {
+  return params.spots.flatMap(([x, z, scale], patch) => {
     const patchBloom = palette[patch % palette.length];
     const count = FLOWERS_MIN + Math.floor(rand() * FLOWERS_SPREAD);
     return Array.from({ length: count }, () => {
@@ -174,7 +177,11 @@ export function addFlowers(root, params, _anim, recipe) {
       return flowerParts(rand, x + Math.cos(angle) * dist, z + Math.sin(angle) * dist, scale, bloom, stem);
     }).flat();
   });
-  root.add(mergedMesh(parts, { roughness: 0.8, flat: false }));
+}
+
+export function addFlowers(root, params, _anim, recipe) {
+  const geometry = cachedBuild(recipe, keyOf('flowers', params), () => mergeParts(flowerPatches(params, recipe)));
+  root.add(mergedMesh(geometry, { roughness: 0.8, flat: false }));
 }
 
 // ---------------------------------------------------------------- stumps and logs
@@ -208,14 +215,16 @@ function logPieces(scale, bark, moss) {
 }
 
 export function addStumps(root, params, _anim, recipe) {
-  const rand = propRand('stumps', params);
-  const moss = leafColours(recipe).dark;
-  const bark = mixHex(recipe ? recipe.secondaryA : BARK, BLACK, 0.68);
-  const parts = params.spots.flatMap(([x, z, scale, rotation = 0, kind = 'stump']) => {
-    const pieces = kind === 'log' ? logPieces(scale, bark, moss) : stumpPieces(rand, scale, bark, moss);
-    return pieces.map((piece) => settle(piece, x, z, rotation));
+  const geometry = cachedBuild(recipe, keyOf('stumps', params), () => {
+    const rand = propRand('stumps', params);
+    const moss = leafColours(recipe).dark;
+    const bark = mixHex(recipe ? recipe.secondaryA : BARK, BLACK, 0.68);
+    return mergeParts(params.spots.flatMap(([x, z, scale, rotation = 0, kind = 'stump']) => {
+      const pieces = kind === 'log' ? logPieces(scale, bark, moss) : stumpPieces(rand, scale, bark, moss);
+      return pieces.map((piece) => settle(piece, x, z, rotation));
+    }));
   });
-  root.add(mergedMesh(parts, { cast: true, roughness: 0.95 }));
+  root.add(mergedMesh(geometry, { cast: true, roughness: 0.95 }));
 }
 
 // ---------------------------------------------------------------- trees
@@ -244,10 +253,13 @@ export function addTrees(root, params, _anim, recipe) {
     for (const [x, z, s] of params.spots) root.add(buildStylizedTree(x, z, s));
     return;
   }
-  const rand = propRand('trees', params);
-  const colours = leafColours(recipe);
-  const bark = mixHex(recipe.secondaryA, BLACK, 0.68);
-  const pieces = params.spots.map((spot) => treePieces(rand, spot, colours, bark));
-  root.add(mergedMesh(pieces.flatMap((p) => p.trunk), { roughness: 0.95 }));
-  root.add(mergedMesh(pieces.flatMap((p) => p.crown), { cast: true, roughness: 0.82 }));
+  const { trunk, crown } = cachedBuild(recipe, keyOf('trees', params), () => {
+    const rand = propRand('trees', params);
+    const colours = leafColours(recipe);
+    const bark = mixHex(recipe.secondaryA, BLACK, 0.68);
+    const pieces = params.spots.map((spot) => treePieces(rand, spot, colours, bark));
+    return { trunk: mergeParts(pieces.flatMap((p) => p.trunk)), crown: mergeParts(pieces.flatMap((p) => p.crown)) };
+  });
+  root.add(mergedMesh(trunk, { roughness: 0.95 }));
+  root.add(mergedMesh(crown, { cast: true, roughness: 0.82 }));
 }

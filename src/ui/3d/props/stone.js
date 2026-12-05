@@ -13,7 +13,8 @@ import { addShadowMesh } from '../model-parts.js';
 import { glowSprite, jitter, lathe } from '../model-kit.js';
 import { mixHex } from '../palette.js';
 import { createSurfaceTexture } from '../textures.js';
-import { mergedMesh, propRand, settle, topCap, vary } from './merge.js';
+import { cachedBuild, keyOf } from './geometry-cache.js';
+import { mergedMesh, mergeParts, propRand, settle, topCap, vary } from './merge.js';
 
 const TAU = Math.PI * 2;
 const BLACK = 0x000000;
@@ -80,15 +81,19 @@ function capColourOf(recipe, accent, rockColour) {
   return recipe.tone === 'dark' ? mixHex(recipe.dominant, WHITE, 0.12) : mixHex(recipe.dominant, BLACK, 0.08);
 }
 
-export function addRocks(root, { spots, color, accent, texture = 'moss-stone' }, _anim, recipe) {
-  const rand = propRand('rocks', { spots });
+export function addRocks(root, params, _anim, recipe) {
+  const { spots, color, accent, texture = 'moss-stone' } = params;
   const capColour = capColourOf(recipe, accent, color);
-  const reach = recipe ? 1 : LEGACY_REACH;
-  const built = spots.map(([x, z, scale]) => boulderParts(rand, [x, z, scale * reach], color, capColour));
+  const { bodies, caps } = cachedBuild(recipe, keyOf('rocks', params), () => {
+    const rand = propRand('rocks', { spots });
+    const reach = recipe ? 1 : LEGACY_REACH;
+    const built = spots.map(([x, z, scale]) => boulderParts(rand, [x, z, scale * reach], color, capColour));
+    return { bodies: mergeParts(built.flatMap((b) => b.bodies)), caps: mergeParts(built.flatMap((b) => b.caps)) };
+  });
   const rockTex = createSurfaceTexture(texture);
-  root.add(mergedMesh(built.flatMap((b) => b.bodies), { cast: true, map: rockTex, bump: 0.1, roughness: 0.85 }));
+  root.add(mergedMesh(bodies, { cast: true, map: rockTex, bump: 0.1, roughness: 0.85 }));
   const glows = texture === 'magma-rock' || recipe?.tone === 'dark';
-  root.add(mergedMesh(built.flatMap((b) => b.caps), {
+  root.add(mergedMesh(caps, {
     roughness: 0.8, map: recipe ? null : rockTex, bump: 0.1,
     emissive: glows ? (recipe ? capColour : accent) : 0x000000, emissiveIntensity: glows ? (recipe ? 0.25 : LEGACY_GLOW) : 0,
   }));
@@ -140,19 +145,22 @@ const PILLAR_MIN = 1.5;
 const PILLAR_SPREAD = 1.4;
 
 export function addRuins(root, params, _anim, recipe) {
-  const rand = propRand('ruins', params);
-  const stone = stoneTint(recipe);
-  const built = params.spots.map(([x, z, scale, rotation = 0, kind = 'pillar']) => {
-    const pieces = kind === 'arch'
-      ? archPieces(rand, scale, stone, recipe.secondaryB)
-      : pillarPieces(rand, scale, PILLAR_MIN + rand() * PILLAR_SPREAD, stone, recipe.secondaryB);
-    return {
-      stones: pieces.stones.map((p) => settle(p, x, z, rotation)),
-      trim: pieces.trim.map((p) => settle(p, x, z, rotation)),
-    };
+  const { stones, trim } = cachedBuild(recipe, keyOf('ruins', params), () => {
+    const rand = propRand('ruins', params);
+    const stone = stoneTint(recipe);
+    const built = params.spots.map(([x, z, scale, rotation = 0, kind = 'pillar']) => {
+      const pieces = kind === 'arch'
+        ? archPieces(rand, scale, stone, recipe.secondaryB)
+        : pillarPieces(rand, scale, PILLAR_MIN + rand() * PILLAR_SPREAD, stone, recipe.secondaryB);
+      return {
+        stones: pieces.stones.map((p) => settle(p, x, z, rotation)),
+        trim: pieces.trim.map((p) => settle(p, x, z, rotation)),
+      };
+    });
+    return { stones: mergeParts(built.flatMap((b) => b.stones)), trim: mergeParts(built.flatMap((b) => b.trim)) };
   });
-  root.add(mergedMesh(built.flatMap((b) => b.stones), { cast: true, map: createSurfaceTexture('stone'), roughness: 0.82 }));
-  root.add(mergedMesh(built.flatMap((b) => b.trim), { emissive: recipe.secondaryB, emissiveIntensity: 1.1, roughness: 0.4 }));
+  root.add(mergedMesh(stones, { cast: true, map: createSurfaceTexture('stone'), roughness: 0.82 }));
+  root.add(mergedMesh(trim, { emissive: recipe.secondaryB, emissiveIntensity: 1.1, roughness: 0.4 }));
 }
 
 // ---------------------------------------------------------------- crystals
@@ -185,13 +193,18 @@ function clusterParts(rand, [x, z, scale], hues, index) {
 }
 
 export function addCrystals(root, params, _anim, recipe) {
-  const rand = propRand('crystals', params);
   const hues = crystalHues(recipe);
-  const all = params.spots.flatMap((spot, i) => clusterParts(rand, spot, hues, i));
-  hues.forEach((hue, i) => {
-    const parts = all.filter((p) => p.hue === i).map((p) => p.part);
-    if (!parts.length) return;
-    root.add(mergedMesh(parts, { roughness: 0.25, metalness: 0.1, emissive: hue, emissiveIntensity: 0.55 }));
+  const groups = cachedBuild(recipe, keyOf('crystals', params), () => {
+    const rand = propRand('crystals', params);
+    const all = params.spots.flatMap((spot, i) => clusterParts(rand, spot, hues, i));
+    return hues.map((_hue, i) => {
+      const parts = all.filter((p) => p.hue === i).map((p) => p.part);
+      return parts.length ? mergeParts(parts) : null;
+    });
+  });
+  groups.forEach((geometry, i) => {
+    if (!geometry) return;
+    root.add(mergedMesh(geometry, { roughness: 0.25, metalness: 0.1, emissive: hues[i], emissiveIntensity: 0.55 }));
   });
   params.spots.forEach(([x, z, scale], i) => {
     const halo = glowSprite(hues[i % hues.length], GLOW_SIZE * scale);
@@ -207,15 +220,18 @@ const SHARD_HEIGHT = 2.6;
 const SHARD_BOB = 0.2;
 
 export function addShards(root, params, anim, recipe) {
-  const rand = propRand('shards', params);
   const hues = crystalHues(recipe);
-  const parts = params.spots.map(([x, z, scale, height = SHARD_HEIGHT], i) => ({
-    geo: new OctahedronGeometry(1, 0),
-    x, y: height, z, sx: 0.3 * scale, sy: scale, sz: 0.3 * scale,
-    rx: vary(rand, 0.5), ry: rand() * TAU, rz: vary(rand, 0.5),
-    color: mixHex(hues[i % hues.length], WHITE, rand() * 0.25),
-  }));
-  const shards = mergedMesh(parts, { roughness: 0.3, metalness: 0.1, emissive: mixHex(recipe.dominant, WHITE, 0.25), emissiveIntensity: 0.4 });
+  const { geometry, phase } = cachedBuild(recipe, keyOf('shards', params), () => {
+    const rand = propRand('shards', params);
+    const parts = params.spots.map(([x, z, scale, height = SHARD_HEIGHT], i) => ({
+      geo: new OctahedronGeometry(1, 0),
+      x, y: height, z, sx: 0.3 * scale, sy: scale, sz: 0.3 * scale,
+      rx: vary(rand, 0.5), ry: rand() * TAU, rz: vary(rand, 0.5),
+      color: mixHex(hues[i % hues.length], WHITE, rand() * 0.25),
+    }));
+    return { geometry: mergeParts(parts), phase: rand() * TAU };
+  });
+  const shards = mergedMesh(geometry, { roughness: 0.3, metalness: 0.1, emissive: mixHex(recipe.dominant, WHITE, 0.25), emissiveIntensity: 0.4 });
   root.add(shards);
-  anim.floaters.push({ object: shards, baseY: 0, phase: rand() * TAU, bob: SHARD_BOB });
+  anim.floaters.push({ object: shards, baseY: 0, phase, bob: SHARD_BOB });
 }

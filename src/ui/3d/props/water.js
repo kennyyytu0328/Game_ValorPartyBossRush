@@ -12,7 +12,8 @@ import {
 } from '../vendor/three-slim.js';
 import { mixHex } from '../palette.js';
 import { createLiquidTexture } from '../textures.js';
-import { mergedMesh, propRand } from './merge.js';
+import { cachedBuild, keyOf } from './geometry-cache.js';
+import { mergedMesh, mergeParts, propRand } from './merge.js';
 import { stoneTint } from './stone.js';
 
 const TAU = Math.PI * 2;
@@ -162,8 +163,11 @@ export function buildLiquidShape(liquid, recipe) {
   shore.receiveShadow = true;
   water.receiveShadow = true;
   shore.renderOrder = -1;
-  const rand = propRand('liquid', { spots: [liquid.shape, liquid.at] });
-  const stones = mergedMesh(pebbleParts(rand, frames, recipe, liquid.shape), { roughness: 0.9 });
+  const pebbles = cachedBuild(recipe, keyOf('pebbles', liquid), () => {
+    const rand = propRand('liquid', { spots: [liquid.shape, liquid.at] });
+    return mergeParts(pebbleParts(rand, frames, recipe, liquid.shape));
+  });
+  const stones = mergedMesh(pebbles, { roughness: 0.9 });
   const group = new Group();
   group.add(shore, water, stones);
   return { group, tex };

@@ -11,7 +11,8 @@ import { addShadowMesh } from '../model-parts.js';
 import { glowSprite } from '../model-kit.js';
 import { mixHex } from '../palette.js';
 import { createSurfaceTexture } from '../textures.js';
-import { mergedMesh } from './merge.js';
+import { cachedBuild, keyOf } from './geometry-cache.js';
+import { mergedMesh, mergeParts } from './merge.js';
 import { stoneTint } from './stone.js';
 
 export function buildCrystalLantern(x, z, glowHex) {
@@ -98,8 +99,11 @@ export function addLanterns(root, { spots, color }, anim, recipe) {
     }
     return;
   }
-  const stone = stoneTint(recipe);
-  root.add(mergedMesh(spots.flatMap(([x, z]) => lanternStone(x, z, stone)), { cast: true, roughness: 0.75 }));
+  const geometry = cachedBuild(recipe, keyOf('lanterns', { spots }), () => {
+    const stone = stoneTint(recipe);
+    return mergeParts(spots.flatMap(([x, z]) => lanternStone(x, z, stone)));
+  });
+  root.add(mergedMesh(geometry, { cast: true, roughness: 0.75 }));
   for (const [x, z] of spots) {
     const crystal = buildRecipeLantern(x, z, color);
     root.add(crystal);

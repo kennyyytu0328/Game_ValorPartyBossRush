@@ -98,13 +98,14 @@ export function mergeParts(parts) {
   return merged;
 }
 
-// One mesh from many parts, lit by vertex colours. Only large pieces should cast shadows.
-export function mergedMesh(parts, opts = {}) {
+// One mesh from many parts (or an already merged geometry), lit by vertex colours.
+// Only large pieces should cast shadows.
+export function mergedMesh(source, opts = {}) {
   const { cast = false, roughness = 0.9, metalness = 0, flat = true, map = null, bump = 0.06, emissive = 0x000000, emissiveIntensity = 0 } = opts;
   const material = new MeshStandardMaterial({
     vertexColors: true, roughness, metalness, flatShading: flat, map, bumpMap: map, bumpScale: bump, emissive, emissiveIntensity,
   });
-  const mesh = new Mesh(mergeParts(parts), material);
+  const mesh = new Mesh(Array.isArray(source) ? mergeParts(source) : source, material);
   mesh.castShadow = cast;
   mesh.receiveShadow = true;
   return mesh;

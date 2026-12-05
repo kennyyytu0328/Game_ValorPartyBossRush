@@ -3,7 +3,8 @@
 import { ConeGeometry, CylinderGeometry, IcosahedronGeometry } from '../vendor/three-slim.js';
 import { glowSprite, jitter, lathe } from '../model-kit.js';
 import { mixHex } from '../palette.js';
-import { mergedMesh, propRand, vary } from './merge.js';
+import { cachedBuild, keyOf } from './geometry-cache.js';
+import { mergedMesh, mergeParts, propRand, vary } from './merge.js';
 import { crystalHues, stoneTint } from './stone.js';
 
 const TAU = Math.PI * 2;
@@ -43,7 +44,7 @@ function treeLine(rand, recipe) {
       })),
     ];
   });
-  return [mergedMesh(parts, { roughness: 0.9 })];
+  return { layers: [[mergeParts(parts), { roughness: 0.9 }]], halos: [] };
 }
 
 function peakRing(rand, recipe) {
@@ -52,7 +53,7 @@ function peakRing(rand, recipe) {
     geo: jitter(new ConeGeometry(4.2, 1, 7, 2), 0.35, Math.floor(rand() * SEED_RANGE)),
     x, y: FLOOR_Y + 2.6 * size, z, ry: turn, sx: size, sy: 5.2 * size, sz: size, gradient: [low, mixHex(high, WHITE, 0.2)],
   }));
-  return [mergedMesh(parts, { roughness: 1 })];
+  return { layers: [[mergeParts(parts), { roughness: 1 }]], halos: [] };
 }
 
 function pillarRing(rand, recipe) {
@@ -62,7 +63,7 @@ function pillarRing(rand, recipe) {
     x, y: FLOOR_Y + 3.2 * size, z, ry: turn, sx: size, sy: 6.4 * size * (0.6 + rand() * 0.6), sz: size,
     gradient: [mixHex(stone, BLACK, 0.45), mixHex(stone, WHITE, 0.1)],
   }));
-  return [mergedMesh(parts, { roughness: 0.9 })];
+  return { layers: [[mergeParts(parts), { roughness: 0.9 }]], halos: [] };
 }
 
 const ISLAND_PROFILE = [[0.001, -2.4], [0.5, -1.8], [1.5, -0.9], [2.1, -0.3], [2.2, 0], [1.9, 0.14], [0.001, 0.16]];
@@ -89,14 +90,15 @@ function islandSet(rand, recipe) {
         sx: size, sy: (0.9 + rand() * 0.9) * size, sz: size, color: mixHex(hues[(i + s) % hues.length], WHITE, 0.2),
       });
     }
-    const halo = glowSprite(hues[i % hues.length], ISLAND_GLOW * size);
-    halo.material.opacity = GLOW_OPACITY;
-    halo.position.set(x, y - 0.6 * size, z);
-    halos.push(halo);
+    halos.push({ hue: hues[i % hues.length], size: ISLAND_GLOW * size, at: [x, y - 0.6 * size, z] });
   });
-  const rock = mergedMesh(ground, { roughness: 0.95 });
-  const glow = mergedMesh(spikes, { roughness: 0.3, emissive: hues[0], emissiveIntensity: 0.5 });
-  return [rock, glow, ...halos];
+  return {
+    layers: [
+      [mergeParts(ground), { roughness: 0.95 }],
+      [mergeParts(spikes), { roughness: 0.3, emissive: hues[0], emissiveIntensity: 0.5 }],
+    ],
+    halos,
+  };
 }
 
 const SHAPES = { trees: treeLine, peaks: peakRing, pillars: pillarRing, islands: islandSet };
@@ -104,5 +106,12 @@ const SHAPES = { trees: treeLine, peaks: peakRing, pillars: pillarRing, islands:
 export function addBackdrop(root, params, _anim, recipe) {
   const build = SHAPES[params.shape];
   if (!build) throw new Error(`unknown backdrop shape: ${params.shape}`);
-  build(propRand('backdrop', params), recipe).forEach((mesh) => root.add(mesh));
+  const { layers, halos } = cachedBuild(recipe, keyOf('backdrop', params), () => build(propRand('backdrop', params), recipe));
+  layers.forEach(([geometry, opts]) => root.add(mergedMesh(geometry, opts)));
+  halos.forEach(({ hue, size, at }) => {
+    const halo = glowSprite(hue, size);
+    halo.material.opacity = GLOW_OPACITY;
+    halo.position.set(...at);
+    root.add(halo);
+  });
 }
