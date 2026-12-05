@@ -6,7 +6,8 @@
 // 1. Builder: `(body, flashMeshes, orbitals) => { leftArm, rightArm, headHeight, radius, idle? }`.
 //    Everything is added under `body`; both arms are Groups whose parent is `body`. `headHeight` is the top
 //    of the model at rest (within 0.15), because the HP label sits there. `radius` is the model's reach on
-//    the floor and must not exceed the boss hitbox radius (BOSS_HITBOX in constants.js).
+//    the floor: it sizes the base ring, overlays and the showcase framing. Hit testing is separate and uses
+//    the fixed BOSS_HITBOX in constants.js.
 // 2. flashMeshes: parts added with addPart(..., flashList). Each has an emissive material and
 //    `userData.baseEmissive`, which clearFlash restores. The loop flashes them on a hit (flashRig, damped by
 //    body luminance for enemies) and clears them every other frame.

@@ -18,7 +18,7 @@ import {
 import { buildArenaEnvironment } from './environments.js';
 import { disposeRenderer, disposeTree } from './budget.js';
 import { createEnemyModel, createHeroModel } from './models.js';
-import { stepUnit } from './unit-step.js';
+import { stepUnit, syncCasting } from './unit-step.js';
 import { BOSS_HITBOX, MINION_HITBOX } from './constants.js';
 import { createVfxManager } from './vfx.js';
 import { telegraphFollowId } from './telegraph.js';
@@ -309,9 +309,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
     if (disposed) return;
     ensureUnits(state);
     const { cast } = state.boss;
-    for (const u of units.values()) {
-      if (u.kind === 'boss') u.casting = Boolean(cast);
-    }
+    syncCasting(units.values(), cast);
 
     // Update red ground telegraph circle under boss cast target(s)
     if (cast) {

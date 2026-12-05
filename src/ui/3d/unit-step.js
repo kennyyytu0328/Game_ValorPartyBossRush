@@ -121,6 +121,13 @@ function stepOverlays(unit, t) {
   }
 }
 
+// Boss units wind up while a cast is in progress; called whenever the battle state syncs.
+export function syncCasting(units, cast) {
+  for (const unit of units) {
+    if (unit.kind === 'boss') unit.casting = Boolean(cast);
+  }
+}
+
 export function stepUnit(unit, dt, t) {
   const { rig } = unit;
   stepSpawn(unit, dt);

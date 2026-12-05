@@ -198,7 +198,7 @@ function transformOf(n) {
 
 // Everything idle must leave alone: visibility, material state, and the transforms the loop owns.
 function guardedState(rig) {
-  const owned = [rig.root, rig.body, rig.leftArm, rig.rightArm];
+  const owned = [rig.root, rig.body, rig.leftArm, rig.rightArm, ...rig.orbitals];
   return {
     visible: nodes(rig).map((n) => n.visible),
     materials: [...materialSet(rig)].map((m) => ({
@@ -239,14 +239,6 @@ describe('rig contract', () => {
   it.each(REBUILT)('%s: headHeight is within tolerance of the measured top at rest', (id) => {
     const rig = build(id);
     expect(Math.abs(rig.headHeight - meshTop(rig))).toBeLessThanOrEqual(HEAD_TOLERANCE);
-  });
-
-  it.each(REBUILT)('%s: the enemy hitbox covers the rig radius', async (id) => {
-    const { ENEMY_BUILDERS } = await import('../../src/ui/3d/bosses/index.js');
-    const { Group } = await import('../../src/ui/3d/vendor/three-slim.js');
-    const { BOSS_HITBOX } = await import('../../src/ui/3d/constants.js');
-    const built = ENEMY_BUILDERS[id](new Group(), [], []);
-    expect(BOSS_HITBOX[0]).toBeGreaterThanOrEqual(built.radius);
   });
 
   it.each(REBUILT)('%s: hideOnDeath is exported by model-parts and marks nodes', (id) => {

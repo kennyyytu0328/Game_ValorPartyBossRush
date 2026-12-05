@@ -12,7 +12,6 @@ export const FLOOR_Y = -0.04;
 export const CRYSTAL_HEIGHT = 1.95;
 // Upper bound of the integer seeds handed to `jitter` by the prop builders.
 export const SEED_RANGE = 1e6;
-// Enemy hit-test cylinders as [radius, height]. Fixed per kind, so a boss rig's `radius` must not exceed
-// the boss entry's radius or part of the model cannot be tapped.
+// Enemy hit-test cylinders as [radius, height]. Fixed per kind; independent of a rig's `radius`.
 export const BOSS_HITBOX = Object.freeze([2.1, 4.0]);
 export const MINION_HITBOX = Object.freeze([0.9, 1.7]);

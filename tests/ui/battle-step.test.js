@@ -17,6 +17,7 @@ let createHeroModel;
 let HERO_BY_ID;
 let Vector3;
 let stepUnit;
+let syncCasting;
 let modelParts;
 
 beforeAll(async () => {
@@ -24,7 +25,7 @@ beforeAll(async () => {
   ({ createEnemyModel, createHeroModel } = await import('../../src/ui/3d/models.js'));
   ({ HERO_BY_ID } = await import('../../src/data/heroes.js'));
   ({ Vector3 } = await import('../../src/ui/3d/vendor/three-slim.js'));
-  ({ stepUnit } = await import('../../src/ui/3d/unit-step.js'));
+  ({ stepUnit, syncCasting } = await import('../../src/ui/3d/unit-step.js'));
   modelParts = await import('../../src/ui/3d/model-parts.js');
 });
 
@@ -77,6 +78,24 @@ describe('stepUnit death', () => {
     for (const m of emissives(unit.rig)) expect(m.emissiveIntensity).toBe(0);
     for (const n of glowSprites(unit.rig)) expect(n.visible).toBe(false);
     for (const n of hideOnDeathNodes(unit.rig)) expect(n.visible).toBe(false);
+    // clearFlash ran before the death look: the value it recorded is the base, not the flash.
+    for (const mesh of unit.rig.flashMeshes) {
+      expect(mesh.material.emissive.getHex()).toBe(mesh.userData.baseEmissive.hex);
+      expect(mesh.material.userData.deathLook.intensity).toBe(mesh.userData.baseEmissive.intensity);
+    }
+  });
+
+  it('a hero that dies mid-flash is left on its base emissive, not white', () => {
+    const unit = unitFor(createHeroModel(Object.values(HERO_BY_ID)[0]), { side: 'hero', kind: 'hero' });
+    unit.hitAnim = 1;
+    runFrames(unit, HIT_FRAMES);
+    expect(unit.rig.flashMeshes.some((m) => m.material.emissive.getHex() === modelParts.FLASH_COLOR)).toBe(true);
+    unit.alive = false;
+    runFrames(unit, DEAD_FRAMES);
+    for (const mesh of unit.rig.flashMeshes) {
+      expect(mesh.material.emissive.getHex()).toBe(mesh.userData.baseEmissive.hex);
+      expect(mesh.material.emissiveIntensity).toBe(mesh.userData.baseEmissive.intensity);
+    }
   });
 
   it('a hero keeps its glow when it falls', () => {
@@ -192,5 +211,30 @@ describe('stepUnit timers', () => {
     boss.casting = true;
     stepUnit(boss, DT, 0);
     expect(boss.rig.rightArm.rotation.x).toBeLessThan(-1.5);
+  });
+});
+
+describe('boss windup pose', () => {
+  const WINDUP_ARM = -2.1;
+  const WINDUP_PULSE = 0.12;
+  const IDLE_SWAY = 0.14;
+
+  it('raises both arms while the boss casts and releases them when the cast ends', () => {
+    const boss = bossUnit();
+    const minion = unitFor(createEnemyModel({ id: 'm', kind: 'boss' }, 'stone-golem'), { side: 'enemy', kind: 'minion' });
+    const units = [boss, minion];
+
+    syncCasting(units, { abilityId: 'x' });
+    expect(boss.casting).toBe(true);
+    expect(minion.casting).toBe(false);
+    stepUnit(boss, DT, 0.3);
+    expect(Math.abs(boss.rig.rightArm.rotation.x - WINDUP_ARM)).toBeLessThanOrEqual(WINDUP_PULSE);
+    expect(Math.abs(boss.rig.leftArm.rotation.x - WINDUP_ARM)).toBeLessThanOrEqual(WINDUP_PULSE);
+
+    syncCasting(units, null);
+    expect(boss.casting).toBe(false);
+    stepUnit(boss, DT, 0.3);
+    expect(Math.abs(boss.rig.rightArm.rotation.x)).toBeLessThanOrEqual(IDLE_SWAY);
+    expect(Math.abs(boss.rig.leftArm.rotation.x)).toBeLessThanOrEqual(IDLE_SWAY);
   });
 });
