@@ -127,6 +127,15 @@ export function topCap(geometry, minY, rand, grow = 1.04) {
   });
   const cap = new BufferGeometry();
   cap.setAttribute('position', new Float32BufferAttribute(out, POSITION_SIZE));
+  const uv = geometry.attributes.uv;
+  if (uv) {
+    const uvOut = new Float32Array(kept.length * UV_SIZE);
+    kept.forEach((vertex, i) => {
+      uvOut[i * UV_SIZE] = uv.getX(vertex);
+      uvOut[i * UV_SIZE + 1] = uv.getY(vertex);
+    });
+    cap.setAttribute('uv', new Float32BufferAttribute(uvOut, UV_SIZE));
+  }
   cap.computeVertexNormals();
   return cap;
 }

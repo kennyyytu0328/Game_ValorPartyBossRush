@@ -19,6 +19,11 @@ const TAU = Math.PI * 2;
 const BLACK = 0x000000;
 const WHITE = 0xffffff;
 const SEED_RANGE = 1e6;
+// Legacy arenas (no recipe) keep the old cluster's reach (about 1.3 x scale) and a cap that is the rock
+// colour nudged towards the accent, so lava rock stays dark rock with a hint of glow.
+const LEGACY_REACH = 0.72;
+const LEGACY_CAP_MIX = 0.25;
+const LEGACY_GLOW = 0.12;
 
 export function buildWarBanner(x, z, rotY) {
   const g = new Group();
@@ -70,20 +75,22 @@ function boulderParts(rand, [x, z, scale], rockColour, capColour) {
 }
 
 // Moss in a bright scene, softly glowing lichen in a dark one. Legacy rows pass params.accent instead.
-function capColourOf(recipe, accent) {
-  if (!recipe) return accent;
+function capColourOf(recipe, accent, rockColour) {
+  if (!recipe) return mixHex(rockColour, accent, LEGACY_CAP_MIX);
   return recipe.tone === 'dark' ? mixHex(recipe.dominant, WHITE, 0.12) : mixHex(recipe.dominant, BLACK, 0.08);
 }
 
 export function addRocks(root, { spots, color, accent, texture = 'moss-stone' }, _anim, recipe) {
   const rand = propRand('rocks', { spots });
-  const capColour = capColourOf(recipe, accent);
-  const built = spots.map((spot) => boulderParts(rand, spot, color, capColour));
+  const capColour = capColourOf(recipe, accent, color);
+  const reach = recipe ? 1 : LEGACY_REACH;
+  const built = spots.map(([x, z, scale]) => boulderParts(rand, [x, z, scale * reach], color, capColour));
   const rockTex = createSurfaceTexture(texture);
   root.add(mergedMesh(built.flatMap((b) => b.bodies), { cast: true, map: rockTex, bump: 0.1, roughness: 0.85 }));
   const glows = texture === 'magma-rock' || recipe?.tone === 'dark';
   root.add(mergedMesh(built.flatMap((b) => b.caps), {
-    roughness: 0.8, emissive: glows ? capColour : 0x000000, emissiveIntensity: glows ? 0.25 : 0,
+    roughness: 0.8, map: recipe ? null : rockTex, bump: 0.1,
+    emissive: glows ? (recipe ? capColour : accent) : 0x000000, emissiveIntensity: glows ? (recipe ? 0.25 : LEGACY_GLOW) : 0,
   }));
 }
 
