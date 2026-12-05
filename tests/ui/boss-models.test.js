@@ -29,6 +29,10 @@ function meshes(rig) {
   return list;
 }
 
+function vertexTotal(rig) {
+  return meshes(rig).reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count, 0);
+}
+
 function materialSet(rig) {
   const set = new Set();
   rig.root.traverse((n) => { if (n.material) set.add(n.material); });
@@ -57,9 +61,11 @@ describe('rebuilt boss models', () => {
   it.each(REBUILT)('%s: two builds match and share no material', (id) => {
     const a = build(id);
     const b = build(id);
+    // The first mesh's raw positions are compared in full; the rig-wide vertex total covers the rest.
     const [firstA] = meshes(a);
     const [firstB] = meshes(b);
     expect(meshes(a)).toHaveLength(meshes(b).length);
+    expect(vertexTotal(a)).toBe(vertexTotal(b));
     expect(firstA.geometry.attributes.position.count).toBe(firstB.geometry.attributes.position.count);
     expect(Array.from(firstA.geometry.attributes.position.array)).toEqual(Array.from(firstB.geometry.attributes.position.array));
     const shared = [...materialSet(a)].filter((m) => materialSet(b).has(m));

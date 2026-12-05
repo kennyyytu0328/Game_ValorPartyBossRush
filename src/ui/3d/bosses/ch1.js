@@ -21,7 +21,18 @@ const GOLEM_STONE_DARK = 0x86919b;
 const GOLEM_MOSS = 0x7ccf3c;
 const GOLEM_AMBER = 0xffd34a;
 const GOLEM_AMBER_GLOW = 0xff9d00;
+const GOLEM_MOUTH = 0x20252b;
+const GOLEM_PETAL_WHITE = 0xf6f1e4;
+const GOLEM_PETAL_PINK = 0xf0a0c0;
 const GOLEM_EYE_Y = 3.3;
+const CRACK_LIFT = 0.13;
+const CORE_DEGREES = 30;
+const CORE_SINK = -0.05;
+const FLOWER_RADIUS = 0.1;
+const FLOWER_LIFT = 0.03;
+const MOSS_CAP_FLATNESS = 0.5;
+const TORSO_HALF_WIDTH = 1.2;
+const TORSO_HALF_HEIGHT = 1.5;
 const BIG_ARM_FLARE = -0.2;
 const SMALL_ARM_FLARE = 0.12;
 const GOLEM_SEED = { torso: 11, hump: 23, head: 31, legL: 41, legR: 43, bigArm: 53, smallArm: 61, fist: 71, brow: 83 };
@@ -48,24 +59,28 @@ function golemMaterials() {
     dark: mat(GOLEM_STONE_DARK, stoneOpts),
     moss: mat(GOLEM_MOSS, { roughness: 0.85, metalness: 0, flat: false }),
     amber: mat(GOLEM_AMBER, { emissive: GOLEM_AMBER_GLOW, emissiveIntensity: 1.5, roughness: 0.3 }),
-    mouth: mat(0x20252b, { roughness: 1, metalness: 0 }),
-    petalWhite: mat(0xf6f1e4, { roughness: 0.7, metalness: 0, flat: false }),
-    petalPink: mat(0xf0a0c0, { roughness: 0.7, metalness: 0, flat: false }),
+    mouth: mat(GOLEM_MOUTH, { roughness: 1, metalness: 0 }),
+    petalWhite: mat(GOLEM_PETAL_WHITE, { roughness: 0.7, metalness: 0, flat: false }),
+    petalPink: mat(GOLEM_PETAL_PINK, { roughness: 0.7, metalness: 0, flat: false }),
   };
 }
 
-function addMossCap(parent, m, [x, y, z], radius, tilt = 0) {
+// Moss lump squashed to half height; each flower is [dx, dz, white] and sits on the lump's top
+// surface, computed in the lump's own frame and then tilted with it.
+function addMossCap(parent, m, [x, y, z], radius, tilt, flowers = []) {
   const cap = addDetail(parent, new SphereGeometry(radius, 12, 7), m.moss, x, y, z, tilt, 0, 0);
-  cap.scale.set(1, 0.5, 1);
-  return cap;
+  cap.scale.set(1, MOSS_CAP_FLATNESS, 1);
+  for (const [dx, dz, white] of flowers) {
+    const top = MOSS_CAP_FLATNESS * Math.sqrt(Math.max(0, radius * radius - dx * dx - dz * dz)) + FLOWER_LIFT;
+    const fy = top * Math.cos(tilt) - dz * Math.sin(tilt);
+    const fz = top * Math.sin(tilt) + dz * Math.cos(tilt);
+    const petal = white ? m.petalWhite : m.petalPink;
+    addDetail(parent, new SphereGeometry(FLOWER_RADIUS, 6, 4), petal, x + dx, y + fy, z + fz);
+  }
 }
 
 function addTuft(parent, m, [x, y, z], height) {
-  return addDetail(parent, new ConeGeometry(height * 0.28, height, 5), m.moss, x, y + height * 0.5, z);
-}
-
-function addFlower(parent, m, [x, y, z], white) {
-  return addDetail(parent, new SphereGeometry(0.075, 6, 4), white ? m.petalWhite : m.petalPink, x, y, z);
+  addDetail(parent, new ConeGeometry(height * 0.28, height, 5), m.moss, x, y + height * 0.5, z);
 }
 
 function buildLegs(body, m, flash) {
@@ -82,41 +97,50 @@ function buildTorso(body, m, flash) {
   torso.scale.set(1, 1, 0.95);
   const hump = addPart(body, rock(1.05, 0.9, GOLEM_SEED.hump, { rings: 9, segs: 14, amount: 0.12 }), m.stone, 0.55, 3.15, -0.95, -0.25, 0.3, 0.25, flash);
   hump.scale.set(1.15, 1.1, 1);
-  addMossCap(body, m, [0.55, 3.95, -1.0], 0.8, -0.25);
+  addMossCap(body, m, [0.55, 3.95, -1.0], 0.8, -0.25, [[-0.25, 0.05, true], [0.3, -0.2, false]]);
   addTuft(body, m, [0.8, 4.05, -1.05], 0.4);
-  addFlower(body, m, [0.3, 4.15, -0.95], true);
-  addFlower(body, m, [0.9, 4.0, -1.15], false);
   return torso;
 }
 
-function buildCracks(body, m) {
-  const crack = (points, radius) => addDetail(body, tube(points, radius, { tubular: 12, radial: 4, endScale: 0.4 }), m.amber, 0, 0, 0);
-  crack([[-0.5, 2.6, 1.15], [-0.35, 2.3, 1.3], [-0.5, 1.95, 1.4], [-0.25, 1.6, 1.5], [-0.4, 1.15, 1.45]], 0.04);
-  crack([[0.7, 2.5, 1.0], [0.55, 2.2, 1.2], [0.8, 1.85, 1.3], [0.65, 1.4, 1.38]], 0.035);
-  const core = addDetail(body, new OctahedronGeometry(0.32, 0), m.amber, 0.05, 2.0, 1.5);
+// Point on the torso's own surface (torso frame): x across, angle in degrees up the chest, lift outwards.
+function torsoSurface(x, degrees, lift) {
+  const phi = (degrees * Math.PI) / 180;
+  const radial = TORSO_HALF_WIDTH * Math.cos(phi);
+  return [x, TORSO_HALF_HEIGHT * Math.sin(phi), Math.sqrt(Math.max(0, radial * radial - x * x)) + lift];
+}
+
+// Cracks and crystal are children of the tilted torso so they stay on its surface.
+function buildCracks(torso, m) {
+  const crack = (marks, radius) => {
+    const points = marks.map(([x, deg]) => torsoSurface(x, deg, CRACK_LIFT));
+    addDetail(torso, tube(points, radius, { tubular: 12, radial: 4, endScale: 0.4 }), m.amber, 0, 0, 0);
+  };
+  crack([[-0.5, 55], [-0.4, 45], [-0.55, 32], [-0.35, 20], [-0.45, 8]], 0.055);
+  crack([[0.7, 50], [0.55, 38], [0.8, 25], [0.65, 10]], 0.05);
+  const [cx, cy, cz] = torsoSurface(0.05, CORE_DEGREES, CORE_SINK);
+  const core = addDetail(torso, new OctahedronGeometry(0.32, 0), m.amber, cx, cy, cz);
   core.scale.set(0.8, 1.2, 0.8);
   return core;
 }
 
 function buildFace(body, m) {
-  const brow = addDetail(body, jitter(new BoxGeometry(1.45, 0.22, 0.5, 3, 1, 2), 0.04, GOLEM_SEED.brow), m.dark, 0, GOLEM_EYE_Y + 0.27, 1.55, 0.05, 0, 0);
   for (const side of [-1, 1]) {
-    addDetail(body, new BoxGeometry(0.46, 0.16, 0.1), m.amber, side * 0.34, GOLEM_EYE_Y, 1.62, 0, 0, side * 0.35);
+    const ridge = jitter(new BoxGeometry(0.8, 0.26, 0.5, 3, 2, 2), 0.06, GOLEM_SEED.brow + side);
+    addDetail(body, ridge, m.dark, side * 0.42, GOLEM_EYE_Y + 0.27, 1.72, 0.2, 0, side * 0.3);
+    addDetail(body, new BoxGeometry(0.5, 0.18, 0.12), m.amber, side * 0.36, GOLEM_EYE_Y, 1.8, 0, 0, side * 0.35);
     const halo = glowSprite(GOLEM_AMBER, 0.42);
-    halo.position.set(side * 0.34, GOLEM_EYE_Y, 1.72);
+    halo.position.set(side * 0.36, GOLEM_EYE_Y, 1.9);
     body.add(halo);
   }
   addDetail(body, new BoxGeometry(0.95, 0.34, 0.3), m.mouth, 0, 2.95, 1.6, 0.1, 0, 0);
   for (const x of [-0.28, 0, 0.28]) addDetail(body, new BoxGeometry(0.09, 0.26, 0.06), m.amber, x, 2.95, 1.76, 0.1, 0, 0);
-  return brow;
 }
 
 function buildHead(body, m, flash) {
   const head = addPart(body, rock(0.7, 0.62, GOLEM_SEED.head, { rings: 9, segs: 14, amount: 0.07 }), m.stone, 0, 3.2, 1.1, 0.1, 0, 0, flash);
   head.scale.set(1.2, 1, 1.05);
   buildFace(body, m);
-  addMossCap(body, m, [-0.15, 3.72, 1.0], 0.5, 0.2);
-  addFlower(body, m, [-0.3, 3.85, 1.0], false);
+  addMossCap(body, m, [-0.15, 3.72, 1.0], 0.5, 0.2, [[-0.1, 0, false]]);
 }
 
 function addFist(arm, m, flash, { y, z, rx, ry, seed, finger, fingers }) {
@@ -138,10 +162,8 @@ function buildBigArm(body, m, flash) {
   part(-0.95, rock(0.72, 0.75, seed + 1, { rings: 8, segs: 14, amount: 0.1 }), -0.15, 0.1, [0, 0.2, 0.1], m.stone);
   part(-1.75, rock(0.88, 0.8, seed + 2, { rings: 8, segs: 14, amount: 0.1 }), -0.1, 0.2, [0.1, 0.5, 0], m.dark);
   addFist(arm, m, flash, { y: -2.55, z: 0.3, rx: 1.0, ry: 0.6, seed: GOLEM_SEED.fist, finger: 0.42, fingers: 4 });
-  addMossCap(arm, m, [0, 0.7, 0], 0.7, 0.1);
+  addMossCap(arm, m, [0, 0.7, 0], 0.7, 0.1, [[0.2, 0.2, true], [-0.1, -0.25, false]]);
   addTuft(arm, m, [-0.25, 0.8, 0.1], 0.36);
-  addFlower(arm, m, [0.2, 0.9, 0.2], true);
-  addFlower(arm, m, [-0.1, 0.85, -0.2], false);
   body.add(arm);
   return arm;
 }
@@ -162,9 +184,9 @@ function buildSmallArm(body, m, flash) {
 export function buildStoneGolem(body, flashMeshes, orbitals) {
   const m = golemMaterials();
   buildLegs(body, m, flashMeshes);
-  buildTorso(body, m, flashMeshes);
+  const torso = buildTorso(body, m, flashMeshes);
   buildHead(body, m, flashMeshes);
-  orbitals.push(buildCracks(body, m));
+  orbitals.push(buildCracks(torso, m));
   const rightArm = buildBigArm(body, m, flashMeshes);
   const leftArm = buildSmallArm(body, m, flashMeshes);
   return { leftArm, rightArm, headHeight: GOLEM_HEAD_HEIGHT, radius: GOLEM_RADIUS };
