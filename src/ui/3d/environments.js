@@ -19,6 +19,7 @@ import {
 } from './vendor/three-slim.js';
 import {
   createArenaBumpTexture,
+  GROUND_THEMES,
   createArenaGroundTexture,
   createGlowTexture,
   createLiquidTexture,
@@ -283,7 +284,7 @@ export function buildArenaEnvironment(scene, bossId) {
 
   // 1024px Hand-painted battleground disc with carved flagstone bump relief
   const groundTex = createArenaGroundTexture(bossId);
-  const groundBump = createArenaBumpTexture();
+  const groundBump = createArenaBumpTexture(GROUND_THEMES[bossId]?.layout);
   const groundMat = new MeshStandardMaterial({
     map: groundTex, bumpMap: groundBump, bumpScale: 0.14, roughness: 0.86, metalness: 0.06,
   });

@@ -1,8 +1,16 @@
 import { cached, makeCanvas, seededRand, finishTexture } from './core.js';
+import { sceneRecipe } from '../scene-recipes.js';
+import { paintMeadow, paintVoid, paintSlabBump } from './ground-painters.js';
+
+const GROUND_SIZE = 1024;
+const BUMP_SIZE = 512;
+// Heroes, minions and the boss stand inside this radius (world units); the ground disc radius is 14.5.
+export const ARENA_CLEAR_RADIUS = 7.5;
 
 export const GROUND_THEMES = {
   'stone-golem': {
     seed: 101,
+    layout: 'meadow',
     baseTop: '#4e9150',
     baseMid: '#376e42',
     baseOuter: '#1c3d2c',
@@ -20,6 +28,7 @@ export const GROUND_THEMES = {
   },
   'spore-king': {
     seed: 202,
+    layout: 'classic',
     baseTop: '#352c63',
     baseMid: '#231c47',
     baseOuter: '#120e29',
@@ -37,6 +46,7 @@ export const GROUND_THEMES = {
   },
   'goblin-chief': {
     seed: 303,
+    layout: 'classic',
     baseTop: '#875c3d',
     baseMid: '#613f29',
     baseOuter: '#331e14',
@@ -54,6 +64,7 @@ export const GROUND_THEMES = {
   },
   'lava-colossus': {
     seed: 404,
+    layout: 'classic',
     baseTop: '#4c343b',
     baseMid: '#301f26',
     baseOuter: '#170d12',
@@ -71,6 +82,7 @@ export const GROUND_THEMES = {
   },
   'flame-shaman': {
     seed: 505,
+    layout: 'classic',
     baseTop: '#4c2536',
     baseMid: '#301524',
     baseOuter: '#170912',
@@ -88,6 +100,7 @@ export const GROUND_THEMES = {
   },
   'magma-dragon': {
     seed: 606,
+    layout: 'classic',
     baseTop: '#422024',
     baseMid: '#291215',
     baseOuter: '#120608',
@@ -105,6 +118,7 @@ export const GROUND_THEMES = {
   },
   'frost-yeti': {
     seed: 707,
+    layout: 'classic',
     baseTop: '#4a6b8a',
     baseMid: '#2a4361',
     baseOuter: '#102033',
@@ -122,6 +136,7 @@ export const GROUND_THEMES = {
   },
   'ice-lich': {
     seed: 808,
+    layout: 'classic',
     baseTop: '#334678',
     baseMid: '#1c284f',
     baseOuter: '#0b1229',
@@ -139,6 +154,7 @@ export const GROUND_THEMES = {
   },
   'frost-wyrm': {
     seed: 909,
+    layout: 'classic',
     baseTop: '#3e5e85',
     baseMid: '#203859',
     baseOuter: '#0a172b',
@@ -156,6 +172,7 @@ export const GROUND_THEMES = {
   },
   'abyss-gargoyle': {
     seed: 1010,
+    layout: 'classic',
     baseTop: '#6a4a9c',
     baseMid: '#4a2e78',
     baseOuter: '#24143f',
@@ -173,6 +190,7 @@ export const GROUND_THEMES = {
   },
   'abyss-assassin': {
     seed: 1111,
+    layout: 'classic',
     baseTop: '#5e3e8c',
     baseMid: '#40266a',
     baseOuter: '#1e1036',
@@ -190,6 +208,7 @@ export const GROUND_THEMES = {
   },
   'void-mage': {
     seed: 1212,
+    layout: 'void',
     baseTop: '#523480',
     baseMid: '#361f5e',
     baseOuter: '#180b2e',
@@ -275,138 +294,151 @@ function drawArcaneRunes(ctx, cx, cy, radius, count, color, glow) {
   ctx.restore();
 }
 
+// Today's painter, moved behind the GROUND_PAINTERS table with its body unchanged.
+function paintClassicGround(ctx, size, theme, rand) {
+  const cx = size / 2;
+  const cy = size / 2;
+
+  // 1. Rich painterly radial terrain base
+  const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, size * 0.54);
+  bg.addColorStop(0, theme.baseTop);
+  bg.addColorStop(0.58, theme.baseMid);
+  bg.addColorStop(1, theme.baseOuter);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, size, size);
+
+  // 2. Layered painterly brush dabs & grass/soil mottling
+  for (let i = 0; i < 420; i += 1) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const rx = 14 + rand() * 52;
+    const ry = rx * (0.45 + rand() * 0.45);
+    ctx.fillStyle = i % 2 === 0 ? theme.speckA : theme.speckB;
+    ctx.globalAlpha = 0.08 + rand() * 0.14;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, rand() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // 3. Organic sunlit clearing in the center
+  const clearing = ctx.createRadialGradient(cx, cy, 24, cx, cy, 340);
+  clearing.addColorStop(0, theme.pathColor);
+  clearing.addColorStop(0.68, theme.pathEdge);
+  clearing.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = 0.68;
+  ctx.fillStyle = clearing;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 370, 320, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // 4. Concentric carved flagstone masonry rings
+  drawCarvedFlagstoneRing(ctx, cx, cy, 110, 185, 14, theme, rand);
+  drawCarvedFlagstoneRing(ctx, cx, cy, 192, 265, 20, theme, rand);
+  drawCarvedFlagstoneRing(ctx, cx, cy, 272, 336, 26, theme, rand);
+
+  // Central carved medallion
+  ctx.beginPath();
+  ctx.arc(cx, cy, 102, 0, Math.PI * 2);
+  ctx.fillStyle = theme.slabMid;
+  ctx.globalAlpha = 0.7;
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = theme.slabDark;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // 5. Glowing arcane rune glyphs etched around the battle arena
+  drawArcaneRunes(ctx, cx, cy, 228, 16, theme.runeColor, theme.runeGlow);
+
+  // 6. Stylized grass blades / glowing volcanic fissures / wildflower clusters around outer edge
+  for (let i = 0; i < 260; i += 1) {
+    const a = rand() * Math.PI * 2;
+    const dist = 290 + rand() * 210;
+    const x = cx + Math.cos(a) * dist;
+    const y = cy + Math.sin(a) * dist;
+    ctx.strokeStyle = rand() > 0.35 ? theme.speckA : theme.slabLight;
+    ctx.globalAlpha = 0.42;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (rand() - 0.5) * 14, y - 6 - rand() * 12);
+    ctx.stroke();
+  }
+
+  // Accent wildflowers / glowing ember pebbles
+  for (let i = 0; i < 85; i += 1) {
+    const a = rand() * Math.PI * 2;
+    const dist = 310 + rand() * 185;
+    const x = cx + Math.cos(a) * dist;
+    const y = cy + Math.sin(a) * dist;
+    ctx.fillStyle = i % 2 === 0 ? theme.flowerA : theme.flowerB;
+    ctx.globalAlpha = 0.62;
+    ctx.beginPath();
+    ctx.arc(x, y, 2.5 + rand() * 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+export const GROUND_PAINTERS = Object.freeze({
+  classic: paintClassicGround,
+  meadow: paintMeadow,
+  void: paintVoid,
+});
+
 // 1024x1024 Hand-painted stylized arena ground texture
 export function createArenaGroundTexture(bossId) {
   return cached(`ground:${bossId}`, () => {
-    const theme = GROUND_THEMES[bossId] ?? GROUND_THEMES['stone-golem'];
-    const size = 1024;
-    const { canvas, ctx } = makeCanvas(size);
-    const rand = seededRand(theme.seed);
-    const cx = size / 2;
-    const cy = size / 2;
-
-    // 1. Rich painterly radial terrain base
-    const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, size * 0.54);
-    bg.addColorStop(0, theme.baseTop);
-    bg.addColorStop(0.58, theme.baseMid);
-    bg.addColorStop(1, theme.baseOuter);
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, size, size);
-
-    // 2. Layered painterly brush dabs & grass/soil mottling
-    for (let i = 0; i < 420; i += 1) {
-      const x = rand() * size;
-      const y = rand() * size;
-      const rx = 14 + rand() * 52;
-      const ry = rx * (0.45 + rand() * 0.45);
-      ctx.fillStyle = i % 2 === 0 ? theme.speckA : theme.speckB;
-      ctx.globalAlpha = 0.08 + rand() * 0.14;
-      ctx.beginPath();
-      ctx.ellipse(x, y, rx, ry, rand() * Math.PI, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
-    // 3. Organic sunlit clearing in the center
-    const clearing = ctx.createRadialGradient(cx, cy, 24, cx, cy, 340);
-    clearing.addColorStop(0, theme.pathColor);
-    clearing.addColorStop(0.68, theme.pathEdge);
-    clearing.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = 0.68;
-    ctx.fillStyle = clearing;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 370, 320, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-
-    // 4. Concentric carved flagstone masonry rings
-    drawCarvedFlagstoneRing(ctx, cx, cy, 110, 185, 14, theme, rand);
-    drawCarvedFlagstoneRing(ctx, cx, cy, 192, 265, 20, theme, rand);
-    drawCarvedFlagstoneRing(ctx, cx, cy, 272, 336, 26, theme, rand);
-
-    // Central carved medallion
-    ctx.beginPath();
-    ctx.arc(cx, cy, 102, 0, Math.PI * 2);
-    ctx.fillStyle = theme.slabMid;
-    ctx.globalAlpha = 0.7;
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = theme.slabDark;
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    // 5. Glowing arcane rune glyphs etched around the battle arena
-    drawArcaneRunes(ctx, cx, cy, 228, 16, theme.runeColor, theme.runeGlow);
-
-    // 6. Stylized grass blades / glowing volcanic fissures / wildflower clusters around outer edge
-    for (let i = 0; i < 260; i += 1) {
-      const a = rand() * Math.PI * 2;
-      const dist = 290 + rand() * 210;
-      const x = cx + Math.cos(a) * dist;
-      const y = cy + Math.sin(a) * dist;
-      ctx.strokeStyle = rand() > 0.35 ? theme.speckA : theme.slabLight;
-      ctx.globalAlpha = 0.42;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + (rand() - 0.5) * 14, y - 6 - rand() * 12);
-      ctx.stroke();
-    }
-
-    // Accent wildflowers / glowing ember pebbles
-    for (let i = 0; i < 85; i += 1) {
-      const a = rand() * Math.PI * 2;
-      const dist = 310 + rand() * 185;
-      const x = cx + Math.cos(a) * dist;
-      const y = cy + Math.sin(a) * dist;
-      ctx.fillStyle = i % 2 === 0 ? theme.flowerA : theme.flowerB;
-      ctx.globalAlpha = 0.62;
-      ctx.beginPath();
-      ctx.arc(x, y, 2.5 + rand() * 4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
+    const base = GROUND_THEMES[bossId] ?? GROUND_THEMES['stone-golem'];
+    const theme = base.layout === 'classic' ? base : { ...base, recipe: sceneRecipe(bossId) };
+    const { canvas, ctx } = makeCanvas(GROUND_SIZE);
+    GROUND_PAINTERS[theme.layout](ctx, GROUND_SIZE, theme, seededRand(theme.seed));
     return finishTexture(canvas);
   });
 }
 
-// Matching 512x512 greyscale bump map for carved flagstones & ground relief
-export function createArenaBumpTexture() {
-  return cached('ground-bump', () => {
-    const size = 512;
-    const { canvas, ctx } = makeCanvas(size);
-    const rand = seededRand(999);
-    const cx = size / 2;
-    const cy = size / 2;
-    ctx.fillStyle = '#808080';
-    ctx.fillRect(0, 0, size, size);
+function paintClassicBump(ctx, size) {
+  const rand = seededRand(999);
+  const cx = size / 2;
+  const cy = size / 2;
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, size, size);
 
-    // Fine surface grain
-    for (let i = 0; i < 600; i += 1) {
-      const v = Math.floor(105 + rand() * 46);
-      ctx.fillStyle = `rgb(${v},${v},${v})`;
-      ctx.fillRect(rand() * size, rand() * size, 3 + rand() * 6, 3 + rand() * 6);
-    }
+  // Fine surface grain
+  for (let i = 0; i < 600; i += 1) {
+    const v = Math.floor(105 + rand() * 46);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(rand() * size, rand() * size, 3 + rand() * 6, 3 + rand() * 6);
+  }
 
-    // Raised stone slab rings with recessed dark mortar lines
-    const rings = [[55, 92, 14], [96, 132, 20], [136, 168, 26]];
-    for (const [r0, r1, segs] of rings) {
-      const step = (Math.PI * 2) / segs;
-      for (let i = 0; i < segs; i += 1) {
-        const a0 = i * step + 0.02;
-        const a1 = (i + 1) * step - 0.02;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r1, a0, a1);
-        ctx.arc(cx, cy, r0, a1, a0, true);
-        ctx.closePath();
-        ctx.fillStyle = '#c8c8c8';
-        ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#2a2a2a';
-        ctx.stroke();
-      }
+  // Raised stone slab rings with recessed dark mortar lines
+  const rings = [[55, 92, 14], [96, 132, 20], [136, 168, 26]];
+  for (const [r0, r1, segs] of rings) {
+    const step = (Math.PI * 2) / segs;
+    for (let i = 0; i < segs; i += 1) {
+      const a0 = i * step + 0.02;
+      const a1 = (i + 1) * step - 0.02;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r1, a0, a1);
+      ctx.arc(cx, cy, r0, a1, a0, true);
+      ctx.closePath();
+      ctx.fillStyle = '#c8c8c8';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#2a2a2a';
+      ctx.stroke();
     }
+  }
+}
+
+// Matching 512x512 greyscale bump map: slab tops raised, gaps lowered, following the layout's stones.
+export function createArenaBumpTexture(layout = 'classic') {
+  return cached(`ground-bump:${layout}`, () => {
+    const { canvas, ctx } = makeCanvas(BUMP_SIZE);
+    if (layout === 'classic') paintClassicBump(ctx, BUMP_SIZE);
+    else paintSlabBump(ctx, BUMP_SIZE, layout);
     return finishTexture(canvas, { color: false });
   });
 }

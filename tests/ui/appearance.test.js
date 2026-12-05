@@ -9,7 +9,7 @@ import {
 import { ENEMY_BUILDERS } from '../../src/ui/3d/models.js';
 import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
 import { ENV_PRESETS, PROP_BUILDERS } from '../../src/ui/3d/environments.js';
-import { GROUND_THEMES, SURFACE_KINDS, LIQUID_KINDS } from '../../src/ui/3d/textures.js';
+import { GROUND_THEMES, GROUND_PAINTERS, SURFACE_KINDS, LIQUID_KINDS } from '../../src/ui/3d/textures.js';
 import { PROJ_STYLE } from '../../src/ui/3d/battle-scene.js';
 import { BOSS_THEME } from '../../src/ui/3d/showcase.js';
 import { CHAPTER_TRACKS } from '../../src/ui/audio/bgm.js';
@@ -68,6 +68,17 @@ describe('boss arena textures', () => {
     for (const prop of BOSS_LOOK[id].props) {
       if (prop.texture !== undefined) expect(SURFACE_KINDS).toContain(prop.texture);
     }
+  });
+});
+
+describe('ground painters', () => {
+  it.each(Object.keys(GROUND_THEMES))('%s names a painter that exists', (id) => {
+    expect(typeof GROUND_PAINTERS[GROUND_THEMES[id].layout]).toBe('function');
+  });
+
+  it('the two samples use their own layouts', () => {
+    expect(GROUND_THEMES['stone-golem'].layout).toBe('meadow');
+    expect(GROUND_THEMES['void-mage'].layout).toBe('void');
   });
 });
 
