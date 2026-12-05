@@ -38,7 +38,59 @@ export function mixHex(from, to, t) {
   return (r << 16) | (g << 8) | bl;
 }
 
-const ROLE_SCENES = Object.freeze(Object.fromEntries(Object.entries(ROLE_HEX).map(([role, hex]) => [
+// Colour maths. Results are rounded so exact inputs (primaries, white) give exact outputs.
+const FULL_CIRCLE = 360;
+const HALF_CIRCLE = 180;
+const HUE_SECTOR = 60;
+const HUE_GREEN_OFFSET = 2;
+const HUE_BLUE_OFFSET = 4;
+const MATH_DECIMALS = 6;
+const SRGB_LINEAR_CUTOFF = 0.04045;
+const SRGB_LINEAR_SLOPE = 12.92;
+const SRGB_OFFSET = 0.055;
+const SRGB_GAMMA = 2.4;
+const LUMA_WEIGHTS = Object.freeze([0.2126, 0.7152, 0.0722]);
+
+const roundMath = (value) => Number(value.toFixed(MATH_DECIMALS));
+const unitChannels = (hex) => channelsOf(hex).map((c) => c / BYTE);
+
+export function hueOf(hex) {
+  const [r, g, b] = unitChannels(hex);
+  const max = Math.max(r, g, b);
+  const delta = max - Math.min(r, g, b);
+  if (delta === 0) return 0;
+  let sector;
+  if (max === r) sector = ((g - b) / delta + 6) % 6;
+  else if (max === g) sector = (b - r) / delta + HUE_GREEN_OFFSET;
+  else sector = (r - g) / delta + HUE_BLUE_OFFSET;
+  return roundMath((sector * HUE_SECTOR) % FULL_CIRCLE);
+}
+
+export function hueDistance(a, b) {
+  const gap = Math.abs(hueOf(a) - hueOf(b));
+  return roundMath(Math.min(gap, FULL_CIRCLE - gap));
+}
+
+export function saturationOf(hex) {
+  const [r, g, b] = unitChannels(hex);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  if (delta === 0) return 0;
+  const lightness = (max + min) / 2;
+  return roundMath(delta / (1 - Math.abs(2 * lightness - 1)));
+}
+
+const linearChannel = (c) => (c <= SRGB_LINEAR_CUTOFF
+  ? c / SRGB_LINEAR_SLOPE
+  : ((c + SRGB_OFFSET) / (1 + SRGB_OFFSET)) ** SRGB_GAMMA);
+
+export function luminanceOf(hex) {
+  const linear = unitChannels(hex).map(linearChannel);
+  return roundMath(linear.reduce((sum, c, i) => sum + c * LUMA_WEIGHTS[i], 0));
+}
+
+const ROLE_SCENES =Object.freeze(Object.fromEntries(Object.entries(ROLE_HEX).map(([role, hex]) => [
   role,
   Object.freeze({ sky: mixHex(DARK_BASE, hex, ROLE_SKY_MIX), stage: mixHex(DARK_BASE, hex, ROLE_STAGE_MIX) }),
 ])));

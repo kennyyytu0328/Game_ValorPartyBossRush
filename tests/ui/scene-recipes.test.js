@@ -1,0 +1,106 @@
+import { describe, it, expect } from 'vitest';
+import { hueOf, hueDistance, saturationOf, luminanceOf } from '../../src/ui/3d/palette.js';
+import { SCENE_RECIPES, sceneRecipe } from '../../src/ui/3d/scene-recipes.js';
+
+const TONES = ['bright', 'mid', 'dark'];
+const FIELDS = [
+  'tone', 'dominant', 'secondaryA', 'secondaryB', 'accent', 'skyTop', 'skyHorizon', 'skyMotif',
+  'key', 'fill', 'rim', 'fogDensity', 'particleColor', 'liquidColor', 'ringColor',
+];
+const DARK_SKY_MAX_CHANNEL = 0x60;
+const BRIGHT_HORIZON_MIN = 0.35;
+const MID_HORIZON_MIN = 0.12;
+const WARM_MAX_HUE = 70;
+const WARM_MIN_HUE = 320;
+const COOL_MIN_HUE = 160;
+const COOL_MAX_HUE = 280;
+const channels = (hex) => [(hex >> 16) & 0xff, (hex >> 8) & 0xff, hex & 0xff];
+const isWarm = (hex) => hueOf(hex) <= WARM_MAX_HUE || hueOf(hex) >= WARM_MIN_HUE;
+const isCool = (hex) => hueOf(hex) >= COOL_MIN_HUE && hueOf(hex) <= COOL_MAX_HUE;
+
+describe('colour maths', () => {
+  it('hueOf, hueDistance and luminanceOf give exact values on the primaries', () => {
+    expect(hueOf(0xff0000)).toBe(0);
+    expect(hueOf(0x00ff00)).toBe(120);
+    expect(hueDistance(0xff0000, 0x0000ff)).toBe(120);
+    expect(luminanceOf(0xffffff)).toBe(1);
+    expect(luminanceOf(0x000000)).toBe(0);
+  });
+
+  it('hueDistance wraps around the circle and never exceeds 180', () => {
+    expect(hueDistance(0xff0000, 0xff0001)).toBeLessThan(1);
+    expect(hueDistance(0xff0000, 0x00ffff)).toBe(180);
+  });
+
+  it('saturationOf is 0 for greys and 1 for pure colours', () => {
+    expect(saturationOf(0x808080)).toBe(0);
+    expect(saturationOf(0xff0000)).toBe(1);
+  });
+});
+
+describe('scene recipes', () => {
+  it('holds the three samples', () => {
+    expect(Object.keys(SCENE_RECIPES).sort()).toEqual(['hub', 'stone-golem', 'void-mage']);
+    expect(SCENE_RECIPES['stone-golem'].tone).toBe('bright');
+    expect(SCENE_RECIPES['void-mage'].tone).toBe('dark');
+    expect(SCENE_RECIPES.hub.tone).toBe('dark');
+  });
+
+  it('sceneRecipe returns the record and throws on a missing id', () => {
+    expect(sceneRecipe('stone-golem')).toBe(SCENE_RECIPES['stone-golem']);
+    expect(() => sceneRecipe('nope')).toThrow('missing appearance: scene nope');
+  });
+
+  it('records are frozen all the way down', () => {
+    expect(Object.isFrozen(SCENE_RECIPES)).toBe(true);
+    Object.values(SCENE_RECIPES).forEach((r) => {
+      expect(Object.isFrozen(r)).toBe(true);
+      ['key', 'fill', 'rim'].forEach((k) => expect(Object.isFrozen(r[k])).toBe(true));
+    });
+  });
+
+  describe.each(Object.keys(SCENE_RECIPES))('%s', (id) => {
+    const r = SCENE_RECIPES[id];
+    const roles = [r.dominant, r.secondaryA, r.secondaryB, r.accent];
+
+    it('has every field and a known tone', () => {
+      FIELDS.forEach((f) => expect(r[f], f).toBeDefined());
+      expect(TONES).toContain(r.tone);
+      expect(r.key.color).toBeDefined();
+      expect(r.key.intensity).toBeGreaterThan(0);
+      expect(r.fill.sky).toBeDefined();
+      expect(r.fill.ground).toBeDefined();
+      expect(r.fill.intensity).toBeGreaterThan(0);
+      expect(r.rim.color).toBeDefined();
+      expect(r.rim.intensity).toBeGreaterThan(0);
+    });
+
+    it('spreads the four role colours around the hue wheel', () => {
+      expect(hueDistance(r.dominant, r.secondaryA)).toBeGreaterThanOrEqual(60);
+      expect(hueDistance(r.dominant, r.accent)).toBeGreaterThanOrEqual(40);
+      expect(saturationOf(r.accent)).toBeGreaterThanOrEqual(0.5);
+    });
+
+    it('mixes at least one warm and one cool role colour', () => {
+      expect(roles.some(isWarm)).toBe(true);
+      expect(roles.some(isCool)).toBe(true);
+    });
+
+    it('splits warm and cool light between key and fill', () => {
+      expect(hueDistance(r.key.color, r.fill.sky)).toBeGreaterThanOrEqual(40);
+    });
+
+    it('follows its tone in the sky', () => {
+      if (r.tone === 'bright') expect(luminanceOf(r.skyHorizon)).toBeGreaterThanOrEqual(BRIGHT_HORIZON_MIN);
+      if (r.tone === 'dark') channels(r.skyTop).forEach((c) => expect(c).toBeLessThanOrEqual(DARK_SKY_MAX_CHANNEL));
+      if (r.tone === 'mid') {
+        expect(luminanceOf(r.skyHorizon)).toBeGreaterThanOrEqual(MID_HORIZON_MIN);
+        expect(luminanceOf(r.skyHorizon)).toBeLessThanOrEqual(BRIGHT_HORIZON_MIN);
+      }
+    });
+
+    it('is lighter at the horizon than at the top', () => {
+      expect(luminanceOf(r.skyHorizon)).toBeGreaterThan(luminanceOf(r.skyTop));
+    });
+  });
+});
