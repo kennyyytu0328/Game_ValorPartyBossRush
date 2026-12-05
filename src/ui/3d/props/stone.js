@@ -13,7 +13,7 @@ import { addShadowMesh } from '../model-parts.js';
 import { glowSprite, jitter, lathe } from '../model-kit.js';
 import { mixHex } from '../palette.js';
 import { createSurfaceTexture } from '../textures.js';
-import { mergedMesh, propRand, topCap, vary } from './merge.js';
+import { mergedMesh, propRand, settle, topCap, vary } from './merge.js';
 
 const TAU = Math.PI * 2;
 const BLACK = 0x000000;
@@ -129,16 +129,6 @@ function archPieces(rand, scale, stone, band) {
   };
 }
 
-function turnAbout(piece, x, z, rotation) {
-  const { x: px = 0, z: pz = 0 } = piece;
-  return {
-    ...piece,
-    x: x + px * Math.cos(rotation) + pz * Math.sin(rotation),
-    z: z - px * Math.sin(rotation) + pz * Math.cos(rotation),
-    ry: (piece.ry ?? 0) + rotation,
-  };
-}
-
 const PILLAR_MIN = 1.5;
 const PILLAR_SPREAD = 1.4;
 
@@ -150,8 +140,8 @@ export function addRuins(root, params, _anim, recipe) {
       ? archPieces(rand, scale, stone, recipe.secondaryB)
       : pillarPieces(rand, scale, PILLAR_MIN + rand() * PILLAR_SPREAD, stone, recipe.secondaryB);
     return {
-      stones: pieces.stones.map((p) => turnAbout(p, x, z, rotation)),
-      trim: pieces.trim.map((p) => turnAbout(p, x, z, rotation)),
+      stones: pieces.stones.map((p) => settle(p, x, z, rotation)),
+      trim: pieces.trim.map((p) => settle(p, x, z, rotation)),
     };
   });
   root.add(mergedMesh(built.flatMap((b) => b.stones), { cast: true, map: createSurfaceTexture('stone'), roughness: 0.82 }));

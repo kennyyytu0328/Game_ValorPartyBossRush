@@ -15,7 +15,7 @@ import { addShadowMesh } from '../model-parts.js';
 import { jitter, lathe } from '../model-kit.js';
 import { mixHex } from '../palette.js';
 import { createSurfaceTexture } from '../textures.js';
-import { mergedMesh, propRand, vary } from './merge.js';
+import { mergedMesh, propRand, settle, vary } from './merge.js';
 
 const TAU = Math.PI * 2;
 const BLACK = 0x000000;
@@ -205,17 +205,6 @@ function logPieces(scale, bark, moss) {
     })),
     { geo: new IcosahedronGeometry(1, 0), x: -0.2 * scale, y: radius * 1.75, sx: 0.55 * scale, sy: 0.14 * scale, sz: 0.26 * scale, color: moss },
   ];
-}
-
-// Turns a piece built around the origin so the whole prop faces `rotation`, then moves it to (x, z).
-function settle(piece, x, z, rotation) {
-  const { x: px = 0, z: pz = 0 } = piece;
-  return {
-    ...piece,
-    x: x + px * Math.cos(rotation) + pz * Math.sin(rotation),
-    z: z - px * Math.sin(rotation) + pz * Math.cos(rotation),
-    ry: (piece.ry ?? 0) + rotation,
-  };
 }
 
 export function addStumps(root, params, _anim, recipe) {

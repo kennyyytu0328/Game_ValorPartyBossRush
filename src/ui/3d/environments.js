@@ -122,11 +122,11 @@ function addGround(root, bossId, { feather }) {
   root.add(ground);
 }
 
-function addOuterFloor(root, material) {
+function addOuterFloor(root, material, receiveShadow) {
   const outerFloor = new Mesh(new PlaneGeometry(OUTER_SIZE, OUTER_SIZE), material);
   outerFloor.rotation.x = -Math.PI / 2;
   outerFloor.position.y = OUTER_Y;
-  outerFloor.receiveShadow = true;
+  outerFloor.receiveShadow = receiveShadow;
   root.add(outerFloor);
 }
 
@@ -157,7 +157,7 @@ function buildLegacySetting(scene, root, bossId, liquid) {
   scene.fog = new FogExp2(preset.fog, preset.fogDensity);
   addLegacyLights(root, preset);
   addGround(root, bossId, { feather: false });
-  addOuterFloor(root, new MeshStandardMaterial({ color: preset.fog, roughness: 1 }));
+  addOuterFloor(root, new MeshStandardMaterial({ color: preset.fog, roughness: 1 }), false);
   return { ringColor: preset.ringColor, particleColor: preset.particleColor, liquidTex: legacyLiquid(root, preset, liquid) };
 }
 
@@ -167,7 +167,7 @@ function buildRecipeSetting(scene, root, bossId, recipe, liquid) {
   applySky(scene, recipe);
   addSceneLights(root, recipe);
   addGround(root, bossId, { feather: true });
-  addOuterFloor(root, new MeshStandardMaterial({ map: createOuterFloorTexture(bossId, recipe), roughness: 1 }));
+  addOuterFloor(root, new MeshStandardMaterial({ map: createOuterFloorTexture(bossId, recipe), roughness: 1 }), true);
   const water = buildLiquidShape(liquid, recipe);
   root.add(water.group);
   return { ringColor: recipe.ringColor, particleColor: recipe.particleColor, liquidTex: water.tex };
@@ -191,6 +191,45 @@ function updateParticles(ambient, dt, time) {
     posAttr.setXYZ(i, x, y, posAttr.getZ(i));
   }
   posAttr.needsUpdate = true;
+}
+
+// The object the battle scene drives: spell flashes, threat colour and the per-frame animation.
+function buildController({ root, spellLight, runeRing, runeRingMat, setting, liquid, anim, particles }) {
+  let spellFlash = 0;
+  return {
+    root,
+    pulseSpellLight(colorHex, intensity = 3.2) {
+      spellLight.color.setHex(colorHex);
+      spellLight.intensity = intensity;
+      spellFlash = intensity;
+    },
+    setThreat(progress) {
+      if (progress === null) {
+        runeRingMat.color.setHex(setting.ringColor);
+        runeRingMat.opacity = RING_OPACITY;
+      } else {
+        runeRingMat.color.setHex(0xff3030);
+        runeRingMat.opacity = 0.35 + progress * 0.48;
+      }
+    },
+    update(dt, time) {
+      runeRing.rotation.y = time * 0.14;
+      setting.liquidTex.offset.x = (setting.liquidTex.offset.x + dt * liquid.flowSpeed) % 1;
+      anim.crystals.forEach((c, i) => {
+        c.position.y = 1.95 + Math.sin(time * 2.4 + i * 1.4) * 0.12;
+        c.rotation.y = time * 1.1 + i;
+      });
+      anim.flames.forEach((f, i) => {
+        f.scale.set(1, 0.88 + Math.sin(time * 14 + i * 2.1) * 0.16, 1);
+      });
+      updateFloaters(anim.floaters, time);
+      updateParticles(particles, dt, time);
+      if (spellFlash > 0) {
+        spellFlash = Math.max(0, spellFlash - dt * 5.5);
+        spellLight.intensity = spellFlash;
+      }
+    },
+  };
 }
 
 export function buildArenaEnvironment(scene, bossId) {
@@ -219,45 +258,9 @@ export function buildArenaEnvironment(scene, bossId) {
   const anim = { crystals: [], flames: [], floaters: [] };
   for (const prop of look.props) PROP_BUILDERS[prop.kind](root, prop, anim, recipe);
 
-  const ambientParticles = buildAmbientParticles(setting.particleColor, PARTICLE_COUNT);
-  root.add(ambientParticles.points);
-
-  let spellFlash = 0;
-
-  return {
-    root,
-    pulseSpellLight(colorHex, intensity = 3.2) {
-      spellLight.color.setHex(colorHex);
-      spellLight.intensity = intensity;
-      spellFlash = intensity;
-    },
-    setThreat(progress) {
-      if (progress === null) {
-        runeRingMat.color.setHex(setting.ringColor);
-        runeRingMat.opacity = RING_OPACITY;
-      } else {
-        runeRingMat.color.setHex(0xff3030);
-        runeRingMat.opacity = 0.35 + progress * 0.48;
-      }
-    },
-    update(dt, time) {
-      runeRing.rotation.y = time * 0.14;
-      setting.liquidTex.offset.x = (setting.liquidTex.offset.x + dt * liquid.flowSpeed) % 1;
-      anim.crystals.forEach((c, i) => {
-        c.position.y = 1.95 + Math.sin(time * 2.4 + i * 1.4) * 0.12;
-        c.rotation.y = time * 1.1 + i;
-      });
-      anim.flames.forEach((f, i) => {
-        f.scale.set(1, 0.88 + Math.sin(time * 14 + i * 2.1) * 0.16, 1);
-      });
-      updateFloaters(anim.floaters, time);
-      updateParticles(ambientParticles, dt, time);
-      if (spellFlash > 0) {
-        spellFlash = Math.max(0, spellFlash - dt * 5.5);
-        spellLight.intensity = spellFlash;
-      }
-    },
-  };
+  const particles = buildAmbientParticles(setting.particleColor, PARTICLE_COUNT);
+  root.add(particles.points);
+  return buildController({ root, spellLight, runeRing, runeRingMat, setting, liquid, anim, particles });
 }
 
 export { ENV_PRESETS, PROP_BUILDERS };

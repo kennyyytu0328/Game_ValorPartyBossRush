@@ -16,6 +16,17 @@ carrier.rotation.order = 'YXZ';
 const tint = new Color();
 const mixed = new Color();
 
+// Turns a piece built around the origin so the whole prop faces `rotation`, then moves it to (x, z).
+export function settle(piece, x, z, rotation) {
+  const { x: px = 0, z: pz = 0 } = piece;
+  return {
+    ...piece,
+    x: x + px * Math.cos(rotation) + pz * Math.sin(rotation),
+    z: z - px * Math.sin(rotation) + pz * Math.cos(rotation),
+    ry: (piece.ry ?? 0) + rotation,
+  };
+}
+
 export function placed(geometry, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx } = {}) {
   carrier.position.set(x, y, z);
   carrier.rotation.set(rx, ry, rz);

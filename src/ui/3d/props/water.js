@@ -3,6 +3,7 @@
 // shore ribbon that fades into the ground, and a scatter of pebbles merged into one mesh.
 import {
   BufferGeometry,
+  Color,
   DodecahedronGeometry,
   Float32BufferAttribute,
   Group,
@@ -27,7 +28,8 @@ const SHORE_REACH = 1.25;
 const PEBBLES = 40;
 const BOULDERS = 6;
 
-const colourChannels = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+// Linear channels, the same colour handling as the merged props' vertex colours.
+const colourChannels = (hex) => new Color(hex).toArray();
 
 // ---------------------------------------------------------------- outlines
 
