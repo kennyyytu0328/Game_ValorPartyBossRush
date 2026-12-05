@@ -59,34 +59,45 @@ describe('frameBoss far plane', () => {
 });
 
 describe('frameBoss on the shrunk void mage', () => {
-  beforeAll(() => { stubCanvas(); });
-  afterAll(() => { unstubCanvas(); });
+  let rig;
+  let pedestal;
+  let frame;
+  let animateRigIdle;
 
-  it('keeps every visible vertex in frame over a full turn of the pedestal and the idle', async () => {
+  beforeAll(async () => {
+    stubCanvas();
     const { createEnemyModel } = await import('../../src/ui/3d/models.js');
-    const { animateRigIdle } = await import('../../src/ui/3d/showcase/common.js');
-    const rig = createEnemyModel({ id: 'void-mage', kind: 'boss' }, 'void-mage');
-    const pedestal = new Group();
+    ({ animateRigIdle } = await import('../../src/ui/3d/showcase/common.js'));
+    rig = createEnemyModel({ id: 'void-mage', kind: 'boss' }, 'void-mage');
+    pedestal = new Group();
     pedestal.add(rig.root);
     const { top, reach } = measureRig(rig.root);
-    const frame = frameBoss({ top: Math.max(top, rig.headHeight), reach, floorReach: PEDESTAL_REACH, fov: FOV, far: FAR });
+    frame = frameBoss({ top: Math.max(top, rig.headHeight), reach, floorReach: PEDESTAL_REACH, fov: FOV, far: FAR });
+  });
+  afterAll(() => { unstubCanvas(); });
+
+  // Largest |x| or |y| of any visible vertex in the current pose.
+  function worstExtent() {
     const point = new Vector3();
-    for (let turn = 0; turn < TURN_STEPS; turn += 1) {
-      for (const t of IDLE_TIMES) {
-        animateRigIdle(rig, t, 0);
-        pedestal.rotation.y = (turn / TURN_STEPS) * Math.PI * 2;
-        pedestal.updateMatrixWorld(true);
-        rig.root.traverse((node) => {
-          if (!node.isMesh || !node.visible) return;
-          const position = node.geometry.attributes.position;
-          for (let i = 0; i < position.count; i += 1) {
-            const p = project(frame, point.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld).toArray());
-            expect(Math.abs(p.x)).toBeLessThanOrEqual(1);
-            expect(Math.abs(p.y)).toBeLessThanOrEqual(1);
-          }
-        });
+    let worst = 0;
+    rig.root.traverse((node) => {
+      if (!node.isMesh || !node.visible) return;
+      const position = node.geometry.attributes.position;
+      for (let i = 0; i < position.count; i += 1) {
+        const p = project(frame, point.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld).toArray());
+        worst = Math.max(worst, Math.abs(p.x), Math.abs(p.y));
       }
-    }
+    });
+    return worst;
+  }
+
+  const poses = Array.from({ length: TURN_STEPS }, (_, turn) => IDLE_TIMES.map((t) => [turn, t])).flat();
+
+  it.each(poses)('keeps every visible vertex in frame at turn %i, idle time %f', (turn, t) => {
+    animateRigIdle(rig, t, 0);
+    pedestal.rotation.y = (turn / TURN_STEPS) * Math.PI * 2;
+    pedestal.updateMatrixWorld(true);
+    expect(worstExtent()).toBeLessThanOrEqual(1);
   });
 });
 
