@@ -8,7 +8,11 @@ import {
   TorusGeometry,
 } from '../vendor/three-slim.js';
 import { addShadowMesh } from '../model-parts.js';
+import { glowSprite } from '../model-kit.js';
+import { mixHex } from '../palette.js';
 import { createSurfaceTexture } from '../textures.js';
+import { mergedMesh } from './merge.js';
+import { stoneTint } from './stone.js';
 
 export function buildCrystalLantern(x, z, glowHex) {
   const g = new Group();
@@ -47,11 +51,59 @@ export function buildWarBrazier(x, z) {
   return { group: g, flame };
 }
 
-export function addLanterns(root, { spots, color }, anim) {
+const CRYSTAL_HEIGHT = 1.95;
+const GLOW_SIZE = 2.8;
+const GLOW_OPACITY = 0.55;
+const PRONGS = 3;
+const TAU = Math.PI * 2;
+
+// Pedestal, pole, collar and prongs of one lantern, all in the scene's stone colour.
+function lanternStone(x, z, stone) {
+  const base = mixHex(stone, 0x000000, 0.18);
+  const prongs = Array.from({ length: PRONGS }, (_, i) => {
+    const heading = (i / PRONGS) * TAU + 0.5;
+    return {
+      geo: new ConeGeometry(0.05, 0.7, 4), x: x + Math.sin(heading) * 0.2, y: 1.95, z: z + Math.cos(heading) * 0.2,
+      rx: Math.cos(heading) * 0.28, rz: -Math.sin(heading) * 0.28, color: stone,
+    };
+  });
+  return [
+    { geo: new CylinderGeometry(0.3, 0.46, 0.34, 6), x, y: 0.17, z, color: base },
+    { geo: new CylinderGeometry(0.14, 0.22, 1.3, 6), x, y: 0.95, z, color: stone },
+    { geo: new TorusGeometry(0.2, 0.05, 5, 12), x, y: 1.62, z, rx: Math.PI / 2, color: base },
+    ...prongs,
+  ];
+}
+
+function buildRecipeLantern(x, z, glowHex) {
+  const glowMat = new MeshStandardMaterial({
+    color: glowHex, emissive: glowHex, emissiveIntensity: 1.4, roughness: 0.2, flatShading: true,
+  });
+  const gem = new OctahedronGeometry(0.26, 0);
+  gem.scale(1, 1.5, 1);
+  const crystal = new Mesh(gem, glowMat);
+  crystal.position.set(x, CRYSTAL_HEIGHT, z);
+  const halo = glowSprite(glowHex, GLOW_SIZE);
+  halo.material.opacity = GLOW_OPACITY;
+  crystal.add(halo);
+  return crystal;
+}
+
+export function addLanterns(root, { spots, color }, anim, recipe) {
+  if (!recipe) {
+    for (const [x, z] of spots) {
+      const l = buildCrystalLantern(x, z, color);
+      root.add(l.group);
+      anim.crystals.push(l.crystal);
+    }
+    return;
+  }
+  const stone = stoneTint(recipe);
+  root.add(mergedMesh(spots.flatMap(([x, z]) => lanternStone(x, z, stone)), { cast: true, roughness: 0.75 }));
   for (const [x, z] of spots) {
-    const l = buildCrystalLantern(x, z, color);
-    root.add(l.group);
-    anim.crystals.push(l.crystal);
+    const crystal = buildRecipeLantern(x, z, color);
+    root.add(crystal);
+    anim.crystals.push(crystal);
   }
 }
 

@@ -207,7 +207,7 @@ export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
       if (it.crownRing) it.crownRing.rotation.z = t * 1.4;
     }
     renderer.render(scene, camera);
-  });
+  }, scene);
 
   return {
     active: true,

@@ -133,7 +133,7 @@ export function createTitleShowcase({ container }) {
     }
     updateParticles(embers, dt, t);
     renderer.render(scene, camera);
-  });
+  }, scene);
 
   return { active: true, dispose: stop };
 }

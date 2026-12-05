@@ -1,15 +1,20 @@
-import { buildStylizedTree, buildGiantMushroom } from './nature.js';
-import { buildRockCluster, buildWarBanner } from './stone.js';
+import { buildGiantMushroom, addFlowers, addGrass, addStumps, addTrees } from './nature.js';
+import { addCrystals, addRocks, addRuins, addShards, buildWarBanner } from './stone.js';
+import { addBackdrop } from './backdrop.js';
 import { addLanterns, addBraziers } from './lights.js';
 
-// Prop kinds usable in BOSS_LOOK[*].props; each takes (root, params, anim).
+// Prop kinds usable in BOSS_LOOK[*].props; each takes (root, params, anim, recipe).
+// anim is { crystals, flames, floaters }; recipe is the scene recipe, or undefined for a legacy arena.
 export const PROP_BUILDERS = {
-  rocks: (root, { spots, color, accent, texture }) => {
-    for (const [x, z, s] of spots) root.add(buildRockCluster(x, z, s, color, accent, texture));
-  },
-  trees: (root, { spots }) => {
-    for (const [x, z, s] of spots) root.add(buildStylizedTree(x, z, s));
-  },
+  rocks: addRocks,
+  trees: addTrees,
+  grass: addGrass,
+  flowers: addFlowers,
+  stumps: addStumps,
+  ruins: addRuins,
+  crystals: addCrystals,
+  shards: addShards,
+  backdrop: addBackdrop,
   mushrooms: (root, { spots }) => {
     for (const [x, z, s, cap, glow] of spots) root.add(buildGiantMushroom(x, z, s, cap, glow));
   },

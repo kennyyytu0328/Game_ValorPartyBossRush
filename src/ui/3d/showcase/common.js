@@ -14,6 +14,7 @@ import {
   WebGLRenderer,
 } from '../vendor/three-slim.js';
 import { createGlowTexture } from '../textures.js';
+import { disposeTree } from '../budget.js';
 
 export const BOSS_THEME = {
   'stone-golem': { floor: 0x3b7346, ring: 0x5ce6ff },
@@ -126,7 +127,8 @@ export function animateRigIdle(rig, t, phase = 0) {
   }
 }
 
-export function startLoop(container, renderer, camera, onFrame) {
+// Passing the scene lets the returned stop function release its geometry and materials as well.
+export function startLoop(container, renderer, camera, onFrame, scene = null) {
   let disposed = false;
   let rafId = null;
   let last = globalThis.performance.now();
@@ -157,6 +159,7 @@ export function startLoop(container, renderer, camera, onFrame) {
     disposed = true;
     if (rafId !== null) globalThis.cancelAnimationFrame(rafId);
     if (ro) ro.disconnect();
+    if (scene) disposeTree(scene);
     renderer.dispose();
     renderer.domElement.remove();
   };

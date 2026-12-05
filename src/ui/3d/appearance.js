@@ -6,9 +6,17 @@ const PROJ_SPORE = 0x52ffc8;
 const PROJ_FROST = 0x7dd3fc;
 const PROJ_VOID = 0xd946ef;
 
+// Placement rules every prop spot obeys: nothing closer to the arena centre than PROP_KEEP_OUT, and nothing
+// in front of the party (z > FRONT_LINE) unless it stands at least FRONT_SIDE_MIN to the side. The camera
+// looks from the hero side towards the boss, so a tall prop in that strip would hide a stand position.
+export const PROP_KEEP_OUT = 6.0;
+
 const VOID_ROCK = 0x9a88b8;
+const VOID_MAGE_ROCK = 0xc4b4e4;
 const VOID_ROCK_GLOW = 0xa21caf;
 const VOID_ORCHID = 0xd946ef;
+const VOID_LANTERN_GOLD = 0xf2b640;
+const VOID_POOL = { shape: 'pond', at: [9.0, -7.4] };
 // Fresh arrays per call so no two bosses share a mutable spot list.
 const voidLanternSpots = () => [[-6.0, -3.8], [6.0, -3.8], [-6.8, 3.0], [6.8, 3.0], [-4.2, -7.2], [4.2, -7.2]];
 const VOID_LANTERNS_SMALL = 4;
@@ -20,14 +28,18 @@ const CALM_EMISSIVE = 0.35;
 const CALM_FLOW = 0.18;
 const VOID_EMISSIVE = 0.7;
 const VOID_FLOW = 0.08;
+const STAR_EMISSIVE = 0.9;
+const STAR_FLOW = 0.05;
 
 const LIQUID_FEEL = {
   lava: { emissiveIntensity: LAVA_EMISSIVE, flowSpeed: LAVA_FLOW },
   void: { emissiveIntensity: VOID_EMISSIVE, flowSpeed: VOID_FLOW },
+  star: { emissiveIntensity: STAR_EMISSIVE, flowSpeed: STAR_FLOW },
 };
 const CALM_FEEL = { emissiveIntensity: CALM_EMISSIVE, flowSpeed: CALM_FLOW };
 
-const liquid = (kind) => ({ kind, ...(LIQUID_FEEL[kind] ?? CALM_FEEL) });
+// `shape` ('pond' | 'river') and `at` ([x, z]) are only set for arenas built from scene recipes.
+const liquid = (kind, placement = {}) => ({ kind, ...(LIQUID_FEEL[kind] ?? CALM_FEEL), ...placement });
 
 // Each factory returns fresh arrays so no two bosses share a mutable spot list.
 const volcanicRockSpots = () => [
@@ -35,24 +47,82 @@ const volcanicRockSpots = () => [
   [-9.8, 1.4, 1.45], [9.8, 1.6, 1.45], [0, -10.2, 2.1],
 ];
 
-const forestProps = () => [
+const MEADOW_ROCK = 0xdcd8c8;
+const MEADOW_LANTERN = 0x3fd6e0;
+const MEADOW_STREAM = { shape: 'river', at: [0, 0] };
+
+// Sunlit meadow of stage 1-1. Spots are [x, z, scale]; the stream arcs round the back-right edge of the
+// ground (radius about 12) so nothing is placed on it.
+const meadowProps = () => [
+  { kind: 'backdrop', shape: 'trees' },
   {
     kind: 'rocks',
     spots: [
-      [-8.5, -5.5, 1.35], [-6.8, -7.8, 1.1], [7.8, -4.2, 1.2], [9.2, 0.8, 1.15],
-      [-9.5, 1.5, 1.25], [8.5, 4.8, 0.95], [-8.2, 5.2, 0.9],
+      [-8.8, -5.2, 1.35], [-6.0, -9.0, 1.15], [-10.4, 0.4, 1.25], [-8.6, 4.8, 1.05], [9.9, 1.6, 1.2],
+      [3.4, -9.4, 0.95], [7.2, -6.6, 1.1], [9.6, 6.0, 0.95], [-9.4, 7.0, 0.9],
     ],
-    color: 0x6b7b85,
-    accent: 0x3f8f4e,
+    color: MEADOW_ROCK,
+    accent: 0x5fa83a,
+    texture: 'moss-stone',
   },
   {
     kind: 'trees',
+    spots: [[-10.6, -6.4, 0.9], [-4.2, -10.4, 1.0], [-12.4, -2.4, 0.85], [12.8, 4.6, 0.85]],
+  },
+  {
+    kind: 'stumps',
+    spots: [[-11.2, -4.0, 1.1, 0.4, 'stump'], [-6.8, -8.0, 1.2, 0.5, 'log'], [7.6, 7.4, 1.0, 0, 'stump'], [-7.6, 8.0, 0.9, 1.2, 'stump']],
+  },
+  {
+    kind: 'grass',
     spots: [
-      [-9.8, -7.2, 1.2], [-4.8, -9.2, 1.35], [4.5, -9.0, 1.25], [10.2, -5.8, 1.15],
-      [-10.8, -1.5, 1.1], [10.5, 2.5, 1.0],
+      [-7.4, -3.6, 1.1], [-9.8, -3.0, 1.2], [-5.3, -7.4, 1.0], [-7.9, -7.4, 1.2], [-9.2, 2.8, 1.1], [-8.0, 1.6, 0.9],
+      [-7.2, 5.6, 1.0], [-10.2, 6.0, 1.1], [2.2, -8.6, 1.1], [5.0, -8.4, 1.0], [6.2, -5.4, 1.1], [8.4, -4.2, 1.0],
+      [8.2, 0.4, 1.0], [8.8, 3.2, 1.1], [7.3, 5.2, 1.0], [10.4, 5.2, 1.1], [6.6, 8.0, 0.9], [-3.6, -8.6, 1.0],
+      [-1.0, -9.6, 1.1], [11.2, 1.0, 1.0],
     ],
   },
-  { kind: 'lanterns', spots: [[-6.5, -3.5], [6.5, -3.5], [-6.8, 3.6], [6.8, 3.6]], color: 0x4de6ff },
+  {
+    kind: 'flowers',
+    spots: [
+      [-8.4, -1.8, 1.0], [-6.6, -6.2, 1.1], [-9.0, 3.6, 1.0], [-6.9, 6.4, 1.0], [4.0, -8.1, 1.0],
+      [7.4, -2.4, 1.1], [9.2, 2.0, 1.0], [8.4, 6.4, 1.0], [-4.6, -9.6, 1.0],
+    ],
+  },
+  { kind: 'lanterns', spots: [[-6.6, -3.4], [6.6, -3.4], [-7.0, 3.4], [7.0, 3.4]], color: MEADOW_LANTERN },
+];
+
+// Dark void of stage 4-3. Spots are [x, z, scale], with [rotation, kind] for ruins and [height] for shards.
+const voidMageProps = () => [
+  { kind: 'backdrop', shape: 'islands' },
+  {
+    kind: 'rocks',
+    spots: [[-9.4, -1.0, 1.2], [-6.4, -8.6, 1.05], [3.6, -10.0, 1.1], [10.2, 0.2, 1.2], [-9.0, 6.2, 0.95], [9.6, 6.8, 1.05]],
+    color: VOID_MAGE_ROCK,
+    accent: VOID_ROCK_GLOW,
+    texture: 'stone',
+  },
+  {
+    kind: 'ruins',
+    spots: [
+      [0, -11.2, 1.3, 0, 'arch'], [-8.0, -6.6, 1.2, 0, 'pillar'], [-10.8, -3.0, 1.1, 0.5, 'pillar'],
+      [6.0, -10.6, 1.2, 0.3, 'pillar'], [-9.8, 2.8, 1.1, 0, 'pillar'], [10.8, 2.6, 1.0, 0.8, 'pillar'],
+      [-8.4, 6.8, 1.0, 0.4, 'pillar'],
+    ],
+  },
+  {
+    kind: 'crystals',
+    spots: [[-7.2, -9.4, 1.2], [4.4, -9.0, 1.1], [-10.6, -4.8, 1.2], [11.0, -1.2, 1.2], [-8.2, 4.4, 1.0], [8.6, 5.0, 1.0]],
+  },
+  {
+    kind: 'shards',
+    spots: [
+      [-6.8, -3.6, 0.9, 3.2], [7.2, -2.2, 0.8, 2.8], [-10.0, 0.8, 1.0, 3.6], [10.4, 2.4, 0.9, 3.0],
+      [-3.6, -8.4, 0.8, 2.6], [3.8, -9.4, 0.9, 3.4], [-9.2, 5.6, 0.8, 2.4], [9.0, 6.0, 0.8, 2.6],
+      [-12.0, -3.4, 1.0, 4.2], [12.0, -1.0, 1.0, 4.2],
+    ],
+  },
+  { kind: 'lanterns', spots: voidLanternSpots().slice(0, VOID_LANTERNS_BIG), color: VOID_LANTERN_GOLD },
 ];
 
 const caveProps = () => [
@@ -110,8 +180,8 @@ const voidProps = (lanternCount) => [
   { kind: 'lanterns', spots: voidLanternSpots().slice(0, lanternCount), color: VOID_ORCHID },
 ];
 
-const bossRecord = (model, ranged, projColor, liquidKind, props) => ({
-  model, ranged, projColor, liquid: liquid(liquidKind), props,
+const bossRecord = (model, ranged, projColor, liquidSpec, props) => ({
+  model, ranged, projColor, liquid: typeof liquidSpec === 'string' ? liquid(liquidSpec) : liquidSpec, props,
 });
 
 const GLOW_EMBER = 0xff5a1f;
@@ -120,7 +190,7 @@ const ICE_AURORA = 0x5eead4;
 const ICE_SKY = 0x38bdf8;
 
 export const BOSS_LOOK = {
-  'stone-golem': bossRecord('stone-golem', false, PROJ_DEFAULT, 'water', forestProps()),
+  'stone-golem': bossRecord('stone-golem', false, PROJ_DEFAULT, liquid('water', MEADOW_STREAM), meadowProps()),
   'spore-king': bossRecord('spore-king', true, PROJ_SPORE, 'spore', caveProps()),
   'goblin-chief': bossRecord('goblin-chief', false, PROJ_DEFAULT, 'lava', goblinProps()),
   'lava-colossus': bossRecord('lava-colossus', false, PROJ_DEFAULT, 'lava', volcanicProps(GLOW_EMBER, false)),
@@ -131,7 +201,7 @@ export const BOSS_LOOK = {
   'frost-wyrm': bossRecord('frost-wyrm', true, PROJ_FROST, 'ice', frostProps(ICE_AURORA)),
   'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_VOID, 'void', voidProps(VOID_LANTERNS_SMALL)),
   'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_VOID, 'void', voidProps(VOID_LANTERNS_SMALL)),
-  'void-mage': bossRecord('void-mage', true, PROJ_VOID, 'void', voidProps(VOID_LANTERNS_BIG)),
+  'void-mage': bossRecord('void-mage', true, PROJ_VOID, liquid('star', VOID_POOL), voidMageProps()),
 };
 
 export const MINION_LOOK = {

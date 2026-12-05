@@ -16,6 +16,7 @@ import {
   WebGLRenderer,
 } from './vendor/three-slim.js';
 import { buildArenaEnvironment } from './environments.js';
+import { disposeTree } from './budget.js';
 import { createEnemyModel, createHeroModel } from './models.js';
 import { flashRig, clearFlash } from './model-parts.js';
 import { createVfxManager } from './vfx.js';
@@ -71,6 +72,7 @@ function createNoopScene() {
     pulseUltimate() {},
     setPaused() {},
     projectUnit() { return null; },
+    stats() { return { calls: 0, triangles: 0 }; },
     dispose() {},
   };
 }
@@ -617,6 +619,10 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
     pulseUltimate,
     setPaused(isPaused) { paused = Boolean(isPaused); },
     projectUnit,
+    stats() {
+      const { calls, triangles } = renderer.info.render;
+      return { calls, triangles };
+    },
     dispose() {
       disposed = true;
       if (rafId !== null) globalThis.cancelAnimationFrame(rafId);
@@ -624,6 +630,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       vfx.dispose();
+      disposeTree(scene);
       renderer.dispose();
       canvas.remove();
     },

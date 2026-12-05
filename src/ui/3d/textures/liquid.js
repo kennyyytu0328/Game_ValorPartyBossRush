@@ -6,10 +6,25 @@ const LIQUID_PALETTES = {
   lava: { base: '#9e1c0e', mid: '#ff5500', hi: '#ffe46b' },
   ice: { base: '#0c4a6e', mid: '#38bdf8', hi: '#e0f2fe' },
   void: { base: '#2e1065', mid: '#a21caf', hi: '#f0abfc' },
+  star: { base: '#0b1646', mid: '#2f6fd0', hi: '#cfeaff', sparkle: true },
 };
 
 // Every liquid kind createLiquidTexture draws on purpose; any other name falls back to water.
 export const LIQUID_KINDS = Object.freeze(Object.keys(LIQUID_PALETTES));
+
+const SPARKLE_COUNT = 46;
+
+// Tiny bright points, like stars mirrored in a night pool.
+function paintSparkles(ctx, rand, size, colour) {
+  ctx.fillStyle = colour;
+  for (let i = 0; i < SPARKLE_COUNT; i += 1) {
+    ctx.globalAlpha = 0.45 + rand() * 0.5;
+    ctx.beginPath();
+    ctx.arc(rand() * size, rand() * size, 0.8 + rand() * 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
 
 // Seamless repeatable animated liquid texture (see LIQUID_KINDS)
 export function createLiquidTexture(kind = 'water') {
@@ -39,6 +54,7 @@ export function createLiquidTexture(kind = 'water') {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    if (p.sparkle) paintSparkles(ctx, rand, size, p.hi);
     return finishTexture(canvas, { repeat: true, rx: 3, ry: 1 });
   });
 }

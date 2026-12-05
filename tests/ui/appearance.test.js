@@ -4,8 +4,9 @@ import { HEROES } from '../../src/data/heroes.js';
 import { CHAPTER_BY_ID, playableChapters } from '../../src/data/chapters.js';
 import { HUB_SCENE, chapterScene } from '../../src/ui/3d/palette.js';
 import {
-  BOSS_LOOK, MINION_LOOK, CHAPTER_LOOK, bossLook, minionLook, chapterLook,
+  BOSS_LOOK, MINION_LOOK, CHAPTER_LOOK, PROP_KEEP_OUT, bossLook, minionLook, chapterLook,
 } from '../../src/ui/3d/appearance.js';
+import { SCENE_RECIPES } from '../../src/ui/3d/scene-recipes.js';
 import { ENEMY_BUILDERS } from '../../src/ui/3d/models.js';
 import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
 import { ENV_PRESETS, PROP_BUILDERS } from '../../src/ui/3d/environments.js';
@@ -20,7 +21,7 @@ const MINION_IDS = [...new Set(BOSSES.flatMap((b) => Object.keys(b.minions ?? {}
 describe('boss appearance tables', () => {
   it.each(BOSSES.map((b) => b.id))('%s has a complete appearance record', (id) => {
     expect(BOSS_LOOK[id]).toBeDefined();
-    expect(ENV_PRESETS[id]).toBeDefined();
+    expect(ENV_PRESETS[id] ?? SCENE_RECIPES[id]).toBeDefined();
     expect(GROUND_THEMES[id]).toBeDefined();
     expect(BOSS_THEME[id]).toBeDefined();
     expect(typeof ENEMY_BUILDERS[BOSS_LOOK[id].model]).toBe('function');
@@ -59,6 +60,29 @@ describe('map surface textures', () => {
   it.each(maps)('chapter %s uses surface kinds that are actually drawn', (_id, map) => {
     expect(SURFACE_KINDS).toContain(map.rockTexture);
     if (map.crownTexture !== 'rock') expect(SURFACE_KINDS).toContain(map.crownTexture);
+  });
+});
+
+describe('arena prop placement', () => {
+  const FRONT_Z = 4.5;
+  const FRONT_MIN_X = 6.5;
+  const spotsOf = (id) => BOSS_LOOK[id].props.flatMap((p) => (p.spots ?? []).map((spot) => [p.kind, spot]));
+
+  it.each(Object.keys(BOSS_LOOK))('%s keeps props out of the stand area and the camera line', (id) => {
+    for (const [kind, [x, z]] of spotsOf(id)) {
+      expect(Math.hypot(x, z), `${kind} at ${x},${z}`).toBeGreaterThanOrEqual(PROP_KEEP_OUT);
+      if (z > FRONT_Z) expect(Math.abs(x), `${kind} at ${x},${z}`).toBeGreaterThanOrEqual(FRONT_MIN_X);
+    }
+  });
+
+  it.each(['stone-golem', 'void-mage'])('%s uses at least four distinct prop kinds', (id) => {
+    expect(new Set(BOSS_LOOK[id].props.map((p) => p.kind)).size).toBeGreaterThanOrEqual(4);
+  });
+
+  it.each(['stone-golem', 'void-mage'])('%s has a shaped liquid with a position', (id) => {
+    const { shape, at } = BOSS_LOOK[id].liquid;
+    expect(['pond', 'river']).toContain(shape);
+    expect(at).toHaveLength(2);
   });
 });
 

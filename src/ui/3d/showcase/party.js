@@ -137,7 +137,7 @@ export function createPartyShowcase({ container, bossId }) {
       animateRigIdle(item.rig, t, item.phase);
     }
     renderer.render(scene, camera);
-  });
+  }, scene);
 
   return {
     active: true,

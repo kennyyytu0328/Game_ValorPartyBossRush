@@ -107,7 +107,7 @@ export function createTurntableShowcase({ container, kind, id }) {
     animateRigIdle(rig, t, 0);
     updateParticles(particles, dt, t);
     renderer.render(scene, camera);
-  });
+  }, scene);
 
   return {
     active: true,

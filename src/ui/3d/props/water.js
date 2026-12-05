@@ -1,0 +1,169 @@
+// Shaped liquids with a shoreline (spec 5.4): a river bending round the back-right edge of the ground disc
+// (where the painted damp band lies) or a pond with a wobbling outline. Each is a water ribbon, a soft
+// shore ribbon that fades into the ground, and a scatter of pebbles merged into one mesh.
+import {
+  BufferGeometry,
+  DodecahedronGeometry,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+} from '../vendor/three-slim.js';
+import { mixHex } from '../palette.js';
+import { createLiquidTexture } from '../textures.js';
+import { mergedMesh, propRand } from './merge.js';
+import { stoneTint } from './stone.js';
+
+const TAU = Math.PI * 2;
+const BLACK = 0x000000;
+const WHITE = 0xffffff;
+const WATER_Y = 0.03;
+const SHORE_Y = 0.012;
+const SEGMENTS = 44;
+// Angles run from +x through +z, the same convention as the painted ground (z grows towards the camera).
+const RIVER = { radius: 12.3, from: -1.52, to: -0.06, half: 1.5 };
+const POND_RADIUS = 3;
+const SHORE_REACH = 1.25;
+const PEBBLES = 40;
+const BOULDERS = 6;
+
+const colourChannels = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+
+// ---------------------------------------------------------------- outlines
+
+function riverFrames() {
+  return Array.from({ length: SEGMENTS + 1 }, (_, i) => {
+    const t = i / SEGMENTS;
+    const angle = RIVER.from + (RIVER.to - RIVER.from) * t;
+    const half = RIVER.half * (0.82 + 0.18 * Math.sin(t * 7 + 1)) * (0.62 + 0.38 * Math.sin(Math.PI * t));
+    return { t, x: Math.cos(angle) * RIVER.radius, z: Math.sin(angle) * RIVER.radius, nx: Math.cos(angle), nz: Math.sin(angle), half };
+  });
+}
+
+function pondFrames([cx, cz], size) {
+  return Array.from({ length: SEGMENTS + 1 }, (_, i) => {
+    const t = i / SEGMENTS;
+    const angle = t * TAU;
+    const half = size * (1 + 0.13 * Math.sin(2 * angle + 0.7) + 0.09 * Math.sin(3 * angle + 2.1) + 0.05 * Math.sin(5 * angle + 4));
+    return { t, x: cx, z: cz, nx: Math.cos(angle), nz: Math.sin(angle), half };
+  });
+}
+
+// ---------------------------------------------------------------- ribbons
+
+// Builds a strip between cross-section lines. A line places a vertex at centre + normal * (k * half + extra).
+function ribbon(frames, lines, uvOf, y) {
+  const positions = [];
+  const colours = [];
+  const uvs = [];
+  frames.forEach((f) => {
+    lines.forEach((line) => {
+      const reach = line.k * f.half + line.extra;
+      const x = f.x + f.nx * reach;
+      const z = f.z + f.nz * reach;
+      positions.push(x, y, z);
+      colours.push(...colourChannels(line.colour), line.alpha);
+      uvs.push(...uvOf(x, z, f.t, line));
+    });
+  });
+  const indices = [];
+  const stride = lines.length;
+  for (let i = 0; i < frames.length - 1; i += 1) {
+    for (let j = 0; j < stride - 1; j += 1) {
+      const a = i * stride + j;
+      const b = a + stride;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new Float32BufferAttribute(colours, 4));
+  geo.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function shoreColours(recipe) {
+  if (recipe.tone === 'dark') {
+    return [mixHex(recipe.liquidColor, BLACK, 0.55), mixHex(recipe.dominant, WHITE, 0.3)];
+  }
+  return [mixHex(recipe.secondaryA, BLACK, 0.5), mixHex(recipe.secondaryA, recipe.dominant, 0.15)];
+}
+
+function shoreLines(shape, recipe) {
+  const [wet, dry] = shoreColours(recipe);
+  const sides = shape === 'river' ? [-1, 1] : [1];
+  const ordered = (side) => [
+    { k: side, extra: SHORE_REACH * side, colour: dry, alpha: 0 },
+    { k: side, extra: SHORE_REACH * 0.4 * side, colour: dry, alpha: 0.9 },
+    { k: side, extra: -0.3 * side, colour: wet, alpha: 1 },
+  ];
+  return sides.flatMap((side) => (side < 0 ? ordered(side) : ordered(side).reverse()));
+}
+
+function waterLines(shape) {
+  return shape === 'river'
+    ? [{ k: -1, extra: 0, colour: WHITE, alpha: 1 }, { k: 1, extra: 0, colour: WHITE, alpha: 1 }]
+    : [{ k: 0, extra: 0, colour: WHITE, alpha: 1 }, { k: 1, extra: 0, colour: WHITE, alpha: 1 }];
+}
+
+// ---------------------------------------------------------------- pebbles
+
+function pebbleParts(rand, frames, recipe, shape) {
+  const stone = stoneTint(recipe);
+  return Array.from({ length: PEBBLES + BOULDERS }, (_, i) => {
+    const f = frames[Math.floor(rand() * (frames.length - 1))];
+    const side = shape === 'river' && rand() < 0.5 ? -1 : 1;
+    const size = i >= PEBBLES ? 0.26 + rand() * 0.2 : 0.07 + rand() * 0.1;
+    const reach = side * (f.half + 0.15 + rand() * 0.95);
+    return {
+      geo: new DodecahedronGeometry(1, 0),
+      x: f.x + f.nx * reach, y: size * 0.3, z: f.z + f.nz * reach,
+      sx: size * 1.2, sy: size * 0.6, sz: size, ry: rand() * TAU,
+      color: mixHex(stone, rand() < 0.5 ? BLACK : WHITE, 0.1 + rand() * 0.25),
+    };
+  });
+}
+
+// ---------------------------------------------------------------- assembly
+
+function waterMaterial(liquid, recipe, tex) {
+  return new MeshStandardMaterial({
+    color: WHITE,
+    map: tex,
+    emissive: recipe.liquidColor,
+    emissiveMap: tex,
+    emissiveIntensity: liquid.emissiveIntensity,
+    roughness: 0.18,
+    metalness: 0.25,
+    transparent: true,
+    opacity: 0.92,
+    depthWrite: false,
+  });
+}
+
+function shoreMaterial(recipe) {
+  return new MeshStandardMaterial({
+    vertexColors: true, transparent: true, depthWrite: false, roughness: 0.9, metalness: 0,
+    emissive: recipe.tone === 'dark' ? recipe.liquidColor : 0x000000, emissiveIntensity: recipe.tone === 'dark' ? 0.25 : 0,
+  });
+}
+
+export function buildLiquidShape(liquid, recipe) {
+  const frames = liquid.shape === 'river' ? riverFrames() : pondFrames(liquid.at, POND_RADIUS);
+  const tex = createLiquidTexture(liquid.kind);
+  const planar = (x, z) => [(x - frames[0].x) / (2 * POND_RADIUS) + 0.5, (z - frames[0].z) / (2 * POND_RADIUS) + 0.5];
+  const along = (_x, _z, t, line) => [t, line.k > 0 ? 1 : 0];
+  const shore = new Mesh(ribbon(frames, shoreLines(liquid.shape, recipe), along, SHORE_Y), shoreMaterial(recipe));
+  const water = new Mesh(ribbon(frames, waterLines(liquid.shape), liquid.shape === 'river' ? along : planar, WATER_Y), waterMaterial(liquid, recipe, tex));
+  shore.receiveShadow = true;
+  water.receiveShadow = true;
+  shore.renderOrder = -1;
+  const rand = propRand('liquid', { spots: [liquid.shape, liquid.at] });
+  const stones = mergedMesh(pebbleParts(rand, frames, recipe, liquid.shape), { roughness: 0.9 });
+  const group = new Group();
+  group.add(shore, water, stones);
+  return { group, tex };
+}
+
