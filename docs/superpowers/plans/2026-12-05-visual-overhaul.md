@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- No change to gameplay, numbers, abilities, star conditions, text, or screen layout.
+- No change to gameplay, numbers, abilities, star conditions, text, or screen layout. Only exception: the battle HUD overlaps fixed in Task 24A (user ruling at the gate, spec 5.13 item 8).
 - No image, model or audio files; no new runtime packages. `background_example.jpg` is a reference only: never commit it, never load it.
 - Only three.js classes exported by `src/ui/3d/vendor/three-slim.js`; new ones are added through `tools/build-three-vendor.mjs` (Task 2).
 - Rig contract unchanged: an enemy builder is `(body, flashMeshes, orbitals) => { leftArm, rightArm, headHeight, radius, idle? }`. `idle` is the only addition.
@@ -27,13 +27,15 @@
   | Minion | 1,500 | 8 | 2 |
   | Hero | 3,000 | 18 | 4 |
   | Arena (ground, props, backdrop) | 30,000 | 90 | 30 |
-  | Whole battle (arena + boss + 5 heroes + 6 minions) | 80,000 | 270 | meshes + casters ≤ 380 |
+  | Whole battle (arena + boss + 5 heroes + 6 minions, markers included) | 80,000 | 300 | meshes + casters ≤ 380 |
+
+  Boss, minion and hero caps count the model only: the shared overlays (base ring, focus ring and their dark backings) are excluded and counted in the whole battle. The whole-battle mesh cap was 270, below the sum of its parts (273) before markers; raised to 300 at the gate. The draw-call cap (380) is unchanged.
 
   Today's baseline, measured 2026-12-05: boss 16–27 meshes / 300–1,600 triangles, arena 37–69 meshes / 1,100–3,300 triangles, hero 16–20 meshes / ~1,000 triangles; nearly every mesh casts a shadow.
 - Textures: ground and sky ≤ 1024², everything else ≤ 512², built once and cached.
 - Builders are deterministic: use the seeded generator, never `Math.random`, so two rigs of one boss are identical.
 - Materials are never shared between two rigs (the locked-silhouette dimming mutates them); sharing inside one rig is fine.
-- Single-file build may grow by at most 200 KB over the Task 1 baseline.
+- Single-file build may grow by at most 560 KB over the Task 1 baseline (was 200 KB; raised by the user at the gate, no simplification pass). After every task from 13A on, record `dist/valor-party.html` size and its delta in the ledger.
 - Source files under `src/` (vendor excluded) ≤ 800 lines; functions < 50 lines; nesting ≤ 4. No `console.log`, no unnamed magic numbers.
 - JS: build new objects instead of mutating shared references.
 - Commit format `<type>: <description>`. Commit only after the user has said commits are allowed for this plan.
@@ -334,39 +336,135 @@ Shape (spec 5.5): floating with no legs, robe hem dissolving into void wisps; hi
 
 - [ ] **Step 1:** Show the user the before/after screenshots and the report; ask them to open 1-1 and 4-3 on a laptop and on the tablet.
 - [ ] **Step 2:** Do not start Phase 3 until the user says the direction is approved.
-- [ ] **Step 3:** Write the user's adjustments back into the spec (section 5) and revise Tasks 14–26 of this plan to match. If the tablet is not smooth, tighten the budget table first.
+- [x] **Step 3:** Write the user's adjustments back into the spec (section 5) and revise Tasks 14–26 of this plan to match. If the tablet is not smooth, tighten the budget table first.
+
+Gate answered 2026-12-05: direction approved. The eight rulings are in spec 5.13. The user did not report a tablet result, so the budget table is unchanged apart from the mesh arithmetic fix. Tasks 13A–13F were added from the rulings and the whole-branch review (`branch-review.md` F1–F6 in the plan workspace); Tasks 14–26 were revised to match.
+
+---
+
+## Phase 2b — Gate follow-ups (before Phase 3)
+
+13A and 13B carry the user's rulings on the two samples. 13C–13F lay the foundation the whole-branch review asked for before ten more scenes and bosses copy today's shortcuts. Deferred Minors in the ledger that touch the same files ride along with the task that edits those files. Review: Opus per task; Fable for 13C, 13D and 13E (architecture).
+
+### Task 13A: Sample scenes — no battle sky, brighter void floor
+
+**Files:** Modify `src/ui/3d/environments.js`, `src/ui/3d/sky.js`, `src/ui/3d/scene-recipes.js`, the void painter, `tests/ui/markers.test.js`, `tests/ui/scene-recipes.test.js`.
+
+**Interfaces — produces:**
+- `applyBattleBackground(scene, recipe) → void` in `sky.js`: `scene.background = new Color(recipe.skyHorizon)` and the same `FogExp2` as today. The battle path calls it instead of `applySky`; no sky canvas is painted when a battle starts. `applySky` stays for the showcases (Task 18).
+- `skyMotif` becomes optional in a recipe. When present it must be a `SKY_MOTIFS` key. Battle-only recipes (`stone-golem`, `void-mage`) drop it; `hub` keeps it.
+
+- [ ] **Step 1: Failing tests**
+  - Building the `stone-golem` and `void-mage` arenas paints no sky texture: `scene.background` is a `Color` equal to `recipe.skyHorizon`, and fog colour equals it too.
+  - `scene-recipes.test.js`: `skyMotif` is checked only when present.
+- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** PASS.
+- [ ] **Step 5:** Raise the void arena (4-3) floor to about main's brightness. Measure it with the same probe as the gate numbers. The floor must reach ≥ 58 (main 61, gate 42). The scene must still read as purple, the `dark` tone rule must still pass, and the markers must stay readable. Record the floor and the star mage's brightness.
+- [ ] **Step 6:** Browser (controller): 1-1 and 4-3 at 1366×768 and 1024×768, idle and one cast; compare with `sample/` sheets.
+- [ ] **Step 7:** Commit `fix: drop the unseen battle sky and brighten the void arena floor`.
+
+### Task 13B: Sample bosses — smaller Void Mage, softer flash, dark on death
+
+**Files:** Modify `src/ui/3d/bosses/void-mage.js` (or its parts file), `src/ui/3d/bosses/ch1.js`, `src/ui/3d/model-parts.js`, `src/ui/3d/battle-scene.js` (flash call only), `tests/ui/boss-models.test.js`, `tests/ui/budget.test.js`.
+
+**Interfaces — produces:**
+- `flashRig(flashMeshes, amount)` scales each mesh's flash by its base colour: a light body gets a weaker flash than a dark one (for example `amount × (1 − k × luminanceOf(baseColor))`, `k` named). Dark bodies keep today's strength.
+- `applyDeathLook(rig)` additionally hides every `userData.isGlow` sprite and sets every emissive material in the rig to intensity 0. `restoreDeathLook(rig)` returns each to the exact earlier value. Nothing in the battle loop relights a dead rig.
+- Void Mage scaled down so its top (collar tips, staff star) is ≥ 40 px lower on screen at 1366×768; `headHeight` matches the new measured top.
+
+- [ ] **Step 1: Failing tests**
+  - Flash: base colour `0xc8c8c8` at amount 0.85 ends with an effective intensity ≤ 0.45; base `0x302040` keeps ≥ 0.8; `clearFlash` restores both exactly.
+  - Death look, `it.each(REBUILT)`: after `applyDeathLook`, no `isGlow` node is visible and every emissive intensity is 0; after `clearFlash` it is still 0; after `restoreDeathLook` every value equals the value before death.
+  - Void Mage: rig top (measured bounding box) is lower than at the gate by at least the scale change; `|headHeight − measured head top| ≤ 0.15`.
+- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** PASS, `npx vitest run tests/ui/rig-dim.test.js tests/ui/appearance.test.js` → PASS.
+- [ ] **Step 5:** Browser (controller): golem hit frame shows shading, not a white blob; mage clears the top bar at 1366×768 (and is no worse than main at 548 and below); both deaths go dark; info cards still fit; 4-3 locked silhouette still shows no glow.
+- [ ] **Step 6:** Commit `fix: soften hit flash on light bodies, darken fallen bosses and shrink the void mage`.
+
+### Task 13C: The recipe is the only colour source (review F1, F8–F10)
+
+**Files:** Modify `src/ui/3d/appearance.js`, `src/ui/3d/textures/liquid.js`, `src/ui/3d/textures/ground.js`, `src/ui/3d/props/*.js`, `src/ui/3d/palette.js`; create `src/ui/3d/constants.js`; tests in `tests/ui/appearance.test.js`, `tests/ui/scene-recipes.test.js`.
+
+- [ ] **Step 1: Failing tests**
+  - No `BOSS_LOOK` row of a recipe scene contains a numeric colour (walk the row; any number in a key named `color`, `cap`, `glow`, `tint` fails). Prop rows name a recipe role (`'dominant' | 'secondaryA' | 'secondaryB' | 'accent'`) or omit colour.
+  - The liquid of a recipe scene takes its colours from the recipe (`liquidColor` plus roles); the `star` liquid kind goes away.
+  - `GROUND_THEMES` rows of recipe scenes have exactly `{ seed, layout }`.
+  - Missing data throws `missing appearance: …` (today's silent fallbacks: `ground.js` theme fallback, `liquid.js` palette fallback, unknown layout in `buildSlabs`).
+- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. Move `stoneTint` / `crystalHues` to `palette.js`; one `constants.js` for `TAU`, `BLACK`, `WHITE`, disc radius 14.5, floor y, crystal height, seed range (review F9). **Step 4:** PASS, then `npm test`.
+- [ ] **Step 5:** Browser (controller): 1-1 and 4-3 look the same as after 13A (pixel-near; colours may shift only where a duplicate value differed from the recipe — list each).
+- [ ] **Step 6:** Commit `refactor: take every scene colour from its recipe`.
+
+### Task 13D: Ground painters, one file per layout (review F2)
+
+**Files:** Split `src/ui/3d/textures/ground-painters.js` into `src/ui/3d/textures/ground/brushes.js`, `slabs.js`, `meadow.js`, `void.js`, `classic.js`, `index.js`; modify `textures/ground.js`, `props/water.js`; tests in `tests/ui/ground-slabs.test.js`, `tests/ui/appearance.test.js`.
+
+**Interfaces — produces:**
+- Painter signature `(ctx, size, scene) => void`, where `scene = { recipe, seed, liquid }` (`liquid` is the `BOSS_LOOK[id].liquid` record or `null`). The bump texture takes the same `scene` and is cached by scene id, not by layout.
+- The stream arc is defined once; the painted bank and the water mesh derive from it.
+- An unknown layout throws `unknown ground layout: <name>`.
+
+- [ ] **Step 1: Failing tests**: two scenes on one layout with different seeds give different slab arrays; bump cache key differs per scene; painted bank and water mesh arc come from one constant (import identity); unknown layout throws; no file under `textures/ground/` is over 400 lines.
+- [ ] **Step 2:** Run → FAIL. **Step 3:** Move and adapt. Pixels for the two sample scenes stay the same. **Step 4:** PASS, then `npm test`.
+- [ ] **Step 5:** Browser (controller): Task 8's clear-zone numbers for both textures are unchanged (±0.002).
+- [ ] **Step 6:** Commit `refactor: split ground painters per layout with per-scene seed and liquid`.
+
+### Task 13E: Rig contract in code, tested for every rebuilt boss (review F3, tests 1–2)
+
+**Files:** Modify `src/ui/3d/model-parts.js`, `src/ui/3d/bosses/void-mage-parts.js`, `src/ui/3d/bosses/void-mage.js`, `src/ui/3d/battle-scene.js`, `src/ui/3d/props/merge.js` (move to `src/ui/3d/merge.js`, re-exported from the old path until nothing imports it); tests in `tests/ui/boss-models.test.js`, new `tests/ui/battle-step.test.js`.
+
+**Interfaces — produces:**
+- A contract comment block at the top of `model-parts.js`: builder signature; `flashMeshes` with `userData.baseEmissive`; orbitals (`orbitAngle` + `orbitRadius` float, otherwise spin in place); `hideOnDeath`; `isGlow`; `idle(t)` may move only nodes the loop does not own and never writes `visible`, materials, `body`, arms or `root`; the death rule from 13B.
+- `hideOnDeath` exported from `model-parts.js`.
+- `stepUnit(unit, dt, t)` extracted from `animateUnits` as a pure function of the unit (retires the 107-line function).
+
+- [ ] **Step 1: Failing tests**, `it.each(REBUILT)`: every flash mesh has an emissive material and `baseEmissive`; every orbital with `orbitRadius` has a finite `orbitAngle`; `headHeight` within 0.15 of the measured top; `idle(t)` changes no `visible`, no material property and nothing on `body`, arms or `root` (also after `dimLockedRig` and after `applyDeathLook`); two builds match on full position arrays. `battle-step.test.js`: first dead frame clears flash and applies the death look once; `idle` is not called while dead; revive restores visibility and pose; an orbital never receives NaN. Replace the two void-mage-only idle tests.
+- [ ] **Step 2:** Run → FAIL where the code does not meet the contract yet. **Step 3:** Implement. **Step 4:** PASS, then `npm test`.
+- [ ] **Step 5:** Browser (controller): 1-1 and 4-3 fights to the end at 2×; hit, death and revive look as after 13B.
+- [ ] **Step 6:** Commit `refactor: write the rig contract down and test it for every rebuilt boss`.
+
+### Task 13F: Rule and budget tests before the rollout (review F5, F6, test 3)
+
+**Files:** Modify `src/ui/3d/palette.js`, `tests/ui/scene-recipes.test.js`, `tests/ui/arena-budget.test.js`, `tests/ui/boss-models.test.js`.
+
+- [ ] **Step 1: Failing tests**
+  - Saturation floor: a colour with HSL saturation below a named `NEUTRAL_SATURATION` (around 0.15) is "neutral". It is exempt from warm/cool and hue-distance rules and must instead differ in luminance by ≥ 0.15 from the dominant. `hueOf` of a neutral colour is not used by any rule (test with `0x808080`, `0xf4f6f8`, `0x3a4250`).
+  - Whole-battle budget now, `it.each(['stone-golem', 'void-mage'])`: arena + boss + the five heaviest heroes (today's models) + six minions when the boss has any → triangles ≤ 80,000, meshes ≤ 300, meshes + shadowCasters ≤ 380. Per-unit counts exclude overlays (Global Constraints).
+  - Prop determinism by content: build, `clearGeometryCache()`, build again; position and colour arrays are equal. Extend the `Math.random` text scan to `props/`, `model-kit.js` and `textures/`.
+- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement (helpers in `palette.js`; overlay exclusion in the count helper or the test). **Step 4:** PASS, then `npm test`.
+- [ ] **Step 5:** Commit `test: judge neutral colours by luminance and add the whole-battle budget`.
+
+After 13F: full `npm test`, bundle size into the ledger, and tell the user Phase 3 is ready to start. Do not start Task 14 without a go-ahead.
 
 ---
 
 ## Phase 3 — Scene rollout (after the gate)
 
-Tasks 14–17 share one shape. For each scene: add its `SCENE_RECIPES` row, set its ground `layout` (adding the painter if new), add `BOSS_LOOK` props (≥ 4 kinds) and liquid shape, add any new prop kinds, and add its id to the `it.each` list in `arena-budget.test.js`. The Task 6 rule tests cover new rows automatically.
+Tasks 14–17 share one shape. For each scene: add its `SCENE_RECIPES` row (no `skyMotif`; battle scenes paint no sky), add its ground layout file under `textures/ground/` if new and give the scene its own seed, add `BOSS_LOOK` props (≥ 4 kinds; colours as recipe roles, no hex values) and liquid shape, add any new prop kinds, and add its id to the `it.each` lists in `arena-budget.test.js` (arena and whole-battle tests). The Task 6 and 13F rule tests cover new rows automatically.
 
 Extra tests added in **each** of Tasks 14–17 (`scene-recipes.test.js`), for the chapter being finished:
-- The three recipes' dominant hues are within 30° of each other.
-- Every pair of the three differs by ≥ 25° in `secondaryA` or in `secondaryB` hue.
+- The three recipes' dominant hues are within 30° of each other (neutral dominants are compared by luminance instead, per 13F).
+- Every pair of the three differs by ≥ 25° in `secondaryA` or in `secondaryB` hue (or by ≥ 0.15 luminance where both are neutral).
 - Tone matches the Global Constraints table.
 
-Each task ends with: affected tests pass → browser check of each new arena at 1024×768 and 1366×768 against the marker list and its Task 1 screenshot → commit `feat: repaint chapter N arenas`.
+Each task ends with: affected tests pass → browser check of each new arena at 1024×768 and 1366×768 against the marker list and its Task 1 screenshot → bundle size and delta recorded in the ledger (stop and report if the running total projects past 560 KB) → commit `feat: repaint chapter N arenas`.
 
 ### Task 14: Chapter 1 — 1-2 Spore Cave (tone `mid`) and 1-3 Goblin Camp (tone `bright`)
 
-New painters `cave`, `camp`. New or rebuilt prop kinds: `mushrooms` (lathe caps with gills), `trees`, `banners`, `braziers`, `bones`, `lanterns`. 1-2 keeps a cave feel with daylight from above (sky motif `cave-light`).
+New layouts `cave`, `camp`. New or rebuilt prop kinds: `mushrooms` (lathe caps with gills), `trees`, `banners`, `braziers`, `bones`, `lanterns`. 1-2 keeps a cave feel with daylight from above, carried by the lights (a steep cool key and a light shaft), not by a sky.
 
 ### Task 15: Chapter 2 — three lava scenes (tone `dark`)
 
-New painter `basalt` (cool grey-blue basalt, lava cracks, teal mineral veins). New prop kinds: `stalagmites`. Each of the three scenes gets a different secondary balance (for example basalt-heavy, teal-crystal-heavy, gold-heavy).
+New layout `basalt` (cool grey-blue basalt, lava cracks, teal mineral veins). Basalt greys fall under the neutral rule from 13F. New prop kinds: `stalagmites`. Each of the three scenes gets a different secondary balance (for example basalt-heavy, teal-crystal-heavy, gold-heavy) and its own ground seed.
 
 ### Task 16: Chapter 3 — three frost scenes (tone `bright`)
 
-New painter `snow` (snow, blue ice, warm rock, dark pine). New prop kinds: `icicles`, `pines`. Sky motif `aurora`.
+New layout `snow` (snow, blue ice, warm rock, dark pine). Snow white falls under the neutral rule. New prop kinds: `icicles`, `pines`. The aurora motif moves to the chapter-3 map sky in Task 18.
 
 ### Task 17: Chapter 4 — 4-1 and 4-2 (tone `dark`), then remove the legacy path
 
-- [ ] After both scenes are done: delete `ENV_PRESETS`, the `classic` painter and the legacy branch of `buildArenaEnvironment`.
-- [ ] Change `appearance.test.js` to require `SCENE_RECIPES[id]` and a non-`classic` layout for every boss in `BOSSES`; drive `arena-budget.test.js` from `BOSSES`.
+- [ ] After both scenes are done, delete (review F4): `ENV_PRESETS` and `env-presets.js`; the legacy branch of `buildArenaEnvironment` with the `feather` flag, `addLegacyLights`, `legacyLiquid`, `buildLegacySetting`; the legacy branches in `props/stone.js` (the `recipe ?` ternaries), `props/lights.js` `buildCrystalLantern`, `props/nature.js` legacy paths, `geometry-cache.js` `if (!recipe)`; legacy hex values in `GROUND_THEMES`; the `classic` ground layout. Every former `recipe ?` branch becomes one `requireRecipe` guard that throws.
+- [ ] The title floor keeps `drawCarvedFlagstoneRing` and `drawArcaneRunes` (move them to `textures/ground/brushes.js` or a title file) and gets its own bump key, so the title screen keeps working until Task 18.
+- [ ] Change `appearance.test.js` to require `SCENE_RECIPES[id]` and a non-`classic` layout for every boss in `BOSSES`; drive `arena-budget.test.js` (arena and whole-battle) from `BOSSES`.
 - [ ] Failing test first: `expect(ENV_PRESETS).toBeUndefined()` on the `environments.js` module namespace.
-- [ ] `npm test`; commit `refactor: remove the legacy single-hue arena presets`.
+- [ ] `npm test`; browser: title screen still renders; commit `refactor: remove the legacy single-hue arena presets`.
 
 ### Task 18: Showcases — title, maps, party, turntable
 
@@ -375,7 +473,8 @@ New painter `snow` (snow, blue ice, warm rock, dark pine). New prop kinds: `icic
 **Interfaces — produces:**
 - `chapterScene(chapter) → { sky, stage, tone }`; `tone` is `'bright'` for chapters 1 and 3, `'dark'` for 2, 4 and the hub.
 - `CHAPTER_LOOK[n].map` gains `recipe` (a `SCENE_RECIPES` key) and `props` (same format as `BOSS_LOOK[*].props`, ≥ 3 kinds), replacing `rockTexture`, `rockColor`, `crown*`.
-- Every showcase uses `applySky` and `addSceneLights`. Title uses `sceneRecipe('hub')`.
+- Every showcase uses `applySky` and `addSceneLights` (showcases keep the painted gradient sky because their cameras see it; battles do not, per 13A). Title uses `sceneRecipe('hub')`. Each chapter map names its own sky motif in `CHAPTER_LOOK[n].map` (chapter 3: `aurora`); battle recipes carry none.
+- The title floor stops sharing code with the deleted `classic` layout once its replacement is painted.
 
 - [ ] **Step 1: Failing tests**
   - `scene-palette.test.js`: dark scenes keep the `≤ 0x60` rule; bright chapters satisfy sky luminance 0.18–0.55, stage 0.08–0.40, difference ≥ 0.10; skies stay unique.
@@ -401,14 +500,14 @@ New painter `snow` (snow, blue ice, warm rock, dark pine). New prop kinds: `icic
 
 ## Phase 4 — Boss rollout
 
-Tasks 20–23 share Task 10's shape. For each boss: read its portrait, build it from the spec 5.5 concept row with the kit, append its id to `REBUILT`, pass the generic tests, check `headHeight`/`radius`, then browser-check idle, attack, cast, hit and death in its arena, plus map and turntable. Minions are tested against the minion budget (triangles ≤ 1,500, meshes ≤ 8, shadowCasters ≤ 2) in a `REBUILT_MINIONS` list. One commit per chapter: `feat: rebuild chapter N bosses as sculpted models`.
+Tasks 20–23 share Task 10's shape. For each boss: read its portrait, build it from the spec 5.5 concept row with the kit, append its id to `REBUILT`, pass the generic tests including the rig-contract tests from 13E and the death-look test from 13B (every glow goes dark on death, flash scales with body brightness), check `headHeight`/`radius`, then browser-check idle, attack, cast, hit and death in its arena, plus map and turntable. At 1366×768 the boss's top stays below the top bar (the Void Mage ruling applies to every boss). Minions are tested against the minion budget (triangles ≤ 1,500, meshes ≤ 8, shadowCasters ≤ 2) in a `REBUILT_MINIONS` list. Record the bundle size after each task. One commit per chapter: `feat: rebuild chapter N bosses as sculpted models`.
 
 ### Task 20: Chapter 1 — Spore King, Goblin Chief, goblin minion
 ### Task 21: Chapter 2 — Lava Colossus, Flame Shaman, Magma Dragon, ember imp
 ### Task 22: Chapter 3 — Frost Yeti, Ice Lich, Frost Wyrm, frost wisp
 ### Task 23: Chapter 4 — Abyss Gargoyle, Abyss Assassin
 
-After Task 23, in `boss-models.test.js`: replace `REBUILT` with every id in `BOSSES`, and add the whole-battle test, `it.each(BOSSES)`: arena + boss + the five heaviest heroes + six of that boss's minions (when it has any) → triangles ≤ 80,000, meshes ≤ 270, meshes + shadowCasters ≤ 380.
+After Task 23, in `boss-models.test.js`: replace `REBUILT` with every id in `BOSSES`. The whole-battle test (added in 13F, driven from `BOSSES` since Task 17) now runs on the rebuilt bosses: triangles ≤ 80,000, meshes ≤ 300, meshes + shadowCasters ≤ 380.
 
 ### Task 24: Silhouette line-up and label check
 
@@ -418,6 +517,22 @@ After Task 23, in `boss-models.test.js`: replace `REBUILT` with every id in `BOS
 - [ ] **Step 2:** Check 2-2 / 3-2 / 4-3 and 2-3 / 4-1 pairs first: each must be identifiable without colour. Rework any that are not, then re-shoot.
 - [ ] **Step 3:** Repeat Task 12 Step 3 (seven viewport heights) for the tallest three bosses.
 - [ ] **Step 4:** Give `lineup.png` to the user.
+
+### Task 24A: Battle HUD overlaps (user ruling at the gate)
+
+**Files:** Modify `styles/battle.css`, `styles/battle-fx.css`, and the battle screen code that places floating numbers and the cast banner (find it from those class names in `src/ui/screens/`); tests in the existing battle UI test files.
+
+Scope is only the four overlaps measured at the gate (`sample-report.txt` item 6h). Everything else in the layout stays.
+- Hero HP cards do not cover the back-row heroes' bodies at 1024×768 and 1366×768.
+- The cast banner does not cover the boss's upper half while a cast runs.
+- Damage numbers on the boss start beside or above its head, not on its face.
+- At heights 500 and 440 (compact layout) floating numbers stay below the top bar.
+
+- [ ] **Step 1:** Measure the four overlaps on all 12 rebuilt bosses at the seven heights (reuse `.superpowers/verify/t12-heights.mjs`); record which bosses fail which item.
+- [ ] **Step 2: Failing tests** for whatever is computable in node (number anchor from `headHeight`, clamping under the top bar); the rest is browser evidence.
+- [ ] **Step 3:** Implement the smallest change per item; present before/after shots to the user before committing, because this is a layout change.
+- [ ] **Step 4:** Re-run Step 1; every item passes for every boss; click-to-focus still works.
+- [ ] **Step 5:** Commit `fix: keep battle HUD panels and numbers off the units`.
 
 ---
 
@@ -429,7 +544,7 @@ After Task 23, in `boss-models.test.js`: replace `REBUILT` with every id in `BOS
 
 Scope (spec 5.6): smooth shading on organic parts, gradient skin and cloth textures through `createSkinTexture`, eye highlights. Shape, weapons, hats and colours do not change. Small parts stop casting shadows.
 
-- [ ] **Step 1: Failing test**, `it.each(HEROES)`: `countTree` → triangles ≤ 3,000, meshes ≤ 18, shadowCasters ≤ 4; `headHeight === 2.15`; the set of mesh geometry types is a superset of today's (no part removed).
+- [ ] **Step 1: Failing test**, `it.each(HEROES)`: `countTree` of the model without its shared overlays (rings and backings) → triangles ≤ 3,000, meshes ≤ 18, shadowCasters ≤ 4; `headHeight === 2.15`; the set of mesh geometry types is a superset of today's (no part removed).
 - [ ] **Step 2:** Run → FAIL on shadowCasters. **Step 3:** Implement. **Step 4:** PASS.
 - [ ] **Step 5:** Browser: party stage and roster turntable for all 18 heroes; each is recognisable against its Task 1 look.
 - [ ] **Step 6:** Commit `feat: smooth shading and painted textures for hero models`.
@@ -437,7 +552,7 @@ Scope (spec 5.6): smooth shading on organic parts, gradient skin and cloth textu
 ### Task 26: Final verification
 
 - [ ] **Step 1:** `npm test` and `npm run test:coverage`; report the numbers and their scope.
-- [ ] **Step 2:** `npm run bundle`; size grew ≤ 200 KB over Task 1; open the single file through a throwaway local server and start one battle.
+- [ ] **Step 2:** `npm run bundle`; size grew ≤ 560 KB over Task 1; open the single file through a throwaway local server and start one battle.
 - [ ] **Step 3:** All 12 arenas at 1024×768 and 1366×768: marker list, HP label, click-to-focus, cast/attack/hit/death animations. Record `stats()` for each.
 - [ ] **Step 4:** Make a before/after sheet from the Task 1 screenshots and new ones.
 - [ ] **Step 5:** Search the diff for `console.log`, `Math.random` in `src/ui/3d/bosses/` and `props/`, and any reference to `background_example`.
@@ -486,7 +601,16 @@ during execution where the plan was silent, ambiguous or wrong.
   this helper.
 - Chapter 1 and chapter 4 map floors already show the new grounds.
 
-**Open inputs for the Phase 3–5 revision** (from the whole-branch review, `branch-review.md` in the plan workspace)
+**Gate rulings (2026-12-05, spec 5.13)**
+
+- Direction approved: low-poly, flat-shaded, outlined slabs for all remaining scenes and bosses.
+- Void floor brightened to about main's level; Void Mage shrunk to clear the top bar; hit flash scaled by body brightness; every glow goes dark on death (Tasks 13A, 13B).
+- Battles paint no sky; showcases keep it (13A, Task 18).
+- Bundle allowance raised from 200 KB to 560 KB, no simplification pass; size recorded per task.
+- Battle HUD overlaps fixed in this plan after the bosses (Task 24A), as the only layout change.
+- Controller ruling: whole-battle mesh cap 270 → 300 and per-unit caps exclude overlays, because the parts summed to 273 before markers; the draw-call cap of 380 is unchanged.
+
+**Open inputs for the Phase 3–5 revision** (from the whole-branch review, `branch-review.md` in the plan workspace) — now Tasks 13C–13F and the Task 17 list
 
 - Make the recipe the only colour source (prop rows, liquid texture, ground themes).
 - Split the ground painters one file per layout with per-scene seed and liquid placement.
