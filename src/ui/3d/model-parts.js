@@ -50,9 +50,11 @@ export function addDetail(parent, geo, material, x, y, z, rx = 0, ry = 0, rz = 0
 
 export const FLASH_COLOR = 0xffffff;
 
-// How much a body's brightness damps the white flash: a white body flashes at (1 - k) of the amount.
-// A light body already reads near white, so a full flash turns it into a blob.
-export const FLASH_LUMINANCE_DAMPING = 0.85;
+// A light body already reads near white, so a full flash turns it into a blob. The flash is scaled by
+// max(FLASH_FLOOR_FRACTION, 1 - FLASH_LUMINANCE_DAMPING * luminance): dark bodies keep nearly all of it,
+// light ones keep a small visible fraction.
+export const FLASH_LUMINANCE_DAMPING = 1.5;
+export const FLASH_FLOOR_FRACTION = 0.15;
 
 const BYTE = 255;
 const channelsOf = (hex) => [(hex >> 16) & BYTE, (hex >> 8) & BYTE, hex & BYTE];
@@ -70,10 +72,11 @@ export function bodyLuminance(material) {
 
 const isDarkened = (material) => material.userData.deathLook !== undefined;
 
-export function flashRig(flashMeshes, amount) {
+// `damped` scales the flash by body colour (enemies); the default is main's plain flash (heroes).
+export function flashRig(flashMeshes, amount, { damped = false } = {}) {
   for (const m of flashMeshes) {
     if (!m.material?.emissive || isDarkened(m.material)) continue;
-    const damping = 1 - FLASH_LUMINANCE_DAMPING * bodyLuminance(m.material);
+    const damping = damped ? Math.max(FLASH_FLOOR_FRACTION, 1 - FLASH_LUMINANCE_DAMPING * bodyLuminance(m.material)) : 1;
     m.material.emissive.setHex(FLASH_COLOR);
     m.material.emissiveIntensity = amount * damping;
   }
@@ -106,7 +109,8 @@ function setGlowDark(rig, dark) {
   rig.root.traverse((node) => {
     if (node.userData.isGlow) {
       if (dark) {
-        node.userData.preDeathVisible = node.visible;
+        // Keep the first record: a second apply before restore must not overwrite it with the hidden state.
+        if (node.userData.preDeathVisible === undefined) node.userData.preDeathVisible = node.visible;
         node.visible = false;
       } else if (node.userData.preDeathVisible !== undefined) {
         node.visible = node.userData.preDeathVisible;

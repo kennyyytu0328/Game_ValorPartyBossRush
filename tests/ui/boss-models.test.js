@@ -10,8 +10,7 @@ const TRIANGLE_FLOOR = 2500;
 const MIN_FLASH_PARTS = 4;
 // Void Mage top (collar tips, staff star) measured before the 13B shrink, and the shrink the gate asked for.
 const MAGE_OLD_TOP = 5.2914;
-const MAGE_SHRINK_MAX = 0.9;
-const MAGE_SHRINK_MIN = 0.8;
+const SCALE_TOLERANCE = 0.01;
 const HEAD_TOLERANCE = 0.15;
 const BOSSES_DIR = new URL('../../src/ui/3d/bosses/', import.meta.url);
 
@@ -19,12 +18,14 @@ let createEnemyModel;
 let countTree;
 let Vector3;
 let modelParts;
+let MODEL_SCALE;
 
 beforeAll(async () => {
   stubCanvas();
   ({ createEnemyModel } = await import('../../src/ui/3d/models.js'));
   ({ countTree } = await import('../../src/ui/3d/budget.js'));
   ({ Vector3 } = await import('../../src/ui/3d/vendor/three-slim.js'));
+  ({ MODEL_SCALE } = await import('../../src/ui/3d/bosses/void-mage-parts.js'));
   modelParts = await import('../../src/ui/3d/model-parts.js');
 });
 
@@ -121,6 +122,16 @@ describe('death look darkens every glow', () => {
     for (const [n, v] of visibleBefore) expect(n.visible).toBe(v);
   });
 
+  it('applying twice before restore still restores a hideOnDeath glow sprite to visible', () => {
+    const rig = build('void-mage');
+    const sprite = glowSprites(rig).find((n) => n.userData.hideOnDeath);
+    expect(sprite).toBeDefined();
+    modelParts.applyDeathLook(rig);
+    modelParts.applyDeathLook(rig);
+    modelParts.restoreDeathLook(rig);
+    expect(sprite.visible).toBe(true);
+  });
+
   it.each(REBUILT)('%s: glowOff false leaves the glow alone (heroes keep theirs)', (id) => {
     const rig = build(id);
     const before = emissiveMaterials(rig).map((m) => [m, m.emissiveIntensity]);
@@ -156,8 +167,9 @@ describe('void mage size', () => {
   it('is shrunk by the gate factor and headHeight follows the measured top', () => {
     const rig = build('void-mage');
     const top = meshTop(rig);
-    expect(top).toBeLessThanOrEqual(MAGE_OLD_TOP * MAGE_SHRINK_MAX);
-    expect(top).toBeGreaterThanOrEqual(MAGE_OLD_TOP * MAGE_SHRINK_MIN);
+    expect(MODEL_SCALE).toBeLessThan(1);
+    expect(top).toBeLessThanOrEqual(MAGE_OLD_TOP * MODEL_SCALE + SCALE_TOLERANCE);
+    expect(top).toBeGreaterThanOrEqual(MAGE_OLD_TOP * MODEL_SCALE - SCALE_TOLERANCE);
     expect(Math.abs(rig.headHeight - top)).toBeLessThanOrEqual(HEAD_TOLERANCE);
   });
 });

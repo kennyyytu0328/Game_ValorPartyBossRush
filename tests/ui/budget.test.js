@@ -10,7 +10,8 @@ const GLOW_INTENSITY = 0.4;
 const FLASH_AMOUNT = 0.85;
 const DARK_BODY = 0x302040;
 const LIGHT_BODY = 0xc8c8c8;
-const LIGHT_FLASH_MAX = 0.45;
+const LIGHT_FLASH_MAX = 0.25;
+const GOLEM_STONE = 0xb4bcc4;
 const DARK_FLASH_MIN = 0.8;
 const MAPPED_FLASH_MIN = 0.7;
 const WHITE = 0xffffff;
@@ -81,7 +82,7 @@ describe('hit flash', () => {
     const list = [];
     const part = glowingPart(list);
 
-    flashRig(list, FLASH_AMOUNT);
+    flashRig(list, FLASH_AMOUNT, { damped: true });
     expect(part.material.emissiveIntensity).toBeGreaterThanOrEqual(DARK_FLASH_MIN);
     expect(part.material.emissive.getHex()).toBe(WHITE);
 
@@ -95,7 +96,7 @@ describe('hit flash', () => {
     const light = glowingPart(list, LIGHT_BODY);
     const dark = glowingPart(list, DARK_BODY);
 
-    flashRig(list, FLASH_AMOUNT);
+    flashRig(list, FLASH_AMOUNT, { damped: true });
     expect(light.material.emissiveIntensity).toBeLessThanOrEqual(LIGHT_FLASH_MAX);
     expect(dark.material.emissiveIntensity).toBeGreaterThanOrEqual(DARK_FLASH_MIN);
 
@@ -115,9 +116,26 @@ describe('hit flash', () => {
     const bare = glowingPart(list, 0xffffff);
     bare.material.map = { userData: {} };
 
-    flashRig(list, FLASH_AMOUNT);
+    flashRig(list, FLASH_AMOUNT, { damped: true });
     expect(robe.material.emissiveIntensity).toBeGreaterThanOrEqual(MAPPED_FLASH_MIN);
     expect(bare.material.emissiveIntensity).toBeLessThanOrEqual(LIGHT_FLASH_MAX);
+  });
+
+  it('damps the golem stone body hard but never to nothing', () => {
+    const list = [];
+    const stone = glowingPart(list, GOLEM_STONE);
+    flashRig(list, FLASH_AMOUNT, { damped: true });
+    expect(stone.material.emissiveIntensity).toBeLessThanOrEqual(LIGHT_FLASH_MAX);
+    expect(stone.material.emissiveIntensity).toBeGreaterThan(0);
+  });
+
+  it('does not damp by default, so heroes keep the plain flash on a light body', () => {
+    const list = [];
+    const light = glowingPart(list, LIGHT_BODY);
+    flashRig(list, FLASH_AMOUNT);
+    expect(light.material.emissiveIntensity).toBe(FLASH_AMOUNT);
+    clearFlash(list);
+    expect(light.material.emissiveIntensity).toBe(GLOW_INTENSITY);
   });
 
   it('addDetail makes a non-shadow mesh and never joins a flash list', () => {

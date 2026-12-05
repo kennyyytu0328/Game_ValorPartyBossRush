@@ -523,7 +523,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
         zOff += (u.side === 'hero' ? 1 : -1) * recoil * 0.35;
         rig.body.rotation.x = (u.side === 'hero' ? -1 : 1) * recoil * 0.22;
         rig.body.scale.set(1 + recoil * 0.16, 1 - recoil * 0.14, 1 + recoil * 0.16);
-        flashRig(rig.flashMeshes, recoil * HIT_FLASH_GAIN);
+        flashRig(rig.flashMeshes, recoil * HIT_FLASH_GAIN, { damped: u.side === 'enemy' });
       } else {
         rig.body.rotation.x = 0;
         rig.body.scale.set(1, 1, 1);
