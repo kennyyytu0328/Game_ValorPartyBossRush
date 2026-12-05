@@ -1,5 +1,5 @@
 import { TAU, BLACK, WHITE } from '../constants.js';
-import { mixHex } from '../palette.js';
+import { css, mixHex } from '../palette.js';
 import { cached, makeCanvas, seededRand, finishTexture } from './core.js';
 
 const LIQUID_PALETTES = {
@@ -37,17 +37,15 @@ const TONE_SHADES = Object.freeze({
   dark: { shade: 0.7, light: 0.8 },
 });
 
-const hexCss = (hex) => `#${hex.toString(16).padStart(6, '0')}`;
-
 // The three liquid colours of a recipe scene: its liquidColor in the middle, a shade and a highlight of it
 // around. Dark scenes also get the sparkles of a pool that mirrors the sky.
 export function liquidPalette(recipe) {
   const tone = TONE_SHADES[recipe.tone];
   if (!tone) throw new Error(`missing appearance: liquid tone ${recipe.tone}`);
   return {
-    base: hexCss(mixHex(recipe.liquidColor, BLACK, tone.shade)),
-    mid: hexCss(recipe.liquidColor),
-    hi: hexCss(mixHex(recipe.liquidColor, WHITE, tone.light)),
+    base: css(mixHex(recipe.liquidColor, BLACK, tone.shade)),
+    mid: css(recipe.liquidColor),
+    hi: css(mixHex(recipe.liquidColor, WHITE, tone.light)),
     sparkle: recipe.tone === 'dark',
   };
 }

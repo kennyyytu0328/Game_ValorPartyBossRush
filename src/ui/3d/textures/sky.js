@@ -1,12 +1,11 @@
 // Sky textures (spec 5.2): a vertical gradient, dark at the top and bright at the horizon,
 // with one painted motif per chapter mood. Seeded, so the same arguments always give the same sky.
+import { css } from '../palette.js';
+import { TAU } from '../constants.js';
 import { cached, makeCanvas, seededRand, finishTexture } from './core.js';
 
 const SKY_SIZE = 512;
 const HORIZON_STOP = 0.82;
-const TAU = Math.PI * 2;
-
-const css = (hex) => `#${hex.toString(16).padStart(6, '0')}`;
 
 function paintGradient(ctx, top, horizon) {
   const g = ctx.createLinearGradient(0, 0, 0, SKY_SIZE);

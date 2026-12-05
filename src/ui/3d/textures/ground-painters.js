@@ -2,7 +2,7 @@
 // plant or star-dust clusters, painted light. Every colour is derived from the scene recipe.
 // The slab geometry is built from its own seed in unit coordinates, so the colour painter and the
 // bump painter reproduce exactly the same stones at any texture size.
-import { mixHex } from '../palette.js';
+import { css, mixHex } from '../palette.js';
 import { seededRand } from './core.js';
 import { ARENA_DISC_RADIUS, BLACK, TAU, WHITE } from '../constants.js';
 
@@ -43,10 +43,6 @@ const SLAB_LAYOUTS = Object.freeze({
   },
 });
 
-const css = (hex, alpha = 1) => {
-  if (alpha >= 1) return `#${hex.toString(16).padStart(6, '0')}`;
-  return `rgba(${(hex >> 16) & 255},${(hex >> 8) & 255},${hex & 255},${alpha})`;
-};
 const lerp = (a, b, t) => a + (b - a) * t;
 const smoothstep = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));

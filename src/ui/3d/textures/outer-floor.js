@@ -1,6 +1,7 @@
 // Textures that let the arena ground melt into the world around it (spec 5.2): a painted outer floor in
 // the recipe's colours, and a radial alpha map that feathers the edge of the ground disc over that floor.
-import { mixHex } from '../palette.js';
+import { css, mixHex } from '../palette.js';
+import { BLACK, TAU, WHITE } from '../constants.js';
 import { cached, makeCanvas, seededRand, finishTexture } from './core.js';
 
 const FLOOR_SIZE = 512;
@@ -11,11 +12,6 @@ const STROKE_COUNT = 2600;
 const DOT_COUNT = 140;
 // The disc stays opaque to this fraction of its radius, then fades to nothing at its rim.
 export const FADE_START = 0.82;
-const BLACK = 0x000000;
-const WHITE = 0xffffff;
-const TAU = Math.PI * 2;
-
-const css = (hex, alpha = 1) => `rgba(${(hex >> 16) & 255},${(hex >> 8) & 255},${hex & 255},${alpha})`;
 
 function floorPalette(recipe) {
   const dark = recipe.tone === 'dark';

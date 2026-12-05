@@ -143,24 +143,32 @@ describe('lookup helpers', () => {
 
 // Scenes with a recipe take every colour from it: their appearance rows name roles, never hex values.
 const RECIPE_SCENES = Object.keys(SCENE_RECIPES).filter((id) => id in BOSS_LOOK);
-const COLOUR_KEYS = ['color', 'cap', 'glow', 'tint', 'accent'];
+// Every legitimate number in a recipe-scene row is small (coordinates, scales, intensities, rotations), so any
+// integer above one byte is a hex colour, wherever it hides (a key of any name, a spot tuple, a nested object).
+// projColor is the one exemption: a combat projectile colour, not a scene colour (ruling R27).
+const LARGEST_PLAIN_NUMBER = 0xff;
+const EXEMPT_KEYS = ['projColor'];
 
-function numericColourPaths(node, path = []) {
+function hexLikePaths(node, path = []) {
+  if (typeof node === 'number') return Number.isInteger(node) && Math.abs(node) > LARGEST_PLAIN_NUMBER ? [path.join('.')] : [];
   if (node === null || typeof node !== 'object') return [];
-  return Object.entries(node).flatMap(([key, value]) => {
-    const here = [...path, key];
-    if (COLOUR_KEYS.includes(key) && typeof value === 'number') return [here.join('.')];
-    return numericColourPaths(value, here);
-  });
+  return Object.entries(node)
+    .filter(([key]) => !EXEMPT_KEYS.includes(key))
+    .flatMap(([key, value]) => hexLikePaths(value, [...path, key]));
 }
 
 describe('recipe scenes take every colour from their recipe', () => {
-  it('covers both samples', () => {
-    expect(RECIPE_SCENES.sort()).toEqual(['stone-golem', 'void-mage']);
+  it('includes the two samples', () => {
+    expect(RECIPE_SCENES).toEqual(expect.arrayContaining(['stone-golem', 'void-mage']));
   });
 
-  it.each(RECIPE_SCENES)('%s BOSS_LOOK row holds no numeric colour', (id) => {
-    expect(numericColourPaths(BOSS_LOOK[id])).toEqual([]);
+  it('the guard itself catches a hex hidden in a spot tuple', () => {
+    expect(hexLikePaths({ props: [{ kind: 'mushrooms', spots: [[1, 2, 1.5, 0x7b3fe4]] }], projColor: 0xff7043 }))
+      .toEqual(['props.0.spots.0.3']);
+  });
+
+  it.each(RECIPE_SCENES)('%s BOSS_LOOK row holds no hex colour anywhere', (id) => {
+    expect(hexLikePaths(BOSS_LOOK[id])).toEqual([]);
   });
 
   it.each(RECIPE_SCENES)('%s prop colours name a recipe role', (id) => {

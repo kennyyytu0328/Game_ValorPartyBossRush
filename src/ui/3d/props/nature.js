@@ -21,7 +21,18 @@ import { mergedMesh, mergeParts, propRand, settle, vary } from './merge.js';
 
 const FALLBACK_GREEN = 0x4f9a3a;
 const BARK = 0x6b4b38;
+const BARK_DARKEN = 0.68;
 const CUT_WOOD = 0xd2b283;
+const CUT_WOOD_LIGHTEN = 0.08;
+const RING_MIX = 0.5;
+
+// Pale wood of flower centres, stump tops and log ends. A recipe scene takes it from its warm secondary;
+// only the legacy path (no recipe) keeps the fixed colours.
+function woodColours(recipe, bark) {
+  if (!recipe) return { cut: CUT_WOOD, ring: mixHex(CUT_WOOD, BARK, RING_MIX) };
+  const cut = mixHex(recipe.secondaryA, WHITE, CUT_WOOD_LIGHTEN);
+  return { cut, ring: mixHex(cut, bark, RING_MIX) };
+}
 
 export function buildStylizedTree(x, z, scale = 1) {
   const g = new Group();
@@ -148,7 +159,7 @@ function bloomPalette(recipe) {
   return [recipe.accent, recipe.particleColor, mixHex(recipe.secondaryA, WHITE, 0.65), recipe.secondaryB];
 }
 
-function flowerParts(rand, x, z, scale, bloom, stem) {
+function flowerParts(rand, x, z, scale, bloom, stem, centre) {
   const height = (0.36 + rand() * 0.3) * scale;
   const radius = (0.15 + rand() * 0.07) * scale;
   const leaf = { geo: bladeGeometry(), x, z, sx: 0.09 * scale, sy: 0.3 * scale, sz: 1, gradient: [stem.deep, stem.mid] };
@@ -157,7 +168,7 @@ function flowerParts(rand, x, z, scale, bloom, stem) {
     { ...leaf, ry: rand() * TAU, rx: 0.3 },
     { ...leaf, ry: rand() * TAU, rx: 0.4, sy: 0.22 * scale },
     { geo: new IcosahedronGeometry(1, 0), x, y: height, z, sx: radius, sy: radius * 0.55, sz: radius, ry: rand() * TAU, color: bloom },
-    { geo: new IcosahedronGeometry(1, 0), x, y: height + radius * 0.22, z, sx: radius * 0.45, sy: radius * 0.3, sz: radius * 0.45, color: CUT_WOOD },
+    { geo: new IcosahedronGeometry(1, 0), x, y: height + radius * 0.22, z, sx: radius * 0.45, sy: radius * 0.3, sz: radius * 0.45, color: centre },
   ];
 }
 
@@ -165,6 +176,7 @@ function flowerPatches(params, recipe) {
   const rand = propRand('flowers', params);
   const stem = leafColours(recipe);
   const palette = bloomPalette(recipe);
+  const { cut: centre } = woodColours(recipe, BARK);
   return params.spots.flatMap(([x, z, scale], patch) => {
     const patchBloom = palette[patch % palette.length];
     const count = FLOWERS_MIN + Math.floor(rand() * FLOWERS_SPREAD);
@@ -172,7 +184,7 @@ function flowerPatches(params, recipe) {
       const angle = rand() * TAU;
       const dist = Math.sqrt(rand()) * PATCH_RADIUS * scale;
       const bloom = rand() < OFF_COLOUR_SHARE ? palette[Math.floor(rand() * palette.length)] : patchBloom;
-      return flowerParts(rand, x + Math.cos(angle) * dist, z + Math.sin(angle) * dist, scale, bloom, stem);
+      return flowerParts(rand, x + Math.cos(angle) * dist, z + Math.sin(angle) * dist, scale, bloom, stem, centre);
     }).flat();
   });
 }
@@ -189,24 +201,24 @@ const STUMP_HEIGHT = 0.66;
 const LOG_LENGTH = 2.4;
 const LOG_RADIUS = 0.32;
 
-function stumpPieces(rand, scale, bark, moss) {
+function stumpPieces(rand, scale, bark, moss, wood) {
   const trunk = jitter(lathe(STUMP_PROFILE.map(([r, y]) => [r * scale, y * scale]), 10), 0.025 * scale, Math.floor(rand() * SEED_RANGE));
   return [
     { geo: trunk, color: bark },
-    { geo: new CylinderGeometry(0.31 * scale, 0.31 * scale, 0.03 * scale, 14), y: STUMP_HEIGHT * scale, color: CUT_WOOD },
-    { geo: new TorusGeometry(0.19 * scale, 0.012 * scale, 4, 16), y: (STUMP_HEIGHT + 0.02) * scale, rx: Math.PI / 2, color: mixHex(CUT_WOOD, BARK, 0.5) },
+    { geo: new CylinderGeometry(0.31 * scale, 0.31 * scale, 0.03 * scale, 14), y: STUMP_HEIGHT * scale, color: wood.cut },
+    { geo: new TorusGeometry(0.19 * scale, 0.012 * scale, 4, 16), y: (STUMP_HEIGHT + 0.02) * scale, rx: Math.PI / 2, color: wood.ring },
     { geo: new IcosahedronGeometry(1, 0), x: 0.3 * scale, y: 0.18 * scale, z: 0.22 * scale, sx: 0.2 * scale, sy: 0.1 * scale, sz: 0.2 * scale, color: moss },
   ];
 }
 
-function logPieces(scale, bark, moss) {
+function logPieces(scale, bark, moss, wood) {
   const length = LOG_LENGTH * scale;
   const radius = LOG_RADIUS * scale;
   const lying = { y: radius * 0.9, rz: Math.PI / 2 };
   return [
     { geo: new CylinderGeometry(radius, radius * 1.08, length, 10), ...lying, color: bark },
     ...[-1, 1].map((end) => ({
-      geo: new CylinderGeometry(radius * 0.92, radius * 0.92, 0.03 * scale, 12), ...lying, x: end * length * 0.5, color: CUT_WOOD,
+      geo: new CylinderGeometry(radius * 0.92, radius * 0.92, 0.03 * scale, 12), ...lying, x: end * length * 0.5, color: wood.cut,
     })),
     { geo: new IcosahedronGeometry(1, 0), x: -0.2 * scale, y: radius * 1.75, sx: 0.55 * scale, sy: 0.14 * scale, sz: 0.26 * scale, color: moss },
   ];
@@ -216,9 +228,10 @@ export function addStumps(root, params, _anim, recipe) {
   const geometry = cachedBuild(recipe, keyOf('stumps', params), () => {
     const rand = propRand('stumps', params);
     const moss = leafColours(recipe).dark;
-    const bark = mixHex(recipe ? recipe.secondaryA : BARK, BLACK, 0.68);
+    const bark = mixHex(recipe ? recipe.secondaryA : BARK, BLACK, BARK_DARKEN);
+    const wood = woodColours(recipe, bark);
     return mergeParts(params.spots.flatMap(([x, z, scale, rotation = 0, kind = 'stump']) => {
-      const pieces = kind === 'log' ? logPieces(scale, bark, moss) : stumpPieces(rand, scale, bark, moss);
+      const pieces = kind === 'log' ? logPieces(scale, bark, moss, wood) : stumpPieces(rand, scale, bark, moss, wood);
       return pieces.map((piece) => settle(piece, x, z, rotation));
     }));
   });
@@ -254,7 +267,7 @@ export function addTrees(root, params, _anim, recipe) {
   const { trunk, crown } = cachedBuild(recipe, keyOf('trees', params), () => {
     const rand = propRand('trees', params);
     const colours = leafColours(recipe);
-    const bark = mixHex(recipe.secondaryA, BLACK, 0.68);
+    const bark = mixHex(recipe.secondaryA, BLACK, BARK_DARKEN);
     const pieces = params.spots.map((spot) => treePieces(rand, spot, colours, bark));
     return { trunk: mergeParts(pieces.flatMap((p) => p.trunk)), crown: mergeParts(pieces.flatMap((p) => p.crown)) };
   });

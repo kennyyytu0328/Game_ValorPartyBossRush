@@ -33,6 +33,13 @@ export function chapterScene(chapter) {
 
 const channelsOf = (hex) => [(hex >> 16) & BYTE, (hex >> 8) & BYTE, hex & BYTE];
 
+// Canvas colour string: '#rrggbb', or rgba(...) when alpha is below 1.
+export const css = (hex, alpha = 1) => {
+  if (alpha >= 1) return `#${hex.toString(16).padStart(6, '0')}`;
+  const [r, g, b] = channelsOf(hex);
+  return `rgba(${r},${g},${b},${alpha})`;
+};
+
 export function mixHex(from, to, t) {
   const a = channelsOf(from);
   const b = channelsOf(to);
