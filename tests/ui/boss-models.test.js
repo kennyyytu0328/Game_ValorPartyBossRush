@@ -8,6 +8,7 @@ const REBUILT = ['stone-golem', 'void-mage'];
 const BUDGET = { triangles: 12000, meshes: 45, shadowCasters: 15 };
 const TRIANGLE_FLOOR = 2500;
 const MIN_FLASH_PARTS = 4;
+const MIN_SOURCE_FILES = 50;
 // Void Mage top (collar tips, staff star) measured before the 13B shrink, and the shrink the gate asked for.
 const MAGE_OLD_TOP = 5.2914;
 const SCALE_TOLERANCE = 0.01;
@@ -15,9 +16,13 @@ const HEAD_TOLERANCE = 0.15;
 const MODEL_SCALE_FLOOR = 0.8;
 const IDLE_TIMES = [0, 0.7, 1.5, 2.9];
 const SRC_3D = new URL('../../src/ui/3d/', import.meta.url);
-const DETERMINISTIC_DIRS = ['bosses', 'props', 'textures'];
-const DETERMINISTIC_FILES = ['model-kit.js'];
-
+// Files under src/ui/3d allowed to call Math.random, each with the reason. Everything else must be deterministic.
+const RANDOM_ALLOWED = Object.freeze({
+  'battle-scene.js': 'runtime screen shake and effect jitter, never part of a built model',
+  'vfx.js': 'transient particles and bursts at runtime',
+  'showcase/common.js': 'showcase ambient particles at runtime',
+  'vendor/three-slim.js': 'vendored three.js (uuid generation)',
+});
 let createEnemyModel;
 let countTree;
 let Vector3;
@@ -293,21 +298,20 @@ describe('idle hook', () => {
   });
 });
 
-function sourcesIn(dir) {
+function sourcesIn(dir, prefix = '') {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const url = new URL(entry.name + (entry.isDirectory() ? '/' : ''), dir);
-    if (entry.isDirectory()) return sourcesIn(url);
-    return entry.name.endsWith('.js') ? [url] : [];
+    const rel = prefix + entry.name;
+    if (entry.isDirectory()) return sourcesIn(new URL(`${entry.name}/`, dir), `${rel}/`);
+    return entry.name.endsWith('.js') ? [rel] : [];
   });
 }
 
 describe('builder sources', () => {
-  it('never call Math.random in bosses, props, textures or the model kit', () => {
-    const files = [
-      ...DETERMINISTIC_DIRS.flatMap((d) => sourcesIn(new URL(`${d}/`, SRC_3D))),
-      ...DETERMINISTIC_FILES.map((f) => new URL(f, SRC_3D)),
-    ];
-    expect(files.length).toBeGreaterThan(DETERMINISTIC_DIRS.length);
-    for (const f of files) expect(readFileSync(f, 'utf8'), f.pathname).not.toContain('Math.random');
+  it('only the listed runtime files call Math.random', () => {
+    const files = sourcesIn(SRC_3D);
+    expect(files.length).toBeGreaterThan(MIN_SOURCE_FILES);
+    Object.keys(RANDOM_ALLOWED).forEach((f) => expect(files, f).toContain(f));
+    const users = files.filter((f) => readFileSync(new URL(f, SRC_3D), 'utf8').includes('Math.random'));
+    expect(users.sort()).toEqual(Object.keys(RANDOM_ALLOWED).sort());
   });
 });

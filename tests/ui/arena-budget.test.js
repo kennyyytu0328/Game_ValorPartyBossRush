@@ -3,6 +3,8 @@ import { Scene } from '../../src/ui/3d/vendor/three-slim.js';
 import { buildArenaEnvironment } from '../../src/ui/3d/environments.js';
 import { countTree } from '../../src/ui/3d/budget.js';
 import { clearGeometryCache } from '../../src/ui/3d/props/geometry-cache.js';
+import { createTelegraph, markerStyleFor } from '../../src/ui/3d/markers.js';
+import { SCENE_RECIPES } from '../../src/ui/3d/scene-recipes.js';
 import { createEnemyModel, createHeroModel } from '../../src/ui/3d/models.js';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import { HEROES } from '../../src/data/heroes.js';
@@ -16,6 +18,8 @@ const BATTLE_MESHES = 300;
 const BATTLE_DRAW_CALLS = 380;
 const BATTLE_HEROES = 5;
 const BATTLE_MINIONS = 6;
+const OVERLAY_MESHES_PER_RING = 2; // the ring and its dark backing
+const FOCUSED_UNITS = 2; // the boss, and one hero it targets
 const SAMPLES = ['stone-golem', 'void-mage'];
 
 beforeAll(stubCanvas);
@@ -27,13 +31,16 @@ const buildArena = (id) => {
   return scene;
 };
 
-// Every mesh's position and colour arrays plus its material colour: the build's full geometric content.
+// Every mesh's world transform, index, position and colour arrays plus its material colour: the build's full geometric content.
 function contentOf(root) {
   const list = [];
+  root.updateMatrixWorld(true);
   root.traverse((node) => {
     if (!node.geometry) return;
     const { position, color } = node.geometry.attributes;
     list.push({
+      matrix: Array.from(node.matrixWorld.elements),
+      index: node.geometry.index ? Array.from(node.geometry.index.array) : [],
       position: position ? Array.from(position.array) : [],
       color: color ? Array.from(color.array) : [],
       material: node.material?.color?.getHex?.(),
@@ -58,19 +65,27 @@ function minionsOf(id) {
   return Array.from({ length: BATTLE_MINIONS }, () => createEnemyModel({ kind: 'minion', def: kind }, id));
 }
 
+// The battle at its busiest start: boss and one hero show their focus ring, and the danger circle is on the ground.
 function battleOf(id) {
   const scene = buildArena(id);
   const arena = countTree(scene);
   const rigs = [createEnemyModel({ id, kind: 'boss' }, id), ...heaviestHeroes(), ...minionsOf(id)];
   rigs.forEach((rig) => scene.add(rig.root));
+  const boss = rigs[0];
+  const hero = rigs.find((rig) => rig.kind === 'hero');
+  [boss, hero].forEach((rig) => { rig.focusRing.visible = true; });
+  const telegraph = createTelegraph(SCENE_RECIPES[id]);
+  telegraph.group.visible = true;
+  scene.add(telegraph.group);
   const sum = (pick) => rigs.reduce((total, rig) => total + pick(rig), 0);
   return {
-    arena,
+    rigs,
     battle: countTree(scene),
-    overlaysOut: {
+    unitsOut: {
       triangles: arena.triangles + sum((rig) => modelOnly(rig).triangles),
       meshes: arena.meshes + sum((rig) => modelOnly(rig).meshes),
     },
+    markers: countTree(telegraph.group),
     overlaysIn: sum((rig) => withOverlays(rig).meshes) - sum((rig) => modelOnly(rig).meshes),
   };
 }
@@ -83,11 +98,16 @@ describe('whole-battle budget', () => {
     expect(battle.meshes + battle.shadowCasters).toBeLessThanOrEqual(BATTLE_DRAW_CALLS);
   });
 
-  it.each(SAMPLES)('%s: the whole battle counts the shared overlays that a unit count leaves out', (id) => {
-    const { battle, overlaysOut, overlaysIn } = battleOf(id);
-    expect(overlaysIn).toBeGreaterThan(0);
-    expect(battle.meshes).toBe(overlaysOut.meshes + overlaysIn);
-    expect(battle.triangles).toBeGreaterThan(overlaysOut.triangles);
+  it.each(SAMPLES)('%s: the whole battle counts the unit rings and the danger circle that a unit count leaves out', (id) => {
+    const {
+      battle, rigs, unitsOut, markers, overlaysIn,
+    } = battleOf(id);
+    expect(overlaysIn).toBe((rigs.length + FOCUSED_UNITS) * OVERLAY_MESHES_PER_RING);
+    // Ring and fill, plus a backing each; a style with no disc backing (bright scenes) draws one mesh fewer.
+    const { disc } = markerStyleFor(SCENE_RECIPES[id]);
+    expect(markers.meshes).toBe(disc > 0 ? 2 * OVERLAY_MESHES_PER_RING : 2 * OVERLAY_MESHES_PER_RING - 1);
+    expect(battle.meshes).toBe(unitsOut.meshes + overlaysIn + markers.meshes);
+    expect(battle.triangles).toBeGreaterThan(unitsOut.triangles + markers.triangles);
   });
 });
 

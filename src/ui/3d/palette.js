@@ -89,11 +89,6 @@ export function saturationOf(hex) {
   return roundMath(delta / (1 - Math.abs(2 * lightness - 1)));
 }
 
-// Below this HSL saturation a colour is "neutral" (grey, near-white, slate): its hue is noise, so hue rules skip it.
-// Near-white and slate blues score 0.16-0.22 in HSL, hence the value; every recipe colour is above 0.4.
-export const NEUTRAL_SATURATION = 0.25;
-export const isNeutral = (hex) => saturationOf(hex) < NEUTRAL_SATURATION;
-
 const linearChannel = (c) => (c <= SRGB_LINEAR_CUTOFF
   ? c / SRGB_LINEAR_SLOPE
   : ((c + SRGB_OFFSET) / (1 + SRGB_OFFSET)) ** SRGB_GAMMA);
@@ -123,3 +118,26 @@ export const stoneTint = (recipe) => (recipe.tone === 'dark'
 
 // Hues that crystals and shards cycle through: secondary blue-ish, a lightened dominant, and the accent.
 export const crystalHues = (recipe) => [recipe.secondaryA, mixHex(recipe.dominant, WHITE, HUE_LIGHTEN), recipe.accent];
+
+// OKLCH chroma (Ottosson's OKLab): how colourful a colour looks, independent of its lightness.
+const OKLAB_LMS = Object.freeze([
+  Object.freeze([0.4122214708, 0.5363325363, 0.0514459929]),
+  Object.freeze([0.2119034982, 0.6806995451, 0.1073969566]),
+  Object.freeze([0.0883024619, 0.2817188376, 0.6299787005]),
+]);
+const OKLAB_AB = Object.freeze([
+  Object.freeze([1.9779984951, -2.428592205, 0.4505937099]),
+  Object.freeze([0.0259040371, 0.7827717662, -0.8086757660]),
+]);
+
+export function chromaOf(hex) {
+  const linear = unitChannels(hex).map(linearChannel);
+  const [l, m, s] = OKLAB_LMS.map((row) => Math.cbrt(row.reduce((sum, w, i) => sum + w * linear[i], 0)));
+  const [a, b] = OKLAB_AB.map(([wl, wm, ws]) => wl * l + wm * m + ws * s);
+  return roundMath(Math.hypot(a, b));
+}
+
+// Below this chroma a colour is "neutral" (grey, snow, slate): its hue is noise, so hue rules skip it.
+// HSL saturation cannot draw this line: it inflates near white and near black.
+export const NEUTRAL_CHROMA = 0.03;
+export const isNeutral = (hex) => chromaOf(hex) < NEUTRAL_CHROMA;

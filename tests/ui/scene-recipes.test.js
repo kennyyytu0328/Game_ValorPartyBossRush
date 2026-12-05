@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  hueOf, hueDistance, saturationOf, luminanceOf, mixHex, stoneTint, crystalHues, isNeutral, NEUTRAL_SATURATION,
+  hueOf, hueDistance, saturationOf, luminanceOf, mixHex, stoneTint, crystalHues, isNeutral, chromaOf, NEUTRAL_CHROMA,
 } from '../../src/ui/3d/palette.js';
 import { SCENE_RECIPES, ROLE_NAMES, sceneRecipe, roleColour } from '../../src/ui/3d/scene-recipes.js';
 import { SKY_MOTIFS } from '../../src/ui/3d/textures/sky.js';
@@ -22,7 +22,10 @@ const NEUTRAL_LUMINANCE_GAP = 0.15;
 const DOMINANT_SECONDARY_HUE_GAP = 60;
 const DOMINANT_ACCENT_HUE_GAP = 40;
 const KEY_FILL_HUE_GAP = 40;
-const NEUTRALS = [0x808080, 0xf4f6f8, 0x3a4250];
+const NEUTRALS = [0x808080, 0xf4f6f8, 0x3a4250, 0xeef4f8, 0xe8f0f8, 0xf0f4fa];
+const COLOURED = [0x4a5a70, 0x2f4a3a, 0x1f3a2a, 0x9cc8e8];
+const SNOW = 0xeef4f8;
+const ICE = 0x9cc8e8;
 // A neutral colour has no usable hue, so it is never warm or cool.
 const isWarm = (hex) => !isNeutral(hex) && (hueOf(hex) <= WARM_MAX_HUE || hueOf(hex) >= WARM_MIN_HUE);
 const isCool = (hex) => !isNeutral(hex) && hueOf(hex) >= COOL_MIN_HUE && hueOf(hex) <= COOL_MAX_HUE;
@@ -52,12 +55,16 @@ describe('colour maths', () => {
 });
 
 describe('neutral colours', () => {
-  it('a colour below NEUTRAL_SATURATION is neutral, a recipe colour is not', () => {
-    expect(NEUTRAL_SATURATION).toBeGreaterThan(0);
+  it('chromaOf is exact on the extremes', () => {
+    expect(chromaOf(0x000000)).toBe(0);
+    expect(chromaOf(0xffffff)).toBe(0);
+    expect(chromaOf(0xff0000)).toBeGreaterThan(0.25);
+  });
+
+  it('greys, near-whites, slate and snow are neutral; basalt, pine and ice are not', () => {
+    expect(NEUTRAL_CHROMA).toBe(0.03);
     NEUTRALS.forEach((hex) => expect(isNeutral(hex), hex.toString(16)).toBe(true));
-    Object.values(SCENE_RECIPES).forEach((r) => {
-      [r.dominant, r.secondaryA, r.secondaryB, r.accent].forEach((hex) => expect(isNeutral(hex)).toBe(false));
-    });
+    COLOURED.forEach((hex) => expect(isNeutral(hex), hex.toString(16)).toBe(false));
   });
 
   it('a neutral colour is neither warm nor cool, whatever its tiny channel difference gives', () => {
@@ -68,10 +75,16 @@ describe('neutral colours', () => {
   });
 
   it('apart judges a neutral by luminance and never by hue', () => {
-    // Same luminance band, different "hue" of the tiny tint: not apart. Far apart in luminance: apart.
+    // Same luminance, hue of the tiny tint about 150 degrees apart: not apart.
     expect(apart(0x808080, 0x7e8082, DOMINANT_SECONDARY_HUE_GAP)).toBe(false);
     expect(apart(0x3a4250, 0xf4f6f8, DOMINANT_SECONDARY_HUE_GAP)).toBe(true);
     expect(apart(0xff0000, 0xff0102, DOMINANT_SECONDARY_HUE_GAP)).toBe(false);
+  });
+
+  it('snow against blue ice passes through the luminance branch, not the hue one', () => {
+    expect(hueDistance(SNOW, ICE)).toBeLessThan(DOMINANT_SECONDARY_HUE_GAP);
+    expect(apart(SNOW, ICE, DOMINANT_SECONDARY_HUE_GAP)).toBe(true);
+    expect(apart(SNOW, 0xe0e8f0, DOMINANT_SECONDARY_HUE_GAP)).toBe(false);
   });
 });
 
@@ -128,7 +141,7 @@ describe('scene recipes', () => {
     });
 
     it('splits warm and cool light between key and fill', () => {
-      expect(apart(r.key.color, r.fill.sky, KEY_FILL_HUE_GAP)).toBe(true);
+      expect(hueDistance(r.key.color, r.fill.sky)).toBeGreaterThanOrEqual(KEY_FILL_HUE_GAP);
     });
 
     it('follows its tone in the sky', () => {

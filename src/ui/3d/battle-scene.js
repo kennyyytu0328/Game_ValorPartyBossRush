@@ -3,7 +3,6 @@
 import {
   ACESFilmicToneMapping,
   CylinderGeometry,
-  Group,
   Mesh,
   MeshBasicMaterial,
   PCFSoftShadowMap,
@@ -22,7 +21,7 @@ import { stepUnit, syncCasting } from './unit-step.js';
 import { BOSS_HITBOX, MINION_HITBOX } from './constants.js';
 import { createVfxManager } from './vfx.js';
 import { telegraphFollowId } from './telegraph.js';
-import { makeGroundDisc, makeGroundRing, markerStyleFor, styleMarker } from './markers.js';
+import { createTelegraph } from './markers.js';
 import { SCENE_RECIPES } from './scene-recipes.js';
 
 const CAMERA_BASE = new Vector3(0, 12.2, 16.8);
@@ -134,20 +133,9 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
   const vfx = createVfxManager(scene);
 
   // Ground red danger telegraph circle (fills from 0% -> 100% during boss cast)
-  const telegraphGroup = new Group();
-  telegraphGroup.visible = false;
-  const { group: telegraphBorder } = makeGroundRing({
-    inner: 0.92, outer: 1.0, color: 0xff2d2d, opacity: 0.9, segments: 40,
-  });
-  telegraphBorder.position.y = 0.05;
-  const { group: telegraphFill, mat: telegraphFillMat } = makeGroundDisc({
-    radius: 0.96, color: 0xff2d2d, opacity: 0.34, segments: 40,
-  });
-  telegraphFill.position.y = 0.045;
-  const markerStyle = markerStyleFor(SCENE_RECIPES[bossId]);
-  styleMarker(telegraphBorder, markerStyle);
-  styleMarker(telegraphFill, markerStyle);
-  telegraphGroup.add(telegraphBorder, telegraphFill);
+  const {
+    group: telegraphGroup, border: telegraphBorder, fill: telegraphFill, fillMat: telegraphFillMat,
+  } = createTelegraph(SCENE_RECIPES[bossId]);
   scene.add(telegraphGroup);
 
   const units = new Map(); // id -> { rig, basePos, anim, alive, ... }

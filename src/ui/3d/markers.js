@@ -123,3 +123,27 @@ export function makeGroundDisc({ radius, color, opacity, segments = DISC_SEGMENT
   const geometry = new CircleGeometry(radius, segments);
   return assemble('disc', geometry, geometry, colouredMaterial(color, opacity));
 }
+
+// The red danger circle the battle draws under a boss cast: a ring and a fill, both styled for the scene's tone.
+const TELEGRAPH_COLOR = 0xff2d2d;
+const TELEGRAPH_SEGMENTS = 40;
+const TELEGRAPH_RING_Y = 0.05;
+const TELEGRAPH_FILL_Y = 0.045;
+
+export function createTelegraph(recipe) {
+  const group = new Group();
+  group.visible = false;
+  const { group: border } = makeGroundRing({
+    inner: 0.92, outer: 1.0, color: TELEGRAPH_COLOR, opacity: 0.9, segments: TELEGRAPH_SEGMENTS,
+  });
+  border.position.y = TELEGRAPH_RING_Y;
+  const { group: fill, mat: fillMat } = makeGroundDisc({
+    radius: 0.96, color: TELEGRAPH_COLOR, opacity: 0.34, segments: TELEGRAPH_SEGMENTS,
+  });
+  fill.position.y = TELEGRAPH_FILL_Y;
+  const style = markerStyleFor(recipe);
+  styleMarker(border, style);
+  styleMarker(fill, style);
+  group.add(border, fill);
+  return { group, border, fill, fillMat };
+}
