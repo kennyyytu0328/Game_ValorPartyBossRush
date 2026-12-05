@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Group, Mesh, BoxGeometry, MeshStandardMaterial } from '../../src/ui/3d/vendor/three-slim.js';
-import { countTree, disposeTree } from '../../src/ui/3d/budget.js';
+import { countTree, disposeRenderer, disposeTree } from '../../src/ui/3d/budget.js';
 import { addPart, addDetail, flashRig, clearFlash } from '../../src/ui/3d/model-parts.js';
 
 const BOX_TRIANGLES = 12;
@@ -51,6 +51,17 @@ describe('disposeTree', () => {
 
     expect(geoSpy).toHaveBeenCalledTimes(1);
     expect(matSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('disposeRenderer', () => {
+  it('frees the renderer resources first and then gives the WebGL context back', () => {
+    const calls = [];
+    const renderer = { dispose: () => calls.push('dispose'), forceContextLoss: () => calls.push('forceContextLoss') };
+
+    disposeRenderer(renderer);
+
+    expect(calls).toEqual(['dispose', 'forceContextLoss']);
   });
 });
 

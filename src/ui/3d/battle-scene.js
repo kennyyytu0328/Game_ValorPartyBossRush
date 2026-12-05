@@ -16,7 +16,7 @@ import {
   WebGLRenderer,
 } from './vendor/three-slim.js';
 import { buildArenaEnvironment } from './environments.js';
-import { disposeTree } from './budget.js';
+import { disposeRenderer, disposeTree } from './budget.js';
 import { createEnemyModel, createHeroModel } from './models.js';
 import { flashRig, clearFlash, applyDeathLook, restoreDeathLook } from './model-parts.js';
 import { createVfxManager } from './vfx.js';
@@ -644,7 +644,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
       canvas.removeEventListener('pointermove', onPointerMove);
       vfx.dispose();
       disposeTree(scene);
-      renderer.dispose();
+      disposeRenderer(renderer);
       canvas.remove();
     },
   };

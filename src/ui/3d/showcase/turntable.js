@@ -25,6 +25,7 @@ import {
   startLoop,
 } from './common.js';
 import { frameBoss, measureRig } from './framing.js';
+import { disposeRenderer } from '../budget.js';
 
 const CAMERA_FOV = 34;
 const CAMERA_FAR = 40;
@@ -38,7 +39,7 @@ export function createTurntableShowcase({ container, kind, id }) {
   const isHero = kind === 'hero';
   const def = isHero ? HERO_BY_ID[id] : BOSS_BY_ID[id];
   if (!def) {
-    renderer.dispose();
+    disposeRenderer(renderer);
     renderer.domElement.remove();
     return { active: false, dispose() {} };
   }

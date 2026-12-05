@@ -43,3 +43,11 @@ export function disposeTree(root) {
     materialsOf(node).forEach(release);
   });
 }
+
+// WebGLRenderer.dispose() frees what three.js uploaded but leaves the WebGL context itself (and the few objects three
+// creates at startup) alive until the garbage collector reaches the canvas. Losing the context on purpose hands the GPU
+// memory back at once, so the browser never has to force-lose a context that is still on screen.
+export function disposeRenderer(renderer) {
+  renderer.dispose();
+  renderer.forceContextLoss();
+}

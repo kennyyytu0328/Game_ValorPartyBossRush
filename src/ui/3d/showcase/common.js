@@ -14,7 +14,7 @@ import {
   WebGLRenderer,
 } from '../vendor/three-slim.js';
 import { createGlowTexture } from '../textures.js';
-import { disposeTree } from '../budget.js';
+import { disposeRenderer, disposeTree } from '../budget.js';
 
 export const BOSS_THEME = {
   'stone-golem': { floor: 0x3b7346, ring: 0x5ce6ff },
@@ -161,7 +161,7 @@ export function startLoop(container, renderer, camera, onFrame, scene = null) {
     if (rafId !== null) globalThis.cancelAnimationFrame(rafId);
     if (ro) ro.disconnect();
     if (scene) disposeTree(scene);
-    renderer.dispose();
+    disposeRenderer(renderer);
     renderer.domElement.remove();
   };
 }
