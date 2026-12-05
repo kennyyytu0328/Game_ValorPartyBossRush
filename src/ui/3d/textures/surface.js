@@ -1,11 +1,12 @@
 import { cached, makeCanvas, seededRand, finishTexture } from './core.js';
+import { mixHex } from '../palette.js';
 
 // Every kind createSurfaceTexture draws on purpose. 'stone' is the plain sculpted-stone default; any other
 // name would silently fall back to it, so callers (and tests) check their kind against this list.
 export const SURFACE_KINDS = Object.freeze(['stone', 'moss-stone', 'magma-rock', 'ice-rock', 'foliage', 'dragon-scale', 'armor']);
 
 // Procedural surface detail maps for 3D rocks, trees, magma, dragon scales, and armor
-export function createSurfaceTexture(kind) {
+function paintSurfaceTexture(kind) {
   return cached(`surface:${kind}`, () => {
     const size = 256;
     const { canvas, ctx } = makeCanvas(size);
@@ -248,6 +249,24 @@ const SKIN_PAINTERS = Object.freeze({
   spots: paintSpots,
 });
 
+// Representative colour of the surface kinds that flash meshes use as a colour map (see bodyLuminance).
+const SURFACE_BASE_COLORS = Object.freeze({ stone: 0x7b8794, armor: 0xd6deed });
+
+export function createSurfaceTexture(kind) {
+  const texture = paintSurfaceTexture(kind);
+  if (SURFACE_BASE_COLORS[kind] !== undefined) texture.userData.baseColor = SURFACE_BASE_COLORS[kind];
+  return texture;
+}
+
+const SKIN_HEX = /^#[0-9a-f]{6}$/i;
+const SKIN_MIX = 0.5;
+
+// 50/50 mix of top and bottom; the belly band and patterns are ignored.
+function skinBaseColor(top, bottom) {
+  if (!SKIN_HEX.test(top) || !SKIN_HEX.test(bottom)) return undefined;
+  return mixHex(parseInt(top.slice(1), 16), parseInt(bottom.slice(1), 16), SKIN_MIX);
+}
+
 function paintGradient(ctx, size, top, bottom, belly) {
   const g = ctx.createLinearGradient(0, 0, 0, size);
   g.addColorStop(0, top);
@@ -274,6 +293,9 @@ export function createSkinTexture({ top, bottom, belly = null, pattern = 'none',
     ctx.globalAlpha = PATTERN_ALPHA * (pattern === 'scales' || pattern === 'cloth' ? 2 : 1);
     paint(ctx, SKIN_SIZE, seededRand(seed), patternColor ?? DEFAULT_PATTERN_COLOR);
     ctx.globalAlpha = 1;
-    return finishTexture(canvas, { repeat: true });
+    const texture = finishTexture(canvas, { repeat: true });
+    const baseColor = skinBaseColor(top, bottom);
+    if (baseColor !== undefined) texture.userData.baseColor = baseColor;
+    return texture;
   });
 }

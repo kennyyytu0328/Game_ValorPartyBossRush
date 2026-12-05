@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Group, Mesh, BoxGeometry, MeshStandardMaterial } from '../../src/ui/3d/vendor/three-slim.js';
 import { countTree, disposeRenderer, disposeTree } from '../../src/ui/3d/budget.js';
+import { mixHex } from '../../src/ui/3d/palette.js';
 import { addPart, addDetail, flashRig, clearFlash } from '../../src/ui/3d/model-parts.js';
 
 const BOX_TRIANGLES = 12;
@@ -11,6 +12,7 @@ const DARK_BODY = 0x302040;
 const LIGHT_BODY = 0xc8c8c8;
 const LIGHT_FLASH_MAX = 0.45;
 const DARK_FLASH_MIN = 0.8;
+const MAPPED_FLASH_MIN = 0.7;
 const WHITE = 0xffffff;
 
 function box(material = new MeshStandardMaterial()) {
@@ -102,6 +104,20 @@ describe('hit flash', () => {
       expect(part.material.emissive.getHex()).toBe(GLOW_HEX);
       expect(part.material.emissiveIntensity).toBe(GLOW_INTENSITY);
     }
+  });
+
+  it('damps by the painted colour of a mapped body, falling back to colour alone without baseColor', () => {
+    const robeBase = mixHex(0x6a34d8, 0x1c0b45, 0.5);
+    const robeMap = { userData: { baseColor: robeBase } };
+    const list = [];
+    const robe = glowingPart(list, 0xffffff);
+    robe.material.map = robeMap;
+    const bare = glowingPart(list, 0xffffff);
+    bare.material.map = { userData: {} };
+
+    flashRig(list, FLASH_AMOUNT);
+    expect(robe.material.emissiveIntensity).toBeGreaterThanOrEqual(MAPPED_FLASH_MIN);
+    expect(bare.material.emissiveIntensity).toBeLessThanOrEqual(LIGHT_FLASH_MAX);
   });
 
   it('addDetail makes a non-shadow mesh and never joins a flash list', () => {

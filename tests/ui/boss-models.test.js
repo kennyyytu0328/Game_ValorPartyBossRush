@@ -145,6 +145,14 @@ function meshTop(rig) {
 }
 
 describe('void mage size', () => {
+  it('keeps a visible hit flash on its painted robe', () => {
+    const rig = build('void-mage');
+    const robe = rig.flashMeshes.find((m) => m.material.map?.userData.baseColor !== undefined);
+    expect(robe).toBeDefined();
+    modelParts.flashRig([robe], 0.85);
+    expect(robe.material.emissiveIntensity).toBeGreaterThanOrEqual(0.7);
+  });
+
   it('is shrunk by the gate factor and headHeight follows the measured top', () => {
     const rig = build('void-mage');
     const top = meshTop(rig);

@@ -54,12 +54,26 @@ export const FLASH_COLOR = 0xffffff;
 // A light body already reads near white, so a full flash turns it into a blob.
 export const FLASH_LUMINANCE_DAMPING = 0.85;
 
+const BYTE = 255;
+const channelsOf = (hex) => [(hex >> 16) & BYTE, (hex >> 8) & BYTE, hex & BYTE];
+
+// Luminance of the colour the body visibly shows: the diffuse colour times the painted map's
+// representative colour (texture.userData.baseColor) when it has one.
+export function bodyLuminance(material) {
+  const color = material.color.getHex();
+  const base = material.map?.userData?.baseColor;
+  if (base === undefined) return luminanceOf(color);
+  const [a, b] = [channelsOf(color), channelsOf(base)];
+  const [r, g, bl] = a.map((c, i) => Math.round((c * b[i]) / BYTE));
+  return luminanceOf((r << 16) | (g << 8) | bl);
+}
+
 const isDarkened = (material) => material.userData.deathLook !== undefined;
 
 export function flashRig(flashMeshes, amount) {
   for (const m of flashMeshes) {
     if (!m.material?.emissive || isDarkened(m.material)) continue;
-    const damping = 1 - FLASH_LUMINANCE_DAMPING * luminanceOf(m.material.color.getHex());
+    const damping = 1 - FLASH_LUMINANCE_DAMPING * bodyLuminance(m.material);
     m.material.emissive.setHex(FLASH_COLOR);
     m.material.emissiveIntensity = amount * damping;
   }
