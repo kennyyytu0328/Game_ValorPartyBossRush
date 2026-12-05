@@ -448,4 +448,50 @@ Scope (spec 5.6): smooth shading on organic parts, gradient skin and cloth textu
 
 ## Plan deviations
 
-(Filled in during execution.)
+Recorded at the Task 13 gate, after Tasks 1–12 (branch `feat/visual-overhaul`). Each line is a decision taken
+during execution where the plan was silent, ambiguous or wrong.
+
+**Process**
+
+- Task 1 baseline and all later screenshots come from a Playwright harness at 1366×768 with an isolated browser
+  profile, not from the user's Chrome and a spare save slot. Same protection of the user's save; repeatable.
+- The "functions under 50 lines" rule binds functions this plan writes or rewrites. Long functions that only moved
+  (for example `createSurfaceTexture`) are left for a later clean-up.
+- Task 6 did not touch `tests/ui/scene-palette.test.js`; its assertions live in `tests/ui/scene-recipes.test.js`.
+  Task 18 still owns the rule change in the old file.
+
+**Files beyond the File Structure table**
+
+- `src/ui/3d/env-presets.js` (legacy preset table moved out of `environments.js` to stay under the size cap;
+  deleted with the legacy path in Task 17).
+- `src/ui/3d/props/merge.js`, `props/backdrop.js`, `props/water.js`, `props/geometry-cache.js`.
+- `src/ui/3d/textures/ground-painters.js`, `textures/outer-floor.js`.
+- `src/ui/3d/bosses/void-mage.js`, `bosses/void-mage-parts.js` (the mage did not fit in `ch4.js`).
+- `src/ui/3d/showcase/framing.js`, `src/ui/3d/rig-dim.js`.
+- `budget.js` gained `disposeRenderer` (releases the WebGL context on dispose).
+
+**Behaviour decided during execution**
+
+- Markers: every rig ring and the telegraph disc carry a dark backing mesh under the coloured mesh. Ring
+  transforms that assumed a flat mesh were changed so rings stay circular; size and pulse are unchanged.
+- Only the two recipe scenes have shaped liquid and a shoreline. The ten legacy scenes keep the old liquid plane
+  until their Phase 3 task.
+- Legacy scenes already use the rebuilt rocks, at about the old reach (×0.72) and with a subdued cap colour, so
+  they differ slightly from the baseline until Phase 3.
+- Merged prop geometry is cached per recipe (three scenes kept) so re-entering a battle rebuilds in under 20 ms.
+- Rig contract additions beyond `idle`: on death the battle scene hides orbitals that float on an orbit and nodes
+  flagged `userData.hideOnDeath`, and restores them on revive. Sprites flagged `userData.isGlow` are hidden on
+  locked map pedestals.
+- The boss turntable camera is framed from the measured rig (80% fill) instead of a fixed position. Task 18 keeps
+  this helper.
+- Chapter 1 and chapter 4 map floors already show the new grounds.
+
+**Open inputs for the Phase 3–5 revision** (from the whole-branch review, `branch-review.md` in the plan workspace)
+
+- Make the recipe the only colour source (prop rows, liquid texture, ground themes).
+- Split the ground painters one file per layout with per-scene seed and liquid placement.
+- Write the rig contract down in `model-parts.js` and test it for every rebuilt boss.
+- Task 17's deletion list is incomplete and its order conflicts with Task 18's title floor.
+- Hue rules need a saturation floor before the grey chapters 2 and 3.
+- Component mesh caps sum to 273 against a total of 270; add the whole-battle budget test early and record the
+  bundle size per task.
