@@ -1,6 +1,6 @@
 // Per-scene colour recipes (spec 5.1): four role colours plus everything that derives from them.
 // Pure data, no WebGL. Sky, lights, ground and props all read their colours from here.
-// skyMotif names a key of SKY_MOTIFS (textures/sky.js).
+// skyMotif is optional (battle-only recipes omit it); when present it names a key of SKY_MOTIFS (textures/sky.js).
 
 const freezeRecipe = (recipe) => Object.freeze({
   ...recipe,
@@ -19,7 +19,6 @@ export const SCENE_RECIPES = Object.freeze({
     accent: 0xff6b57,
     skyTop: 0x4a9be0,
     skyHorizon: 0xcfe9f5,
-    skyMotif: 'canopy',
     key: { color: 0xfff0c8, intensity: 1.8 },
     fill: { sky: 0x9cc8ff, ground: 0x6b8a3a, intensity: 1.05 },
     rim: { color: 0x3fd6e0, intensity: 0.9 },
@@ -37,9 +36,8 @@ export const SCENE_RECIPES = Object.freeze({
     accent: 0xff6f8e,
     skyTop: 0x120a2e,
     skyHorizon: 0x3a1f66,
-    skyMotif: 'nebula',
-    key: { color: 0xffd58a, intensity: 1.3 },
-    fill: { sky: 0x5a6cff, ground: 0x24104a, intensity: 0.8 },
+    key: { color: 0xffd58a, intensity: 3.0 },
+    fill: { sky: 0x8a7cff, ground: 0x3a1f66, intensity: 2.8 },
     rim: { color: 0xf2b640, intensity: 1.0 },
     fogDensity: 0.03,
     particleColor: 0x7fd4ff,

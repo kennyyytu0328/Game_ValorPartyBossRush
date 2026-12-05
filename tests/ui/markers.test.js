@@ -1,8 +1,10 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { AdditiveBlending, Group, MeshBasicMaterial, Scene } from '../../src/ui/3d/vendor/three-slim.js';
 import { makeGroundRing, makeGroundDisc, markerStyleFor, styleMarker, MARKER_STYLES } from '../../src/ui/3d/markers.js';
 import { createSkyTexture, SKY_MOTIFS } from '../../src/ui/3d/textures/sky.js';
-import { applySky } from '../../src/ui/3d/sky.js';
+import * as skyTextures from '../../src/ui/3d/textures/sky.js';
+import { applySky, applyBattleBackground } from '../../src/ui/3d/sky.js';
+import { buildArenaEnvironment } from '../../src/ui/3d/environments.js';
 import { addSceneLights } from '../../src/ui/3d/lighting.js';
 import { sceneRecipe } from '../../src/ui/3d/scene-recipes.js';
 import { countTree } from '../../src/ui/3d/budget.js';
@@ -116,11 +118,33 @@ describe('applySky and addSceneLights', () => {
   const recipe = sceneRecipe('stone-golem');
 
   it('applySky sets the background and a horizon-coloured fog', () => {
+    const hub = sceneRecipe('hub');
     const scene = new Scene();
-    applySky(scene, recipe);
+    applySky(scene, hub);
     expect(scene.background.isTexture).toBe(true);
+    expect(scene.fog.color.getHex()).toBe(hub.skyHorizon);
+    expect(scene.fog.density).toBe(hub.fogDensity);
+  });
+
+  it('applyBattleBackground paints a flat horizon colour and the same fog, with no texture', () => {
+    const scene = new Scene();
+    applyBattleBackground(scene, recipe);
+    expect(scene.background.isColor).toBe(true);
+    expect(scene.background.getHex()).toBe(recipe.skyHorizon);
     expect(scene.fog.color.getHex()).toBe(recipe.skyHorizon);
     expect(scene.fog.density).toBe(recipe.fogDensity);
+  });
+
+  it.each(['stone-golem', 'void-mage'])('building the %s arena paints no sky texture', (id) => {
+    const skySpy = vi.spyOn(skyTextures, 'createSkyTexture');
+    const scene = new Scene();
+    buildArenaEnvironment(scene, id);
+    const r = sceneRecipe(id);
+    expect(skySpy).not.toHaveBeenCalled();
+    expect(scene.background.isColor).toBe(true);
+    expect(scene.background.getHex()).toBe(r.skyHorizon);
+    expect(scene.fog.color.getHex()).toBe(r.skyHorizon);
+    skySpy.mockRestore();
   });
 
   it('addSceneLights uses the recipe colours and the arena sun shadow settings', () => {

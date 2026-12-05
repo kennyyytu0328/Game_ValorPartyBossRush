@@ -5,7 +5,7 @@ import { SKY_MOTIFS } from '../../src/ui/3d/textures/sky.js';
 
 const TONES = ['bright', 'mid', 'dark'];
 const FIELDS = [
-  'tone', 'dominant', 'secondaryA', 'secondaryB', 'accent', 'skyTop', 'skyHorizon', 'skyMotif',
+  'tone', 'dominant', 'secondaryA', 'secondaryB', 'accent', 'skyTop', 'skyHorizon',
   'key', 'fill', 'rim', 'fogDensity', 'particleColor', 'liquidColor', 'ringColor',
 ];
 const DARK_SKY_MAX_CHANNEL = 0x60;
@@ -76,8 +76,8 @@ describe('scene recipes', () => {
       expect(r.rim.intensity).toBeGreaterThan(0);
     });
 
-    it('names a known sky motif', () => {
-      expect(SKY_MOTIFS).toContain(r.skyMotif);
+    it('names a known sky motif when it has one', () => {
+      if (r.skyMotif !== undefined) expect(SKY_MOTIFS).toContain(r.skyMotif);
     });
 
     it('spreads the four role colours around the hue wheel', () => {

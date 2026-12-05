@@ -34,7 +34,7 @@ import { ENV_PRESETS } from './env-presets.js';
 import { PROP_BUILDERS } from './props/index.js';
 import { buildLiquidShape } from './props/water.js';
 import { makeGroundRing, markerStyleFor, styleMarker } from './markers.js';
-import { applySky } from './sky.js';
+import { applyBattleBackground } from './sky.js';
 import { addSceneLights } from './lighting.js';
 import { SCENE_RECIPES } from './scene-recipes.js';
 
@@ -164,7 +164,7 @@ function buildLegacySetting(scene, root, bossId, liquid) {
 // ---------------------------------------------------------------- recipe path
 
 function buildRecipeSetting(scene, root, bossId, recipe, liquid) {
-  applySky(scene, recipe);
+  applyBattleBackground(scene, recipe);
   addSceneLights(root, recipe);
   addGround(root, bossId, { feather: true });
   addOuterFloor(root, new MeshStandardMaterial({ map: createOuterFloorTexture(bossId, recipe), roughness: 1 }), true);

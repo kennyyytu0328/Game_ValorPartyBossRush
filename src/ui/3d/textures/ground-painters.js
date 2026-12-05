@@ -472,10 +472,10 @@ export function paintMeadow(ctx, size, theme, rand) {
 
 function voidPalette(recipe) {
   const { dominant, secondaryA, secondaryB, accent, particleColor } = recipe;
-  const night = mixHex(dominant, BLACK, 0.8);
+  const night = mixHex(dominant, BLACK, 0.55);
   return {
-    centre: mixHex(dominant, BLACK, 0.5),
-    mid: mixHex(dominant, BLACK, 0.68),
+    centre: mixHex(dominant, WHITE, 0.08),
+    mid: dominant,
     rim: night,
     haze: mixHex(dominant, WHITE, 0.12),
     nebula: secondaryA,
@@ -486,10 +486,10 @@ function voidPalette(recipe) {
     dust: mixHex(particleColor, WHITE, 0.55),
     dustBlue: particleColor,
     stone: {
-      field: mixHex(dominant, BLACK, 0.62),
-      light: mixHex(dominant, BLACK, 0.42),
-      mid: mixHex(dominant, BLACK, 0.58),
-      dark: mixHex(dominant, BLACK, 0.74),
+      field: mixHex(dominant, BLACK, 0.06),
+      light: mixHex(dominant, WHITE, 0.12),
+      mid: mixHex(dominant, BLACK, 0.04),
+      dark: mixHex(dominant, BLACK, 0.3),
       hi: mixHex(dominant, WHITE, 0.2),
       gap: mixHex(night, BLACK, 0.5),
       gapWidth: 5,
@@ -579,7 +579,7 @@ function paintVoidLight(ctx, size, pal) {
   g.addColorStop(1, css(pal.haze, 0));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
-  paintVignette(ctx, size, pal.rim, 0.78);
+  paintVignette(ctx, size, pal.rim, 0.5);
 }
 
 export function paintVoid(ctx, size, theme, rand) {
