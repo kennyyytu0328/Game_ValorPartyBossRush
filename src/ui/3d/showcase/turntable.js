@@ -24,6 +24,10 @@ import {
   animateRigIdle,
   startLoop,
 } from './common.js';
+import { frameBoss, measureRig } from './framing.js';
+
+const CAMERA_FOV = 34;
+const PEDESTAL_RING_OUTER = 1.02;
 
 // ---- 3. 3D Single-Unit Turntable Showcase (Heroes & Boss Info) ----
 export function createTurntableShowcase({ container, kind, id }) {
@@ -43,13 +47,10 @@ export function createTurntableShowcase({ container, kind, id }) {
   const scene = new Scene();
   scene.background = new Color(backdrop.sky);
 
-  const camera = new PerspectiveCamera(34, 1, 0.5, 40);
+  const camera = new PerspectiveCamera(CAMERA_FOV, 1, 0.5, 40);
   if (isHero) {
     camera.position.set(0, 2.25, 4.8);
     camera.lookAt(0, 0.98, 0);
-  } else {
-    camera.position.set(0, 3.6, 8.2);
-    camera.lookAt(0, 1.75, 0);
   }
 
   addBaseLights(scene, accent);
@@ -81,6 +82,12 @@ export function createTurntableShowcase({ container, kind, id }) {
     : createEnemyModel({ id, kind: 'boss', def }, id);
   rig.baseRing.visible = false;
   pedestal.add(rig.root);
+  if (!isHero) {
+    const { top, reach } = measureRig(rig.root);
+    const frame = frameBoss({ top: Math.max(top, rig.headHeight), reach, floorReach: r * PEDESTAL_RING_OUTER, fov: CAMERA_FOV });
+    camera.position.set(...frame.position);
+    camera.lookAt(...frame.target);
+  }
 
   const particles = makeParticles(accent, 22, r * 3, r * 3, isHero ? 2.6 : 4.2);
   scene.add(particles.points);

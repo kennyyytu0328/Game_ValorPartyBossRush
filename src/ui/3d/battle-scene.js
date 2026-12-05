@@ -18,7 +18,7 @@ import {
 import { buildArenaEnvironment } from './environments.js';
 import { disposeTree } from './budget.js';
 import { createEnemyModel, createHeroModel } from './models.js';
-import { flashRig, clearFlash } from './model-parts.js';
+import { flashRig, clearFlash, applyDeathLook, restoreDeathLook } from './model-parts.js';
 import { createVfxManager } from './vfx.js';
 import { telegraphFollowId } from './telegraph.js';
 import { makeGroundDisc, makeGroundRing } from './markers.js';
@@ -460,12 +460,22 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
 
       // Alive vs Down
       if (!u.alive) {
-        if (u.deathProgress === 0) clearFlash(rig.flashMeshes);
+        if (u.deathProgress === 0) {
+          clearFlash(rig.flashMeshes);
+          rig.body.scale.set(1, 1, 1);
+          applyDeathLook(rig);
+        }
         u.deathProgress = Math.min(1, u.deathProgress + dt * 2.5);
         rig.body.rotation.x = u.deathProgress * (Math.PI / 2.2);
         rig.body.position.y = -u.deathProgress * 0.35;
         if (u.kind === 'minion' && u.deathProgress >= 1) rig.root.visible = false;
         continue;
+      }
+
+      // Revived: undo the death look so the next death starts from a clean state
+      if (u.deathProgress > 0) {
+        u.deathProgress = 0;
+        restoreDeathLook(rig);
       }
 
       // Idle breathing & subtle sway

@@ -66,6 +66,23 @@ export function clearFlash(flashMeshes) {
   }
 }
 
+function setDeathLookVisible(rig, visible) {
+  for (const orbital of rig.orbitals) orbital.visible = visible;
+  rig.root.traverse((node) => {
+    if (node.userData.hideOnDeath) node.visible = visible;
+  });
+}
+
+// A fallen unit keeps the pose it died in, so anything that orbits or glows would be left hanging.
+// Orbitals and every node flagged userData.hideOnDeath are hidden; restoreDeathLook undoes it on revive.
+export function applyDeathLook(rig) {
+  setDeathLookVisible(rig, false);
+}
+
+export function restoreDeathLook(rig) {
+  setDeathLookVisible(rig, true);
+}
+
 export function addShadowMesh(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
   const m = new Mesh(geo, mat);
   m.position.set(x, y, z);
