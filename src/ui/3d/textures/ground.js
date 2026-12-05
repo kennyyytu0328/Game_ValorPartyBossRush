@@ -1,11 +1,11 @@
 import { cached, makeCanvas, seededRand, finishTexture } from './core.js';
 import { sceneRecipe } from '../scene-recipes.js';
-import { paintMeadow, paintVoid, paintSlabBump } from './ground-painters.js';
+import { ARENA_CLEAR_RADIUS, paintMeadow, paintVoid, paintSlabBump } from './ground-painters.js';
+
+export { ARENA_CLEAR_RADIUS };
 
 const GROUND_SIZE = 1024;
 const BUMP_SIZE = 512;
-// Heroes, minions and the boss stand inside this radius (world units); the ground disc radius is 14.5.
-export const ARENA_CLEAR_RADIUS = 7.5;
 
 export const GROUND_THEMES = {
   'stone-golem': {

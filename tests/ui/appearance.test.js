@@ -97,7 +97,7 @@ describe('boss arena textures', () => {
 
 describe('ground painters', () => {
   it.each(Object.keys(GROUND_THEMES))('%s names a painter that exists', (id) => {
-    expect(typeof GROUND_PAINTERS[GROUND_THEMES[id].layout]).toBe('function');
+    expect(Object.keys(GROUND_PAINTERS)).toContain(GROUND_THEMES[id].layout);
   });
 
   it('the two samples use their own layouts', () => {

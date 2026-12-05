@@ -10,13 +10,15 @@ const BLACK = 0x000000;
 const WHITE = 0xffffff;
 const CENTRE = 0.5;
 // Heroes, minions and the boss stand inside this radius: 7.5 of the 14.5 world units of the ground disc.
-export const CLEAR_FRACTION = 7.5 / 14.5 / 2;
+export const ARENA_CLEAR_RADIUS = 7.5;
+const ARENA_DISC_RADIUS = 14.5;
+export const CLEAR_FRACTION = ARENA_CLEAR_RADIUS / ARENA_DISC_RADIUS / 2;
 const CLEAR_FADE_START = 0.95;
 const CLEAR_FADE_END = 1.3;
 const INSIDE_GAIN = 0.3;
 const CORE_K = 0.32;
 const REFERENCE_SIZE = 1024;
-const EDGE_JITTER = 0.7;
+const EDGE_JITTER = 0.3;
 const RADIAL_JITTER = 0.011;
 const CORNER_ROUNDING = 0.22;
 const STREAM_ARC = Object.freeze({ from: -1.45, to: -0.12, radius: 0.43 });
@@ -272,7 +274,7 @@ function paintCracks(ctx, slabs, size, rand, color, glow) {
 // ---------------------------------------------------------------- meadow
 
 function meadowPalette(recipe) {
-  const { dominant, secondaryA, secondaryB, accent, particleColor, liquidColor } = recipe;
+  const { dominant, secondaryA, accent, particleColor, liquidColor } = recipe;
   const shadow = mixHex(mixHex(dominant, BLACK, 0.45), recipe.skyTop, 0.12);
   const deep = mixHex(shadow, BLACK, 0.4);
   return {
@@ -285,7 +287,6 @@ function meadowPalette(recipe) {
     bloomA: particleColor,
     bloomB: accent,
     bloomCore: mixHex(secondaryA, WHITE, 0.55),
-    crystal: secondaryB,
     leaf: mixHex(secondaryA, accent, 0.45),
     sun: recipe.key.color,
     shade: shadow,
@@ -324,7 +325,6 @@ function paintDampBand(ctx, size, rand, pal) {
 }
 
 function paintSandBand(ctx, size, rand, pal) {
-  const [x, y] = polar(size, 0.31, 0);
   ctx.lineWidth = 60 * (size / REFERENCE_SIZE);
   ctx.strokeStyle = css(pal.stone.field, 0.3);
   ctx.beginPath();
@@ -332,7 +332,7 @@ function paintSandBand(ctx, size, rand, pal) {
     const a = (i / 90) * TAU;
     const [px, py] = polar(size, 0.322 + 0.014 * Math.sin(3 * a + rand() * 0.1) + 0.01 * Math.sin(5 * a), a);
     if (i) ctx.lineTo(px, py);
-    else ctx.moveTo(x, y);
+    else ctx.moveTo(px, py);
   }
   ctx.stroke();
 }
