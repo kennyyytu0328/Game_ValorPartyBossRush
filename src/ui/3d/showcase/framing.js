@@ -8,7 +8,8 @@ const FLOOR_Y = -0.3;
 export const FILL_FRACTION = 0.8;
 const PEDESTAL_FILL = 0.97;
 const MIN_DISTANCE = 4;
-const MAX_DISTANCE = 80;
+// The camera must stay this far inside its far plane, beyond the boss's own depth.
+const FAR_MARGIN = 2;
 const DISTANCE_STEP = 0.1;
 const AIM_STEP = 0.1;
 const RING_SAMPLES = 16;
@@ -59,14 +60,15 @@ function spread(points, target, distance, tanHalf) {
 
 // Square viewport: the same half-angle applies both ways. The model's own top and widest ring (it spins, so
 // the ring is the horizontal extent) must fit FILL_FRACTION; the pedestal's near edge must stay in view.
-export function frameBoss({ top, reach, floorReach, fov }) {
+export function frameBoss({ top, reach, floorReach, fov, far }) {
+  const maxDistance = far - reach - FAR_MARGIN;
   const tanHalf = Math.tan((fov * Math.PI) / 360);
   const model = [...ringPoints(reach, top), ...ringPoints(reach, 0)];
   const pedestal = ringPoints(Math.max(reach, floorReach), FLOOR_Y);
   const fitsAt = (target, distance) => spread(model, target, distance, tanHalf) <= FILL_FRACTION
     && spread(pedestal, target, distance, tanHalf) <= PEDESTAL_FILL;
   // Aim anywhere between the floor and the middle of the boss: the nearest camera that fits wins.
-  let best = { distance: MAX_DISTANCE, target: (top + FLOOR_Y) / 2 };
+  let best = { distance: maxDistance, target: (top + FLOOR_Y) / 2 };
   for (let target = FLOOR_Y; target <= top / 2; target += AIM_STEP) {
     let distance = MIN_DISTANCE;
     while (distance < best.distance && !fitsAt(target, distance)) distance += DISTANCE_STEP;

@@ -43,4 +43,23 @@ describe('death look', () => {
     restoreDeathLook(rig);
     for (const n of [...hidden, ...rig.orbitals]) expect(n.visible).toBe(true);
   });
+
+  it('hides only orbitals that float around the unit, not ones that spin in place', () => {
+    const floating = { visible: true, userData: { orbitRadius: 2 } };
+    const inPlace = { visible: true, userData: {} };
+    const rig = { orbitals: [floating, inPlace], root: { traverse() {} } };
+    applyDeathLook(rig);
+    expect(floating.visible).toBe(false);
+    expect(inPlace.visible).toBe(true);
+    restoreDeathLook(rig);
+    expect(floating.visible).toBe(true);
+    expect(inPlace.visible).toBe(true);
+  });
+
+  it('stone-golem keeps its chest crystal after applyDeathLook', () => {
+    const rig = createEnemyModel({ id: 'stone-golem', kind: 'boss' }, 'stone-golem');
+    expect(rig.orbitals.length).toBeGreaterThan(0);
+    applyDeathLook(rig);
+    for (const o of rig.orbitals) expect(o.visible).toBe(true);
+  });
 });

@@ -7,7 +7,7 @@ import { glowSprite, jitter, membrane, tube } from '../model-kit.js';
 import { mergedMesh } from '../props/merge.js';
 import { createSkinTexture } from '../textures.js';
 import {
-  GOLD, GOLD_GLOW, HALO, HOVER, LILAC, RADIUS, addOrbs, buildArms, buildRing, buildWisps, goldMesh, hideOnDeath,
+  GOLD, HALO, HOVER, LILAC, RADIUS, addOrbs, buildArms, buildRing, buildWisps, goldMesh, hideOnDeath,
 } from './void-mage-parts.js';
 
 const HEAD_HEIGHT = 5.2;

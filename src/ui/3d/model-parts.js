@@ -67,14 +67,17 @@ export function clearFlash(flashMeshes) {
 }
 
 function setDeathLookVisible(rig, visible) {
-  for (const orbital of rig.orbitals) orbital.visible = visible;
+  // Only orbitals that float around the unit; cores, horns and staff orbs that spin in place fall with the body.
+  for (const orbital of rig.orbitals) {
+    if (orbital.userData.orbitRadius) orbital.visible = visible;
+  }
   rig.root.traverse((node) => {
     if (node.userData.hideOnDeath) node.visible = visible;
   });
 }
 
 // A fallen unit keeps the pose it died in, so anything that orbits or glows would be left hanging.
-// Orbitals and every node flagged userData.hideOnDeath are hidden; restoreDeathLook undoes it on revive.
+// Orbitals with an orbitRadius and every node flagged userData.hideOnDeath are hidden; restoreDeathLook undoes it on revive.
 export function applyDeathLook(rig) {
   setDeathLookVisible(rig, false);
 }

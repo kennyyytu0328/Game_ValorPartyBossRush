@@ -4,6 +4,7 @@ import { BoxGeometry, Group, Mesh } from '../../src/ui/3d/vendor/three-slim.js';
 import { FILL_FRACTION, frameBoss, measureRig } from '../../src/ui/3d/showcase/framing.js';
 
 const FOV = 34;
+const FAR = 40;
 
 function project(frame, [x, y, z]) {
   const [ex, ey, ez] = frame.position;
@@ -24,7 +25,7 @@ describe('frameBoss', () => {
     [{ top: 4.35, reach: 2.6, floorReach: 2.65 }],
     [{ top: 3.0, reach: 1.5, floorReach: 2.65 }],
   ])('keeps the whole extent and the pedestal inside the view for %o', (size) => {
-    const frame = frameBoss({ ...size, fov: FOV });
+    const frame = frameBoss({ ...size, fov: FOV, far: FAR });
     for (let i = 0; i < 24; i += 1) {
       const a = (i / 24) * Math.PI * 2;
       const corners = [
@@ -40,9 +41,17 @@ describe('frameBoss', () => {
   });
 
   it('backs the camera off for a bigger boss', () => {
-    const small = frameBoss({ top: 3, reach: 1.5, floorReach: 2.65, fov: FOV });
-    const big = frameBoss({ top: 6, reach: 3, floorReach: 2.65, fov: FOV });
+    const small = frameBoss({ top: 3, reach: 1.5, floorReach: 2.65, fov: FOV, far: FAR });
+    const big = frameBoss({ top: 6, reach: 3, floorReach: 2.65, fov: FOV, far: FAR });
     expect(big.position[2]).toBeGreaterThan(small.position[2]);
+  });
+});
+
+describe('frameBoss far plane', () => {
+  it('never places the camera where the boss would fall beyond the far plane', () => {
+    const reach = 30;
+    const frame = frameBoss({ top: 60, reach, floorReach: 2.65, fov: FOV, far: FAR });
+    expect(Math.hypot(frame.position[1] - frame.target[1], frame.position[2]) + reach).toBeLessThan(FAR);
   });
 });
 
@@ -71,7 +80,7 @@ describe('real rigs on the turntable', () => {
   it.each(['stone-golem', 'void-mage'])('%s: every vertex stays in frame for a full turn and the boss fills the card', (id) => {
     const rig = createEnemyModel({ id, kind: 'boss' }, id);
     const { top, reach } = measureRig(rig.root);
-    const frame = frameBoss({ top, reach, floorReach: 2.35, fov: FOV });
+    const frame = frameBoss({ top, reach, floorReach: 2.35, fov: FOV, far: FAR });
     rig.root.updateMatrixWorld(true);
     let widest = 0;
     for (let deg = 0; deg < 360; deg += 30) {

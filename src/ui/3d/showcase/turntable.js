@@ -27,6 +27,7 @@ import {
 import { frameBoss, measureRig } from './framing.js';
 
 const CAMERA_FOV = 34;
+const CAMERA_FAR = 40;
 const PEDESTAL_RING_OUTER = 1.02;
 
 // ---- 3. 3D Single-Unit Turntable Showcase (Heroes & Boss Info) ----
@@ -47,7 +48,7 @@ export function createTurntableShowcase({ container, kind, id }) {
   const scene = new Scene();
   scene.background = new Color(backdrop.sky);
 
-  const camera = new PerspectiveCamera(CAMERA_FOV, 1, 0.5, 40);
+  const camera = new PerspectiveCamera(CAMERA_FOV, 1, 0.5, CAMERA_FAR);
   if (isHero) {
     camera.position.set(0, 2.25, 4.8);
     camera.lookAt(0, 0.98, 0);
@@ -84,7 +85,7 @@ export function createTurntableShowcase({ container, kind, id }) {
   pedestal.add(rig.root);
   if (!isHero) {
     const { top, reach } = measureRig(rig.root);
-    const frame = frameBoss({ top: Math.max(top, rig.headHeight), reach, floorReach: r * PEDESTAL_RING_OUTER, fov: CAMERA_FOV });
+    const frame = frameBoss({ top: Math.max(top, rig.headHeight), reach, floorReach: r * PEDESTAL_RING_OUTER, fov: CAMERA_FOV, far: CAMERA_FAR });
     camera.position.set(...frame.position);
     camera.lookAt(...frame.target);
   }
