@@ -89,6 +89,11 @@ export function saturationOf(hex) {
   return roundMath(delta / (1 - Math.abs(2 * lightness - 1)));
 }
 
+// Below this HSL saturation a colour is "neutral" (grey, near-white, slate): its hue is noise, so hue rules skip it.
+// Near-white and slate blues score 0.16-0.22 in HSL, hence the value; every recipe colour is above 0.4.
+export const NEUTRAL_SATURATION = 0.25;
+export const isNeutral = (hex) => saturationOf(hex) < NEUTRAL_SATURATION;
+
 const linearChannel = (c) => (c <= SRGB_LINEAR_CUTOFF
   ? c / SRGB_LINEAR_SLOPE
   : ((c + SRGB_OFFSET) / (1 + SRGB_OFFSET)) ** SRGB_GAMMA);

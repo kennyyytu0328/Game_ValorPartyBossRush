@@ -39,6 +39,7 @@ function attachSharedOverlays(root, radius, height, ringColor) {
     inner: radius * 0.78, outer: radius * 1.02, color: ringColor, opacity: 0.55, segments: 28,
   });
   baseRing.position.y = 0.03;
+  baseRing.userData.sharedOverlay = true;
   root.add(baseRing);
 
   // Focus / Threat outer ring (hidden unless focused or targeted)
@@ -46,6 +47,7 @@ function attachSharedOverlays(root, radius, height, ringColor) {
     inner: radius * 1.08, outer: radius * 1.32, color: 0xffc83d, opacity: 0.9, segments: 32,
   });
   focusRing.position.y = 0.04;
+  focusRing.userData.sharedOverlay = true;
   focusRing.visible = false;
   root.add(focusRing);
 

@@ -14,7 +14,9 @@ const SCALE_TOLERANCE = 0.01;
 const HEAD_TOLERANCE = 0.15;
 const MODEL_SCALE_FLOOR = 0.8;
 const IDLE_TIMES = [0, 0.7, 1.5, 2.9];
-const BOSSES_DIR = new URL('../../src/ui/3d/bosses/', import.meta.url);
+const SRC_3D = new URL('../../src/ui/3d/', import.meta.url);
+const DETERMINISTIC_DIRS = ['bosses', 'props', 'textures'];
+const DETERMINISTIC_FILES = ['model-kit.js'];
 
 let createEnemyModel;
 let countTree;
@@ -53,7 +55,7 @@ function materialSet(rig) {
 
 describe('rebuilt boss models', () => {
   it.each(REBUILT)('%s: stays inside the budget and is more than a few primitives', (id) => {
-    const counts = countTree(build(id).root);
+    const counts = countTree(build(id).root, { excludeOverlays: true });
     expect(counts.triangles).toBeLessThanOrEqual(BUDGET.triangles);
     expect(counts.meshes).toBeLessThanOrEqual(BUDGET.meshes);
     expect(counts.shadowCasters).toBeLessThanOrEqual(BUDGET.shadowCasters);
@@ -299,12 +301,21 @@ describe('idle hook', () => {
   });
 });
 
-describe('boss builder sources', () => {
-  it('never call Math.random', () => {
-    const files = readdirSync(BOSSES_DIR).filter((f) => f.endsWith('.js'));
-    expect(files.length).toBeGreaterThan(0);
-    for (const f of files) {
-      expect(readFileSync(new URL(f, BOSSES_DIR), 'utf8'), f).not.toContain('Math.random');
-    }
+function sourcesIn(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const url = new URL(entry.name + (entry.isDirectory() ? '/' : ''), dir);
+    if (entry.isDirectory()) return sourcesIn(url);
+    return entry.name.endsWith('.js') ? [url] : [];
+  });
+}
+
+describe('builder sources', () => {
+  it('never call Math.random in bosses, props, textures or the model kit', () => {
+    const files = [
+      ...DETERMINISTIC_DIRS.flatMap((d) => sourcesIn(new URL(`${d}/`, SRC_3D))),
+      ...DETERMINISTIC_FILES.map((f) => new URL(f, SRC_3D)),
+    ];
+    expect(files.length).toBeGreaterThan(DETERMINISTIC_DIRS.length);
+    for (const f of files) expect(readFileSync(f, 'utf8'), f.pathname).not.toContain('Math.random');
   });
 });

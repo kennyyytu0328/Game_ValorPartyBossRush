@@ -19,10 +19,18 @@ function triangleCount(node) {
   return Math.floor(count / TRIANGLE_VERTICES);
 }
 
-export function countTree(root) {
+// Shared overlays (base ring, focus ring and their backings) are marked `userData.sharedOverlay` by the model builder.
+function inSharedOverlay(node) {
+  for (let n = node; n; n = n.parent) if (n.userData?.sharedOverlay) return true;
+  return false;
+}
+
+// `excludeOverlays` counts a unit's own model only; the whole-battle budget counts the overlays too.
+export function countTree(root, { excludeOverlays = false } = {}) {
   const total = { meshes: 0, triangles: 0, shadowCasters: 0 };
   root.traverse((node) => {
     if (!(node.isMesh || node.isSprite) || !isDrawn(node)) return;
+    if (excludeOverlays && inSharedOverlay(node)) return;
     total.meshes += 1;
     total.triangles += triangleCount(node);
     if (node.castShadow) total.shadowCasters += 1;
