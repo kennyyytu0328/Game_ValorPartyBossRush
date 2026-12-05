@@ -4,14 +4,11 @@
 // bump painter reproduce exactly the same stones at any texture size.
 import { mixHex } from '../palette.js';
 import { seededRand } from './core.js';
+import { ARENA_DISC_RADIUS, BLACK, TAU, WHITE } from '../constants.js';
 
-const TAU = Math.PI * 2;
-const BLACK = 0x000000;
-const WHITE = 0xffffff;
 const CENTRE = 0.5;
 // Heroes, minions and the boss stand inside this radius: 7.5 of the 14.5 world units of the ground disc.
 export const ARENA_CLEAR_RADIUS = 7.5;
-const ARENA_DISC_RADIUS = 14.5;
 export const CLEAR_FRACTION = ARENA_CLEAR_RADIUS / ARENA_DISC_RADIUS / 2;
 const CLEAR_FADE_START = 0.95;
 const CLEAR_FADE_END = 1.3;
@@ -96,7 +93,7 @@ function ringSlabs(ring, rand, phase) {
 
 export function buildSlabs(layout) {
   const spec = SLAB_LAYOUTS[layout];
-  if (!spec) return [];
+  if (!spec) throw new Error(`missing appearance: ground layout ${layout}`);
   const rand = seededRand(spec.seed);
   const phase = [rand() * TAU, rand() * TAU];
   return spec.rings.flatMap((ring) => ringSlabs(ring, rand, phase));

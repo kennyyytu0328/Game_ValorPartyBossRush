@@ -9,11 +9,12 @@ import {
 } from '../vendor/three-slim.js';
 import { addShadowMesh } from '../model-parts.js';
 import { glowSprite } from '../model-kit.js';
-import { mixHex } from '../palette.js';
+import { mixHex, stoneTint } from '../palette.js';
+import { roleColour } from '../scene-recipes.js';
+import { BLACK, CRYSTAL_HEIGHT, TAU } from '../constants.js';
 import { createSurfaceTexture } from '../textures.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
 import { mergedMesh, mergeParts } from './merge.js';
-import { stoneTint } from './stone.js';
 
 export function buildCrystalLantern(x, z, glowHex) {
   const g = new Group();
@@ -28,10 +29,10 @@ export function buildCrystalLantern(x, z, glowHex) {
   addShadowMesh(g, new CylinderGeometry(0.28, 0.42, 0.35, 6), stoneMat, 0, 0.17, 0);
   addShadowMesh(g, new CylinderGeometry(0.14, 0.22, 1.35, 6), stoneMat, 0, 0.95, 0);
   const crystal = new Mesh(new OctahedronGeometry(0.28, 0), glowMat);
-  crystal.position.set(0, 1.95, 0);
+  crystal.position.set(0, CRYSTAL_HEIGHT, 0);
   g.add(crystal);
   const ring = new Mesh(new TorusGeometry(0.36, 0.04, 6, 16), stoneMat);
-  ring.position.set(0, 1.95, 0);
+  ring.position.set(0, CRYSTAL_HEIGHT, 0);
   ring.rotation.y = Math.PI * 0.25;
   g.add(ring);
   return { group: g, crystal };
@@ -52,19 +53,17 @@ export function buildWarBrazier(x, z) {
   return { group: g, flame };
 }
 
-const CRYSTAL_HEIGHT = 1.95;
 const GLOW_SIZE = 2.8;
 const GLOW_OPACITY = 0.55;
 const PRONGS = 3;
-const TAU = Math.PI * 2;
 
 // Pedestal, pole, collar and prongs of one lantern, all in the scene's stone colour.
 function lanternStone(x, z, stone) {
-  const base = mixHex(stone, 0x000000, 0.18);
+  const base = mixHex(stone, BLACK, 0.18);
   const prongs = Array.from({ length: PRONGS }, (_, i) => {
     const heading = (i / PRONGS) * TAU + 0.5;
     return {
-      geo: new ConeGeometry(0.05, 0.7, 4), x: x + Math.sin(heading) * 0.2, y: 1.95, z: z + Math.cos(heading) * 0.2,
+      geo: new ConeGeometry(0.05, 0.7, 4), x: x + Math.sin(heading) * 0.2, y: CRYSTAL_HEIGHT, z: z + Math.cos(heading) * 0.2,
       rx: Math.cos(heading) * 0.28, rz: -Math.sin(heading) * 0.28, color: stone,
     };
   });
@@ -99,13 +98,14 @@ export function addLanterns(root, { spots, color }, anim, recipe) {
     }
     return;
   }
+  const glow = roleColour(recipe, color);
   const geometry = cachedBuild(recipe, keyOf('lanterns', { spots }), () => {
     const stone = stoneTint(recipe);
     return mergeParts(spots.flatMap(([x, z]) => lanternStone(x, z, stone)));
   });
   root.add(mergedMesh(geometry, { cast: true, roughness: 0.75 }));
   for (const [x, z] of spots) {
-    const crystal = buildRecipeLantern(x, z, color);
+    const crystal = buildRecipeLantern(x, z, glow);
     root.add(crystal);
     anim.crystals.push(crystal);
   }

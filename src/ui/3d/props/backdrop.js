@@ -2,16 +2,11 @@
 // Each shape bakes all its pieces into one or two meshes, sits beyond the ground disc and never casts shadows.
 import { ConeGeometry, CylinderGeometry, IcosahedronGeometry } from '../vendor/three-slim.js';
 import { glowSprite, jitter, lathe } from '../model-kit.js';
-import { mixHex } from '../palette.js';
+import { crystalHues, mixHex, stoneTint } from '../palette.js';
+import { BLACK, FLOOR_Y, SEED_RANGE, TAU, WHITE } from '../constants.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
 import { mergedMesh, mergeParts, propRand, vary } from './merge.js';
-import { crystalHues, stoneTint } from './stone.js';
 
-const TAU = Math.PI * 2;
-const BLACK = 0x000000;
-const WHITE = 0xffffff;
-const SEED_RANGE = 1e6;
-const FLOOR_Y = -0.04;
 // Back half of the ring, as angles measured from +x through +z (z grows towards the camera).
 const ARC_START = Math.PI + 0.05;
 const ARC_END = TAU - 0.05;

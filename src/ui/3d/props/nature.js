@@ -14,13 +14,11 @@ import {
 import { addShadowMesh } from '../model-parts.js';
 import { jitter, lathe } from '../model-kit.js';
 import { mixHex } from '../palette.js';
+import { BLACK, SEED_RANGE, TAU, WHITE } from '../constants.js';
 import { createSurfaceTexture } from '../textures.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
 import { mergedMesh, mergeParts, propRand, settle, vary } from './merge.js';
 
-const TAU = Math.PI * 2;
-const BLACK = 0x000000;
-const WHITE = 0xffffff;
 const FALLBACK_GREEN = 0x4f9a3a;
 const BARK = 0x6b4b38;
 const CUT_WOOD = 0xd2b283;
@@ -192,7 +190,7 @@ const LOG_LENGTH = 2.4;
 const LOG_RADIUS = 0.32;
 
 function stumpPieces(rand, scale, bark, moss) {
-  const trunk = jitter(lathe(STUMP_PROFILE.map(([r, y]) => [r * scale, y * scale]), 10), 0.025 * scale, Math.floor(rand() * 1e6));
+  const trunk = jitter(lathe(STUMP_PROFILE.map(([r, y]) => [r * scale, y * scale]), 10), 0.025 * scale, Math.floor(rand() * SEED_RANGE));
   return [
     { geo: trunk, color: bark },
     { geo: new CylinderGeometry(0.31 * scale, 0.31 * scale, 0.03 * scale, 14), y: STUMP_HEIGHT * scale, color: CUT_WOOD },
@@ -239,7 +237,7 @@ function treePieces(rand, [x, z, scale], colours, bark) {
   const crown = CROWN_BLOBS.map(([bx, by, bz, radius], i) => {
     const hue = i % 2 ? colours.sunny : colours.mid;
     return {
-      geo: jitter(new IcosahedronGeometry(1, 1), 0.13, Math.floor(rand() * 1e6)),
+      geo: jitter(new IcosahedronGeometry(1, 1), 0.13, Math.floor(rand() * SEED_RANGE)),
       x: x + (bx + lean) * scale, y: by * scale, z: z + bz * scale,
       sx: radius * scale, sy: radius * scale * 0.88, sz: radius * scale,
       gradient: [mixHex(colours.dark, hue, 0.3), mixHex(colours.light, hue, 0.35)],

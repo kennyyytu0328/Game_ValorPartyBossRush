@@ -6,11 +6,15 @@ import { HUB_SCENE, chapterScene } from '../../src/ui/3d/palette.js';
 import {
   BOSS_LOOK, MINION_LOOK, CHAPTER_LOOK, PROP_KEEP_OUT, bossLook, minionLook, chapterLook,
 } from '../../src/ui/3d/appearance.js';
-import { SCENE_RECIPES } from '../../src/ui/3d/scene-recipes.js';
+import { SCENE_RECIPES, ROLE_NAMES } from '../../src/ui/3d/scene-recipes.js';
 import { ENEMY_BUILDERS } from '../../src/ui/3d/models.js';
 import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
 import { ENV_PRESETS, PROP_BUILDERS } from '../../src/ui/3d/environments.js';
-import { GROUND_THEMES, GROUND_PAINTERS, SURFACE_KINDS, LIQUID_KINDS } from '../../src/ui/3d/textures.js';
+import {
+  GROUND_THEMES, GROUND_PAINTERS, SURFACE_KINDS, LIQUID_KINDS, createArenaGroundTexture, createLiquidTexture, liquidPalette,
+} from '../../src/ui/3d/textures.js';
+import { buildSlabs } from '../../src/ui/3d/textures/ground-painters.js';
+import { mixHex } from '../../src/ui/3d/palette.js';
 import { PROJ_STYLE } from '../../src/ui/3d/battle-scene.js';
 import { BOSS_THEME } from '../../src/ui/3d/showcase.js';
 import { CHAPTER_TRACKS } from '../../src/ui/audio/bgm.js';
@@ -134,5 +138,70 @@ describe('lookup helpers', () => {
     expect(() => bossLook('nope')).toThrow('missing appearance: boss nope');
     expect(() => minionLook('nope')).toThrow('missing appearance: minion nope');
     expect(() => chapterLook(99)).toThrow('missing appearance: chapter 99');
+  });
+});
+
+// Scenes with a recipe take every colour from it: their appearance rows name roles, never hex values.
+const RECIPE_SCENES = Object.keys(SCENE_RECIPES).filter((id) => id in BOSS_LOOK);
+const COLOUR_KEYS = ['color', 'cap', 'glow', 'tint', 'accent'];
+
+function numericColourPaths(node, path = []) {
+  if (node === null || typeof node !== 'object') return [];
+  return Object.entries(node).flatMap(([key, value]) => {
+    const here = [...path, key];
+    if (COLOUR_KEYS.includes(key) && typeof value === 'number') return [here.join('.')];
+    return numericColourPaths(value, here);
+  });
+}
+
+describe('recipe scenes take every colour from their recipe', () => {
+  it('covers both samples', () => {
+    expect(RECIPE_SCENES.sort()).toEqual(['stone-golem', 'void-mage']);
+  });
+
+  it.each(RECIPE_SCENES)('%s BOSS_LOOK row holds no numeric colour', (id) => {
+    expect(numericColourPaths(BOSS_LOOK[id])).toEqual([]);
+  });
+
+  it.each(RECIPE_SCENES)('%s prop colours name a recipe role', (id) => {
+    for (const prop of BOSS_LOOK[id].props) {
+      if (prop.color !== undefined) expect(ROLE_NAMES, `${prop.kind}.color`).toContain(prop.color);
+    }
+  });
+
+  it.each(RECIPE_SCENES)('%s GROUND_THEMES row is exactly { seed, layout }', (id) => {
+    expect(Object.keys(GROUND_THEMES[id]).sort()).toEqual(['layout', 'seed']);
+  });
+
+  it('the star liquid kind is gone', () => {
+    expect(LIQUID_KINDS).not.toContain('star');
+  });
+
+  it.each(RECIPE_SCENES)('%s liquid palette is built from liquidColor', (id) => {
+    const recipe = SCENE_RECIPES[id];
+    const palette = liquidPalette(recipe);
+    expect(palette.mid).toBe(`#${recipe.liquidColor.toString(16).padStart(6, '0')}`);
+    expect(palette.base).not.toBe(palette.mid);
+    expect(palette.hi).not.toBe(palette.mid);
+    expect(palette.sparkle).toBe(recipe.tone === 'dark');
+  });
+
+  it('a different liquidColor gives a different palette', () => {
+    const other = { ...SCENE_RECIPES['stone-golem'], liquidColor: mixHex(SCENE_RECIPES['stone-golem'].liquidColor, 0xff0000, 0.5) };
+    expect(liquidPalette(other)).not.toEqual(liquidPalette(SCENE_RECIPES['stone-golem']));
+  });
+});
+
+describe('missing appearance data throws instead of falling back', () => {
+  it('an unknown ground theme', () => {
+    expect(() => createArenaGroundTexture('nope')).toThrow('missing appearance: ground theme nope');
+  });
+
+  it('an unknown liquid kind', () => {
+    expect(() => createLiquidTexture('nope')).toThrow('missing appearance: liquid kind nope');
+  });
+
+  it('an unknown slab layout', () => {
+    expect(() => buildSlabs('nope')).toThrow('missing appearance: ground layout nope');
   });
 });

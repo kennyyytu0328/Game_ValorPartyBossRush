@@ -12,11 +12,12 @@ const PROJ_VOID = 0xd946ef;
 export const PROP_KEEP_OUT = 6.0;
 
 const VOID_ROCK = 0x9a88b8;
-const VOID_MAGE_ROCK = 0xc4b4e4;
 const VOID_ROCK_GLOW = 0xa21caf;
 const VOID_ORCHID = 0xd946ef;
-const VOID_LANTERN_GOLD = 0xf2b640;
-const VOID_POOL = { shape: 'pond', at: [9.0, -7.4] };
+// The pool keeps the glow and drift of the star pool it replaced; its colours come from the scene recipe.
+const POOL_EMISSIVE = 0.9;
+const POOL_FLOW = 0.05;
+const VOID_POOL = { shape: 'pond', at: [9.0, -7.4], emissiveIntensity: POOL_EMISSIVE, flowSpeed: POOL_FLOW };
 // Fresh arrays per call so no two bosses share a mutable spot list.
 const voidLanternSpots = () => [[-6.0, -3.8], [6.0, -3.8], [-6.8, 3.0], [6.8, 3.0], [-4.2, -7.2], [4.2, -7.2]];
 const VOID_LANTERNS_SMALL = 4;
@@ -28,17 +29,15 @@ const CALM_EMISSIVE = 0.35;
 const CALM_FLOW = 0.18;
 const VOID_EMISSIVE = 0.7;
 const VOID_FLOW = 0.08;
-const STAR_EMISSIVE = 0.9;
-const STAR_FLOW = 0.05;
 
 const LIQUID_FEEL = {
   lava: { emissiveIntensity: LAVA_EMISSIVE, flowSpeed: LAVA_FLOW },
   void: { emissiveIntensity: VOID_EMISSIVE, flowSpeed: VOID_FLOW },
-  star: { emissiveIntensity: STAR_EMISSIVE, flowSpeed: STAR_FLOW },
 };
 const CALM_FEEL = { emissiveIntensity: CALM_EMISSIVE, flowSpeed: CALM_FLOW };
 
-// `shape` ('pond' | 'river') and `at` ([x, z]) are only set for arenas built from scene recipes.
+// `shape` ('pond' | 'river') and `at` ([x, z]) are only set for arenas built from scene recipes; the liquid's
+// colours then come from the recipe (liquidColor), never from this row. A placement may override the feel.
 const liquid = (kind, placement = {}) => ({ kind, ...(LIQUID_FEEL[kind] ?? CALM_FEEL), ...placement });
 
 // Each factory returns fresh arrays so no two bosses share a mutable spot list.
@@ -47,11 +46,10 @@ const volcanicRockSpots = () => [
   [-9.8, 1.4, 1.45], [9.8, 1.6, 1.45], [0, -10.2, 2.1],
 ];
 
-const MEADOW_ROCK = 0xdcd8c8;
-const MEADOW_LANTERN = 0x3fd6e0;
 const MEADOW_STREAM = { shape: 'river', at: [0, 0] };
 
-// Sunlit meadow of stage 1-1. Spots are [x, z, scale]; the stream arcs round the back-right edge of the
+// Sunlit meadow of stage 1-1. Colours name a recipe role ('dominant' | 'secondaryA' | 'secondaryB' | 'accent').
+// Spots are [x, z, scale]; the stream arcs round the back-right edge of the
 // ground (radius about 12) so nothing is placed on it.
 const meadowProps = () => [
   { kind: 'backdrop', shape: 'trees' },
@@ -61,8 +59,7 @@ const meadowProps = () => [
       [-8.8, -5.2, 1.35], [-6.0, -9.0, 1.15], [-10.4, 0.4, 1.25], [-8.6, 4.8, 1.05], [9.9, 1.6, 1.2],
       [3.4, -9.4, 0.95], [7.2, -6.6, 1.1], [9.6, 6.0, 0.95], [-9.4, 7.0, 0.9],
     ],
-    color: MEADOW_ROCK,
-    accent: 0x5fa83a,
+    color: 'secondaryA',
     texture: 'moss-stone',
   },
   {
@@ -89,7 +86,7 @@ const meadowProps = () => [
       [7.4, -2.4, 1.1], [9.2, 2.0, 1.0], [8.4, 6.4, 1.0], [-4.6, -9.6, 1.0],
     ],
   },
-  { kind: 'lanterns', spots: [[-6.6, -3.4], [6.6, -3.4], [-7.0, 3.4], [7.0, 3.4]], color: MEADOW_LANTERN },
+  { kind: 'lanterns', spots: [[-6.6, -3.4], [6.6, -3.4], [-7.0, 3.4], [7.0, 3.4]], color: 'secondaryB' },
 ];
 
 // Dark void of stage 4-3. Spots are [x, z, scale], with [rotation, kind] for ruins and [height] for shards.
@@ -98,8 +95,7 @@ const voidMageProps = () => [
   {
     kind: 'rocks',
     spots: [[-9.4, -1.0, 1.2], [-6.4, -8.6, 1.05], [3.6, -10.0, 1.1], [10.2, 0.2, 1.2], [-9.0, 6.2, 0.95], [9.6, 6.8, 1.05]],
-    color: VOID_MAGE_ROCK,
-    accent: VOID_ROCK_GLOW,
+    color: 'dominant',
     texture: 'stone',
   },
   {
@@ -122,7 +118,7 @@ const voidMageProps = () => [
       [-12.0, -3.4, 1.0, 4.2], [12.0, -1.0, 1.0, 4.2],
     ],
   },
-  { kind: 'lanterns', spots: voidLanternSpots().slice(0, VOID_LANTERNS_BIG), color: VOID_LANTERN_GOLD },
+  { kind: 'lanterns', spots: voidLanternSpots().slice(0, VOID_LANTERNS_BIG), color: 'secondaryB' },
 ];
 
 const caveProps = () => [
@@ -201,7 +197,7 @@ export const BOSS_LOOK = {
   'frost-wyrm': bossRecord('frost-wyrm', true, PROJ_FROST, 'ice', frostProps(ICE_AURORA)),
   'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_VOID, 'void', voidProps(VOID_LANTERNS_SMALL)),
   'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_VOID, 'void', voidProps(VOID_LANTERNS_SMALL)),
-  'void-mage': bossRecord('void-mage', true, PROJ_VOID, liquid('star', VOID_POOL), voidMageProps()),
+  'void-mage': bossRecord('void-mage', true, PROJ_VOID, liquid('void', VOID_POOL), voidMageProps()),
 };
 
 export const MINION_LOOK = {

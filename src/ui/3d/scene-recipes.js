@@ -64,6 +64,14 @@ export const SCENE_RECIPES = Object.freeze({
   }),
 });
 
+// The four role colours a prop or liquid row may name instead of a hex value.
+export const ROLE_NAMES = Object.freeze(['dominant', 'secondaryA', 'secondaryB', 'accent']);
+
+export function roleColour(recipe, role) {
+  if (!ROLE_NAMES.includes(role)) throw new Error(`missing appearance: colour role ${role}`);
+  return recipe[role];
+}
+
 export function sceneRecipe(id) {
   const recipe = SCENE_RECIPES[id];
   if (!recipe) throw new Error(`missing appearance: scene ${id}`);

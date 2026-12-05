@@ -7,25 +7,10 @@ export { ARENA_CLEAR_RADIUS };
 const GROUND_SIZE = 1024;
 const BUMP_SIZE = 512;
 
+// Rows of recipe scenes (layout other than 'classic') hold only { seed, layout }: every colour comes from the
+// scene recipe. Legacy rows keep their own colours until their recipe exists.
 export const GROUND_THEMES = {
-  'stone-golem': {
-    seed: 101,
-    layout: 'meadow',
-    baseTop: '#4e9150',
-    baseMid: '#376e42',
-    baseOuter: '#1c3d2c',
-    pathColor: '#c2b494',
-    pathEdge: '#8b8368',
-    slabLight: '#d8ceb4',
-    slabMid: '#aba187',
-    slabDark: '#5b6150',
-    speckA: '#78c96b',
-    speckB: '#264d32',
-    flowerA: '#7dd3fc',
-    flowerB: '#c084fc',
-    runeColor: '#7ceeff',
-    runeGlow: 'rgba(92, 230, 255, 0.55)',
-  },
+  'stone-golem': { seed: 101, layout: 'meadow' },
   'spore-king': {
     seed: 202,
     layout: 'classic',
@@ -206,25 +191,16 @@ export const GROUND_THEMES = {
     runeColor: '#e879f9',
     runeGlow: 'rgba(232, 121, 249, 0.7)',
   },
-  'void-mage': {
-    seed: 1212,
-    layout: 'void',
-    baseTop: '#523480',
-    baseMid: '#361f5e',
-    baseOuter: '#180b2e',
-    pathColor: '#6c4c9e',
-    pathEdge: '#3e2868',
-    slabLight: '#9a7fcc',
-    slabMid: '#65489a',
-    slabDark: '#2a184c',
-    speckA: '#f0abfc',
-    speckB: '#1c0e36',
-    flowerA: '#d946ef',
-    flowerB: '#a21caf',
-    runeColor: '#f0abfc',
-    runeGlow: 'rgba(217, 70, 239, 0.75)',
-  },
+  'void-mage': { seed: 1212, layout: 'void' },
 };
+
+function groundTheme(id) {
+  const theme = GROUND_THEMES[id];
+  if (!theme) throw new Error(`missing appearance: ground theme ${id}`);
+  return theme;
+}
+
+export const groundLayout = (id) => groundTheme(id).layout;
 
 function drawCarvedFlagstoneRing(ctx, cx, cy, innerR, outerR, segments, theme, rand) {
   const step = (Math.PI * 2) / segments;
@@ -391,7 +367,7 @@ export const GROUND_PAINTERS = Object.freeze({
 // 1024x1024 Hand-painted stylized arena ground texture
 export function createArenaGroundTexture(bossId) {
   return cached(`ground:${bossId}`, () => {
-    const base = GROUND_THEMES[bossId] ?? GROUND_THEMES['stone-golem'];
+    const base = groundTheme(bossId);
     const theme = base.layout === 'classic' ? base : { ...base, recipe: sceneRecipe(bossId) };
     const { canvas, ctx } = makeCanvas(GROUND_SIZE);
     GROUND_PAINTERS[theme.layout](ctx, GROUND_SIZE, theme, seededRand(theme.seed));

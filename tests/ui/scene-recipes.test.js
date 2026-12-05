@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { hueOf, hueDistance, saturationOf, luminanceOf } from '../../src/ui/3d/palette.js';
-import { SCENE_RECIPES, sceneRecipe } from '../../src/ui/3d/scene-recipes.js';
+import {
+  hueOf, hueDistance, saturationOf, luminanceOf, mixHex, stoneTint, crystalHues,
+} from '../../src/ui/3d/palette.js';
+import { SCENE_RECIPES, ROLE_NAMES, sceneRecipe, roleColour } from '../../src/ui/3d/scene-recipes.js';
 import { SKY_MOTIFS } from '../../src/ui/3d/textures/sky.js';
 
 const TONES = ['bright', 'mid', 'dark'];
@@ -107,5 +109,23 @@ describe('scene recipes', () => {
     it('is lighter at the horizon than at the top', () => {
       expect(luminanceOf(r.skyHorizon)).toBeGreaterThan(luminanceOf(r.skyTop));
     });
+  });
+});
+
+describe('role colours and shared tints', () => {
+  const recipe = SCENE_RECIPES['stone-golem'];
+
+  it('roleColour reads the four roles and throws on anything else', () => {
+    expect(ROLE_NAMES).toEqual(['dominant', 'secondaryA', 'secondaryB', 'accent']);
+    ROLE_NAMES.forEach((role) => expect(roleColour(recipe, role)).toBe(recipe[role]));
+    expect(() => roleColour(recipe, 0xff0000)).toThrow('missing appearance: colour role');
+    expect(() => roleColour(recipe, 'skyTop')).toThrow('missing appearance: colour role skyTop');
+    expect(() => roleColour(recipe, undefined)).toThrow('missing appearance: colour role');
+  });
+
+  it('stoneTint follows the tone and crystalHues has three recipe-derived hues', () => {
+    expect(stoneTint(recipe)).toBe(mixHex(recipe.secondaryA, 0xffffff, 0.12));
+    expect(stoneTint(SCENE_RECIPES['void-mage'])).toBe(mixHex(SCENE_RECIPES['void-mage'].dominant, 0xffffff, 0.62));
+    expect(crystalHues(recipe)).toHaveLength(3);
   });
 });

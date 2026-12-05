@@ -11,15 +11,13 @@ import {
 } from '../vendor/three-slim.js';
 import { addShadowMesh } from '../model-parts.js';
 import { glowSprite, jitter, lathe } from '../model-kit.js';
-import { mixHex } from '../palette.js';
+import { crystalHues, mixHex, stoneTint } from '../palette.js';
+import { roleColour } from '../scene-recipes.js';
+import { BLACK, SEED_RANGE, TAU, WHITE } from '../constants.js';
 import { createSurfaceTexture } from '../textures.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
 import { mergedMesh, mergeParts, propRand, settle, topCap, vary } from './merge.js';
 
-const TAU = Math.PI * 2;
-const BLACK = 0x000000;
-const WHITE = 0xffffff;
-const SEED_RANGE = 1e6;
 // Legacy arenas (no recipe) keep the old cluster's reach (about 1.3 x scale) and a cap that is the rock
 // colour nudged towards the accent, so lava rock stays dark rock with a hint of glow.
 const LEGACY_REACH = 0.72;
@@ -40,14 +38,6 @@ export function buildWarBanner(x, z, rotY) {
   return g;
 }
 
-// Sandstone in a bright scene, lilac-grey in a dark one: the stone colour every prop in a scene shares.
-export const stoneTint = (recipe) => (recipe.tone === 'dark'
-  ? mixHex(recipe.dominant, WHITE, 0.62)
-  : mixHex(recipe.secondaryA, WHITE, 0.12));
-
-// Hues that crystals and shards cycle through: secondary blue-ish, a lightened dominant, and the accent.
-export const crystalHues = (recipe) => [recipe.secondaryA, mixHex(recipe.dominant, WHITE, 0.4), recipe.accent];
-
 // ---------------------------------------------------------------- rocks
 
 const CAP_LEVEL = 0.5;
@@ -56,6 +46,16 @@ const ROCK_COMPANIONS = [
   { dx: 1.05, dz: 0.55, size: 0.6, lift: 0.3, capped: true },
   { dx: -0.9, dz: 0.75, size: 0.3, lift: 0.14, capped: false },
 ];
+
+// A recipe row names a role; the rock is that role colour lightened towards white by the scene's tone.
+const ROCK_LIGHTEN = Object.freeze({ bright: 0.45, mid: 0.54, dark: 0.63 });
+
+function rockColourOf(recipe, color) {
+  if (!recipe) return color;
+  const lighten = ROCK_LIGHTEN[recipe.tone];
+  if (lighten === undefined) throw new Error(`missing appearance: rock tone ${recipe.tone}`);
+  return mixHex(roleColour(recipe, color), WHITE, lighten);
+}
 
 function boulderParts(rand, [x, z, scale], rockColour, capColour) {
   const bodies = [];
@@ -83,11 +83,12 @@ function capColourOf(recipe, accent, rockColour) {
 
 export function addRocks(root, params, _anim, recipe) {
   const { spots, color, accent, texture = 'moss-stone' } = params;
-  const capColour = capColourOf(recipe, accent, color);
+  const rockColour = rockColourOf(recipe, color);
+  const capColour = capColourOf(recipe, accent, rockColour);
   const { bodies, caps } = cachedBuild(recipe, keyOf('rocks', params), () => {
     const rand = propRand('rocks', { spots });
     const reach = recipe ? 1 : LEGACY_REACH;
-    const built = spots.map(([x, z, scale]) => boulderParts(rand, [x, z, scale * reach], color, capColour));
+    const built = spots.map(([x, z, scale]) => boulderParts(rand, [x, z, scale * reach], rockColour, capColour));
     return { bodies: mergeParts(built.flatMap((b) => b.bodies)), caps: mergeParts(built.flatMap((b) => b.caps)) };
   });
   const rockTex = createSurfaceTexture(texture);

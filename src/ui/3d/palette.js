@@ -1,6 +1,8 @@
 // Backdrop colours for the 3D showcases. Pure data and helpers: no WebGL, so they can be unit-tested.
 // Hues follow the chapter and role palettes in styles/themes.css; values are tuned separately for lit 3D scenes.
 
+import { WHITE } from './constants.js';
+
 const BYTE = 0xff;
 const DARK_BASE = 0x0d1024;
 const ROLE_SKY_MIX = 0.2;
@@ -40,7 +42,6 @@ export function mixHex(from, to, t) {
 
 // Colour maths. Results are rounded so exact inputs (primaries, white) give exact outputs.
 const FULL_CIRCLE = 360;
-const HALF_CIRCLE = 180;
 const HUE_SECTOR = 60;
 const HUE_GREEN_OFFSET = 2;
 const HUE_BLUE_OFFSET = 4;
@@ -90,7 +91,7 @@ export function luminanceOf(hex) {
   return roundMath(linear.reduce((sum, c, i) => sum + c * LUMA_WEIGHTS[i], 0));
 }
 
-const ROLE_SCENES =Object.freeze(Object.fromEntries(Object.entries(ROLE_HEX).map(([role, hex]) => [
+const ROLE_SCENES = Object.freeze(Object.fromEntries(Object.entries(ROLE_HEX).map(([role, hex]) => [
   role,
   Object.freeze({ sky: mixHex(DARK_BASE, hex, ROLE_SKY_MIX), stage: mixHex(DARK_BASE, hex, ROLE_STAGE_MIX) }),
 ])));
@@ -98,3 +99,15 @@ const ROLE_SCENES =Object.freeze(Object.fromEntries(Object.entries(ROLE_HEX).map
 export function roleBackdrop(role) {
   return ROLE_SCENES[role] ?? HUB_SCENE;
 }
+
+// Sandstone in a bright scene, lilac-grey in a dark one: the stone colour every prop in a scene shares.
+const STONE_WHITE_DARK = 0.62;
+const STONE_WHITE_BRIGHT = 0.12;
+const HUE_LIGHTEN = 0.4;
+
+export const stoneTint = (recipe) => (recipe.tone === 'dark'
+  ? mixHex(recipe.dominant, WHITE, STONE_WHITE_DARK)
+  : mixHex(recipe.secondaryA, WHITE, STONE_WHITE_BRIGHT));
+
+// Hues that crystals and shards cycle through: secondary blue-ish, a lightened dominant, and the accent.
+export const crystalHues = (recipe) => [recipe.secondaryA, mixHex(recipe.dominant, WHITE, HUE_LIGHTEN), recipe.accent];

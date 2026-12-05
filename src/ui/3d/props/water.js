@@ -10,15 +10,12 @@ import {
   Mesh,
   MeshStandardMaterial,
 } from '../vendor/three-slim.js';
-import { mixHex } from '../palette.js';
-import { createLiquidTexture } from '../textures.js';
+import { mixHex, stoneTint } from '../palette.js';
+import { recipeLiquidTexture } from '../textures.js';
+import { BLACK, TAU, WHITE } from '../constants.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
 import { mergedMesh, mergeParts, propRand } from './merge.js';
-import { stoneTint } from './stone.js';
 
-const TAU = Math.PI * 2;
-const BLACK = 0x000000;
-const WHITE = 0xffffff;
 const WATER_Y = 0.03;
 const SHORE_Y = 0.012;
 const SEGMENTS = 44;
@@ -155,7 +152,7 @@ function shoreMaterial(recipe) {
 
 export function buildLiquidShape(liquid, recipe) {
   const frames = liquid.shape === 'river' ? riverFrames() : pondFrames(liquid.at, POND_RADIUS);
-  const tex = createLiquidTexture(liquid.kind);
+  const tex = recipeLiquidTexture(recipe);
   const planar = (x, z) => [(x - frames[0].x) / (2 * POND_RADIUS) + 0.5, (z - frames[0].z) / (2 * POND_RADIUS) + 0.5];
   const along = (_x, _z, t, line) => [t, line.k > 0 ? 1 : 0];
   const shore = new Mesh(ribbon(frames, shoreLines(liquid.shape, recipe), along, SHORE_Y), shoreMaterial(recipe));

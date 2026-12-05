@@ -21,7 +21,7 @@ import {
 } from './vendor/three-slim.js';
 import {
   createArenaBumpTexture,
-  GROUND_THEMES,
+  groundLayout,
   createArenaGroundTexture,
   createEdgeFadeTexture,
   createGlowTexture,
@@ -37,11 +37,10 @@ import { makeGroundRing, markerStyleFor, styleMarker } from './markers.js';
 import { applyBattleBackground } from './sky.js';
 import { addSceneLights } from './lighting.js';
 import { SCENE_RECIPES } from './scene-recipes.js';
+import { ARENA_DISC_RADIUS, CRYSTAL_HEIGHT, FLOOR_Y } from './constants.js';
 
-const GROUND_RADIUS = 14.5;
 const GROUND_SEGMENTS = 48;
 const OUTER_SIZE = 80;
-const OUTER_Y = -0.04;
 const PARTICLE_COUNT = 72;
 const PARTICLE_SEED = 7;
 const FLOATER_SPEED = 0.8;
@@ -108,14 +107,14 @@ function addLegacyLights(root, preset) {
 function addGround(root, bossId, { feather }) {
   const groundMat = new MeshStandardMaterial({
     map: createArenaGroundTexture(bossId),
-    bumpMap: createArenaBumpTexture(GROUND_THEMES[bossId]?.layout),
+    bumpMap: createArenaBumpTexture(groundLayout(bossId)),
     bumpScale: 0.14,
     roughness: 0.86,
     metalness: 0.06,
     alphaMap: feather ? createEdgeFadeTexture() : null,
     transparent: feather,
   });
-  const ground = new Mesh(new CircleGeometry(GROUND_RADIUS, GROUND_SEGMENTS), groundMat);
+  const ground = new Mesh(new CircleGeometry(ARENA_DISC_RADIUS, GROUND_SEGMENTS), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   if (feather) ground.renderOrder = GROUND_ORDER;
@@ -125,7 +124,7 @@ function addGround(root, bossId, { feather }) {
 function addOuterFloor(root, material, receiveShadow) {
   const outerFloor = new Mesh(new PlaneGeometry(OUTER_SIZE, OUTER_SIZE), material);
   outerFloor.rotation.x = -Math.PI / 2;
-  outerFloor.position.y = OUTER_Y;
+  outerFloor.position.y = FLOOR_Y;
   outerFloor.receiveShadow = receiveShadow;
   root.add(outerFloor);
 }
@@ -216,7 +215,7 @@ function buildController({ root, spellLight, runeRing, runeRingMat, setting, liq
       runeRing.rotation.y = time * 0.14;
       setting.liquidTex.offset.x = (setting.liquidTex.offset.x + dt * liquid.flowSpeed) % 1;
       anim.crystals.forEach((c, i) => {
-        c.position.y = 1.95 + Math.sin(time * 2.4 + i * 1.4) * 0.12;
+        c.position.y = CRYSTAL_HEIGHT + Math.sin(time * 2.4 + i * 1.4) * 0.12;
         c.rotation.y = time * 1.1 + i;
       });
       anim.flames.forEach((f, i) => {
