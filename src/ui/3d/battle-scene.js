@@ -2,17 +2,13 @@
 // animations, VFX, dynamic camera, raycasting (tap 3D enemy to focus) and 3D->2D projection.
 import {
   ACESFilmicToneMapping,
-  AdditiveBlending,
-  CircleGeometry,
   CylinderGeometry,
-  DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
   PCFSoftShadowMap,
   PerspectiveCamera,
   Raycaster,
-  RingGeometry,
   SRGBColorSpace,
   Scene,
   Vector2,
@@ -24,6 +20,7 @@ import { createEnemyModel, createHeroModel } from './models.js';
 import { flashRig, clearFlash } from './model-parts.js';
 import { createVfxManager } from './vfx.js';
 import { telegraphFollowId } from './telegraph.js';
+import { makeGroundDisc, makeGroundRing } from './markers.js';
 
 const CAMERA_BASE = new Vector3(0, 12.2, 16.8);
 const CAMERA_LOOK = new Vector3(0, 0.65, 0.25);
@@ -137,17 +134,13 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
   // Ground red danger telegraph circle (fills from 0% -> 100% during boss cast)
   const telegraphGroup = new Group();
   telegraphGroup.visible = false;
-  const telegraphBorderMat = new MeshBasicMaterial({
-    color: 0xff2d2d, transparent: true, opacity: 0.9, side: DoubleSide, blending: AdditiveBlending, depthWrite: false,
+  const { group: telegraphBorder } = makeGroundRing({
+    inner: 0.92, outer: 1.0, color: 0xff2d2d, opacity: 0.9, segments: 40,
   });
-  const telegraphBorder = new Mesh(new RingGeometry(0.92, 1.0, 40), telegraphBorderMat);
-  telegraphBorder.rotation.x = -Math.PI / 2;
   telegraphBorder.position.y = 0.05;
-  const telegraphFillMat = new MeshBasicMaterial({
-    color: 0xff2d2d, transparent: true, opacity: 0.34, side: DoubleSide, blending: AdditiveBlending, depthWrite: false,
+  const { group: telegraphFill, mat: telegraphFillMat } = makeGroundDisc({
+    radius: 0.96, color: 0xff2d2d, opacity: 0.34, segments: 40,
   });
-  const telegraphFill = new Mesh(new CircleGeometry(0.96, 40), telegraphFillMat);
-  telegraphFill.rotation.x = -Math.PI / 2;
   telegraphFill.position.y = 0.045;
   telegraphGroup.add(telegraphBorder, telegraphFill);
   scene.add(telegraphGroup);
@@ -328,9 +321,9 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
         cx = 0; cz = -4.2; radius = 3.0;
       }
       telegraphGroup.position.set(cx, 0, cz);
-      telegraphBorder.scale.set(radius, radius, 1);
+      telegraphBorder.scale.set(radius, 1, radius);
       const fillR = radius * progress;
-      telegraphFill.scale.set(fillR, fillR, 1);
+      telegraphFill.scale.set(fillR, 1, fillR);
       telegraphFillMat.opacity = 0.22 + progress * 0.32;
     } else {
       telegraphGroup.visible = false;
@@ -542,7 +535,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
       if (rig.staggerGroup.visible) rig.staggerGroup.rotation.y = t * 4.5;
       if (rig.focusRing.visible) {
         const s = 1 + Math.sin(t * 7) * 0.08;
-        rig.focusRing.scale.set(s, s, 1);
+        rig.focusRing.scale.set(s, 1, s);
       }
     }
   }

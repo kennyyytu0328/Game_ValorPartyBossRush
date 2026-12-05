@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { hueOf, hueDistance, saturationOf, luminanceOf } from '../../src/ui/3d/palette.js';
 import { SCENE_RECIPES, sceneRecipe } from '../../src/ui/3d/scene-recipes.js';
+import { SKY_MOTIFS } from '../../src/ui/3d/textures/sky.js';
 
 const TONES = ['bright', 'mid', 'dark'];
 const FIELDS = [
@@ -73,6 +74,10 @@ describe('scene recipes', () => {
       expect(r.fill.intensity).toBeGreaterThan(0);
       expect(r.rim.color).toBeDefined();
       expect(r.rim.intensity).toBeGreaterThan(0);
+    });
+
+    it('names a known sky motif', () => {
+      expect(SKY_MOTIFS).toContain(r.skyMotif);
     });
 
     it('spreads the four role colours around the hue wheel', () => {

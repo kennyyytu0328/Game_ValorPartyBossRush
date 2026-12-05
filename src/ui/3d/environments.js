@@ -6,19 +6,16 @@ import {
   CircleGeometry,
   Color,
   DirectionalLight,
-  DoubleSide,
   Float32BufferAttribute,
   FogExp2,
   Group,
   HemisphereLight,
   Mesh,
-  MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   PointLight,
   Points,
   PointsMaterial,
-  RingGeometry,
 } from './vendor/three-slim.js';
 import {
   createArenaBumpTexture,
@@ -28,6 +25,7 @@ import {
 } from './textures.js';
 import { bossLook } from './appearance.js';
 import { PROP_BUILDERS } from './props/index.js';
+import { makeGroundRing } from './markers.js';
 
 export const ENV_PRESETS = {
   'stone-golem': {
@@ -302,11 +300,9 @@ export function buildArenaEnvironment(scene, bossId) {
   root.add(outerFloor);
 
   // Glowing battle rune ring on ground
-  const runeRingMat = new MeshBasicMaterial({
-    color: preset.ringColor, transparent: true, opacity: 0.32, side: DoubleSide, blending: AdditiveBlending, depthWrite: false,
+  const { group: runeRing, mat: runeRingMat } = makeGroundRing({
+    inner: 4.6, outer: 4.95, color: preset.ringColor, opacity: 0.32, segments: 48,
   });
-  const runeRing = new Mesh(new RingGeometry(4.6, 4.95, 48), runeRingMat);
-  runeRing.rotation.x = -Math.PI / 2;
   runeRing.position.y = 0.02;
   root.add(runeRing);
 
@@ -359,7 +355,7 @@ export function buildArenaEnvironment(scene, bossId) {
       }
     },
     update(dt, time) {
-      runeRing.rotation.z = time * 0.14;
+      runeRing.rotation.y = time * 0.14;
       liquidTex.offset.x = (liquidTex.offset.x + dt * liquid.flowSpeed) % 1;
       for (let i = 0; i < animatedCrystals.length; i += 1) {
         const c = animatedCrystals[i];

@@ -1,4 +1,4 @@
-// Stylized articulated 3D character models for all 8 heroes, 3 bosses, and minions.
+// Stylized hero model, the overlays every rig shares (rings, shield, status aura) and createEnemyModel.
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -12,7 +12,6 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   OctahedronGeometry,
-  RingGeometry,
   SphereGeometry,
   TorusGeometry,
 } from './vendor/three-slim.js';
@@ -22,6 +21,7 @@ import { HERO_STYLE } from './hero-styles.js';
 import { ENEMY_BUILDERS } from './bosses/index.js';
 import { BOSS_BY_ID } from '../../data/bosses.js';
 import { createSurfaceTexture } from './textures.js';
+import { makeGroundRing } from './markers.js';
 
 const ROLE_RING = {
   tank: 0x3b82f6,
@@ -35,20 +35,16 @@ const ROLE_RING = {
 
 function attachSharedOverlays(root, radius, height, ringColor) {
   // Base ground ring
-  const ringMat = new MeshBasicMaterial({
-    color: ringColor, transparent: true, opacity: 0.55, side: DoubleSide, blending: AdditiveBlending, depthWrite: false,
+  const { group: baseRing, mat: ringMat } = makeGroundRing({
+    inner: radius * 0.78, outer: radius * 1.02, color: ringColor, opacity: 0.55, segments: 28,
   });
-  const baseRing = new Mesh(new RingGeometry(radius * 0.78, radius * 1.02, 28), ringMat);
-  baseRing.rotation.x = -Math.PI / 2;
   baseRing.position.y = 0.03;
   root.add(baseRing);
 
   // Focus / Threat outer ring (hidden unless focused or targeted)
-  const focusMat = new MeshBasicMaterial({
-    color: 0xffc83d, transparent: true, opacity: 0.9, side: DoubleSide, blending: AdditiveBlending, depthWrite: false,
+  const { group: focusRing, mat: focusMat } = makeGroundRing({
+    inner: radius * 1.08, outer: radius * 1.32, color: 0xffc83d, opacity: 0.9, segments: 32,
   });
-  const focusRing = new Mesh(new RingGeometry(radius * 1.08, radius * 1.32, 32), focusMat);
-  focusRing.rotation.x = -Math.PI / 2;
   focusRing.position.y = 0.04;
   focusRing.visible = false;
   root.add(focusRing);

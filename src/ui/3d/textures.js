@@ -2,3 +2,4 @@ export * from './textures/core.js';
 export * from './textures/ground.js';
 export * from './textures/liquid.js';
 export * from './textures/surface.js';
+export * from './textures/sky.js';
