@@ -21,7 +21,8 @@ import { createEnemyModel, createHeroModel } from './models.js';
 import { flashRig, clearFlash, applyDeathLook, restoreDeathLook } from './model-parts.js';
 import { createVfxManager } from './vfx.js';
 import { telegraphFollowId } from './telegraph.js';
-import { makeGroundDisc, makeGroundRing } from './markers.js';
+import { makeGroundDisc, makeGroundRing, markerStyleFor, styleMarker } from './markers.js';
+import { SCENE_RECIPES } from './scene-recipes.js';
 
 const CAMERA_BASE = new Vector3(0, 12.2, 16.8);
 const CAMERA_LOOK = new Vector3(0, 0.65, 0.25);
@@ -144,6 +145,9 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
     radius: 0.96, color: 0xff2d2d, opacity: 0.34, segments: 40,
   });
   telegraphFill.position.y = 0.045;
+  const markerStyle = markerStyleFor(SCENE_RECIPES[bossId]);
+  styleMarker(telegraphBorder, markerStyle);
+  styleMarker(telegraphFill, markerStyle);
   telegraphGroup.add(telegraphBorder, telegraphFill);
   scene.add(telegraphGroup);
 
@@ -206,6 +210,8 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
   function addUnitRig(unit, rig, basePos) {
     rig.root.position.copy(basePos);
     rig.root.rotation.y = unit.side === 'hero' ? Math.PI : 0;
+    styleMarker(rig.baseRing, markerStyle);
+    styleMarker(rig.focusRing, markerStyle);
     scene.add(rig.root);
 
     let hitbox = null;

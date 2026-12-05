@@ -33,7 +33,7 @@ import { bossLook } from './appearance.js';
 import { ENV_PRESETS } from './env-presets.js';
 import { PROP_BUILDERS } from './props/index.js';
 import { buildLiquidShape } from './props/water.js';
-import { makeGroundRing } from './markers.js';
+import { makeGroundRing, markerStyleFor, styleMarker } from './markers.js';
 import { applySky } from './sky.js';
 import { addSceneLights } from './lighting.js';
 import { SCENE_RECIPES } from './scene-recipes.js';
@@ -252,6 +252,7 @@ export function buildArenaEnvironment(scene, bossId) {
   const { group: runeRing, mat: runeRingMat } = makeGroundRing({
     inner: 4.6, outer: 4.95, color: setting.ringColor, opacity: RING_OPACITY, segments: 48,
   });
+  styleMarker(runeRing, markerStyleFor(recipe));
   runeRing.position.y = 0.02;
   root.add(runeRing);
 

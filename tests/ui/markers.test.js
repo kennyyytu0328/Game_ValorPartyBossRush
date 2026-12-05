@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { AdditiveBlending, Group, MeshBasicMaterial, Scene } from '../../src/ui/3d/vendor/three-slim.js';
-import { makeGroundRing, makeGroundDisc } from '../../src/ui/3d/markers.js';
+import { makeGroundRing, makeGroundDisc, markerStyleFor, styleMarker, MARKER_STYLES } from '../../src/ui/3d/markers.js';
 import { createSkyTexture, SKY_MOTIFS } from '../../src/ui/3d/textures/sky.js';
 import { applySky } from '../../src/ui/3d/sky.js';
 import { addSceneLights } from '../../src/ui/3d/lighting.js';
@@ -143,5 +143,55 @@ describe('applySky and addSceneLights', () => {
     const { sun } = addSceneLights(new Group(), recipe, { shadowMapSize: 512, shadowExtent: 8 });
     expect(sun.shadow.mapSize.height).toBe(512);
     expect(sun.shadow.camera.top).toBe(8);
+  });
+});
+
+describe('marker styles per scene tone', () => {
+  it('legacy scenes and dark recipes keep the additive 0.6 backing and unscaled opacity', () => {
+    expect(markerStyleFor(undefined)).toBe(MARKER_STYLES.legacy);
+    expect(markerStyleFor(sceneRecipe('void-mage'))).toBe(MARKER_STYLES.dark);
+    [MARKER_STYLES.legacy, MARKER_STYLES.dark].forEach((style) => {
+      expect(style).toEqual({ additive: true, ring: 0.6, disc: 0.6, opacityScale: 1 });
+    });
+    const { group, mat } = makeGroundRing(RING);
+    styleMarker(group, markerStyleFor(sceneRecipe('void-mage')));
+    expect(mat.blending).toBe(AdditiveBlending);
+    expect(mat.opacity).toBe(0.9);
+    expect(backingOf(group, mat).material.opacity).toBeCloseTo(0.54);
+  });
+
+  it('bright recipes draw normally blended, scale opacity and thin or drop the backing', () => {
+    const style = markerStyleFor(sceneRecipe('stone-golem'));
+    expect(style).toBe(MARKER_STYLES.bright);
+    expect(style.additive).toBe(false);
+    const ring = makeGroundRing({ ...RING, opacity: 0.5 });
+    styleMarker(ring.group, style);
+    expect(ring.mat.blending).toBe(NORMAL_BLENDING);
+    expect(ring.mat.opacity).toBeCloseTo(0.5 * style.opacityScale);
+    expect(backingOf(ring.group, ring.mat).material.opacity).toBeCloseTo(0.5 * style.opacityScale * style.ring);
+    ring.mat.opacity = 0.2;
+    expect(ring.mat.opacity).toBeCloseTo(0.2 * style.opacityScale);
+    expect(backingOf(ring.group, ring.mat).material.opacity).toBeCloseTo(0.2 * style.opacityScale * style.ring);
+    const disc = makeGroundDisc({ radius: 1, color: 0xff2d2d, opacity: 0.34 });
+    styleMarker(disc.group, style);
+    expect(backingOf(disc.group, disc.mat).visible).toBe(false);
+    expect(countTree(disc.group).meshes).toBe(1);
+  });
+
+  it('never lets the scaled opacity pass 1', () => {
+    const { group, mat } = makeGroundRing({ ...RING, opacity: 0.9 });
+    styleMarker(group, MARKER_STYLES.bright);
+    expect(mat.opacity).toBe(1);
+  });
+});
+
+describe('dark scene hero fill', () => {
+  it('adds a short-range fill light only for dark recipes', () => {
+    const dark = new Group();
+    addSceneLights(dark, sceneRecipe('void-mage'));
+    expect(dark.children).toHaveLength(4);
+    const bright = new Group();
+    addSceneLights(bright, sceneRecipe('stone-golem'));
+    expect(bright.children).toHaveLength(3);
   });
 });

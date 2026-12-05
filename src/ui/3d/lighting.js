@@ -1,5 +1,6 @@
 // Shared three-light rig for arenas and showcases: a shadow-casting key, a sky/ground fill and a rim.
 // Colours come from the scene recipe; shadow settings match the arena sun this replaces.
+import { mixHex } from './palette.js';
 import { DirectionalLight, HemisphereLight, PointLight } from './vendor/three-slim.js';
 
 const SUN_POSITION = [9, 16, 10];
@@ -8,6 +9,14 @@ const SHADOW_FAR = 42;
 const SHADOW_BIAS = -0.001;
 const RIM_POSITION = [-6, 5, -7];
 const RIM_DISTANCE = 24;
+const WHITE = 0xffffff;
+// Dark scenes get a short-range fill from the camera side over the hero row, so heroes stay easy to
+// pick out while the floor and props beyond keep the scene's dark mood.
+const HERO_FILL_POSITION = [0, 4, 7];
+const HERO_FILL_DISTANCE = 11;
+const HERO_FILL_INTENSITY = 12;
+const HERO_FILL_DECAY = 1;
+const HERO_FILL_WHITEN = 0.75; // how far the fill colour moves toward white, so role colours keep their hue
 
 export function addSceneLights(target, recipe, { shadowMapSize = 1024, shadowExtent = 12 } = {}) {
   const hemi = new HemisphereLight(recipe.fill.sky, recipe.fill.ground, recipe.fill.intensity);
@@ -30,6 +39,12 @@ export function addSceneLights(target, recipe, { shadowMapSize = 1024, shadowExt
   const rim = new PointLight(recipe.rim.color, recipe.rim.intensity, RIM_DISTANCE);
   rim.position.set(...RIM_POSITION);
   target.add(rim);
+
+  if (recipe.tone === 'dark') {
+    const heroFill = new PointLight(mixHex(recipe.fill.sky, WHITE, HERO_FILL_WHITEN), HERO_FILL_INTENSITY, HERO_FILL_DISTANCE, HERO_FILL_DECAY);
+    heroFill.position.set(...HERO_FILL_POSITION);
+    target.add(heroFill);
+  }
 
   return { sun, rim, hemi };
 }
