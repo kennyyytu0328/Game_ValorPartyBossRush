@@ -10,9 +10,9 @@ import {
   OctahedronGeometry,
   SphereGeometry,
   TorusGeometry,
-} from './vendor/three-slim.js';
-import { addPart, mat } from './model-parts.js';
-import { createSurfaceTexture } from './textures.js';
+} from '../vendor/three-slim.js';
+import { addPart, mat } from '../model-parts.js';
+import { createSurfaceTexture } from '../textures.js';
 
 const ORCHID = 0xd946ef;
 const MAGENTA_GLOW = 0xe879f9;

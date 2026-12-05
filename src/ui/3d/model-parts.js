@@ -29,3 +29,13 @@ export function addPart(parent, geo, material, x, y, z, rx = 0, ry = 0, rz = 0, 
   if (flashList) flashList.push(m);
   return m;
 }
+
+export function addShadowMesh(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
+  const m = new Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.rotation.set(rx, ry, rz);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}

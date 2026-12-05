@@ -1,0 +1,21 @@
+import { buildStoneGolem, buildSporeKing, buildGoblinChief } from './ch1.js';
+import { buildLavaColossus, buildFlameShaman, buildMagmaDragon } from './ch2.js';
+import { buildFrostYeti, buildIceLich, buildFrostWyrm } from './ch3.js';
+import { CH4_BUILDERS } from './ch4.js';
+import { buildGoblinMinion, buildEmberImp, buildFrostWisp } from './minions.js';
+
+export const ENEMY_BUILDERS = {
+  'stone-golem': buildStoneGolem,
+  'spore-king': buildSporeKing,
+  'goblin-chief': buildGoblinChief,
+  'lava-colossus': buildLavaColossus,
+  'flame-shaman': buildFlameShaman,
+  'magma-dragon': buildMagmaDragon,
+  'frost-yeti': buildFrostYeti,
+  'ice-lich': buildIceLich,
+  'frost-wyrm': buildFrostWyrm,
+  ...CH4_BUILDERS,
+  goblin: buildGoblinMinion,
+  'ember-imp': buildEmberImp,
+  'frost-wisp': buildFrostWisp,
+};

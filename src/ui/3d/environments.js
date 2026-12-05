@@ -2,14 +2,10 @@
 import {
   AdditiveBlending,
   AmbientLight,
-  BoxGeometry,
   BufferGeometry,
   CircleGeometry,
   Color,
-  ConeGeometry,
-  CylinderGeometry,
   DirectionalLight,
-  DodecahedronGeometry,
   DoubleSide,
   Float32BufferAttribute,
   FogExp2,
@@ -18,23 +14,20 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  OctahedronGeometry,
   PlaneGeometry,
   PointLight,
   Points,
   PointsMaterial,
   RingGeometry,
-  SphereGeometry,
-  TorusGeometry,
 } from './vendor/three-slim.js';
 import {
   createArenaBumpTexture,
   createArenaGroundTexture,
   createGlowTexture,
   createLiquidTexture,
-  createSurfaceTexture,
 } from './textures.js';
 import { bossLook } from './appearance.js';
+import { PROP_BUILDERS } from './props/index.js';
 
 export const ENV_PRESETS = {
   'stone-golem': {
@@ -219,122 +212,6 @@ export const ENV_PRESETS = {
   },
 };
 
-function addShadowMesh(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
-  const m = new Mesh(geo, mat);
-  m.position.set(x, y, z);
-  m.rotation.set(rx, ry, rz);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  parent.add(m);
-  return m;
-}
-
-function buildCrystalLantern(x, z, glowHex) {
-  const g = new Group();
-  g.position.set(x, 0, z);
-  const stoneTex = createSurfaceTexture('stone');
-  const stoneMat = new MeshStandardMaterial({
-    color: 0x8a99ad, map: stoneTex, bumpMap: stoneTex, bumpScale: 0.06, roughness: 0.78, flatShading: true,
-  });
-  const glowMat = new MeshStandardMaterial({
-    color: glowHex, emissive: glowHex, emissiveIntensity: 1.35, roughness: 0.2,
-  });
-  addShadowMesh(g, new CylinderGeometry(0.28, 0.42, 0.35, 6), stoneMat, 0, 0.17, 0);
-  addShadowMesh(g, new CylinderGeometry(0.14, 0.22, 1.35, 6), stoneMat, 0, 0.95, 0);
-  const crystal = new Mesh(new OctahedronGeometry(0.28, 0), glowMat);
-  crystal.position.set(0, 1.95, 0);
-  g.add(crystal);
-  const ring = new Mesh(new TorusGeometry(0.36, 0.04, 6, 16), stoneMat);
-  ring.position.set(0, 1.95, 0);
-  ring.rotation.y = Math.PI * 0.25;
-  g.add(ring);
-  return { group: g, crystal };
-}
-
-function buildRockCluster(x, z, scale, colorHex, mossHex, texKind = 'moss-stone') {
-  const g = new Group();
-  g.position.set(x, 0, z);
-  const rockTex = createSurfaceTexture(texKind);
-  const rockMat = new MeshStandardMaterial({
-    color: colorHex, map: rockTex, bumpMap: rockTex, bumpScale: 0.1, roughness: 0.85, flatShading: true,
-  });
-  const mossMat = new MeshStandardMaterial({
-    color: mossHex,
-    emissive: texKind === 'magma-rock' ? mossHex : 0x000000,
-    emissiveIntensity: texKind === 'magma-rock' ? 0.55 : 0,
-    roughness: 0.78,
-    flatShading: true,
-  });
-  addShadowMesh(g, new DodecahedronGeometry(0.95 * scale, 0), rockMat, 0, 0.45 * scale, 0, 0.2, 0.5, 0.1);
-  addShadowMesh(g, new DodecahedronGeometry(0.62 * scale, 0), rockMat, 0.7 * scale, 0.3 * scale, 0.35 * scale, 0.4, 1.1, 0.2);
-  addShadowMesh(g, new DodecahedronGeometry(0.45 * scale, 0), mossMat, -0.45 * scale, 0.65 * scale, 0.2 * scale, 0.1, 0.3, 0.5);
-  return g;
-}
-
-function buildStylizedTree(x, z, scale = 1) {
-  const g = new Group();
-  g.position.set(x, 0, z);
-  const leafTex = createSurfaceTexture('foliage');
-  const trunkMat = new MeshStandardMaterial({ color: 0x6b4b38, roughness: 0.9, flatShading: true });
-  const leafMatA = new MeshStandardMaterial({ color: 0xb8f0c8, map: leafTex, bumpMap: leafTex, bumpScale: 0.08, roughness: 0.78, flatShading: true });
-  const leafMatB = new MeshStandardMaterial({ color: 0xd9ffe2, map: leafTex, bumpMap: leafTex, bumpScale: 0.08, roughness: 0.74, flatShading: true });
-  addShadowMesh(g, new CylinderGeometry(0.18 * scale, 0.32 * scale, 1.8 * scale, 6), trunkMat, 0, 0.9 * scale, 0);
-  addShadowMesh(g, new DodecahedronGeometry(1.15 * scale, 0), leafMatA, 0, 2.2 * scale, 0, 0.2, 0.4, 0.1);
-  addShadowMesh(g, new DodecahedronGeometry(0.85 * scale, 0), leafMatB, 0.5 * scale, 2.75 * scale, 0.2 * scale, 0.5, 0.2, 0.3);
-  addShadowMesh(g, new DodecahedronGeometry(0.75 * scale, 0), leafMatB, -0.55 * scale, 2.55 * scale, -0.2 * scale, 0.1, 0.9, 0.2);
-  return g;
-}
-
-function buildGiantMushroom(x, z, scale, capHex, glowHex) {
-  const g = new Group();
-  g.position.set(x, 0, z);
-  const stalkMat = new MeshStandardMaterial({ color: 0xd9d2c5, roughness: 0.75, flatShading: true });
-  const capMat = new MeshStandardMaterial({
-    color: capHex, emissive: glowHex, emissiveIntensity: 0.35, roughness: 0.5, flatShading: true,
-  });
-  const spotMat = new MeshStandardMaterial({
-    color: glowHex, emissive: glowHex, emissiveIntensity: 1.2, roughness: 0.3,
-  });
-  addShadowMesh(g, new CylinderGeometry(0.24 * scale, 0.38 * scale, 1.6 * scale, 7), stalkMat, 0, 0.8 * scale, 0);
-  addShadowMesh(g, new ConeGeometry(1.25 * scale, 0.95 * scale, 9), capMat, 0, 1.85 * scale, 0);
-  for (let i = 0; i < 4; i += 1) {
-    const a = (i / 4) * Math.PI * 2 + 0.4;
-    const spot = new Mesh(new SphereGeometry(0.16 * scale, 6, 6), spotMat);
-    spot.position.set(Math.cos(a) * 0.65 * scale, 1.75 * scale, Math.sin(a) * 0.65 * scale);
-    g.add(spot);
-  }
-  return g;
-}
-
-function buildWarBrazier(x, z) {
-  const g = new Group();
-  g.position.set(x, 0, z);
-  const ironMat = new MeshStandardMaterial({ color: 0x3b373a, roughness: 0.6, metalness: 0.5 });
-  const fireMat = new MeshStandardMaterial({
-    color: 0xffaa33, emissive: 0xff5500, emissiveIntensity: 1.7, roughness: 0.2,
-  });
-  addShadowMesh(g, new CylinderGeometry(0.45, 0.25, 0.95, 6), ironMat, 0, 0.48, 0);
-  addShadowMesh(g, new CylinderGeometry(0.58, 0.35, 0.32, 6), ironMat, 0, 1.05, 0);
-  const flame = new Mesh(new ConeGeometry(0.36, 0.85, 6), fireMat);
-  flame.position.set(0, 1.55, 0);
-  g.add(flame);
-  return { group: g, flame };
-}
-
-function buildWarBanner(x, z, rotY) {
-  const g = new Group();
-  g.position.set(x, 0, z);
-  g.rotation.y = rotY;
-  const woodMat = new MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
-  const clothMat = new MeshStandardMaterial({ color: 0xb82525, roughness: 0.85, side: DoubleSide });
-  const goldMat = new MeshStandardMaterial({ color: 0xf5b841, roughness: 0.4, metalness: 0.5 });
-  addShadowMesh(g, new CylinderGeometry(0.08, 0.1, 3.6, 6), woodMat, 0, 1.8, 0);
-  addShadowMesh(g, new BoxGeometry(1.1, 0.1, 0.1), woodMat, 0, 3.3, 0);
-  addShadowMesh(g, new PlaneGeometry(0.95, 1.7), clothMat, 0, 2.4, 0.06);
-  addShadowMesh(g, new OctahedronGeometry(0.18, 0), goldMat, 0, 3.7, 0);
-  return g;
-}
-
 function buildAmbientParticles(colorHex, count = 70) {
   const geo = new BufferGeometry();
   const pos = new Float32Array(count * 3);
@@ -366,40 +243,6 @@ function envPreset(bossId) {
   if (!preset) throw new Error(`missing appearance: environment ${bossId}`);
   return preset;
 }
-
-function addLanterns(root, { spots, color }, anim) {
-  for (const [x, z] of spots) {
-    const l = buildCrystalLantern(x, z, color);
-    root.add(l.group);
-    anim.crystals.push(l.crystal);
-  }
-}
-
-function addBraziers(root, { spots }, anim) {
-  for (const [x, z] of spots) {
-    const b = buildWarBrazier(x, z);
-    root.add(b.group);
-    anim.flames.push(b.flame);
-  }
-}
-
-// Prop kinds usable in BOSS_LOOK[*].props; each takes (root, params, anim).
-export const PROP_BUILDERS = {
-  rocks: (root, { spots, color, accent, texture }) => {
-    for (const [x, z, s] of spots) root.add(buildRockCluster(x, z, s, color, accent, texture));
-  },
-  trees: (root, { spots }) => {
-    for (const [x, z, s] of spots) root.add(buildStylizedTree(x, z, s));
-  },
-  mushrooms: (root, { spots }) => {
-    for (const [x, z, s, cap, glow] of spots) root.add(buildGiantMushroom(x, z, s, cap, glow));
-  },
-  banners: (root, { spots }) => {
-    for (const [x, z, rot] of spots) root.add(buildWarBanner(x, z, rot));
-  },
-  lanterns: addLanterns,
-  braziers: addBraziers,
-};
 
 export function buildArenaEnvironment(scene, bossId) {
   const look = bossLook(bossId);
@@ -546,3 +389,5 @@ export function buildArenaEnvironment(scene, bossId) {
     },
   };
 }
+
+export { PROP_BUILDERS };

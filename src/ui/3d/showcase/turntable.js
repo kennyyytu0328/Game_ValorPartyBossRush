@@ -1,0 +1,121 @@
+import {
+  AdditiveBlending,
+  Color,
+  CylinderGeometry,
+  DoubleSide,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  RingGeometry,
+  Scene,
+} from '../vendor/three-slim.js';
+import { HERO_BY_ID } from '../../../data/heroes.js';
+import { BOSS_BY_ID } from '../../../data/bosses.js';
+import { createEnemyModel, createHeroModel } from '../models.js';
+import { ROLE_HEX, chapterScene, roleBackdrop } from '../palette.js';
+import {
+  bossTheme,
+  initRenderer,
+  addBaseLights,
+  makeParticles,
+  updateParticles,
+  animateRigIdle,
+  startLoop,
+} from './common.js';
+
+// ---- 3. 3D Single-Unit Turntable Showcase (Heroes & Boss Info) ----
+export function createTurntableShowcase({ container, kind, id }) {
+  const renderer = initRenderer(container, 'showcase-canvas');
+  if (!renderer) return { active: false, dispose() {} };
+
+  const isHero = kind === 'hero';
+  const def = isHero ? HERO_BY_ID[id] : BOSS_BY_ID[id];
+  if (!def) {
+    renderer.dispose();
+    renderer.domElement.remove();
+    return { active: false, dispose() {} };
+  }
+
+  const accent = isHero ? (ROLE_HEX[def.role] ?? 0x60a5fa) : bossTheme(id).ring;
+  const backdrop = isHero ? roleBackdrop(def.role) : chapterScene(def.chapter);
+  const scene = new Scene();
+  scene.background = new Color(backdrop.sky);
+
+  const camera = new PerspectiveCamera(34, 1, 0.5, 40);
+  if (isHero) {
+    camera.position.set(0, 2.25, 4.8);
+    camera.lookAt(0, 0.98, 0);
+  } else {
+    camera.position.set(0, 3.6, 8.2);
+    camera.lookAt(0, 1.75, 0);
+  }
+
+  addBaseLights(scene, accent);
+
+  const pedestal = new Group();
+  scene.add(pedestal);
+
+  const r = isHero ? 1.25 : 2.3;
+  const base = new Mesh(
+    new CylinderGeometry(r, r * 1.15, 0.28, 24),
+    new MeshStandardMaterial({ color: backdrop.stage, roughness: 0.7, flatShading: true }),
+  );
+  base.position.y = -0.14;
+  base.receiveShadow = true;
+  pedestal.add(base);
+
+  const ring = new Mesh(
+    new RingGeometry(r * 0.82, r * 1.02, 32),
+    new MeshBasicMaterial({
+      color: accent, transparent: true, opacity: 0.72, side: DoubleSide, blending: AdditiveBlending, depthWrite: false,
+    }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.02;
+  pedestal.add(ring);
+
+  const rig = isHero
+    ? createHeroModel(def)
+    : createEnemyModel({ id, kind: 'boss', def }, id);
+  rig.baseRing.visible = false;
+  pedestal.add(rig.root);
+
+  const particles = makeParticles(accent, 22, r * 3, r * 3, isHero ? 2.6 : 4.2);
+  scene.add(particles.points);
+
+  let rotY = 0;
+  let dragging = false;
+  let lastX = 0;
+  const canvas = renderer.domElement;
+  canvas.style.cursor = 'grab';
+  const onDown = (e) => { dragging = true; lastX = e.clientX; canvas.style.cursor = 'grabbing'; };
+  const onMove = (e) => {
+    if (!dragging) return;
+    rotY += (e.clientX - lastX) * 0.012;
+    lastX = e.clientX;
+  };
+  const onUp = () => { dragging = false; canvas.style.cursor = 'grab'; };
+  canvas.addEventListener('pointerdown', onDown);
+  globalThis.addEventListener('pointermove', onMove);
+  globalThis.addEventListener('pointerup', onUp);
+
+  const stop = startLoop(container, renderer, camera, (dt, t) => {
+    if (!dragging) rotY += dt * 0.45;
+    pedestal.rotation.y = rotY;
+    animateRigIdle(rig, t, 0);
+    updateParticles(particles, dt, t);
+    renderer.render(scene, camera);
+  });
+
+  return {
+    active: true,
+    dispose() {
+      canvas.removeEventListener('pointerdown', onDown);
+      globalThis.removeEventListener('pointermove', onMove);
+      globalThis.removeEventListener('pointerup', onUp);
+      stop();
+    },
+  };
+}
