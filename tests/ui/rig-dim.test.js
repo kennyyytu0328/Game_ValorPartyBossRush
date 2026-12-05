@@ -48,6 +48,16 @@ describe('dimLockedRig', () => {
     expect(snapshot(open)).toEqual(untouched);
   });
 
+  it('leaves a glow sprite invisible', async () => {
+    const { Group } = await import('../../src/ui/3d/vendor/three-slim.js');
+    const { glowSprite } = await import('../../src/ui/3d/model-kit.js');
+    const root = new Group();
+    const sprite = glowSprite(0xffaa00, 0.5);
+    root.add(sprite);
+    dimLockedRig({ root });
+    expect(sprite.visible).toBe(false);
+  });
+
   it('dims a material shared by several meshes only once', () => {
     const rig = build('void-mage');
     const seen = new Map();

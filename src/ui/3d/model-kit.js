@@ -1,0 +1,123 @@
+// Sculpting helpers shared by the boss, minion and hero builders.
+import {
+  AdditiveBlending, CatmullRomCurve3, ExtrudeGeometry, Group, LatheGeometry, Shape, SphereGeometry,
+  Sprite, SpriteMaterial, TubeGeometry, Vector2, Vector3,
+} from './vendor/three-slim.js';
+import { mat, addDetail } from './model-parts.js';
+import { createGlowTexture, seededRand } from './textures/core.js';
+
+const LATHE_SEGMENTS = 16;
+const TUBE_TUBULAR = 16;
+const TUBE_RADIAL = 8;
+const MEMBRANE_DEPTH = 0.04;
+const POSITION_KEY_DIGITS = 4;
+const EYE_SEGMENTS = [8, 6];
+const IRIS_SCALE = 0.62;
+const IRIS_PUSH = 0.28;
+const PUPIL_SCALE = 0.3;
+const PUPIL_PUSH = 0.62;
+const EYE_WHITE = 0xf4f4ee;
+const EYE_PUPIL = 0x0a0a0e;
+
+// Surface of revolution around the Y axis; profile is [radius, y] pairs.
+export function lathe(profile, segments = LATHE_SEGMENTS) {
+  return new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), segments);
+}
+
+// Tube along a Catmull-Rom curve. Radius shrinks linearly to radius * endScale at the last point.
+export function tube(points, radius, { tubular = TUBE_TUBULAR, radial = TUBE_RADIAL, endScale = 1 } = {}) {
+  const curve = new CatmullRomCurve3(points.map(([x, y, z]) => new Vector3(x, y, z)));
+  const geo = new TubeGeometry(curve, tubular, radius, radial, false);
+  const pos = geo.attributes.position;
+  const perRing = radial + 1;
+  const v = new Vector3();
+  for (let ring = 0; ring <= tubular; ring += 1) {
+    const t = ring / tubular;
+    const scale = 1 + (endScale - 1) * t;
+    const centre = curve.getPointAt(t);
+    for (let j = 0; j < perRing; j += 1) {
+      const i = ring * perRing + j;
+      v.fromBufferAttribute(pos, i).sub(centre).multiplyScalar(scale).add(centre);
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Flat extruded outline ([x, y] pairs) for wings, cloaks, blades, fins and crests.
+export function membrane(outline, depth = MEMBRANE_DEPTH) {
+  const shape = new Shape(outline.map(([x, y]) => new Vector2(x, y)));
+  return new ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+}
+
+function positionKey(pos, i) {
+  return [pos.getX(i), pos.getY(i), pos.getZ(i)].map((n) => n.toFixed(POSITION_KEY_DIGITS)).join(',');
+}
+
+// Groups vertex indices by position; a group's direction is the sum of its vertex normals.
+function coincidentGroups(geo) {
+  const pos = geo.attributes.position;
+  const normal = geo.attributes.normal;
+  const groups = new Map();
+  for (let i = 0; i < pos.count; i += 1) {
+    const key = positionKey(pos, i);
+    if (!groups.has(key)) groups.set(key, { indices: [], dir: new Vector3() });
+    const group = groups.get(key);
+    group.indices.push(i);
+    group.dir.add(new Vector3().fromBufferAttribute(normal, i));
+  }
+  return [...groups.values()];
+}
+
+// Returns a copy displaced along its normals by a seeded amount in [-amount, amount].
+// Vertices at the same position share one direction and one amount, so seams never open.
+export function jitter(geometry, amount, seed) {
+  const geo = geometry.clone();
+  if (!geo.attributes.normal) geo.computeVertexNormals();
+  const rand = seededRand(seed);
+  const pos = geo.attributes.position;
+  const v = new Vector3();
+  for (const { indices, dir } of coincidentGroups(geo)) {
+    const push = (rand() * 2 - 1) * amount;
+    if (dir.lengthSq() === 0) continue;
+    dir.normalize().multiplyScalar(push);
+    for (const i of indices) {
+      v.fromBufferAttribute(pos, i).add(dir);
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// White, iris and pupil facing +Z. Never casts shadows; emissive iris when glow > 0.
+export function eye(parent, { x, y, z, radius, iris, glow = 0 }) {
+  const group = new Group();
+  group.position.set(x, y, z);
+  const ball = (r) => new SphereGeometry(r, ...EYE_SEGMENTS);
+  addDetail(group, ball(radius), mat(EYE_WHITE, { roughness: 0.35, metalness: 0 }), 0, 0, 0);
+  const irisMat = mat(iris, { roughness: 0.4, metalness: 0, emissive: glow > 0 ? iris : 0x000000, emissiveIntensity: glow });
+  addDetail(group, ball(radius * IRIS_SCALE), irisMat, 0, 0, radius * IRIS_PUSH);
+  addDetail(group, ball(radius * PUPIL_SCALE), mat(EYE_PUPIL, { roughness: 0.3, metalness: 0 }), 0, 0, radius * PUPIL_PUSH);
+  parent.add(group);
+  return group;
+}
+
+// Soft additive halo. Sprites have no emissive, so dimLockedRig hides them via userData.isGlow.
+export function glowSprite(colorHex, size) {
+  const material = new SpriteMaterial({
+    map: createGlowTexture(),
+    color: colorHex,
+    blending: AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+  });
+  const sprite = new Sprite(material);
+  sprite.scale.set(size, size, 1);
+  sprite.userData.isGlow = true;
+  return sprite;
+}

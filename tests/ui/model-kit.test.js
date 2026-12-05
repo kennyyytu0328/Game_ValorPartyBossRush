@@ -1,0 +1,148 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { stubCanvas, unstubCanvas } from './fake-canvas.js';
+
+let kit;
+let three;
+let textures;
+
+beforeAll(async () => {
+  stubCanvas();
+  three = await import('../../src/ui/3d/vendor/three-slim.js');
+  kit = await import('../../src/ui/3d/model-kit.js');
+  textures = await import('../../src/ui/3d/textures.js');
+});
+
+afterAll(() => { unstubCanvas(); });
+
+function box(geo) {
+  geo.computeBoundingBox();
+  return geo.boundingBox;
+}
+
+describe('lathe', () => {
+  it('builds a surface of revolution with the profile height', () => {
+    const geo = kit.lathe([[0, 0], [1, 0.5], [0.6, 1]], 12);
+    expect(geo.attributes.position.count).toBeGreaterThan(0);
+    const b = box(geo);
+    expect(b.max.y - b.min.y).toBeCloseTo(1, 6);
+  });
+});
+
+describe('tube', () => {
+  function ringRadius(geo, y) {
+    const pos = geo.attributes.position;
+    const radii = [];
+    for (let i = 0; i < pos.count; i += 1) {
+      if (Math.abs(pos.getY(i) - y) < 0.05) radii.push(Math.hypot(pos.getX(i), pos.getZ(i)));
+    }
+    return radii.reduce((a, b) => a + b, 0) / radii.length;
+  }
+
+  it('shrinks the ring radius linearly to radius * endScale', () => {
+    const geo = kit.tube([[0, 0, 0], [0, 1, 0], [0, 2, 0]], 0.4, { endScale: 0.25 });
+    expect(Math.abs(ringRadius(geo, 2) - 0.1)).toBeLessThanOrEqual(0.02);
+    expect(Math.abs(ringRadius(geo, 0) - 0.4)).toBeLessThanOrEqual(0.02);
+    expect(Math.abs(ringRadius(geo, 1) - 0.25)).toBeLessThanOrEqual(0.02);
+  });
+});
+
+describe('membrane', () => {
+  it('extrudes a flat outline with no bevel', () => {
+    const geo = kit.membrane([[0, 0], [2, 0], [2, 1], [0, 1]], 0.1);
+    const b = box(geo);
+    expect(b.max.x - b.min.x).toBeCloseTo(2, 6);
+    expect(b.max.y - b.min.y).toBeCloseTo(1, 6);
+    expect(b.max.z - b.min.z).toBeCloseTo(0.1, 6);
+  });
+});
+
+describe('jitter', () => {
+  const make = () => new three.BoxGeometry(1, 1, 1, 2, 2, 2);
+  const positions = (g) => Array.from(g.attributes.position.array);
+
+  it('is deterministic per seed and differs between seeds', () => {
+    const a = kit.jitter(make(), 0.1, 7);
+    const b = kit.jitter(make(), 0.1, 7);
+    const c = kit.jitter(make(), 0.1, 8);
+    expect(positions(a)).toEqual(positions(b));
+    expect(positions(a)).not.toEqual(positions(c));
+  });
+
+  it('keeps the vertex count and moves each vertex by at most the amount', () => {
+    const original = make();
+    const moved = kit.jitter(original.clone(), 0.1, 7);
+    expect(moved.attributes.position.count).toBe(original.attributes.position.count);
+    const p0 = original.attributes.position;
+    const p1 = moved.attributes.position;
+    for (let i = 0; i < p0.count; i += 1) {
+      const d = Math.hypot(p1.getX(i) - p0.getX(i), p1.getY(i) - p0.getY(i), p1.getZ(i) - p0.getZ(i));
+      expect(d).toBeLessThanOrEqual(0.1 + 1e-6);
+    }
+  });
+
+  it('moves vertices that share a position together, so no cracks open', () => {
+    const moved = kit.jitter(make(), 0.1, 7);
+    const p = moved.attributes.position;
+    const seen = new Map();
+    const orig = make().attributes.position;
+    for (let i = 0; i < p.count; i += 1) {
+      const key = [orig.getX(i), orig.getY(i), orig.getZ(i)].map((v) => v.toFixed(4)).join(',');
+      const now = [p.getX(i), p.getY(i), p.getZ(i)];
+      if (seen.has(key)) seen.get(key).forEach((v, k) => expect(now[k]).toBeCloseTo(v, 6));
+      else seen.set(key, now);
+    }
+  });
+
+  it('does not depend on Math.random', () => {
+    const baseline = positions(kit.jitter(make(), 0.1, 3));
+    const real = Math.random;
+    Math.random = () => 0.999;
+    try { expect(positions(kit.jitter(make(), 0.1, 3))).toEqual(baseline); } finally { Math.random = real; }
+  });
+});
+
+describe('eye', () => {
+  it('adds white, iris and pupil without shadows, emissive only with glow', () => {
+    const parent = new three.Group();
+    const plain = kit.eye(parent, { x: 0, y: 1, z: 0, radius: 0.1, iris: 0x00ff00 });
+    const lit = kit.eye(parent, { x: 1, y: 1, z: 0, radius: 0.1, iris: 0x00ff00, glow: 0.8 });
+    expect(plain.parent).toBe(parent);
+    const meshes = (g) => { const out = []; g.traverse((n) => { if (n.isMesh) out.push(n); }); return out; };
+    expect(meshes(plain)).toHaveLength(3);
+    expect(meshes(plain).every((m) => m.castShadow === false)).toBe(true);
+    expect(meshes(plain).every((m) => m.material.emissiveIntensity === 0)).toBe(true);
+    expect(meshes(lit).some((m) => m.material.emissiveIntensity > 0)).toBe(true);
+  });
+});
+
+describe('glowSprite', () => {
+  it('is an additive, depth-write-free, fog-free glow sprite', () => {
+    const s = kit.glowSprite(0xff0000, 1);
+    expect(s.userData.isGlow).toBe(true);
+    expect(s.material.blending).toBe(three.AdditiveBlending);
+    expect(s.material.depthWrite).toBe(false);
+    expect(s.material.fog).toBe(false);
+  });
+});
+
+describe('createSkinTexture', () => {
+  it('lists six patterns', () => {
+    expect(textures.SKIN_PATTERNS).toEqual(['none', 'scales', 'fur', 'cloth', 'stone', 'spots']);
+    expect(Object.isFrozen(textures.SKIN_PATTERNS)).toBe(true);
+  });
+
+  it('returns the same object for equal arguments', () => {
+    const args = { top: '#336699', bottom: '#112233', pattern: 'scales', patternColor: '#ffffff', seed: 4 };
+    expect(textures.createSkinTexture(args)).toBe(textures.createSkinTexture({ ...args }));
+    expect(textures.createSkinTexture(args)).not.toBe(textures.createSkinTexture({ ...args, seed: 5 }));
+  });
+
+  it.each(['none', 'scales', 'fur', 'cloth', 'stone', 'spots'])('paints the %s pattern', (pattern) => {
+    expect(textures.createSkinTexture({ top: '#aa5533', bottom: '#331100', belly: '#eecc99', pattern })).toBeTruthy();
+  });
+
+  it('throws on an unknown pattern', () => {
+    expect(() => textures.createSkinTexture({ top: '#fff', bottom: '#000', pattern: 'plaid' }))
+      .toThrow('unknown skin pattern: plaid');
+  });
+});

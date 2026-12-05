@@ -160,3 +160,120 @@ export function createSurfaceTexture(kind) {
     return finishTexture(canvas, { repeat: true, rx: 1, ry: 1 });
   });
 }
+
+// ---- Painted skins for sculpted bodies -------------------------------------------------------
+
+export const SKIN_PATTERNS = Object.freeze(['none', 'scales', 'fur', 'cloth', 'stone', 'spots']);
+
+const SKIN_SIZE = 256;
+const BELLY_BAND = [0.55, 0.85];
+const SCALE_RADIUS = 14;
+const FUR_STROKES = 900;
+const CLOTH_STEP = 8;
+const STONE_PATCHES = 90;
+const STONE_CRACKS = 14;
+const SPOT_COUNT = 40;
+const DEFAULT_PATTERN_COLOR = '#000000';
+const PATTERN_ALPHA = 0.28;
+
+function paintScales(ctx, size, rand, color) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  for (let row = 0; row * SCALE_RADIUS < size + SCALE_RADIUS; row += 1) {
+    for (let col = 0; col * SCALE_RADIUS * 2 < size + SCALE_RADIUS * 2; col += 1) {
+      const x = col * SCALE_RADIUS * 2 + (row % 2 ? SCALE_RADIUS : 0);
+      ctx.beginPath();
+      ctx.arc(x, row * SCALE_RADIUS, SCALE_RADIUS * 0.9, 0, Math.PI);
+      ctx.stroke();
+    }
+  }
+}
+
+function paintFur(ctx, size, rand, color) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1;
+  for (let i = 0; i < FUR_STROKES; i += 1) {
+    const x = rand() * size;
+    const y = rand() * size;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (rand() - 0.5) * 4, y + 6 + rand() * 8);
+    ctx.stroke();
+  }
+}
+
+function paintCloth(ctx, size, rand, color) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1;
+  for (let p = 0; p < size; p += CLOTH_STEP) {
+    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size, p); ctx.stroke();
+  }
+}
+
+function paintStone(ctx, size, rand, color) {
+  ctx.fillStyle = color;
+  for (let i = 0; i < STONE_PATCHES; i += 1) {
+    ctx.beginPath();
+    ctx.ellipse(rand() * size, rand() * size, 8 + rand() * 20, 6 + rand() * 14, rand() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  for (let i = 0; i < STONE_CRACKS; i += 1) {
+    const x = rand() * size;
+    const y = rand() * size;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (rand() - 0.5) * 50, y + (rand() - 0.5) * 50);
+    ctx.stroke();
+  }
+}
+
+function paintSpots(ctx, size, rand, color) {
+  ctx.fillStyle = color;
+  for (let i = 0; i < SPOT_COUNT; i += 1) {
+    ctx.beginPath();
+    ctx.arc(rand() * size, rand() * size, 4 + rand() * 12, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+const SKIN_PAINTERS = Object.freeze({
+  none: () => {},
+  scales: paintScales,
+  fur: paintFur,
+  cloth: paintCloth,
+  stone: paintStone,
+  spots: paintSpots,
+});
+
+function paintGradient(ctx, size, top, bottom, belly) {
+  const g = ctx.createLinearGradient(0, 0, 0, size);
+  g.addColorStop(0, top);
+  g.addColorStop(1, bottom);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  if (!belly) return;
+  const [from, to] = BELLY_BAND;
+  const band = ctx.createLinearGradient(0, size * from, 0, size * to);
+  band.addColorStop(0, 'rgba(0,0,0,0)');
+  band.addColorStop(0.5, belly);
+  band.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = band;
+  ctx.fillRect(0, size * from, size, size * (to - from));
+}
+
+// Vertical top-to-bottom gradient with an optional belly band and one of SKIN_PATTERNS overlaid.
+export function createSkinTexture({ top, bottom, belly = null, pattern = 'none', patternColor = null, seed = 1 }) {
+  const paint = SKIN_PAINTERS[pattern];
+  if (!paint) throw new Error(`unknown skin pattern: ${pattern}`);
+  return cached(`skin:${top}:${bottom}:${belly}:${pattern}:${patternColor}:${seed}`, () => {
+    const { canvas, ctx } = makeCanvas(SKIN_SIZE);
+    paintGradient(ctx, SKIN_SIZE, top, bottom, belly);
+    ctx.globalAlpha = PATTERN_ALPHA * (pattern === 'scales' || pattern === 'cloth' ? 2 : 1);
+    paint(ctx, SKIN_SIZE, seededRand(seed), patternColor ?? DEFAULT_PATTERN_COLOR);
+    ctx.globalAlpha = 1;
+    return finishTexture(canvas, { repeat: true });
+  });
+}
