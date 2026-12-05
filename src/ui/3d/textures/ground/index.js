@@ -16,8 +16,8 @@ export const GROUND_PAINTERS = Object.freeze({
 
 const BUMP_PAINTERS = Object.freeze({
   classic: (ctx, size) => paintClassicBump(ctx, size),
-  meadow: (ctx, size, scene) => paintSlabBump(ctx, size, 'meadow', scene.slabSeed),
-  void: (ctx, size, scene) => paintSlabBump(ctx, size, 'void', scene.slabSeed),
+  meadow: (ctx, size, scene) => paintSlabBump(ctx, size, 'meadow', scene),
+  void: (ctx, size, scene) => paintSlabBump(ctx, size, 'void', scene),
 });
 
 function registered(table, layout) {

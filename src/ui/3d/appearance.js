@@ -1,5 +1,6 @@
 // Data-driven look of every boss, minion and chapter map. Adding content means adding rows here.
 // A missing record throws: there is deliberately no fallback to another chapter's or boss's look.
+import { STREAM_ARC } from './stream-arc.js';
 
 const PROJ_DEFAULT = 0xff7043;
 const PROJ_SPORE = 0x52ffc8;
@@ -36,7 +37,8 @@ const LIQUID_FEEL = {
 };
 const CALM_FEEL = { emissiveIntensity: CALM_EMISSIVE, flowSpeed: CALM_FLOW };
 
-// `shape` ('pond' | 'river') and `at` ([x, z]) are only set for arenas built from scene recipes; the liquid's
+// `shape` ('pond' | 'river') and its placement are only set for arenas built from scene recipes: a pond has `at`
+// ([x, z], world units), a river has `arc` (canvas units, see stream-arc.js). The liquid's
 // colours then come from the recipe (liquidColor), never from this row. A placement may override the feel.
 const liquid = (kind, placement = {}) => ({ kind, ...(LIQUID_FEEL[kind] ?? CALM_FEEL), ...placement });
 
@@ -46,7 +48,7 @@ const volcanicRockSpots = () => [
   [-9.8, 1.4, 1.45], [9.8, 1.6, 1.45], [0, -10.2, 2.1],
 ];
 
-const MEADOW_STREAM = { shape: 'river', at: [0, 0] };
+const MEADOW_STREAM = { shape: 'river', arc: STREAM_ARC };
 
 // Sunlit meadow of stage 1-1. Colours name a recipe role ('dominant' | 'secondaryA' | 'secondaryB' | 'accent').
 // Spots are [x, z, scale]; the stream arcs round the back-right edge of the

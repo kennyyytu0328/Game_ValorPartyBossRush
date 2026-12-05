@@ -4,7 +4,7 @@
 import { css, mixHex } from '../../palette.js';
 import { seededRand } from '../core.js';
 import { TAU } from '../../constants.js';
-import { STREAM_ARC } from '../../stream-arc.js';
+import { riverArc } from '../../stream-arc.js';
 import { CENTRE, REFERENCE_SIZE, lerp, scatter, softBlob } from './brushes.js';
 
 const CORE_K = 0.32;
@@ -43,9 +43,9 @@ const SLAB_LAYOUTS = Object.freeze({
 
 const wobbleAt = (angle, phase) => 0.6 * Math.sin(3 * angle + phase[0]) + 0.4 * Math.sin(5 * angle + phase[1]);
 
-function inStream(angle) {
+function inStream(angle, arc) {
   const wrapped = Math.atan2(Math.sin(angle), Math.cos(angle));
-  return wrapped > STREAM_ARC.from && wrapped < STREAM_ARC.to;
+  return wrapped > arc.from && wrapped < arc.to;
 }
 
 function slabPoints(ring, a0, a1, rand, phase) {
@@ -57,31 +57,38 @@ function slabPoints(ring, a0, a1, rand, phase) {
   return [...inner, ...outer].map(([a, r]) => [CENTRE + Math.cos(a) * r, CENTRE + Math.sin(a) * r]);
 }
 
-function makeSlab(ring, a0, a1, rand, phase) {
+function makeSlab(ring, a0, a1, rand, phase, streamArc) {
   const mid = (a0 + a1) / 2;
   const skipRoll = rand();
   const tone = rand();
   const points = slabPoints(ring, a0, a1, rand, phase);
-  const skipped = skipRoll < (ring.skip ?? 0) || (ring.stream && inStream(mid));
+  const skipped = skipRoll < (ring.skip ?? 0) || (ring.stream && inStream(mid, streamArc));
   if (skipped) return null;
   return { points, tone, k: ring.core ? CORE_K : 1, mid, radius: (ring.r0 + ring.r1) / 2 };
 }
 
-function ringSlabs(ring, rand, phase) {
+function ringSlabs(ring, rand, phase, streamArc) {
   const step = TAU / ring.n;
   const start = rand() * TAU;
   const edges = Array.from({ length: ring.n }, (_, i) => start + (i + scatter(rand) * EDGE_JITTER) * step);
-  const slabs = edges.map((a0, i) => makeSlab(ring, a0, i + 1 < ring.n ? edges[i + 1] : edges[0] + TAU, rand, phase));
+  const slabs = edges.map((a0, i) => makeSlab(ring, a0, i + 1 < ring.n ? edges[i + 1] : edges[0] + TAU, rand, phase, streamArc));
   return slabs.filter(Boolean);
 }
 
-export function buildSlabs(layout, seed) {
+// `liquid` is the scene's liquid record: a ring marked `stream` leaves the flagstones off the river's arc, so a
+// layout with such a ring needs a river liquid (a record without one throws).
+export function buildSlabs(layout, seed, liquid = null) {
   const spec = SLAB_LAYOUTS[layout];
   if (!spec) throw new Error(`unknown ground layout: ${layout}`);
+  const streamArc = spec.rings.some((ring) => ring.stream) ? riverArc(liquid) : null;
   const rand = seededRand(seed);
   const phase = [rand() * TAU, rand() * TAU];
-  return spec.rings.flatMap((ring) => ringSlabs(ring, rand, phase));
+  return spec.rings.flatMap((ring) => ringSlabs(ring, rand, phase, streamArc));
 }
+
+// The one place a scene's stones are made: the colour painter and the bump painter both call it, so they always
+// draw the same stones, and the seed and river come from the scene.
+export const slabsFor = (layout, scene) => buildSlabs(layout, scene.slabSeed, scene.liquid);
 
 export function traceSlab(ctx, slab, size) {
   const p = slab.points.map(([x, y]) => [x * size, y * size]);
@@ -191,12 +198,12 @@ export function paintCracks(ctx, slabs, size, rand, color, glow) {
 }
 
 // Matching greyscale bump map: slab tops raised, gaps lowered, following the scene's stones.
-export function paintSlabBump(ctx, size, layout, seed) {
+export function paintSlabBump(ctx, size, layout, scene) {
   const unit = size / REFERENCE_SIZE;
   ctx.fillStyle = BUMP_FIELD;
   ctx.fillRect(0, 0, size, size);
   ctx.lineJoin = 'round';
-  buildSlabs(layout, seed).forEach((slab) => {
+  slabsFor(layout, scene).forEach((slab) => {
     const top = Math.round(lerp(BUMP_TOP_LOW, BUMP_TOP_HIGH, slab.k) + (slab.tone - 0.5) * BUMP_TONE_RANGE);
     traceSlab(ctx, slab, size);
     ctx.lineWidth = BUMP_GAP_WIDTH * unit;

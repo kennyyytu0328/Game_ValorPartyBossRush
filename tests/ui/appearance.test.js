@@ -85,9 +85,10 @@ describe('arena prop placement', () => {
   });
 
   it.each(['stone-golem', 'void-mage'])('%s has a shaped liquid with a position', (id) => {
-    const { shape, at } = BOSS_LOOK[id].liquid;
+    const { shape, at, arc } = BOSS_LOOK[id].liquid;
     expect(['pond', 'river']).toContain(shape);
-    expect(at).toHaveLength(2);
+    if (shape === 'pond') expect(at).toHaveLength(2);
+    else expect(Object.keys(arc).sort()).toEqual(['from', 'radius', 'to']);
   });
 });
 

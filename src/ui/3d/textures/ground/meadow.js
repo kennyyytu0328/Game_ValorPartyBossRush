@@ -3,12 +3,12 @@
 import { css, mixHex } from '../../palette.js';
 import { seededRand } from '../core.js';
 import { BLACK, TAU, WHITE } from '../../constants.js';
-import { STREAM_ARC } from '../../stream-arc.js';
+import { riverArc } from '../../stream-arc.js';
 import {
   CLEAR_FRACTION, REFERENCE_SIZE, lerp, outsidePoint, paintBlobs, paintBrushStrokes, paintGradientBase, paintVignette,
   polar, scatter, softBlob, pick,
 } from './brushes.js';
-import { buildSlabs, paintCracks, paintSlabs, slabBounds, traceSlab } from './slabs.js';
+import { slabsFor, paintCracks, paintSlabs, slabBounds, traceSlab } from './slabs.js';
 
 function meadowPalette(recipe) {
   const { dominant, secondaryA, accent, particleColor, liquidColor } = recipe;
@@ -45,11 +45,16 @@ function paintMeadowTerrain(ctx, size, rand, pal) {
   paintBrushStrokes(ctx, size, rand, [pal.grassLight, pal.grassDark, pal.sunGrass, pal.grassDeep], 1800, 0.34);
 }
 
-function paintDampBand(ctx, size, rand, pal) {
-  const points = Array.from({ length: 16 }, (_, i) => {
-    const a = lerp(STREAM_ARC.from - 0.12, STREAM_ARC.to + 0.12, i / 15);
-    return polar(size, STREAM_ARC.radius + 0.025 * Math.sin(i * 1.3 + rand()), a);
+// The bank follows the stream arc of the scene's liquid record.
+export function dampBandPoints(size, rand, arc) {
+  return Array.from({ length: 16 }, (_, i) => {
+    const a = lerp(arc.from - 0.12, arc.to + 0.12, i / 15);
+    return polar(size, arc.radius + 0.025 * Math.sin(i * 1.3 + rand()), a);
   });
+}
+
+function paintDampBand(ctx, size, rand, pal, arc) {
+  const points = dampBandPoints(size, rand, arc);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   [[110, 0.3], [76, 0.34], [44, 0.4]].forEach(([width, alpha]) => {
@@ -191,9 +196,9 @@ function paintMeadowLight(ctx, size, pal) {
 export function paintMeadow(ctx, size, scene) {
   const rand = seededRand(scene.seed);
   const pal = meadowPalette(scene.recipe);
-  const slabs = buildSlabs('meadow', scene.slabSeed);
+  const slabs = slabsFor('meadow', scene);
   paintMeadowTerrain(ctx, size, rand, pal);
-  paintDampBand(ctx, size, rand, pal);
+  paintDampBand(ctx, size, rand, pal, riverArc(scene.liquid));
   paintSandBand(ctx, size, rand, pal);
   paintTrail(ctx, size, rand, pal, 1.75);
   paintTrail(ctx, size, rand, pal, 3.5);

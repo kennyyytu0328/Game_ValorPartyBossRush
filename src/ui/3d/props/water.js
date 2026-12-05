@@ -13,7 +13,7 @@ import {
 import { mixHex, stoneTint } from '../palette.js';
 import { recipeLiquidTexture } from '../textures.js';
 import { BLACK, TAU, WHITE } from '../constants.js';
-import { STREAM_ARC, arcToWorld } from '../stream-arc.js';
+import { arcToWorld, riverArc } from '../stream-arc.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
 import { mergedMesh, mergeParts, propRand } from '../merge.js';
 
@@ -21,8 +21,7 @@ const WATER_Y = 0.03;
 const SHORE_Y = 0.012;
 const SEGMENTS = 44;
 // Angles run from +x through +z, the same convention as the painted ground (z grows towards the camera).
-// The river follows the painted stream arc (stream-arc.js), converted to world units.
-const RIVER = { ...arcToWorld(STREAM_ARC), half: 1.5 };
+const RIVER_HALF_WIDTH = 1.5;
 const POND_RADIUS = 3;
 const SHORE_REACH = 1.25;
 const PEBBLES = 40;
@@ -33,12 +32,14 @@ const colourChannels = (hex) => new Color(hex).toArray();
 
 // ---------------------------------------------------------------- outlines
 
-function riverFrames() {
+// The river follows the arc in its liquid record, the same one the painted bank reads, in world units.
+function riverFrames(liquid) {
+  const arc = arcToWorld(riverArc(liquid));
   return Array.from({ length: SEGMENTS + 1 }, (_, i) => {
     const t = i / SEGMENTS;
-    const angle = RIVER.from + (RIVER.to - RIVER.from) * t;
-    const half = RIVER.half * (0.82 + 0.18 * Math.sin(t * 7 + 1)) * (0.62 + 0.38 * Math.sin(Math.PI * t));
-    return { t, x: Math.cos(angle) * RIVER.radius, z: Math.sin(angle) * RIVER.radius, nx: Math.cos(angle), nz: Math.sin(angle), half };
+    const angle = arc.from + (arc.to - arc.from) * t;
+    const half = RIVER_HALF_WIDTH * (0.82 + 0.18 * Math.sin(t * 7 + 1)) * (0.62 + 0.38 * Math.sin(Math.PI * t));
+    return { t, x: Math.cos(angle) * arc.radius, z: Math.sin(angle) * arc.radius, nx: Math.cos(angle), nz: Math.sin(angle), half };
   });
 }
 
@@ -153,7 +154,7 @@ function shoreMaterial(recipe) {
 }
 
 export function buildLiquidShape(liquid, recipe) {
-  const frames = liquid.shape === 'river' ? riverFrames() : pondFrames(liquid.at, POND_RADIUS);
+  const frames = liquid.shape === 'river' ? riverFrames(liquid) : pondFrames(liquid.at, POND_RADIUS);
   const tex = recipeLiquidTexture(recipe);
   const planar = (x, z) => [(x - frames[0].x) / (2 * POND_RADIUS) + 0.5, (z - frames[0].z) / (2 * POND_RADIUS) + 0.5];
   const along = (_x, _z, t, line) => [t, line.k > 0 ? 1 : 0];

@@ -6,7 +6,7 @@ import { BLACK, TAU, WHITE } from '../../constants.js';
 import {
   CLEAR_FRACTION, REFERENCE_SIZE, outsidePoint, paintBlobs, paintGradientBase, paintVignette, polar, scatter, softBlob,
 } from './brushes.js';
-import { buildSlabs, paintCracks, paintSlabs } from './slabs.js';
+import { slabsFor, paintCracks, paintSlabs } from './slabs.js';
 
 // How far each void colour is pulled towards black or white, or towards a neighbour, from the recipe colours.
 const VOID_MIX = Object.freeze({
@@ -139,7 +139,7 @@ function paintVoidLight(ctx, size, pal) {
 export function paintVoid(ctx, size, scene) {
   const rand = seededRand(scene.seed);
   const pal = voidPalette(scene.recipe);
-  const slabs = buildSlabs('void', scene.slabSeed);
+  const slabs = slabsFor('void', scene);
   paintVoidTerrain(ctx, size, rand, pal);
   paintSlabs(ctx, slabs, size, pal.stone, rand);
   paintCracks(ctx, slabs, size, rand, pal.seam, true);

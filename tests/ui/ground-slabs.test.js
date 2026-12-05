@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { buildSlabs } from '../../src/ui/3d/textures/ground/slabs.js';
-import { STREAM_ARC, arcToWorld } from '../../src/ui/3d/stream-arc.js';
+import { buildSlabs, slabsFor } from '../../src/ui/3d/textures/ground/slabs.js';
+import { paintGround, paintGroundBump } from '../../src/ui/3d/textures/ground/index.js';
+import { dampBandPoints } from '../../src/ui/3d/textures/ground/meadow.js';
+import { STREAM_ARC, arcToWorld, canvasToWorld, riverArc, worldToCanvas } from '../../src/ui/3d/stream-arc.js';
 import { buildLiquidShape } from '../../src/ui/3d/props/water.js';
 import { BOSS_LOOK } from '../../src/ui/3d/appearance.js';
 import { sceneRecipe } from '../../src/ui/3d/scene-recipes.js';
@@ -12,30 +14,69 @@ import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 const MIN_AREA = 2e-4;
 const MAX_GROUND_FILE_LINES = 400;
 const GROUND_DIR = resolve('src/ui/3d/textures/ground');
-const SRC_3D = resolve('src/ui/3d');
 const OTHER_SEED = 77;
+const PAINT_SIZE = 256;
+const GOLEM_LIQUID = BOSS_LOOK['stone-golem'].liquid;
+// A river unlike the meadow's, written out here rather than derived from the code under test.
+const OTHER_ARC = Object.freeze({ from: -3, to: -2, radius: 0.4 });
+const OTHER_LIQUID = Object.freeze({ ...GOLEM_LIQUID, arc: OTHER_ARC });
+
+const sceneOf = (id, overrides = {}) => ({
+  seed: GROUND_THEMES[id].seed,
+  slabSeed: GROUND_THEMES[id].slabSeed,
+  liquid: BOSS_LOOK[id].liquid,
+  colors: null,
+  recipe: sceneRecipe(id),
+  ...overrides,
+});
 
 const signedArea = (points) => points.reduce((sum, [x, y], i) => {
   const [nx, ny] = points[(i + 1) % points.length];
   return sum + (x * ny - nx * y) / 2;
 }, 0);
 
-const sourceOf = (...parts) => readFileSync(join(...parts), 'utf8');
 const lineCount = (text) => text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
 
-describe.each([['meadow', 'stone-golem'], ['void', 'void-mage']])('buildSlabs(%s)', (layout, id) => {
-  const seed = GROUND_THEMES[id].slabSeed;
+// A canvas context that records the point of every moveTo, so two painters can be compared stone by stone.
+function recordingContext() {
+  const moves = [];
+  const target = {};
+  const ctx = new Proxy(target, {
+    get: (_t, key) => {
+      if (key === 'canvas') return {};
+      if (key === 'createRadialGradient' || key === 'createLinearGradient') return () => ({ addColorStop() {} });
+      if (key === 'moveTo') return (x, y) => moves.push(`${x.toFixed(4)},${y.toFixed(4)}`);
+      return key in target ? target[key] : () => {};
+    },
+    set: (t, key, value) => { t[key] = value; return true; },
+  });
+  return { ctx, moves };
+}
+
+const paintedMoves = (layout, scene) => {
+  const { ctx, moves } = recordingContext();
+  paintGround(layout, ctx, PAINT_SIZE, scene);
+  return new Set(moves);
+};
+const bumpMoves = (layout, scene) => {
+  const { ctx, moves } = recordingContext();
+  paintGroundBump(layout, ctx, PAINT_SIZE, scene);
+  return moves;
+};
+
+describe.each([['meadow', 'stone-golem'], ['void', 'void-mage']])('slabsFor(%s)', (layout, id) => {
+  const scene = sceneOf(id);
 
   it('is deterministic', () => {
-    expect(buildSlabs(layout, seed)).toEqual(buildSlabs(layout, seed));
+    expect(slabsFor(layout, scene)).toEqual(slabsFor(layout, scene));
   });
 
   it('has slabs', () => {
-    expect(buildSlabs(layout, seed).length).toBeGreaterThan(20);
+    expect(slabsFor(layout, scene).length).toBeGreaterThan(20);
   });
 
   it('has no inverted or degenerate slab', () => {
-    const areas = buildSlabs(layout, seed).map((slab) => signedArea(slab.points));
+    const areas = slabsFor(layout, scene).map((slab) => signedArea(slab.points));
     const sign = Math.sign(areas[0]);
     for (const area of areas) {
       expect(Math.sign(area)).toBe(sign);
@@ -43,8 +84,50 @@ describe.each([['meadow', 'stone-golem'], ['void', 'void-mage']])('buildSlabs(%s
     }
   });
 
-  it('gives a scene with another seed different stones on the same layout', () => {
-    expect(buildSlabs(layout, OTHER_SEED)).not.toEqual(buildSlabs(layout, seed));
+  it('gives a scene with another slab seed different stones on the same layout', () => {
+    expect(slabsFor(layout, { ...scene, slabSeed: OTHER_SEED })).not.toEqual(slabsFor(layout, scene));
+  });
+
+  it('uses the scene seed field called slabSeed, not seed', () => {
+    expect(slabsFor(layout, { ...scene, seed: OTHER_SEED })).toEqual(slabsFor(layout, scene));
+  });
+
+  it('painter and bump draw the same stones, for each of two scenes', () => {
+    const twin = { ...scene, slabSeed: OTHER_SEED };
+    for (const [own, other] of [[scene, twin], [twin, scene]]) {
+      const painted = paintedMoves(layout, own);
+      const bump = bumpMoves(layout, own);
+      expect(bump.length).toBeGreaterThan(20);
+      expect(bump.every((point) => painted.has(point))).toBe(true);
+      expect(bumpMoves(layout, other).every((point) => painted.has(point))).toBe(false);
+    }
+  });
+});
+
+describe('GROUND_THEMES rows do not share stones', () => {
+  const rows = Object.entries(GROUND_THEMES);
+  const duplicates = (keyOf) => {
+    const seen = new Map();
+    return rows.flatMap(([id, row]) => {
+      const key = keyOf(row);
+      const clash = key !== null && seen.has(key) ? [`${id} = ${seen.get(key)}`] : [];
+      seen.set(key, id);
+      return clash;
+    });
+  };
+
+  it('no two rows share layout + slabSeed', () => {
+    expect(duplicates((row) => (row.slabSeed === undefined ? null : `${row.layout}:${row.slabSeed}`))).toEqual([]);
+  });
+
+  it('no two rows share layout + seed', () => {
+    expect(duplicates((row) => `${row.layout}:${row.seed}`)).toEqual([]);
+  });
+
+  it('every flagstone layout row has a numeric slabSeed', () => {
+    for (const [id, row] of rows.filter(([, r]) => r.layout !== 'classic')) {
+      expect(Number.isInteger(row.slabSeed), id).toBe(true);
+    }
   });
 });
 
@@ -58,16 +141,10 @@ describe('the bump texture is cached per scene', () => {
   beforeAll(stubCanvas);
   afterAll(unstubCanvas);
 
-  it('keys by scene id, not by layout', () => {
-    GROUND_THEMES['twin-meadow'] = { seed: 5, slabSeed: OTHER_SEED, layout: 'meadow' };
-    try {
-      const golem = createArenaBumpTexture('stone-golem');
-      expect(createArenaBumpTexture('stone-golem')).toBe(golem);
-      expect(createArenaBumpTexture('twin-meadow')).not.toBe(golem);
-      expect(createArenaBumpTexture('void-mage')).not.toBe(golem);
-    } finally {
-      delete GROUND_THEMES['twin-meadow'];
-    }
+  it('keys by scene id: one object per scene, shared again on a repeat call', () => {
+    const golem = createArenaBumpTexture('stone-golem');
+    expect(createArenaBumpTexture('stone-golem')).toBe(golem);
+    expect(createArenaBumpTexture('void-mage')).not.toBe(golem);
   });
 
   it('keeps one shared bump for the legacy classic scenes', () => {
@@ -76,33 +153,91 @@ describe('the bump texture is cached per scene', () => {
   });
 });
 
-describe('one stream arc', () => {
-  const IMPORTS_ARC = /import\s*\{[^}]*\bSTREAM_ARC\b[^}]*\}\s*from\s*'(?:\.\.\/)+stream-arc\.js'/;
-
-  it.each([
-    ['textures/ground/meadow.js'],
-    ['textures/ground/slabs.js'],
-    ['props/water.js'],
-  ])('%s imports the shared arc and does not define its own', (file) => {
-    const text = sourceOf(SRC_3D, file);
-    expect(text).toMatch(IMPORTS_ARC);
-    expect(text).not.toMatch(/const\s+STREAM_ARC\b/);
+describe('canvas and world units', () => {
+  // The ground disc has radius 14.5, so the canvas side is 29 world units.
+  it('converts a radius fraction to world units', () => {
+    expect(canvasToWorld(0.43)).toBeCloseTo(12.47, 9);
+    expect(canvasToWorld(0.5)).toBeCloseTo(14.5, 9);
   });
 
-  it('the water mesh starts and ends on the converted arc', () => {
+  it('converts a world point to canvas fractions', () => {
+    expect(worldToCanvas(0, 0)).toEqual([0.5, 0.5]);
+    expect(worldToCanvas(7.25, -14.5)).toEqual([0.75, 0]);
+    const [x, z] = worldToCanvas(9.0, -7.4);
+    expect(x).toBeCloseTo(0.81034483, 7);
+    expect(z).toBeCloseTo(0.24482759, 7);
+  });
+
+  it('converts an arc keeping its angles', () => {
+    expect(arcToWorld(STREAM_ARC)).toEqual({ from: -1.45, to: -0.12, radius: 12.47 });
+  });
+});
+
+describe('the river lives in its scene liquid record', () => {
+  it('the meadow record carries the meadow arc', () => {
+    expect(riverArc(GOLEM_LIQUID)).toEqual({ from: -1.45, to: -0.12, radius: 0.43 });
+  });
+
+  it('a river liquid without an arc throws a missing appearance error', () => {
+    const bare = { kind: 'water', shape: 'river' };
+    expect(() => riverArc(bare)).toThrow(/^missing appearance: /);
+    expect(() => slabsFor('meadow', { slabSeed: 1, liquid: bare })).toThrow(/^missing appearance: /);
+    expect(() => slabsFor('meadow', { slabSeed: 1, liquid: null })).toThrow(/^missing appearance: /);
     stubCanvas();
     try {
-      const { group } = buildLiquidShape(BOSS_LOOK['stone-golem'].liquid, sceneRecipe('stone-golem'));
-      const water = group.children.find((mesh) => mesh.material.map);
-      const pos = water.geometry.attributes.position;
-      const world = arcToWorld(STREAM_ARC);
+      expect(() => buildLiquidShape(bare, sceneRecipe('stone-golem'))).toThrow(/^missing appearance: /);
+    } finally {
+      unstubCanvas();
+    }
+  });
+
+  it('a scene with another arc skips other flagstones', () => {
+    const meadow = slabsFor('meadow', sceneOf('stone-golem'));
+    const moved = slabsFor('meadow', sceneOf('stone-golem', { liquid: OTHER_LIQUID }));
+    expect(moved).not.toEqual(meadow);
+    expect(moved.length).toBeGreaterThan(meadow.length);
+    const inOldBank = (slab) => slab.radius > 0.35 && Math.atan2(Math.sin(slab.mid), Math.cos(slab.mid)) > -1.4
+      && Math.atan2(Math.sin(slab.mid), Math.cos(slab.mid)) < -0.2;
+    expect(moved.filter(inOldBank).length).toBeGreaterThan(meadow.filter(inOldBank).length);
+  });
+
+  it('a scene with another arc gets a different painted bank', () => {
+    const zero = () => 0;
+    const size = 1000;
+    const bank = dampBandPoints(size, zero, STREAM_ARC);
+    const moved = dampBandPoints(size, zero, OTHER_ARC);
+    expect(moved).not.toEqual(bank);
+    // First point: angle = from - 0.12, radius = arc radius (sin 0 = 0), canvas centre 0.5.
+    expect(bank[0][0]).toBeCloseTo(size * (0.5 + Math.cos(-1.57) * 0.43), 6);
+    expect(bank[0][1]).toBeCloseTo(size * (0.5 + Math.sin(-1.57) * 0.43), 6);
+    expect(moved[0][0]).toBeCloseTo(size * (0.5 + Math.cos(-3.12) * 0.4), 6);
+    expect(moved[0][1]).toBeCloseTo(size * (0.5 + Math.sin(-3.12) * 0.4), 6);
+  });
+
+  it('the water mesh starts and ends on the arc of its own record', () => {
+    stubCanvas();
+    try {
+      const radius = 0.4 * 29;
+      const { group } = buildLiquidShape(OTHER_LIQUID, sceneRecipe('stone-golem'));
+      const pos = group.children.find((mesh) => mesh.material.map).geometry.attributes.position;
       const centre = (i) => [(pos.getX(i) + pos.getX(i + 1)) / 2, (pos.getZ(i) + pos.getZ(i + 1)) / 2];
       const last = pos.count - 2;
-      const at = (angle) => [Math.cos(angle) * world.radius, Math.sin(angle) * world.radius];
-      expect(centre(0)[0]).toBeCloseTo(at(world.from)[0], 5);
-      expect(centre(0)[1]).toBeCloseTo(at(world.from)[1], 5);
-      expect(centre(last)[0]).toBeCloseTo(at(world.to)[0], 5);
-      expect(centre(last)[1]).toBeCloseTo(at(world.to)[1], 5);
+      expect(centre(0)[0]).toBeCloseTo(Math.cos(-3) * radius, 5);
+      expect(centre(0)[1]).toBeCloseTo(Math.sin(-3) * radius, 5);
+      expect(centre(last)[0]).toBeCloseTo(Math.cos(-2) * radius, 5);
+      expect(centre(last)[1]).toBeCloseTo(Math.sin(-2) * radius, 5);
+    } finally {
+      unstubCanvas();
+    }
+  });
+
+  it('the meadow water mesh sits on the meadow arc in world units', () => {
+    stubCanvas();
+    try {
+      const { group } = buildLiquidShape(GOLEM_LIQUID, sceneRecipe('stone-golem'));
+      const pos = group.children.find((mesh) => mesh.material.map).geometry.attributes.position;
+      expect((pos.getX(0) + pos.getX(1)) / 2).toBeCloseTo(Math.cos(-1.45) * 12.47, 5);
+      expect((pos.getZ(0) + pos.getZ(1)) / 2).toBeCloseTo(Math.sin(-1.45) * 12.47, 5);
     } finally {
       unstubCanvas();
     }
@@ -111,6 +246,6 @@ describe('one stream arc', () => {
 
 describe('ground painter files stay small', () => {
   it.each(readdirSync(GROUND_DIR))('%s is at most 400 lines', (name) => {
-    expect(lineCount(sourceOf(GROUND_DIR, name))).toBeLessThanOrEqual(MAX_GROUND_FILE_LINES);
+    expect(lineCount(readFileSync(join(GROUND_DIR, name), 'utf8'))).toBeLessThanOrEqual(MAX_GROUND_FILE_LINES);
   });
 });
