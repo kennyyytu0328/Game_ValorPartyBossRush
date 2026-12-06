@@ -251,6 +251,16 @@ describe('chapter 2 recipes', () => {
     });
   });
 
+  it('fogs each scene a dark, neutral cool grey, never red (the fog tints the whole floor)', () => {
+    CHAPTER_2.forEach((id) => {
+      const { skyHorizon, fogDensity } = SCENE_RECIPES[id];
+      const [red, , blue] = [(skyHorizon >> 16) & 0xff, 0, skyHorizon & 0xff];
+      expect(blue, id).toBeGreaterThanOrEqual(red);
+      expect(isNeutral(skyHorizon), id).toBe(true);
+      expect(fogDensity, id).toBeLessThanOrEqual(0.025);
+    });
+  });
+
   it('lights the lava warm: a warm key light and a warm liquid', () => {
     CHAPTER_2.forEach((id) => {
       expect(isWarm(SCENE_RECIPES[id].key.color), id).toBe(true);

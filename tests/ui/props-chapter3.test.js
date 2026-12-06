@@ -115,7 +115,8 @@ describe('frosted rocks', () => {
   it('leave the basalt style as it was', () => {
     const lava = sceneRecipe('lava-colossus');
     const { cap } = parts({ ...ROCKS, color: 'dominant', style: 'basalt' }, lava);
-    expect(cap.material.emissive.getHex()).toBe(new Color(lava.secondaryB).getHex());
+    // The basalt crest is muted since Task 15 fix 2: a faint lava glow, not the full secondaryB.
+    expect(cap.material.emissive.getHex()).not.toBe(new Color(lava.secondaryB).getHex());
     expect(cap.material.emissiveIntensity).toBeGreaterThan(0);
   });
 });

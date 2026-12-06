@@ -4,12 +4,16 @@ import { PROP_BUILDERS } from '../../src/ui/3d/props/index.js';
 import { clearGeometryCache } from '../../src/ui/3d/props/geometry-cache.js';
 import { buildLiquidShape } from '../../src/ui/3d/props/water.js';
 import { liquidPalette, LIQUID_STYLES, recipeLiquidTexture } from '../../src/ui/3d/textures/liquid.js';
-import { luminanceOf, mixHex } from '../../src/ui/3d/palette.js';
+import { luminanceOf, mixHex, saturationOf, hueOf } from '../../src/ui/3d/palette.js';
 import { countTree } from '../../src/ui/3d/budget.js';
 import { sceneRecipe } from '../../src/ui/3d/scene-recipes.js';
+import { veinColour } from '../../src/ui/3d/textures/ground/basalt.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 const lava = sceneRecipe('lava-colossus');
+const CREST_MAX_SATURATION = 0.6;
+const COOL_MIN_HUE = 160;
+const COOL_MAX_HUE = 280;
 const freshAnim = () => ({ crystals: [], flames: [], floaters: [] });
 const build = (kind, params, recipe) => {
   const root = new Group();
@@ -83,11 +87,14 @@ describe('basalt rocks', () => {
     expect(meanLuminance(body({ ...ROCKS, style: 'basalt' }))).toBeLessThan(meanLuminance(body(ROCKS)));
   });
 
-  it('crown with a hot crest lit from secondaryB', () => {
+  it('crown with a muted crest: a faint lava glow, not a saturated cap', () => {
     const crest = meshesOf(build('rocks', { ...ROCKS, style: 'basalt' }, lava)).find((m) => !m.castShadow);
-    expect(crest.material.emissive.getHex()).toBe(new Color(lava.secondaryB).getHex());
+    expect(crest.material.emissive.getHex()).not.toBe(new Color(lava.secondaryB).getHex());
+    expect(saturationOf(crest.material.emissive.getHex())).toBeLessThan(CREST_MAX_SATURATION);
+    const [r, g, b] = Array.from(crest.geometry.attributes.color.array.slice(0, 3));
+    expect(saturationOf(new Color().setRGB(r, g, b).getHex())).toBeLessThan(CREST_MAX_SATURATION);
     expect(crest.material.emissiveIntensity).toBeGreaterThan(0);
-    expect(crest.material.emissiveIntensity).toBeLessThanOrEqual(0.3);
+    expect(crest.material.emissiveIntensity).toBeLessThanOrEqual(0.25);
   });
 
   it('keep the glow to a small crown: far fewer crest triangles than a default rock cap', () => {
@@ -150,5 +157,18 @@ describe('lava liquid style', () => {
     expect(molten.water.metalness).toBeLessThan(calm.water.metalness);
     expect(molten.water.emissive.getHex()).toBe(new Color(lava.liquidColor).getHex());
     expect(molten.shore.emissiveIntensity).toBeGreaterThan(calm.shore.emissiveIntensity);
+  });
+});
+
+describe('basalt mineral veins', () => {
+  it.each(['lava-colossus', 'flame-shaman', 'magma-dragon'])('%s paints its veins in a cool colour', (id) => {
+    const hue = hueOf(veinColour(sceneRecipe(id)));
+    expect(hue).toBeGreaterThanOrEqual(COOL_MIN_HUE);
+    expect(hue).toBeLessThanOrEqual(COOL_MAX_HUE);
+  });
+
+  it('uses secondaryA when it is cool and the accent when only that is', () => {
+    expect(veinColour(lava)).toBe(lava.secondaryA);
+    expect(veinColour(sceneRecipe('magma-dragon'))).toBe(sceneRecipe('magma-dragon').accent);
   });
 });

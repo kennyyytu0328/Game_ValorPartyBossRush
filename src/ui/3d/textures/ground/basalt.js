@@ -1,7 +1,7 @@
 // Basalt layout (chapter 2): cool blue-grey columns of rock with lava glowing in the gaps and cracks, thin veins
 // of mineral, wider fissures of lava, a scorched bank round the pool and drifting embers. Every colour comes from
-// the scene recipe: dominant is the basalt, secondaryA the mineral, secondaryB the lava, accent the embers.
-import { css, mixHex } from '../../palette.js';
+// the scene recipe: dominant is the basalt, a cool role (secondaryA, else accent) the mineral, secondaryB the lava, particleColor the embers.
+import { css, hueOf, mixHex } from '../../palette.js';
 import { seededRand } from '../core.js';
 import { BLACK, TAU, WHITE } from '../../constants.js';
 import {
@@ -33,8 +33,17 @@ const EMBER_COUNT = 360;
 const GLOW_BLOB_COUNT = 26;
 const GLOW_BLOB_ALPHA = 0.1;
 
+const VEIN_MIN_HUE = 160;
+const VEIN_MAX_HUE = 280;
+const isCoolHue = (hex) => hueOf(hex) >= VEIN_MIN_HUE && hueOf(hex) <= VEIN_MAX_HUE;
+
+// Mineral veins are always a cool colour: secondaryA when it is cool, otherwise the accent when that is.
+export function veinColour(recipe) {
+  return [recipe.secondaryA, recipe.accent].find(isCoolHue) ?? recipe.secondaryA;
+}
+
 function basaltPalette(recipe) {
-  const { dominant, secondaryA, secondaryB, accent, liquidColor } = recipe;
+  const { dominant, secondaryB, particleColor, liquidColor } = recipe;
   const deep = mixHex(dominant, BLACK, BASALT_MIX.rim);
   return {
     centre: mixHex(dominant, BLACK, BASALT_MIX.centre),
@@ -44,8 +53,8 @@ function basaltPalette(recipe) {
     char: mixHex(dominant, BLACK, BASALT_MIX.char),
     scorch: mixHex(liquidColor, BLACK, BASALT_MIX.scorch),
     lava: secondaryB,
-    mineral: secondaryA,
-    ember: accent,
+    mineral: veinColour(recipe),
+    ember: particleColor,
     stone: {
       field: mixHex(dominant, BLACK, BASALT_MIX.field),
       light: mixHex(dominant, WHITE, BASALT_MIX.light),

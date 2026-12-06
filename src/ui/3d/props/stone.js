@@ -37,8 +37,11 @@ const ROCK_LIGHTEN = Object.freeze({ bright: 0.45, mid: 0.54, dark: 0.63 });
 const BASALT_LIGHTEN = 0.14;
 // The crest is a small dark crown (only the top of the boulder) that glows faintly, so the rock body stays dominant.
 const BASALT_CAP_LEVEL = 0.78;
-const BASALT_CREST_DARKEN = 0.75;
-const BASALT_CREST_GLOW = 0.3;
+// The crest is the rock itself, a little darker, with a faint hint of lava and a muted glow (no saturated cap).
+const BASALT_CREST_DARKEN = 0.25;
+const BASALT_CREST_LAVA = 0.12;
+const BASALT_CREST_GLOW_MIX = 0.6; // glow colour: lava pulled this far towards the rock colour
+const BASALT_CREST_GLOW = 0.22;
 const FROSTED_LIGHTEN = 0.1;
 const FROSTED_CAP_LEVEL = 0.42;
 const ROCK_STYLES = Object.freeze({
@@ -82,15 +85,15 @@ function boulderParts(rand, [x, z, scale], rockColour, capColour, capLevel) {
 // Moss in a bright scene, softly glowing lichen in a dark one, a hot crest on basalt. Legacy rows pass params.accent.
 function capColourOf(recipe, accent, rockColour, style) {
   if (!recipe) return mixHex(rockColour, accent, LEGACY_CAP_MIX);
-  if (style?.crest) return mixHex(recipe.secondaryB, BLACK, BASALT_CREST_DARKEN);
+  if (style?.crest) return mixHex(mixHex(rockColour, BLACK, BASALT_CREST_DARKEN), recipe.secondaryB, BASALT_CREST_LAVA);
   return recipe.tone === 'dark' ? mixHex(recipe.dominant, WHITE, 0.12) : mixHex(recipe.dominant, BLACK, 0.08);
 }
 
 // What a cap glows with and how strongly: the legacy accent, the recipe's lichen colour, or a basalt crest's lava.
-function capGlowOf(recipe, accent, capColour, style, glows) {
+function capGlowOf(recipe, accent, capColour, style, glows, rockColour) {
   if (!glows) return { emissive: BLACK, emissiveIntensity: 0 };
   if (!recipe) return { emissive: accent, emissiveIntensity: LEGACY_GLOW };
-  if (style?.crest) return { emissive: recipe.secondaryB, emissiveIntensity: BASALT_CREST_GLOW };
+  if (style?.crest) return { emissive: mixHex(recipe.secondaryB, rockColour, BASALT_CREST_GLOW_MIX), emissiveIntensity: BASALT_CREST_GLOW };
   return { emissive: capColour, emissiveIntensity: 0.25 };
 }
 
@@ -108,7 +111,7 @@ export function addRocks(root, params, _anim, recipe) {
   const rockTex = createSurfaceTexture(texture);
   root.add(mergedMesh(bodies, { cast: true, map: rockTex, bump: 0.1, roughness: 0.85 }));
   const glows = style ? style.crest : texture === 'magma-rock' || recipe?.tone === 'dark';
-  root.add(mergedMesh(caps, { roughness: 0.8, map: recipe ? null : rockTex, bump: 0.1, ...capGlowOf(recipe, accent, capColour, style, glows) }));
+  root.add(mergedMesh(caps, { roughness: 0.8, map: recipe ? null : rockTex, bump: 0.1, ...capGlowOf(recipe, accent, capColour, style, glows, rockColour) }));
 }
 
 // ---------------------------------------------------------------- ruins
