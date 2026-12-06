@@ -104,10 +104,11 @@ const SHAFT_HEIGHT = 12;
 const SHAFT_TOP = 1.4; // top radius over bottom radius: a shaft widens as it rises
 const SHAFT_SEGMENTS = 14;
 const SHAFT_ROWS = 6;
-const SHAFT_STRENGTH = 0.22;
+const SHAFT_STRENGTH = 0.045; // faint: two faces overlap and the sum stays well under the backdrop's own light
 const SHAFT_FADE = 1.2;
 
-// An open, additive column. The colour fades to black towards the top, so the light thins out into the dark.
+// An open, additive column. The colour fades to black at both ends (a tent over the height), so the light is
+// strongest mid-air and melts into the ground and into the dark above.
 function shaftGeometry(radius, recipe) {
   const geometry = new CylinderGeometry(radius * SHAFT_TOP, radius, SHAFT_HEIGHT, SHAFT_SEGMENTS, SHAFT_ROWS, true);
   const pos = geometry.attributes.position;
@@ -115,7 +116,7 @@ function shaftGeometry(radius, recipe) {
   const colours = [];
   for (let i = 0; i < pos.count; i += 1) {
     const height = pos.getY(i) / SHAFT_HEIGHT + 0.5;
-    const strength = SHAFT_STRENGTH * (1 - height) ** SHAFT_FADE;
+    const strength = SHAFT_STRENGTH * (1 - Math.abs(2 * height - 1)) ** SHAFT_FADE;
     colours.push(r * strength, g * strength, b * strength);
   }
   geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));

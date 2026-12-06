@@ -115,7 +115,12 @@ const FLAME_HEIGHT = 1.55;
 const FLAME_GLOW_SIZE = 2.6;
 const FLAME_GLOW_OPACITY = 0.45;
 const IRON_DARKEN = 0.78;
-const FIRE_LIGHTEN = 0.3;
+const FIRE_DEEPEN = 0.45; // the flame's body colour is the fire colour darkened, so its glow is what shows
+const FLAME_EMISSIVE = 1.1;
+const FLAME_RADIUS = 0.36;
+const FLAME_LENGTH = 0.85;
+const FLAME_SIDES = 6;
+const FLAME_ROUGHNESS = 0.2;
 
 function brazierIron(x, z, iron) {
   return [
@@ -133,9 +138,9 @@ function addRecipeBraziers(root, { spots }, anim, recipe) {
   root.add(mergedMesh(geometry, { cast: true, roughness: 0.6 }));
   for (const [x, z] of spots) {
     const material = new MeshStandardMaterial({
-      color: mixHex(fire, WHITE, FIRE_LIGHTEN), emissive: fire, emissiveIntensity: 1.7, roughness: 0.2, flatShading: true,
+      color: mixHex(fire, BLACK, FIRE_DEEPEN), emissive: fire, emissiveIntensity: FLAME_EMISSIVE, roughness: FLAME_ROUGHNESS, flatShading: true,
     });
-    const flame = new Mesh(new ConeGeometry(0.36, 0.85, 6), material);
+    const flame = new Mesh(new ConeGeometry(FLAME_RADIUS, FLAME_LENGTH, FLAME_SIDES), material);
     flame.position.set(x, FLAME_HEIGHT, z);
     root.add(flame);
     anim.flames.push(flame);

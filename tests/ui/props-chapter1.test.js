@@ -101,6 +101,24 @@ describe('shafts (light shafts)', () => {
     expect(bottom).toBeGreaterThan(top);
     expect(mesh.material.vertexColors).toBe(true);
   });
+
+  it('stays see-through: no vertex adds more than a faint light, and both ends fade out', () => {
+    const MAX_CHANNEL_SUM = 0.12;
+    const [mesh] = meshesOf(build('shafts', SHAFTS, cave).root);
+    const colours = mesh.geometry.attributes.color;
+    const pos = mesh.geometry.attributes.position;
+    let low = Infinity;
+    let high = -Infinity;
+    for (let i = 0; i < pos.count; i += 1) { low = Math.min(low, pos.getY(i)); high = Math.max(high, pos.getY(i)); }
+    let peak = 0;
+    for (let i = 0; i < colours.count; i += 1) {
+      const sum = colours.getX(i) + colours.getY(i) + colours.getZ(i);
+      peak = Math.max(peak, sum);
+      if (pos.getY(i) === low || pos.getY(i) === high) expect(sum).toBe(0);
+    }
+    expect(peak).toBeGreaterThan(0);
+    expect(peak).toBeLessThanOrEqual(MAX_CHANNEL_SUM);
+  });
 });
 
 describe('bones', () => {
@@ -155,6 +173,19 @@ describe('braziers', () => {
       expect(root.getObjectById(flame.id)).toBeDefined();
     });
     expect(countTree(root).meshes).toBeLessThanOrEqual(2 * BRAZIERS.spots.length + 1);
+  });
+
+  it('with a recipe the flame is fire-coloured, not whitened, and not over-lit', () => {
+    const { anim } = build('braziers', BRAZIERS, camp);
+    const fire = new Color(camp.secondaryB);
+    anim.flames.forEach((flame) => {
+      const { color } = flame.material;
+      expect(color.r).toBeLessThanOrEqual(fire.r);
+      expect(color.g).toBeLessThanOrEqual(fire.g);
+      expect(color.b).toBeLessThanOrEqual(fire.b);
+      expect(flame.material.emissiveIntensity).toBeLessThanOrEqual(1.3);
+      expect(flame.material.emissiveIntensity).toBeGreaterThan(0.5);
+    });
   });
 
   it('without a recipe the legacy brazier still builds', () => {
