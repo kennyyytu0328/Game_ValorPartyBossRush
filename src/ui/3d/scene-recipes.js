@@ -220,7 +220,7 @@ export const SCENE_RECIPES = Object.freeze({
     liquidColor: 0x2f8fd0,
     ringColor: 0xf2b640,
   }),
-  // Title and roster backdrop: arcane indigo with teal and amber glints.
+  // Title, roster, party stage and turntable backdrop: arcane indigo with teal and amber glints, a nebula and stars.
   hub: freezeRecipe({
     tone: 'dark',
     dominant: 0x4a44b0,
@@ -229,7 +229,7 @@ export const SCENE_RECIPES = Object.freeze({
     accent: 0xff5fa0,
     skyTop: 0x0d0a24,
     skyHorizon: 0x2a2060,
-    skyMotif: 'stars',
+    skyMotif: 'nebula',
     key: { color: 0xffc880, intensity: 0.9 },
     fill: { sky: 0x6070ff, ground: 0x1c1844, intensity: 0.6 },
     rim: { color: 0xf0a830, intensity: 0.8 },

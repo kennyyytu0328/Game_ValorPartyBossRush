@@ -10,6 +10,7 @@ import { SCENE_RECIPES, ROLE_NAMES } from '../../src/ui/3d/scene-recipes.js';
 import { ENEMY_BUILDERS } from '../../src/ui/3d/models.js';
 import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
 import * as environments from '../../src/ui/3d/environments.js';
+import { arcToWorld, riverArc } from '../../src/ui/3d/stream-arc.js';
 import { SKY_MOTIFS } from '../../src/ui/3d/textures/sky.js';
 import {
   GROUND_THEMES, GROUND_PAINTERS, SURFACE_KINDS, LIQUID_KINDS, createArenaGroundTexture, createLiquidTexture, liquidPalette,
@@ -111,6 +112,28 @@ describe('chapter maps', () => {
         for (const px of PEDESTAL_X) {
           expect(Math.hypot(x - px, z), `${prop.kind} at ${x},${z}`).toBeGreaterThanOrEqual(PEDESTAL_CLEARANCE);
         }
+      }
+    }
+  });
+
+  // A pond reaches 3 x 1.27 (its wobble) from its centre, a river 1.5 either side of its arc; a pedestal is 2.45 wide.
+  const POND_REACH = 3 * 1.27;
+  const RIVER_REACH = 1.5;
+  const PEDESTAL_REACH = 2.45;
+  const ARC_SAMPLES = 24;
+  const liquidPoints = (liquid) => {
+    if (liquid.shape === 'pond') return [{ at: liquid.at, reach: POND_REACH }];
+    const arc = arcToWorld(riverArc(liquid));
+    return Array.from({ length: ARC_SAMPLES + 1 }, (_, i) => {
+      const angle = arc.from + ((arc.to - arc.from) * i) / ARC_SAMPLES;
+      return { at: [Math.cos(angle) * arc.radius, Math.sin(angle) * arc.radius], reach: RIVER_REACH };
+    });
+  };
+
+  it.each(maps)('chapter %s keeps its scene liquid clear of the three pedestals', (_id, map) => {
+    for (const { at, reach } of liquidPoints(BOSS_LOOK[map.recipe].liquid)) {
+      for (const px of PEDESTAL_X) {
+        expect(Math.hypot(at[0] - px, at[1]), `liquid at ${at}`).toBeGreaterThanOrEqual(reach + PEDESTAL_REACH);
       }
     }
   });

@@ -6,9 +6,12 @@ import { HEROES } from '../../src/data/heroes.js';
 import { CHAPTER_LOOK, TITLE_LOOK, bossLook } from '../../src/ui/3d/appearance.js';
 import { sceneRecipe } from '../../src/ui/3d/scene-recipes.js';
 import { applySky } from '../../src/ui/3d/sky.js';
-import { addScenery, buildProps, propsOutside, stepProps } from '../../src/ui/3d/showcase/scenery.js';
-import { addHubFloor, roleRecipe } from '../../src/ui/3d/showcase/hub.js';
+import { addScenery, propsOutside } from '../../src/ui/3d/showcase/scenery.js';
+import { buildProps, stepProps } from '../../src/ui/3d/scenery-parts.js';
+import { addHubFloor, hubStageRecipe, roleRecipe } from '../../src/ui/3d/showcase/hub.js';
 import { withSkyMotif } from '../../src/ui/3d/showcase/common.js';
+import { makePedestal, pedestalDepth } from '../../src/ui/3d/showcase/pedestal.js';
+import { measureRig } from '../../src/ui/3d/showcase/framing.js';
 import { countTree } from '../../src/ui/3d/budget.js';
 
 const STAGE_CLEAR = 5.8;
@@ -57,12 +60,51 @@ describe('showcase scenery helpers', () => {
 
   it.each(HEROES.map((h) => [h.id, h.role]))('hero %s gets a role-tinted hub sky', (_id, role) => {
     const recipe = roleRecipe(role);
-    expect(recipe.skyMotif).toBe('stars');
+    expect(recipe.skyMotif).toBe('nebula');
     expect(recipe.skyTop).not.toBe(sceneRecipe('hub').skyTop);
     expect(() => applySky(new Scene(), recipe)).not.toThrow();
   });
 
   it('an unknown role keeps the plain hub recipe', () => {
     expect(roleRecipe('nope')).toBe(sceneRecipe('hub'));
+  });
+
+  it('the hub sky shows a nebula as well as stars', () => {
+    expect(sceneRecipe('hub').skyMotif).toBe('nebula');
+  });
+
+  it('the party stage and boss turntable are dark hub screens, lit stronger than the title', () => {
+    const hub = sceneRecipe('hub');
+    const stage = hubStageRecipe();
+    expect(stage.tone).toBe('dark');
+    expect(stage.skyTop).toBe(hub.skyTop);
+    expect(stage.skyMotif).toBe('nebula');
+    expect(stage.key.intensity).toBeGreaterThan(hub.key.intensity);
+    expect(stage.fill.intensity).toBeGreaterThan(hub.fill.intensity);
+  });
+
+  it('a pedestal is a few detailed meshes with its top at ground level, coloured from the recipe', () => {
+    const recipe = sceneRecipe('hub');
+    const group = makePedestal({ radius: 4.8, height: 0.35, bodyColor: 0x2c2a63, recipe });
+    const scene = new Scene();
+    scene.add(group);
+    const { meshes, triangles } = countTree(scene);
+    expect(meshes).toBeGreaterThanOrEqual(4);
+    expect(meshes).toBeLessThanOrEqual(6);
+    expect(triangles).toBeLessThan(2000);
+    const { top } = measureRig(group);
+    expect(top).toBeGreaterThan(0);
+    expect(top).toBeLessThan(0.2);
+    const plinth = group.children[1];
+    const foot = plinth.position.y - plinth.geometry.parameters.height / 2;
+    expect(foot).toBeCloseTo(-pedestalDepth(0.35), 5);
+    const trim = group.children.find((c) => c.material.metalness > 0);
+    expect(trim.material.color.getHex()).toBe(recipe.secondaryB);
+  });
+
+  it('a pedestal is built the same way twice', () => {
+    const recipe = sceneRecipe('hub');
+    const make = () => makePedestal({ radius: 2.3, height: 0.28, bodyColor: 0x2c2a63, recipe }).children.map((c) => c.geometry.attributes.position.count);
+    expect(make()).toEqual(make());
   });
 });

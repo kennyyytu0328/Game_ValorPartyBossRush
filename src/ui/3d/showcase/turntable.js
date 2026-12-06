@@ -1,11 +1,9 @@
 import {
   AdditiveBlending,
-  CylinderGeometry,
   DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
   PerspectiveCamera,
   RingGeometry,
   Scene,
@@ -13,13 +11,13 @@ import {
 import { HERO_BY_ID } from '../../../data/heroes.js';
 import { BOSS_BY_ID } from '../../../data/bosses.js';
 import { createEnemyModel, createHeroModel } from '../models.js';
-import { ROLE_HEX, chapterScene, roleBackdrop } from '../palette.js';
-import { bossLook, chapterLook } from '../appearance.js';
-import { sceneRecipe } from '../scene-recipes.js';
+import { HUB_SCENE, ROLE_HEX, roleBackdrop } from '../palette.js';
+import { bossLook } from '../appearance.js';
 import { applySky } from '../sky.js';
 import { addSceneLights } from '../lighting.js';
 import { addScenery, propsOutside } from './scenery.js';
-import { addHubFloor, roleRecipe } from './hub.js';
+import { addHubFloor, hubStageRecipe, roleRecipe } from './hub.js';
+import { makePedestal, pedestalDepth } from './pedestal.js';
 import {
   bossTheme,
   initRenderer,
@@ -27,7 +25,6 @@ import {
   updateParticles,
   animateRigIdle,
   startLoop,
-  withSkyMotif,
 } from './common.js';
 import { frameBoss, measureRig } from './framing.js';
 import { disposeRenderer } from '../budget.js';
@@ -37,8 +34,9 @@ const CAMERA_FAR = 40;
 const PEDESTAL_RING_OUTER = 1.02;
 const BOSS_PEDESTAL_RADIUS = 2.3;
 const HERO_PEDESTAL_RADIUS = 1.25;
-// The pedestal base is 0.28 tall with its top at ground level; the floor and scenery drop to meet its foot.
-const PEDESTAL_DROP = 0.3;
+const PEDESTAL_HEIGHT = 0.28;
+// The pedestal's top is at ground level; the floor and scenery drop to meet the foot of its plinth.
+const PEDESTAL_DROP = pedestalDepth(PEDESTAL_HEIGHT);
 const BOSS_SCENERY_CLEAR_RADIUS = 5;
 const HERO_FLOOR_RADIUS = 8;
 const TURNTABLE_SHADOW_EXTENT = 10;
@@ -59,10 +57,11 @@ export function createTurntableShowcase({ container, kind, id }) {
   }
 
   const accent = isHero ? (ROLE_HEX[def.role] ?? 0x60a5fa) : bossTheme(id).ring;
-  const backdrop = isHero ? roleBackdrop(def.role) : chapterScene(def.chapter);
-  const recipe = isHero ? roleRecipe(def.role) : sceneRecipe(id);
+  // Hub screens stay dark: the hub's sky and lights (tinted by role for a hero), whatever ground a boss stands on.
+  const stageColor = isHero ? roleBackdrop(def.role).stage : HUB_SCENE.stage;
+  const recipe = isHero ? roleRecipe(def.role) : hubStageRecipe();
   const scene = new Scene();
-  applySky(scene, isHero ? recipe : withSkyMotif(recipe, chapterLook(def.chapter).map.skyMotif));
+  applySky(scene, recipe);
 
   const camera = new PerspectiveCamera(CAMERA_FOV, 1, 0.5, CAMERA_FAR);
   if (isHero) {
@@ -80,13 +79,7 @@ export function createTurntableShowcase({ container, kind, id }) {
   scene.add(pedestal);
 
   const r = isHero ? HERO_PEDESTAL_RADIUS : BOSS_PEDESTAL_RADIUS;
-  const base = new Mesh(
-    new CylinderGeometry(r, r * 1.15, 0.28, 24),
-    new MeshStandardMaterial({ color: backdrop.stage, roughness: 0.7, flatShading: true }),
-  );
-  base.position.y = -0.14;
-  base.receiveShadow = true;
-  pedestal.add(base);
+  pedestal.add(makePedestal({ radius: r, height: PEDESTAL_HEIGHT, bodyColor: stageColor, recipe }));
 
   const ring = new Mesh(
     new RingGeometry(r * 0.82, r * 1.02, 32),

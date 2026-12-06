@@ -15,7 +15,7 @@ import { sceneRecipe } from '../scene-recipes.js';
 import { applySky } from '../sky.js';
 import { addSceneLights } from '../lighting.js';
 import { addHubFloor } from './hub.js';
-import { buildProps, stepProps } from './scenery.js';
+import { buildProps, stepProps } from '../scenery-parts.js';
 import {
   initRenderer,
   makeParticles,

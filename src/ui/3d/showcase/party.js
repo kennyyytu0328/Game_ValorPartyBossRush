@@ -1,27 +1,26 @@
 import {
   AdditiveBlending,
   CircleGeometry,
-  CylinderGeometry,
   DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
   PerspectiveCamera,
   RingGeometry,
   Scene,
   Vector3,
 } from '../vendor/three-slim.js';
 import { HERO_BY_ID } from '../../../data/heroes.js';
-import { BOSS_BY_ID } from '../../../data/bosses.js';
 import { orderParty } from '../../../game/party.js';
 import { createHeroModel } from '../models.js';
-import { chapterScene } from '../palette.js';
-import { bossLook, chapterLook } from '../appearance.js';
+import { HUB_SCENE } from '../palette.js';
+import { bossLook } from '../appearance.js';
 import { sceneRecipe } from '../scene-recipes.js';
 import { applySky } from '../sky.js';
 import { addSceneLights } from '../lighting.js';
 import { addScenery, propsOutside } from './scenery.js';
+import { hubStageRecipe } from './hub.js';
+import { makePedestal, pedestalDepth } from './pedestal.js';
 import {
   bossTheme,
   initRenderer,
@@ -29,25 +28,28 @@ import {
   updateParticles,
   animateRigIdle,
   startLoop,
-  withSkyMotif,
 } from './common.js';
 
-// The platform is 0.35 tall with its top at ground level; the scenery drops to meet its foot.
-const STAGE_DROP = 0.36;
+const STAGE_RADIUS = 4.8;
+const STAGE_HEIGHT = 0.35;
+// The platform's top is at ground level; the scenery drops to meet the foot of its plinth.
+const STAGE_DROP = pedestalDepth(STAGE_HEIGHT);
 const STAGE_CLEAR_RADIUS = 5.8;
 const PARTY_SHADOW_EXTENT = 9;
 
 // ---- 2. 3D Party Squad Formation Stage ----
 export function createPartyShowcase({ container, bossId }) {
+  // Everything that can throw on an unknown boss is resolved before the renderer exists, so a throw cannot leak it.
+  const theme = bossTheme(bossId);
+  const arenaProps = propsOutside(bossLook(bossId).props, STAGE_CLEAR_RADIUS);
+  sceneRecipe(bossId);
   const renderer = initRenderer(container, 'showcase-canvas');
   if (!renderer) return { active: false, setParty() {}, dispose() {} };
 
-  const theme = bossTheme(bossId);
-  const chapter = BOSS_BY_ID[bossId]?.chapter;
-  const backdrop = chapterScene(chapter);
-  const recipe = sceneRecipe(bossId);
+  // A hub screen: the hub's dark sky and lights, standing on the boss's own ground and props for identity.
+  const recipe = hubStageRecipe();
   const scene = new Scene();
-  applySky(scene, withSkyMotif(recipe, chapterLook(chapter).map.skyMotif));
+  applySky(scene, recipe);
 
   const camera = new PerspectiveCamera(35, 2.4, 0.5, 50);
   camera.position.set(0, 4.4, 8.6);
@@ -55,18 +57,10 @@ export function createPartyShowcase({ container, bossId }) {
 
   addSceneLights(scene, recipe, { shadowExtent: PARTY_SHADOW_EXTENT });
   // The platform stands on the ground of the boss's own arena: its painted ground, pond and props round the edge.
-  const scenery = addScenery(scene, {
-    sceneId: bossId, props: propsOutside(bossLook(bossId).props, STAGE_CLEAR_RADIUS), drop: STAGE_DROP,
-  });
+  const scenery = addScenery(scene, { sceneId: bossId, props: arenaProps, drop: STAGE_DROP });
 
-  // Glowing circular staging platform
-  const stage = new Mesh(
-    new CylinderGeometry(4.8, 5.2, 0.35, 32),
-    new MeshStandardMaterial({ color: backdrop.stage, roughness: 0.75, flatShading: true }),
-  );
-  stage.position.y = -0.18;
-  stage.receiveShadow = true;
-  scene.add(stage);
+  // Circular staging platform with a plinth, trim band and a curb of stone blocks
+  scene.add(makePedestal({ radius: STAGE_RADIUS, height: STAGE_HEIGHT, bodyColor: HUB_SCENE.stage, recipe }));
 
   const outerRing = new Mesh(
     new RingGeometry(4.3, 4.65, 40),

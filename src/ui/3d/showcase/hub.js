@@ -1,4 +1,5 @@
-// The hub look shared by the title and the hero turntable: the arcane-sanctuary floor and a sky built from the hub recipe.
+// The hub look shared by the title, the party stage and the turntables: the arcane-sanctuary floor and skies and lights
+// built from the hub recipe. Hub screens stay dark (spec 5.1), whatever the scene they show on the ground.
 import { CircleGeometry, Mesh, MeshStandardMaterial } from '../vendor/three-slim.js';
 import { createTitleBumpTexture, createTitleFloorTexture } from '../textures.js';
 import { mixHex, roleBackdrop, ROLE_HEX } from '../palette.js';
@@ -10,6 +11,10 @@ const FLOOR_ROUGHNESS = 0.78;
 const FLOOR_METALNESS = 0.14;
 // How far a hero's role colour pulls the hub's horizon towards itself.
 const ROLE_HORIZON_MIX = 0.25;
+// The party stage and boss turntable light a model and its pedestal from close by with no arena to fill the room, so
+// the hub's key and fill are lifted; the sky and the dark tone stay the hub's.
+const STAGE_KEY_INTENSITY = 1.4;
+const STAGE_FILL_INTENSITY = 1.0;
 
 export function addHubFloor(parent, { radius, y = 0 }) {
   const floor = new Mesh(
@@ -39,5 +44,15 @@ export function roleRecipe(role) {
     skyTop: roleBackdrop(role).sky,
     skyHorizon: mixHex(hub.skyHorizon, tint, ROLE_HORIZON_MIX),
     rim: { ...hub.rim, color: tint },
+  };
+}
+
+// The hub recipe for the party stage and the boss turntable: the same dark sky and colours, lit well enough for a model.
+export function hubStageRecipe() {
+  const hub = sceneRecipe('hub');
+  return {
+    ...hub,
+    key: { ...hub.key, intensity: STAGE_KEY_INTENSITY },
+    fill: { ...hub.fill, intensity: STAGE_FILL_INTENSITY },
   };
 }

@@ -4,7 +4,6 @@ import {
   AdditiveBlending,
   AmbientLight,
   BufferGeometry,
-  CircleGeometry,
   Float32BufferAttribute,
   Group,
   Mesh,
@@ -15,9 +14,6 @@ import {
   PointsMaterial,
 } from './vendor/three-slim.js';
 import {
-  createArenaBumpTexture,
-  createArenaGroundTexture,
-  createEdgeFadeTexture,
   createGlowTexture,
   createOuterFloorTexture,
   seededRand,
@@ -29,14 +25,12 @@ import { makeGroundRing, markerStyleFor, styleMarker } from './markers.js';
 import { applyBattleBackground } from './sky.js';
 import { addSceneLights } from './lighting.js';
 import { sceneRecipe } from './scene-recipes.js';
-import { ARENA_DISC_RADIUS, CRYSTAL_HEIGHT, FLOOR_Y } from './constants.js';
+import { buildProps, makeGroundDisc, stepProps } from './scenery-parts.js';
+import { FLOOR_Y } from './constants.js';
 
-const GROUND_SEGMENTS = 48;
 const OUTER_SIZE = 80;
 const PARTICLE_COUNT = 72;
 const PARTICLE_SEED = 7;
-const FLOATER_SPEED = 0.8;
-const GROUND_ORDER = -2;
 const RING_OPACITY = 0.32;
 
 function buildAmbientParticles(colorHex, count = 70) {
@@ -66,23 +60,6 @@ function buildAmbientParticles(colorHex, count = 70) {
   return { points, phases };
 }
 
-function addGround(root, bossId) {
-  const groundMat = new MeshStandardMaterial({
-    map: createArenaGroundTexture(bossId),
-    bumpMap: createArenaBumpTexture(bossId),
-    bumpScale: 0.14,
-    roughness: 0.86,
-    metalness: 0.06,
-    alphaMap: createEdgeFadeTexture(),
-    transparent: true,
-  });
-  const ground = new Mesh(new CircleGeometry(ARENA_DISC_RADIUS, GROUND_SEGMENTS), groundMat);
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  ground.renderOrder = GROUND_ORDER;
-  root.add(ground);
-}
-
 function addOuterFloor(root, material) {
   const outerFloor = new Mesh(new PlaneGeometry(OUTER_SIZE, OUTER_SIZE), material);
   outerFloor.rotation.x = -Math.PI / 2;
@@ -96,7 +73,7 @@ function addOuterFloor(root, material) {
 function buildSetting(scene, root, bossId, recipe, liquid) {
   applyBattleBackground(scene, recipe);
   addSceneLights(root, recipe);
-  addGround(root, bossId);
+  root.add(makeGroundDisc(bossId));
   addOuterFloor(root, new MeshStandardMaterial({ map: createOuterFloorTexture(bossId, recipe), roughness: 1 }));
   const water = buildLiquidShape(liquid, recipe);
   root.add(water.group);
@@ -104,12 +81,6 @@ function buildSetting(scene, root, bossId, recipe, liquid) {
 }
 
 // ---------------------------------------------------------------- shared update
-
-function updateFloaters(floaters, time) {
-  floaters.forEach((f) => {
-    f.object.position.y = f.baseY + Math.sin(time * FLOATER_SPEED + f.phase) * f.bob;
-  });
-}
 
 function updateParticles(ambient, dt, time) {
   const posAttr = ambient.points.geometry.getAttribute('position');
@@ -145,14 +116,7 @@ function buildController({ root, spellLight, runeRing, runeRingMat, setting, liq
     update(dt, time) {
       runeRing.rotation.y = time * 0.14;
       setting.liquidTex.offset.x = (setting.liquidTex.offset.x + dt * liquid.flowSpeed) % 1;
-      anim.crystals.forEach((c, i) => {
-        c.position.y = CRYSTAL_HEIGHT + Math.sin(time * 2.4 + i * 1.4) * 0.12;
-        c.rotation.y = time * 1.1 + i;
-      });
-      anim.flames.forEach((f, i) => {
-        f.scale.set(1, 0.88 + Math.sin(time * 14 + i * 2.1) * 0.16, 1);
-      });
-      updateFloaters(anim.floaters, time);
+      stepProps(anim, time);
       updateParticles(particles, dt, time);
       if (spellFlash > 0) {
         spellFlash = Math.max(0, spellFlash - dt * 5.5);
@@ -184,8 +148,7 @@ export function buildArenaEnvironment(scene, bossId) {
   runeRing.position.y = 0.02;
   root.add(runeRing);
 
-  const anim = { crystals: [], flames: [], floaters: [] };
-  for (const prop of look.props) PROP_BUILDERS[prop.kind](root, prop, anim, recipe);
+  const anim = buildProps(root, look.props, recipe);
 
   const particles = buildAmbientParticles(setting.particleColor, PARTICLE_COUNT);
   root.add(particles.points);
