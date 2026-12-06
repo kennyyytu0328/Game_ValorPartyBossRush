@@ -3,14 +3,12 @@ import { css, mixHex } from '../palette.js';
 import { cached, makeCanvas, seededRand, finishTexture } from './core.js';
 
 const LIQUID_PALETTES = {
-  water: { base: '#2178a8', mid: '#3bb2db', hi: '#c2f3ff' },
-  spore: { base: '#146b5e', mid: '#2dd4bf', hi: '#b8ffea' },
   lava: { base: '#9e1c0e', mid: '#ff5500', hi: '#ffe46b' },
   ice: { base: '#0c4a6e', mid: '#38bdf8', hi: '#e0f2fe' },
-  void: { base: '#2e1065', mid: '#a21caf', hi: '#f0abfc' },
 };
 
-// Every legacy liquid kind createLiquidTexture draws; any other name throws. Recipe scenes use recipeLiquidTexture.
+// The fixed-colour liquids createLiquidTexture draws (the boss models' lava and ice); any other name throws.
+// Arena liquids are coloured from their scene recipe by recipeLiquidTexture.
 export const LIQUID_KINDS = Object.freeze(Object.keys(LIQUID_PALETTES));
 
 const SPARKLE_COUNT = 46;
@@ -29,7 +27,7 @@ function paintSparkles(ctx, rand, size, colour) {
 
 const LIQUID_SIZE = 256;
 const SEED_DEFAULT = 411;
-const LIQUID_SEEDS = Object.freeze({ lava: 611, spore: 511 });
+const LIQUID_SEEDS = Object.freeze({ lava: 611 });
 // How far the recipe's liquid colour is pushed to black (base) and white (highlight) in each tone.
 const TONE_SHADES = Object.freeze({
   bright: { shade: 0.35, light: 0.75 },
@@ -105,8 +103,8 @@ function paintLiquid(palette, seed) {
   return finishTexture(canvas, { repeat: true, rx: 3, ry: 1 });
 }
 
-// Seamless repeatable animated liquid texture of a legacy scene (see LIQUID_KINDS).
-export function createLiquidTexture(kind = 'water') {
+// Seamless repeatable animated liquid texture of a boss model's fixed-colour liquid (see LIQUID_KINDS).
+export function createLiquidTexture(kind) {
   return cached(`liquid:${kind}`, () => {
     const palette = LIQUID_PALETTES[kind];
     if (!palette) throw new Error(`missing appearance: liquid kind ${kind}`);

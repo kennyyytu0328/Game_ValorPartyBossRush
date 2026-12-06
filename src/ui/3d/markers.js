@@ -13,6 +13,7 @@ import {
   MeshBasicMaterial,
   RingGeometry,
 } from './vendor/three-slim.js';
+import { requireRecipe } from './scene-recipes.js';
 
 const BACKING_MARGIN = 0.12; // of the ring width, on each side
 const BACKING_DROP = 0.005; // backing sits this far under the coloured shape
@@ -27,15 +28,18 @@ const DISC_SEGMENTS = 40;
 // Drawing style per scene tone. `ring` / `disc` are backing opacity relative to the coloured
 // shape; `opacityScale` multiplies the opacity every caller writes.
 export const MARKER_STYLES = Object.freeze({
-  legacy: Object.freeze({ additive: true, ring: 0.6, disc: 0.6, opacityScale: 1 }),
+  default: Object.freeze({ additive: true, ring: 0.6, disc: 0.6, opacityScale: 1 }),
   dark: Object.freeze({ additive: true, ring: 0.6, disc: 0.6, opacityScale: 1 }),
   mid: Object.freeze({ additive: false, ring: 0.4, disc: 0, opacityScale: 1.35 }),
   bright: Object.freeze({ additive: false, ring: 0.4, disc: 0, opacityScale: 1.35 }),
 });
 
-// Scenes without a recipe keep the legacy look; otherwise the recipe's tone picks the row.
+// The scene recipe's tone picks the row; a missing recipe or an unknown tone throws.
 export function markerStyleFor(recipe) {
-  return recipe ? MARKER_STYLES[recipe.tone] : MARKER_STYLES.legacy;
+  const { tone } = requireRecipe(recipe, 'marker styles');
+  const style = MARKER_STYLES[tone];
+  if (!style) throw new Error(`missing appearance: marker style for tone ${tone}`);
+  return style;
 }
 
 function colouredMaterial(color, opacity) {
@@ -47,7 +51,7 @@ function colouredMaterial(color, opacity) {
 // The marker's opacity is a pure function of the value written to `mat.opacity`: every write
 // updates the coloured shape and its backing at once, so no render hook (and no late frame) is involved.
 function linkOpacity(mat, backMat) {
-  const state = { written: mat.opacity, style: MARKER_STYLES.legacy };
+  const state = { written: mat.opacity, style: MARKER_STYLES.default };
   const effective = () => Math.min(1, state.written * state.style.opacityScale);
   const apply = (strength) => {
     backMat.opacity = effective() * strength;
@@ -90,7 +94,7 @@ function flatMesh(geometry, mat) {
 }
 
 function assemble(kind, backGeometry, frontGeometry, mat) {
-  const style = MARKER_STYLES.legacy;
+  const style = MARKER_STYLES.default;
   const { back, link } = backingMesh(backGeometry, mat, style, style[kind]);
   const group = new Group();
   const front = flatMesh(frontGeometry, mat);

@@ -22,7 +22,7 @@ import { BOSS_HITBOX, MINION_HITBOX } from './constants.js';
 import { createVfxManager } from './vfx.js';
 import { telegraphFollowId } from './telegraph.js';
 import { createTelegraph, markerStyleFor, styleMarker } from './markers.js';
-import { SCENE_RECIPES } from './scene-recipes.js';
+import { sceneRecipe } from './scene-recipes.js';
 
 const CAMERA_BASE = new Vector3(0, 12.2, 16.8);
 const CAMERA_LOOK = new Vector3(0, 0.65, 0.25);
@@ -129,14 +129,15 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
   camera.position.copy(CAMERA_BASE);
   camera.lookAt(CAMERA_LOOK);
 
+  const recipe = sceneRecipe(bossId);
   const env = buildArenaEnvironment(scene, bossId);
   const vfx = createVfxManager(scene);
 
   // Ground red danger telegraph circle (fills from 0% -> 100% during boss cast)
   const {
     group: telegraphGroup, border: telegraphBorder, fill: telegraphFill, fillMat: telegraphFillMat,
-  } = createTelegraph(SCENE_RECIPES[bossId]);
-  const markerStyle = markerStyleFor(SCENE_RECIPES[bossId]);
+  } = createTelegraph(recipe);
+  const markerStyle = markerStyleFor(recipe);
   scene.add(telegraphGroup);
 
   const units = new Map(); // id -> { rig, basePos, anim, alive, ... }

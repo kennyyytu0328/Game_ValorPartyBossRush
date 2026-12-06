@@ -265,8 +265,7 @@ describe('chapter 4 arenas', () => {
 });
 
 describe('boss arena textures', () => {
-  it.each(Object.keys(BOSS_LOOK))('%s liquid and prop textures are kinds that are actually drawn', (id) => {
-    expect(LIQUID_KINDS).toContain(BOSS_LOOK[id].liquid.kind);
+  it.each(Object.keys(BOSS_LOOK))('%s prop textures are kinds that are actually drawn', (id) => {
     for (const prop of BOSS_LOOK[id].props) {
       if (prop.texture !== undefined) expect(SURFACE_KINDS).toContain(prop.texture);
     }
@@ -360,8 +359,8 @@ describe('recipe scenes take every colour from their recipe', () => {
     expect(Object.keys(GROUND_THEMES[id]).sort()).toEqual(['layout', 'seed', 'slabSeed']);
   });
 
-  it('the star liquid kind is gone', () => {
-    expect(LIQUID_KINDS).not.toContain('star');
+  it('only the boss model liquids remain: lava and ice', () => {
+    expect([...LIQUID_KINDS].sort()).toEqual(['ice', 'lava']);
   });
 
   it.each(RECIPE_SCENES)('%s liquid palette is built from liquidColor', (id) => {

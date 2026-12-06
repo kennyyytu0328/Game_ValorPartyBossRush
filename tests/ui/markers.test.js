@@ -171,10 +171,11 @@ describe('applySky and addSceneLights', () => {
 });
 
 describe('marker styles per scene tone', () => {
-  it('legacy scenes and dark recipes keep the additive 0.6 backing and unscaled opacity', () => {
-    expect(markerStyleFor(undefined)).toBe(MARKER_STYLES.legacy);
+  it('dark recipes and the default keep the additive 0.6 backing and unscaled opacity', () => {
+    expect(() => markerStyleFor(undefined)).toThrow('missing appearance: marker styles need a scene recipe');
+    expect(() => markerStyleFor({ tone: 'twilight' })).toThrow('missing appearance: marker style for tone twilight');
     expect(markerStyleFor(sceneRecipe('void-mage'))).toBe(MARKER_STYLES.dark);
-    [MARKER_STYLES.legacy, MARKER_STYLES.dark].forEach((style) => {
+    [MARKER_STYLES.default, MARKER_STYLES.dark].forEach((style) => {
       expect(style).toEqual({ additive: true, ring: 0.6, disc: 0.6, opacityScale: 1 });
     });
     const { group, mat } = makeGroundRing(RING);
