@@ -15,7 +15,7 @@ import {
 } from '../../src/ui/3d/textures.js';
 import { buildSlabs } from '../../src/ui/3d/textures/ground/slabs.js';
 import { paintGround, paintGroundBump } from '../../src/ui/3d/textures/ground/index.js';
-import { mixHex } from '../../src/ui/3d/palette.js';
+import { chromaOf, luminanceOf, mixHex } from '../../src/ui/3d/palette.js';
 import { PROJ_STYLE } from '../../src/ui/3d/battle-scene.js';
 import { BOSS_THEME } from '../../src/ui/3d/showcase.js';
 import { CHAPTER_TRACKS } from '../../src/ui/audio/bgm.js';
@@ -246,6 +246,15 @@ describe('chapter 4 arenas', () => {
     const rows = CHAPTER_4.map((id) => GROUND_THEMES[id]);
     expect(new Set(rows.map((r) => r.seed)).size).toBe(3);
     expect(new Set(rows.map((r) => r.slabSeed)).size).toBe(3);
+  });
+
+  it('the abyss scenes hold no cave mushrooms, and keep their floors dark stone rather than saturated violet', () => {
+    const MAX_FLOOR_CHROMA = 0.1;
+    CHAPTER_4.forEach((id) => expect(kindsOf(id), id).not.toContain('mushrooms'));
+    ['abyss-gargoyle', 'abyss-assassin'].forEach((id) => {
+      expect(chromaOf(SCENE_RECIPES[id].dominant), id).toBeLessThanOrEqual(MAX_FLOOR_CHROMA);
+      expect(luminanceOf(SCENE_RECIPES[id].dominant), id).toBeLessThan(luminanceOf(SCENE_RECIPES['void-mage'].dominant));
+    });
   });
 
   it('the two lesser pools glow less than the mage pool', () => {
