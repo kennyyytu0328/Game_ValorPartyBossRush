@@ -94,7 +94,7 @@ function stepHit(unit, dt) {
 }
 
 // Orbitals with an orbitRadius circle the unit (crystals, halos, spore pods); the rest spin in place.
-function stepOrbitals(rig, t) {
+export function stepOrbitals(rig, t) {
   rig.orbitals.forEach((o, i) => {
     if (o.userData.orbitRadius) {
       const a = o.userData.orbitAngle + t * ORBIT_SPEED;

@@ -4,12 +4,13 @@ import { HEROES } from '../../src/data/heroes.js';
 import { CHAPTER_BY_ID, playableChapters } from '../../src/data/chapters.js';
 import { HUB_SCENE, chapterScene } from '../../src/ui/3d/palette.js';
 import {
-  BOSS_LOOK, MINION_LOOK, CHAPTER_LOOK, PROP_KEEP_OUT, bossLook, minionLook, chapterLook,
+  BOSS_LOOK, MINION_LOOK, CHAPTER_LOOK, TITLE_LOOK, PROP_KEEP_OUT, bossLook, minionLook, chapterLook,
 } from '../../src/ui/3d/appearance.js';
 import { SCENE_RECIPES, ROLE_NAMES } from '../../src/ui/3d/scene-recipes.js';
 import { ENEMY_BUILDERS } from '../../src/ui/3d/models.js';
 import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
 import * as environments from '../../src/ui/3d/environments.js';
+import { SKY_MOTIFS } from '../../src/ui/3d/textures/sky.js';
 import {
   GROUND_THEMES, GROUND_PAINTERS, SURFACE_KINDS, LIQUID_KINDS, createArenaGroundTexture, createLiquidTexture, liquidPalette,
 } from '../../src/ui/3d/textures.js';
@@ -79,16 +80,51 @@ describe('chapter appearance tables', () => {
     expect(CHAPTER_TRACKS[id].arp).toHaveLength(TRACK_STEPS);
     expect(CHAPTER_BY_ID[id]).toBeDefined();
     expect(chapterScene(id)).not.toBe(HUB_SCENE);
-    expect(GROUND_THEMES[CHAPTER_LOOK[id].map.groundKey]).toBeDefined();
+    expect(GROUND_THEMES[CHAPTER_LOOK[id].map.recipe]).toBeDefined();
   });
 });
 
-describe('map surface textures', () => {
+describe('chapter maps', () => {
   const maps = Object.entries(CHAPTER_LOOK).map(([id, look]) => [id, look.map]);
+  const REMOVED_FIELDS = ['groundKey', 'rockTexture', 'rockColor', 'crownColor', 'crownTexture', 'crownEmissive', 'crownEmissiveIntensity', 'rimColor'];
+  const PEDESTAL_X = [-6.2, 0, 6.2];
+  const PEDESTAL_CLEARANCE = 3.6;
 
-  it.each(maps)('chapter %s uses surface kinds that are actually drawn', (_id, map) => {
-    expect(SURFACE_KINDS).toContain(map.rockTexture);
-    if (map.crownTexture !== 'rock') expect(SURFACE_KINDS).toContain(map.crownTexture);
+  it.each(maps)('chapter %s names a scene recipe that exists and matches its tone', (id, map) => {
+    expect(SCENE_RECIPES[map.recipe]).toBeDefined();
+    expect(SCENE_RECIPES[map.recipe].tone).toBe(chapterScene(Number(id)).tone);
+  });
+
+  it.each(maps)('chapter %s has no leftover rock or crown fields', (_id, map) => {
+    for (const field of REMOVED_FIELDS) expect(map[field], field).toBeUndefined();
+  });
+
+  it.each(maps)('chapter %s uses known prop kinds, at least three of them', (_id, map) => {
+    const kinds = new Set(map.props.map((p) => p.kind));
+    expect(kinds.size).toBeGreaterThanOrEqual(3);
+    for (const kind of kinds) expect(typeof PROP_BUILDERS[kind], kind).toBe('function');
+  });
+
+  it.each(maps)('chapter %s keeps its props clear of the three pedestals', (_id, map) => {
+    for (const prop of map.props.filter((p) => p.spots)) {
+      for (const [x, z] of prop.spots) {
+        for (const px of PEDESTAL_X) {
+          expect(Math.hypot(x - px, z), `${prop.kind} at ${x},${z}`).toBeGreaterThanOrEqual(PEDESTAL_CLEARANCE);
+        }
+      }
+    }
+  });
+
+  it('every chapter names its own sky motif, chapter 3 the aurora', () => {
+    const motifs = maps.map(([, map]) => map.skyMotif);
+    for (const motif of motifs) expect(SKY_MOTIFS).toContain(motif);
+    expect(new Set(motifs).size).toBe(maps.length);
+    expect(CHAPTER_LOOK[3].map.skyMotif).toBe('aurora');
+  });
+
+  it('the title scenery uses known prop kinds', () => {
+    expect(TITLE_LOOK.props.length).toBeGreaterThanOrEqual(3);
+    for (const { kind } of TITLE_LOOK.props) expect(typeof PROP_BUILDERS[kind], kind).toBe('function');
   });
 });
 

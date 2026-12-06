@@ -1,10 +1,24 @@
 // The title screen's own floor and bump map: an obsidian and gold arcane sanctuary of carved flagstone rings. Neither
 // belongs to a scene recipe or a ground layout; each has its own cache key.
 import { cached, makeCanvas, seededRand, finishTexture } from './core.js';
-import { drawArcaneRunes, drawCarvedFlagstoneRing } from './ground/brushes.js';
+import { css, mixHex } from '../palette.js';
+import { sceneRecipe } from '../scene-recipes.js';
+import { BLACK, WHITE } from '../constants.js';
 
 const BUMP_SIZE = 512;
 const BUMP_SEED = 999;
+// Slabs and background are the hub recipe's indigo, light to dark; the inlays and runes are its amber.
+const SLAB_LIGHT_WHITE = 0.18;
+const SLAB_MID_BLACK = 0.3;
+const SLAB_DARK_BLACK = 0.78;
+const CENTRE_LIFT = 0.12;
+const BG_MID_BLACK = 0.45;
+const BG_EDGE_BLACK = 0.85;
+const INLAY_ALPHA = 0.35;
+const RUNE_GLOW_ALPHA = 0.7;
+// The magma fissures belong to the dragon on the title, not to the hub palette.
+const FISSURE_COLOR = 'rgba(255, 102, 36, 0.42)';
+const FISSURE_GLOW = 'rgba(255, 80, 0, 0.8)';
 
 // 1024x1024 Grand Obsidian & Gold Arcane Sanctuary floor for the App Home / Title Screen
 export function createTitleFloorTexture() {
@@ -15,20 +29,25 @@ export function createTitleFloorTexture() {
     const cx = size / 2;
     const cy = size / 2;
 
+    const recipe = sceneRecipe('hub');
     const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, size * 0.52);
-    bg.addColorStop(0, '#34306e');
-    bg.addColorStop(0.55, '#1d1b47');
-    bg.addColorStop(1, '#0d0c24');
+    bg.addColorStop(0, css(mixHex(recipe.dominant, WHITE, CENTRE_LIFT)));
+    bg.addColorStop(0.55, css(mixHex(recipe.dominant, BLACK, BG_MID_BLACK)));
+    bg.addColorStop(1, css(mixHex(recipe.dominant, BLACK, BG_EDGE_BLACK)));
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, size, size);
 
-    const theme = { slabLight: '#5a57a6', slabMid: '#35336e', slabDark: '#13122e' };
+    const theme = {
+      slabLight: css(mixHex(recipe.dominant, WHITE, SLAB_LIGHT_WHITE)),
+      slabMid: css(mixHex(recipe.dominant, BLACK, SLAB_MID_BLACK)),
+      slabDark: css(mixHex(recipe.dominant, BLACK, SLAB_DARK_BLACK)),
+    };
     drawCarvedFlagstoneRing(ctx, cx, cy, 120, 210, 16, theme, rand);
     drawCarvedFlagstoneRing(ctx, cx, cy, 220, 320, 24, theme, rand);
     drawCarvedFlagstoneRing(ctx, cx, cy, 330, 430, 32, theme, rand);
 
     // Radiating gold inlays
-    ctx.strokeStyle = 'rgba(255, 198, 92, 0.35)';
+    ctx.strokeStyle = css(recipe.secondaryB, INLAY_ALPHA);
     ctx.lineWidth = 3;
     for (let i = 0; i < 8; i += 1) {
       const a = (i / 8) * Math.PI * 2;
@@ -39,11 +58,11 @@ export function createTitleFloorTexture() {
     }
 
     // Glowing arcane gold & ember rings
-    drawArcaneRunes(ctx, cx, cy, 265, 20, '#ffd15c', 'rgba(255, 180, 50, 0.7)');
+    drawArcaneRunes(ctx, cx, cy, 265, 20, css(recipe.secondaryB), css(recipe.secondaryB, RUNE_GLOW_ALPHA));
 
     // Subtle magma fissures under the dragon side (top half)
-    ctx.strokeStyle = 'rgba(255, 102, 36, 0.42)';
-    ctx.shadowColor = 'rgba(255, 80, 0, 0.8)';
+    ctx.strokeStyle = FISSURE_COLOR;
+    ctx.shadowColor = FISSURE_GLOW;
     ctx.shadowBlur = 12;
     ctx.lineWidth = 4;
     for (let i = 0; i < 7; i += 1) {
@@ -91,4 +110,74 @@ export function createTitleBumpTexture() {
     }
     return finishTexture(canvas, { color: false });
   });
+}
+
+// ---------------------------------------------------------------- ring masonry
+
+export function drawCarvedFlagstoneRing(ctx, cx, cy, innerR, outerR, segments, theme, rand) {
+  const step = (Math.PI * 2) / segments;
+  for (let i = 0; i < segments; i += 1) {
+    const a0 = i * step + 0.018;
+    const a1 = (i + 1) * step - 0.018;
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR, a0, a1);
+    ctx.arc(cx, cy, innerR, a1, a0, true);
+    ctx.closePath();
+
+    // Subtle per-slab tonal variation + bevel highlight
+    const tone = rand();
+    ctx.fillStyle = tone > 0.65 ? theme.slabLight : tone > 0.25 ? theme.slabMid : theme.slabDark;
+    ctx.globalAlpha = 0.72;
+    ctx.fill();
+
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = theme.slabDark;
+    ctx.globalAlpha = 0.8;
+    ctx.stroke();
+
+    // Inner bright bevel arc
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR - 4, a0 + 0.02, a1 - 0.02);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = theme.slabLight;
+    ctx.globalAlpha = 0.45;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+export function drawArcaneRunes(ctx, cx, cy, radius, count, color, glow) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = 14;
+  ctx.lineWidth = 3;
+
+  // Double luminous ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius + 16, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius - 14, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Geometric runic glyphs etched between rings
+  for (let i = 0; i < count; i += 1) {
+    const a = (i / count) * Math.PI * 2;
+    ctx.save();
+    ctx.translate(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius);
+    ctx.rotate(a + Math.PI / 2);
+    ctx.beginPath();
+    if (i % 3 === 0) {
+      ctx.moveTo(0, -9); ctx.lineTo(7, 0); ctx.lineTo(0, 9); ctx.lineTo(-7, 0); ctx.closePath();
+    } else if (i % 3 === 1) {
+      ctx.moveTo(-6, -8); ctx.lineTo(6, -8); ctx.moveTo(0, -8); ctx.lineTo(0, 8); ctx.moveTo(-5, 2); ctx.lineTo(5, 2);
+    } else {
+      ctx.moveTo(-6, 8); ctx.lineTo(0, -8); ctx.lineTo(6, 8); ctx.moveTo(-4, 2); ctx.lineTo(4, 2);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
 }

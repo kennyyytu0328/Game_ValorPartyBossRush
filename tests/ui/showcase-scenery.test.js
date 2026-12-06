@@ -1,0 +1,68 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { stubCanvas, unstubCanvas } from './fake-canvas.js';
+import { Scene } from '../../src/ui/3d/vendor/three-slim.js';
+import { BOSSES } from '../../src/data/bosses.js';
+import { HEROES } from '../../src/data/heroes.js';
+import { CHAPTER_LOOK, TITLE_LOOK, bossLook } from '../../src/ui/3d/appearance.js';
+import { sceneRecipe } from '../../src/ui/3d/scene-recipes.js';
+import { applySky } from '../../src/ui/3d/sky.js';
+import { addScenery, buildProps, propsOutside, stepProps } from '../../src/ui/3d/showcase/scenery.js';
+import { addHubFloor, roleRecipe } from '../../src/ui/3d/showcase/hub.js';
+import { withSkyMotif } from '../../src/ui/3d/showcase/common.js';
+import { countTree } from '../../src/ui/3d/budget.js';
+
+const STAGE_CLEAR = 5.8;
+const SCENERY_MESH_CAP = 90;
+const FRAME = 0.016;
+
+describe('showcase scenery helpers', () => {
+  beforeAll(stubCanvas);
+  afterAll(unstubCanvas);
+
+  it('propsOutside drops the backdrop and every spot inside the radius, without touching its input', () => {
+    const input = [
+      { kind: 'backdrop', shape: 'trees' },
+      { kind: 'rocks', spots: [[1, 1, 1], [8, 0, 1]] },
+      { kind: 'lanterns', spots: [[2, 2]] },
+    ];
+    const kept = propsOutside(input, 5);
+    expect(kept).toEqual([{ kind: 'rocks', spots: [[8, 0, 1]] }]);
+    expect(input[1].spots).toHaveLength(2);
+  });
+
+  it.each(BOSSES.map((b) => b.id))('%s: a stage and a turntable can be set on its own ground', (id) => {
+    const scene = new Scene();
+    const scenery = addScenery(scene, { sceneId: id, props: propsOutside(bossLook(id).props, STAGE_CLEAR), drop: 0.3 });
+    scenery.update(FRAME, 1);
+    expect(scenery.root.position.y).toBe(-0.3);
+    expect(countTree(scene).meshes).toBeLessThanOrEqual(SCENERY_MESH_CAP);
+  });
+
+  it.each(Object.entries(CHAPTER_LOOK))('chapter %s map scenery builds on its recipe ground', (_chapter, { map }) => {
+    const scene = new Scene();
+    applySky(scene, withSkyMotif(sceneRecipe(map.recipe), map.skyMotif));
+    expect(scene.background).toBeDefined();
+    const scenery = addScenery(scene, { sceneId: map.recipe, props: map.props });
+    scenery.update(FRAME, 1);
+    expect(countTree(scene).meshes).toBeLessThanOrEqual(SCENERY_MESH_CAP);
+  });
+
+  it('the title scenery builds and animates on the hub recipe', () => {
+    const scene = new Scene();
+    const anim = buildProps(scene, TITLE_LOOK.props, sceneRecipe('hub'));
+    expect(anim.crystals.length).toBeGreaterThan(0);
+    stepProps(anim, 1);
+    expect(addHubFloor(scene, { radius: 8, y: -0.3 }).position.y).toBe(-0.3);
+  });
+
+  it.each(HEROES.map((h) => [h.id, h.role]))('hero %s gets a role-tinted hub sky', (_id, role) => {
+    const recipe = roleRecipe(role);
+    expect(recipe.skyMotif).toBe('stars');
+    expect(recipe.skyTop).not.toBe(sceneRecipe('hub').skyTop);
+    expect(() => applySky(new Scene(), recipe)).not.toThrow();
+  });
+
+  it('an unknown role keeps the plain hub recipe', () => {
+    expect(roleRecipe('nope')).toBe(sceneRecipe('hub'));
+  });
+});

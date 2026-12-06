@@ -1,4 +1,4 @@
-// Painting helpers shared by every ground layout and by the title floor.
+// Painting helpers shared by every ground layout.
 import { css } from '../../palette.js';
 import { ARENA_DISC_RADIUS, TAU } from '../../constants.js';
 import { worldLengthToCanvas, worldToCanvas } from '../../stream-arc.js';
@@ -120,74 +120,4 @@ export function paintVignette(ctx, size, color, alpha) {
   g.addColorStop(1, css(color, alpha));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
-}
-
-// ---------------------------------------------------------------- ring masonry (title floor)
-
-export function drawCarvedFlagstoneRing(ctx, cx, cy, innerR, outerR, segments, theme, rand) {
-  const step = (Math.PI * 2) / segments;
-  for (let i = 0; i < segments; i += 1) {
-    const a0 = i * step + 0.018;
-    const a1 = (i + 1) * step - 0.018;
-    ctx.beginPath();
-    ctx.arc(cx, cy, outerR, a0, a1);
-    ctx.arc(cx, cy, innerR, a1, a0, true);
-    ctx.closePath();
-
-    // Subtle per-slab tonal variation + bevel highlight
-    const tone = rand();
-    ctx.fillStyle = tone > 0.65 ? theme.slabLight : tone > 0.25 ? theme.slabMid : theme.slabDark;
-    ctx.globalAlpha = 0.72;
-    ctx.fill();
-
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = theme.slabDark;
-    ctx.globalAlpha = 0.8;
-    ctx.stroke();
-
-    // Inner bright bevel arc
-    ctx.beginPath();
-    ctx.arc(cx, cy, outerR - 4, a0 + 0.02, a1 - 0.02);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = theme.slabLight;
-    ctx.globalAlpha = 0.45;
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-}
-
-export function drawArcaneRunes(ctx, cx, cy, radius, count, color, glow) {
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.shadowColor = glow;
-  ctx.shadowBlur = 14;
-  ctx.lineWidth = 3;
-
-  // Double luminous ring
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius + 16, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius - 14, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Geometric runic glyphs etched between rings
-  for (let i = 0; i < count; i += 1) {
-    const a = (i / count) * Math.PI * 2;
-    ctx.save();
-    ctx.translate(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius);
-    ctx.rotate(a + Math.PI / 2);
-    ctx.beginPath();
-    if (i % 3 === 0) {
-      ctx.moveTo(0, -9); ctx.lineTo(7, 0); ctx.lineTo(0, 9); ctx.lineTo(-7, 0); ctx.closePath();
-    } else if (i % 3 === 1) {
-      ctx.moveTo(-6, -8); ctx.lineTo(6, -8); ctx.moveTo(0, -8); ctx.lineTo(0, 8); ctx.moveTo(-5, 2); ctx.lineTo(5, 2);
-    } else {
-      ctx.moveTo(-6, 8); ctx.lineTo(0, -8); ctx.lineTo(6, 8); ctx.moveTo(-4, 2); ctx.lineTo(4, 2);
-    }
-    ctx.stroke();
-    ctx.restore();
-  }
-  ctx.restore();
 }

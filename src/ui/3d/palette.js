@@ -18,13 +18,15 @@ export const ROLE_HEX = Object.freeze({
 });
 
 // Hub screens (title, hero roster) sit in arcane indigo so no chapter looks like "the default".
-export const HUB_SCENE = Object.freeze({ sky: 0x191338, stage: 0x2c2a63 });
+export const HUB_SCENE = Object.freeze({ sky: 0x191338, stage: 0x2c2a63, tone: 'dark' });
 
+// `sky` and `stage` colour the showcase platforms and fallback backdrops; `tone` is the chapter's brightness
+// (bright chapters 1 and 3, dark chapters 2 and 4), matching the scene recipes the maps and stages draw from.
 const CHAPTER_SCENES = Object.freeze({
-  1: Object.freeze({ sky: 0x0f2e2a, stage: 0x1d4a40 }),
-  2: Object.freeze({ sky: 0x2a0d10, stage: 0x4d2220 }),
-  3: Object.freeze({ sky: 0x0c2440, stage: 0x1a3d5e }),
-  4: Object.freeze({ sky: 0x1e0a36, stage: 0x3a1860 }),
+  1: Object.freeze({ sky: 0x5aa4dc, stage: 0x3f7a3e, tone: 'bright' }),
+  2: Object.freeze({ sky: 0x2a0d10, stage: 0x4d2220, tone: 'dark' }),
+  3: Object.freeze({ sky: 0x8fb4e4, stage: 0x4a6a8a, tone: 'bright' }),
+  4: Object.freeze({ sky: 0x1e0a36, stage: 0x3a1860, tone: 'dark' }),
 });
 
 export function chapterScene(chapter) {
@@ -100,7 +102,7 @@ export function luminanceOf(hex) {
 
 const ROLE_SCENES = Object.freeze(Object.fromEntries(Object.entries(ROLE_HEX).map(([role, hex]) => [
   role,
-  Object.freeze({ sky: mixHex(DARK_BASE, hex, ROLE_SKY_MIX), stage: mixHex(DARK_BASE, hex, ROLE_STAGE_MIX) }),
+  Object.freeze({ sky: mixHex(DARK_BASE, hex, ROLE_SKY_MIX), stage: mixHex(DARK_BASE, hex, ROLE_STAGE_MIX), tone: 'dark' }),
 ])));
 
 export function roleBackdrop(role) {

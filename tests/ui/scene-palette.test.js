@@ -1,9 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { CHAPTER_CATALOG } from '../../src/data/chapters.js';
 import { ROLES } from '../../src/data/vocab.js';
-import { chapterScene, mixHex, roleBackdrop, HUB_SCENE, ROLE_HEX } from '../../src/ui/3d/palette.js';
+import { chapterScene, mixHex, roleBackdrop, luminanceOf, HUB_SCENE, ROLE_HEX } from '../../src/ui/3d/palette.js';
 
 const MAX_BACKDROP_CHANNEL = 0x60;
+const BRIGHT_CHAPTERS = [1, 3];
+const DARK_CHAPTERS = [2, 4];
+const SKY_LUMINANCE = [0.18, 0.55];
+const STAGE_LUMINANCE = [0.08, 0.4];
+const MIN_SKY_STAGE_GAP = 0.1;
 const channels = (hex) => [(hex >> 16) & 0xff, (hex >> 8) & 0xff, hex & 0xff];
 
 describe('3D 場景配色', () => {
@@ -23,11 +28,28 @@ describe('3D 場景配色', () => {
     expect(chapterScene(undefined)).toBe(HUB_SCENE);
   });
 
-  it.each(CHAPTER_CATALOG.map((c) => c.id))('第 %i 章的底色夠暗,模型才看得清楚', (id) => {
+  it('第 1、3 章是亮場景,第 2、4 章與大廳是暗場景', () => {
+    for (const id of BRIGHT_CHAPTERS) expect(chapterScene(id).tone).toBe('bright');
+    for (const id of DARK_CHAPTERS) expect(chapterScene(id).tone).toBe('dark');
+    expect(HUB_SCENE.tone).toBe('dark');
+  });
+
+  it.each(DARK_CHAPTERS)('第 %i 章的底色夠暗,模型才看得清楚', (id) => {
     const scene = chapterScene(id);
     for (const hex of [scene.sky, scene.stage]) {
       for (const c of channels(hex)) expect(c).toBeLessThanOrEqual(MAX_BACKDROP_CHANNEL);
     }
+  });
+
+  it.each(BRIGHT_CHAPTERS)('第 %i 章的天空與展示台明度各在範圍內且拉開差距', (id) => {
+    const { sky, stage } = chapterScene(id);
+    const skyLum = luminanceOf(sky);
+    const stageLum = luminanceOf(stage);
+    expect(skyLum).toBeGreaterThanOrEqual(SKY_LUMINANCE[0]);
+    expect(skyLum).toBeLessThanOrEqual(SKY_LUMINANCE[1]);
+    expect(stageLum).toBeGreaterThanOrEqual(STAGE_LUMINANCE[0]);
+    expect(stageLum).toBeLessThanOrEqual(STAGE_LUMINANCE[1]);
+    expect(Math.abs(skyLum - stageLum)).toBeGreaterThanOrEqual(MIN_SKY_STAGE_GAP);
   });
 
   it('每個職業都有自己的展示台底色', () => {

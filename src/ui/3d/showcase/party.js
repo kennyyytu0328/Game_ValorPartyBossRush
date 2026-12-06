@@ -1,10 +1,8 @@
 import {
   AdditiveBlending,
   CircleGeometry,
-  Color,
   CylinderGeometry,
   DoubleSide,
-  FogExp2,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -19,15 +17,25 @@ import { BOSS_BY_ID } from '../../../data/bosses.js';
 import { orderParty } from '../../../game/party.js';
 import { createHeroModel } from '../models.js';
 import { chapterScene } from '../palette.js';
+import { bossLook, chapterLook } from '../appearance.js';
+import { sceneRecipe } from '../scene-recipes.js';
+import { applySky } from '../sky.js';
+import { addSceneLights } from '../lighting.js';
+import { addScenery, propsOutside } from './scenery.js';
 import {
   bossTheme,
   initRenderer,
-  addBaseLights,
   makeParticles,
   updateParticles,
   animateRigIdle,
   startLoop,
+  withSkyMotif,
 } from './common.js';
+
+// The platform is 0.35 tall with its top at ground level; the scenery drops to meet its foot.
+const STAGE_DROP = 0.36;
+const STAGE_CLEAR_RADIUS = 5.8;
+const PARTY_SHADOW_EXTENT = 9;
 
 // ---- 2. 3D Party Squad Formation Stage ----
 export function createPartyShowcase({ container, bossId }) {
@@ -35,16 +43,21 @@ export function createPartyShowcase({ container, bossId }) {
   if (!renderer) return { active: false, setParty() {}, dispose() {} };
 
   const theme = bossTheme(bossId);
-  const backdrop = chapterScene(BOSS_BY_ID[bossId]?.chapter);
+  const chapter = BOSS_BY_ID[bossId]?.chapter;
+  const backdrop = chapterScene(chapter);
+  const recipe = sceneRecipe(bossId);
   const scene = new Scene();
-  scene.background = new Color(backdrop.sky);
-  scene.fog = new FogExp2(backdrop.sky, 0.04);
+  applySky(scene, withSkyMotif(recipe, chapterLook(chapter).map.skyMotif));
 
   const camera = new PerspectiveCamera(35, 2.4, 0.5, 50);
   camera.position.set(0, 4.4, 8.6);
   camera.lookAt(0, 1.05, 0);
 
-  addBaseLights(scene, theme.ring);
+  addSceneLights(scene, recipe, { shadowExtent: PARTY_SHADOW_EXTENT });
+  // The platform stands on the ground of the boss's own arena: its painted ground, pond and props round the edge.
+  const scenery = addScenery(scene, {
+    sceneId: bossId, props: propsOutside(bossLook(bossId).props, STAGE_CLEAR_RADIUS), drop: STAGE_DROP,
+  });
 
   // Glowing circular staging platform
   const stage = new Mesh(
@@ -129,6 +142,7 @@ export function createPartyShowcase({ container, bossId }) {
     squadGroup.rotation.y += (dragRotY - squadGroup.rotation.y) * Math.min(1, dt * 8);
     if (!dragging) dragRotY *= Math.max(0, 1 - dt * 1.5);
     updateParticles(particles, dt, t);
+    scenery.update(dt, t);
     for (const item of activeRigs) {
       if (item.pop > 0) {
         item.pop = Math.max(0, item.pop - dt * 4.5);

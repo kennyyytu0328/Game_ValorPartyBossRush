@@ -1,13 +1,9 @@
 import {
   ACESFilmicToneMapping,
   AdditiveBlending,
-  AmbientLight,
   BufferGeometry,
-  DirectionalLight,
   Float32BufferAttribute,
-  HemisphereLight,
   PCFSoftShadowMap,
-  PointLight,
   Points,
   PointsMaterial,
   SRGBColorSpace,
@@ -15,6 +11,7 @@ import {
 } from '../vendor/three-slim.js';
 import { createGlowTexture } from '../textures.js';
 import { disposeRenderer, disposeTree } from '../budget.js';
+import { stepOrbitals } from '../unit-step.js';
 
 export const BOSS_THEME = {
   'stone-golem': { floor: 0x3b7346, ring: 0x5ce6ff },
@@ -60,21 +57,8 @@ export function initRenderer(container, className) {
   return renderer;
 }
 
-export function addBaseLights(scene, accentHex = 0x5ce6ff) {
-  scene.add(new HemisphereLight(0xc9e4ff, 0x1e293b, 1.05));
-  scene.add(new AmbientLight(0xffffff, 0.25));
-  const sun = new DirectionalLight(0xfff1d6, 1.5);
-  sun.position.set(6, 12, 8);
-  sun.castShadow = true;
-  sun.shadow.mapSize.width = 512;
-  sun.shadow.mapSize.height = 512;
-  scene.add(sun);
-
-  const rim = new PointLight(accentHex, 1.6, 18);
-  rim.position.set(-5, 4, -5);
-  scene.add(rim);
-  return { sun, rim };
-}
+// A recipe with a sky motif, for the showcases that paint a sky; battle recipes carry none.
+export const withSkyMotif = (recipe, skyMotif) => ({ ...recipe, skyMotif });
 
 export function makeParticles(colorHex, count, spreadX, spreadZ, maxY) {
   const geo = new BufferGeometry();
@@ -114,17 +98,7 @@ export function animateRigIdle(rig, t, phase = 0) {
   rig.body.position.y = Math.sin(t * 2.8 + phase) * 0.06;
   rig.rightArm.rotation.x = Math.sin(t * 2.2 + phase) * 0.14;
   rig.leftArm.rotation.x = -Math.sin(t * 2.2 + phase) * 0.14;
-  for (let i = 0; i < rig.orbitals.length; i += 1) {
-    const o = rig.orbitals[i];
-    if (o.userData.orbitRadius) {
-      const a = o.userData.orbitAngle + t * 1.4;
-      o.position.x = Math.cos(a) * o.userData.orbitRadius;
-      o.position.z = Math.sin(a) * o.userData.orbitRadius;
-      o.position.y = 1.65 + Math.sin(t * 3 + i) * 0.2;
-    } else {
-      o.rotation.y = t * 2 + i;
-    }
-  }
+  stepOrbitals(rig, t);
   rig.idle?.(t);
 }
 

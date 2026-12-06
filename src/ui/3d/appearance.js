@@ -387,59 +387,96 @@ export const MINION_LOOK = {
   'frost-wisp': { model: 'frost-wisp', ranged: true, projColor: PROJ_FROST },
 };
 
+// Chapter maps: three pedestals at x -6.2, 0 and 6.2 on the ground of one scene (`recipe` names it: its recipe, painted
+// ground, liquid and lights), with scenery behind and beside them. `props` has the BOSS_LOOK format; spots stay at least
+// 3.6 from every pedestal and out of the front strip, and each scene's pond stays clear of the pedestals. Each map names
+// the motif of its painted sky; battles paint no sky.
+const pathLanterns = (color) => ({ kind: 'lanterns', spots: [[-3.1, -3.6], [3.1, -3.6]], color });
+
+const meadowMapProps = () => [
+  {
+    kind: 'rocks',
+    spots: [[-9.8, -3.4, 1.2], [-3.2, -6.6, 1.0], [3.4, -7.4, 0.95], [10.4, -1.6, 1.15], [-10.6, 3.4, 1.0]],
+    color: 'secondaryA',
+    texture: 'moss-stone',
+  },
+  { kind: 'trees', spots: [[-10.6, -6.4, 0.9], [-5.4, -9.4, 1.0], [-12.2, 0.2, 0.9], [11.8, 2.8, 0.85]] },
+  { kind: 'flowers', spots: [[-8.4, -4.8, 1.0], [-4.8, -5.2, 1.0], [4.6, -5.6, 1.0], [8.8, -4.0, 1.0], [9.4, 3.4, 1.0]] },
+  { kind: 'grass', spots: [[-10.4, 0.6, 1.0], [-2.6, -8.8, 1.1], [7.0, -8.0, 1.0], [10.6, 5.0, 1.0], [-10.0, 6.4, 1.0]] },
+  pathLanterns('secondaryB'),
+];
+
+const lavaMapProps = () => [
+  {
+    kind: 'rocks',
+    spots: [[9.6, -4.2, 1.4], [3.8, -8.0, 1.2], [10.8, 2.4, 1.2], [-10.6, 4.4, 1.2]],
+    color: 'dominant',
+    style: 'basalt',
+    texture: 'stone',
+  },
+  { kind: 'stalagmites', spots: [[-1.6, -9.4, 1.2], [7.4, -7.2, 1.2], [11.4, -1.8, 1.1], [-11.0, 0.6, 1.1]], color: 'dominant' },
+  { kind: 'braziers', spots: [[-3.1, -3.6], [3.1, -3.6], [-9.4, 2.4], [9.4, 2.4]] },
+];
+
+const iceMapProps = () => [
+  frostRocks([[-9.4, -4.6, 1.4], [-3.8, -8.4, 1.3], [-11.0, 2.0, 1.2], [10.6, 2.6, 1.1]]),
+  icicles([[-6.8, -7.6, 1.2], [-1.2, -9.6, 1.2], [-10.2, -1.0, 1.1], [6.4, -9.0, 1.1]]),
+  pines([[-8.8, -9.0, 1.1], [-12.4, 4.0, 1.0], [11.4, 5.4, 1.0], [3.6, -11.0, 1.0]]),
+  { kind: 'ruins', spots: [[0, -11.4, 1.4, 0, 'arch'], [-8.0, -6.6, 1.1, 0.4, 'pillar']] },
+  pathLanterns('secondaryA'),
+];
+
+const voidMapProps = () => [
+  { kind: 'rocks', spots: [[-9.4, -3.0, 1.2], [-4.6, -8.4, 1.1], [-10.8, 3.4, 1.0], [10.4, 3.0, 1.1]], color: 'dominant', texture: 'stone' },
+  { kind: 'ruins', spots: [[0, -11.2, 1.3, 0, 'arch'], [-8.0, -6.6, 1.2, 0, 'pillar'], [6.4, -9.6, 1.1, 0.3, 'pillar']] },
+  { kind: 'crystals', spots: [[-7.2, -9.4, 1.2], [-10.6, -5.0, 1.2], [11.0, 0.4, 1.1]] },
+  { kind: 'shards', spots: [[-3.6, -8.2, 0.8, 2.6], [3.8, -8.8, 0.9, 3.0], [-9.8, 0.8, 1.0, 3.4], [10.2, 4.6, 0.9, 3.0]] },
+  pathLanterns('secondaryB'),
+];
+
 export const CHAPTER_LOOK = {
   1: {
     map: {
-      rimColor: 0x5ce6ff,
-      groundKey: 'stone-golem',
-      rockTexture: 'moss-stone',
-      rockColor: 0x9aa8b4,
-      crownColor: 0xb8f0c8,
-      crownTexture: 'foliage',
-      crownEmissive: 0x000000,
-      crownEmissiveIntensity: 0,
+      recipe: 'stone-golem',
+      skyMotif: 'canopy',
       particleColor: 0xb8ff94,
+      props: meadowMapProps(),
     },
   },
   2: {
     map: {
-      rimColor: 0xff6b2b,
-      groundKey: 'magma-dragon',
-      rockTexture: 'magma-rock',
-      rockColor: 0xd8c8d0,
-      crownColor: 0xff6b2b,
-      crownTexture: 'rock',
-      crownEmissive: 0xff3b00,
-      crownEmissiveIntensity: 0.65,
+      recipe: 'lava-colossus',
+      skyMotif: 'ash',
       particleColor: 0xffa63d,
+      props: lavaMapProps(),
     },
   },
   3: {
     map: {
-      rimColor: 0x7dd3fc,
-      groundKey: 'frost-wyrm',
-      rockTexture: 'ice-rock',
-      rockColor: 0xdbf4ff,
-      crownColor: 0x7dd3fc,
-      crownTexture: 'rock',
-      crownEmissive: 0x38bdf8,
-      crownEmissiveIntensity: 0.45,
+      recipe: 'ice-lich',
+      skyMotif: 'aurora',
       particleColor: 0xb8ff94,
+      props: iceMapProps(),
     },
   },
   4: {
     map: {
-      rimColor: 0xd946ef,
-      groundKey: 'void-mage',
-      rockTexture: 'stone',
-      rockColor: 0x2a2038,
-      crownColor: 0xc026d3,
-      crownTexture: 'rock',
-      crownEmissive: 0xa21caf,
-      crownEmissiveIntensity: 0.55,
+      recipe: 'void-mage',
+      skyMotif: 'nebula',
       particleColor: 0xe879f9,
+      props: voidMapProps(),
     },
   },
+};
+
+// The title screen's scenery, on the hub recipe: pillars of lilac stone, crystals and floating lanterns round the dais.
+export const TITLE_LOOK = {
+  props: [
+    { kind: 'rocks', spots: [[-9.5, -5.5, 1.5], [9.5, -5.5, 1.5], [-11, 1.5, 1.2], [11, 1.5, 1.2]], color: 'dominant', texture: 'stone' },
+    { kind: 'ruins', spots: [[0, -11.6, 1.4, 0, 'arch'], [-6.8, -8.2, 1.1, 0.3, 'pillar'], [6.8, -8.2, 1.1, -0.3, 'pillar']] },
+    { kind: 'crystals', spots: [[-12.4, -3.4, 1.2], [12.4, -3.4, 1.2], [-8.4, 5.4, 1.0], [8.4, 5.4, 1.0]] },
+    { kind: 'lanterns', spots: [[-6.8, -1.8], [6.8, -1.8], [-6.2, 3.2], [6.2, 3.2]], color: 'secondaryA' },
+  ],
 };
 
 function lookup(table, kind, id) {

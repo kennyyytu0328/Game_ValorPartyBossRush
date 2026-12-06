@@ -1,10 +1,7 @@
 import {
   AdditiveBlending,
-  Color,
   CylinderGeometry,
-  DodecahedronGeometry,
   DoubleSide,
-  FogExp2,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -19,70 +16,40 @@ import {
 } from '../vendor/three-slim.js';
 import { dimLockedRig } from '../rig-dim.js';
 import { BOSS_BY_ID } from '../../../data/bosses.js';
-import { createArenaBumpTexture, createArenaGroundTexture, createSurfaceTexture } from '../textures.js';
 import { createEnemyModel } from '../models.js';
-import { chapterScene } from '../palette.js';
 import { chapterLook } from '../appearance.js';
+import { sceneRecipe } from '../scene-recipes.js';
+import { applySky } from '../sky.js';
+import { addSceneLights } from '../lighting.js';
+import { addScenery } from './scenery.js';
 import {
   bossTheme,
   initRenderer,
-  addBaseLights,
   makeParticles,
   updateParticles,
   animateRigIdle,
   startLoop,
+  withSkyMotif,
 } from './common.js';
 
-// ---- 1. 3D Map Diorama (Chapter 1 Mist Forest / Chapter 2 Lava Cavern / Chapter 3 Frost Tundra) ----
+const MAP_SHADOW_EXTENT = 14;
+
+// ---- 1. 3D Map Diorama: the three stages of a chapter on pedestals, standing on the ground of that chapter's scene ----
 export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
   const renderer = initRenderer(container, 'showcase-canvas');
   if (!renderer) return { active: false, dispose() {} };
 
   const look = chapterLook(chapter).map;
-  const skyHex = chapterScene(chapter).sky;
+  const recipe = sceneRecipe(look.recipe);
   const scene = new Scene();
-  scene.background = new Color(skyHex);
-  scene.fog = new FogExp2(skyHex, 0.032);
+  applySky(scene, withSkyMotif(recipe, look.skyMotif));
 
   const camera = new PerspectiveCamera(36, 2.5, 0.5, 60);
   camera.position.set(0, 6.2, 12.2);
   camera.lookAt(0, 1.3, -0.5);
 
-  addBaseLights(scene, look.rimColor);
-
-  // Stylized textured island floor
-  const floorTex = createArenaGroundTexture(look.groundKey);
-  const floorBump = createArenaBumpTexture(look.groundKey);
-  const floor = new Mesh(
-    new PlaneGeometry(34, 16),
-    new MeshStandardMaterial({ map: floorTex, bumpMap: floorBump, bumpScale: 0.1, roughness: 0.88 }),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  scene.add(floor);
-
-  // Decorative background trees/rocks, volcanic basalt/magma spires, or glacier crystals
-  const rockTex = createSurfaceTexture(look.rockTexture);
-  const crownTex = look.crownTexture === 'rock' ? rockTex : createSurfaceTexture(look.crownTexture);
-  const rockMat = new MeshStandardMaterial({
-    color: look.rockColor, map: rockTex, bumpMap: rockTex, bumpScale: 0.1, roughness: 0.88, flatShading: true,
-  });
-  const topMat = new MeshStandardMaterial({
-    color: look.crownColor,
-    map: crownTex,
-    emissive: look.crownEmissive,
-    emissiveIntensity: look.crownEmissiveIntensity,
-    roughness: 0.78,
-    flatShading: true,
-  });
-  for (const [x, z, s] of [[-9.5, -3.5, 1.1], [-3.2, -4.6, 1.2], [3.2, -4.6, 1.2], [9.5, -3.5, 1.1]]) {
-    const rock = new Mesh(new DodecahedronGeometry(0.9 * s, 0), rockMat);
-    rock.position.set(x, 0.4 * s, z);
-    scene.add(rock);
-    const crown = new Mesh(new DodecahedronGeometry(1.1 * s, 0), topMat);
-    crown.position.set(x + 0.6, 1.8 * s, z - 0.6);
-    scene.add(crown);
-  }
+  addSceneLights(scene, recipe, { shadowExtent: MAP_SHADOW_EXTENT });
+  const scenery = addScenery(scene, { sceneId: look.recipe, props: look.props });
 
   const positions = [-6.2, 0, 6.2];
   const entries = [];
@@ -196,6 +163,7 @@ export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
     camera.position.x = Math.sin(t * 0.35) * 0.45;
     camera.lookAt(0, 1.35, -0.3);
     updateParticles(particles, dt, t);
+    scenery.update(dt, t);
     for (let i = 0; i < entries.length; i += 1) {
       const it = entries[i];
       if (it.node.status !== 'locked') animateRigIdle(it.rig, t, i * 1.7);

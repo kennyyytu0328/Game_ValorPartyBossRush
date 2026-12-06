@@ -57,7 +57,7 @@ describe('the title floor and the chapter maps still get their textures', () => 
     expect(bump).not.toBe(createArenaBumpTexture('void-mage'));
   });
 
-  it.each(Object.entries(CHAPTER_LOOK).map(([id, look]) => [id, look.map.groundKey]))('chapter %s map ground (%s) builds', (_id, key) => {
+  it.each(Object.entries(CHAPTER_LOOK).map(([id, look]) => [id, look.map.recipe]))('chapter %s map ground (%s) builds', (_id, key) => {
     expect(createArenaGroundTexture(key)).toBeDefined();
     expect(createArenaBumpTexture(key)).toBeDefined();
   });
