@@ -89,8 +89,10 @@ describe('neutral colours', () => {
 });
 
 describe('scene recipes', () => {
-  it('holds the samples, chapter 1 and the hub', () => {
-    expect(Object.keys(SCENE_RECIPES).sort()).toEqual(['goblin-chief', 'hub', 'spore-king', 'stone-golem', 'void-mage']);
+  it('holds the samples, chapters 1 and 2 and the hub', () => {
+    expect(Object.keys(SCENE_RECIPES).sort()).toEqual([
+      'flame-shaman', 'goblin-chief', 'hub', 'lava-colossus', 'magma-dragon', 'spore-king', 'stone-golem', 'void-mage',
+    ]);
     expect(SCENE_RECIPES['stone-golem'].tone).toBe('bright');
     expect(SCENE_RECIPES['void-mage'].tone).toBe('dark');
     expect(SCENE_RECIPES.hub.tone).toBe('dark');
@@ -212,5 +214,41 @@ describe('chapter 1 recipes', () => {
   it('the camp lights its fire amber (warm) and the cave glows teal (cool)', () => {
     expect(isWarm(SCENE_RECIPES['goblin-chief'].secondaryB)).toBe(true);
     expect(isCool(SCENE_RECIPES['spore-king'].secondaryB)).toBe(true);
+  });
+});
+
+describe('chapter 2 recipes', () => {
+  const CHAPTER_2 = ['lava-colossus', 'flame-shaman', 'magma-dragon'];
+  const DOMINANT_MAX_GAP = 30;
+  const SECONDARY_MIN_GAP = 25;
+  const pairs = CHAPTER_2.flatMap((a, i) => CHAPTER_2.slice(i + 1).map((b) => [a, b]));
+
+  it('are all dark', () => {
+    expect(CHAPTER_2.map((id) => SCENE_RECIPES[id].tone)).toEqual(['dark', 'dark', 'dark']);
+  });
+
+  it.each(pairs)('%s and %s share the chapter dominant hue within 30 degrees', (a, b) => {
+    const [x, y] = [SCENE_RECIPES[a].dominant, SCENE_RECIPES[b].dominant];
+    if (isNeutral(x) || isNeutral(y)) expect(apart(x, y, DOMINANT_MAX_GAP + 1)).toBe(false);
+    else expect(hueDistance(x, y)).toBeLessThanOrEqual(DOMINANT_MAX_GAP);
+  });
+
+  it.each(pairs)('%s and %s differ by 25 degrees in secondaryA or secondaryB', (a, b) => {
+    const [x, y] = [SCENE_RECIPES[a], SCENE_RECIPES[b]];
+    expect(apart(x.secondaryA, y.secondaryA, SECONDARY_MIN_GAP) || apart(x.secondaryB, y.secondaryB, SECONDARY_MIN_GAP)).toBe(true);
+  });
+
+  it('every scene has a cool basalt dominant and lava as its warm secondaryB', () => {
+    CHAPTER_2.forEach((id) => {
+      expect(isCool(SCENE_RECIPES[id].dominant), id).toBe(true);
+      expect(isWarm(SCENE_RECIPES[id].secondaryB), id).toBe(true);
+    });
+  });
+
+  it('lights the lava warm: a warm key light and a warm liquid', () => {
+    CHAPTER_2.forEach((id) => {
+      expect(isWarm(SCENE_RECIPES[id].key.color), id).toBe(true);
+      expect(isWarm(SCENE_RECIPES[id].liquidColor), id).toBe(true);
+    });
   });
 });

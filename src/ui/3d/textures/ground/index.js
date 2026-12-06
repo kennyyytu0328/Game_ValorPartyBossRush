@@ -3,6 +3,7 @@
 // the legacy classic scenes. A layout name that is not registered throws.
 import { paintClassicBump, paintClassicGround } from './classic.js';
 import { paintCave } from './cave.js';
+import { paintBasalt } from './basalt.js';
 import { paintCamp } from './camp.js';
 import { paintMeadow } from './meadow.js';
 import { paintVoid } from './void.js';
@@ -15,6 +16,7 @@ export const GROUND_PAINTERS = Object.freeze({
   meadow: paintMeadow,
   cave: paintCave,
   camp: paintCamp,
+  basalt: paintBasalt,
   void: paintVoid,
 });
 
@@ -23,6 +25,7 @@ const BUMP_PAINTERS = Object.freeze({
   meadow: (ctx, size, scene) => paintSlabBump(ctx, size, 'meadow', scene),
   cave: (ctx, size, scene) => paintSlabBump(ctx, size, 'cave', scene),
   camp: (ctx, size, scene) => paintSlabBump(ctx, size, 'camp', scene),
+  basalt: (ctx, size, scene) => paintSlabBump(ctx, size, 'basalt', scene),
   void: (ctx, size, scene) => paintSlabBump(ctx, size, 'void', scene),
 });
 

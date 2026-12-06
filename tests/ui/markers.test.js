@@ -135,7 +135,7 @@ describe('applySky and addSceneLights', () => {
     expect(scene.fog.density).toBe(recipe.fogDensity);
   });
 
-  it.each(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief'])('building the %s arena paints no sky texture', (id) => {
+  it.each(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', 'lava-colossus', 'flame-shaman', 'magma-dragon'])('building the %s arena paints no sky texture', (id) => {
     const skySpy = vi.spyOn(skyTextures, 'createSkyTexture');
     const scene = new Scene();
     buildArenaEnvironment(scene, id);

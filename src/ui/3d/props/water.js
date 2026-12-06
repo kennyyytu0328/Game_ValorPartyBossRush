@@ -11,7 +11,7 @@ import {
   MeshStandardMaterial,
 } from '../vendor/three-slim.js';
 import { mixHex, stoneTint } from '../palette.js';
-import { recipeLiquidTexture } from '../textures.js';
+import { liquidStyle, recipeLiquidTexture } from '../textures.js';
 import { BLACK, TAU, WHITE } from '../constants.js';
 import { arcToWorld, riverArc } from '../stream-arc.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
@@ -87,15 +87,22 @@ function ribbon(frames, lines, uvOf, y) {
   return geo;
 }
 
-function shoreColours(recipe) {
+// Lava scorches its banks: a glowing wet edge fading into dark rock instead of a pale dry shore.
+const SCORCH_WET = 0.3;
+const SCORCH_DRY = 0.35;
+
+function shoreColours(recipe, style) {
+  if (style.scorched) {
+    return [mixHex(recipe.liquidColor, BLACK, SCORCH_WET), mixHex(recipe.dominant, BLACK, SCORCH_DRY)];
+  }
   if (recipe.tone === 'dark') {
     return [mixHex(recipe.liquidColor, BLACK, 0.55), mixHex(recipe.dominant, WHITE, 0.3)];
   }
   return [mixHex(recipe.secondaryA, BLACK, 0.5), mixHex(recipe.secondaryA, recipe.dominant, 0.15)];
 }
 
-function shoreLines(shape, recipe) {
-  const [wet, dry] = shoreColours(recipe);
+function shoreLines(shape, recipe, style) {
+  const [wet, dry] = shoreColours(recipe, style);
   const sides = shape === 'river' ? [-1, 1] : [1];
   const ordered = (side) => [
     { k: side, extra: SHORE_REACH * side, colour: dry, alpha: 0 },
@@ -132,33 +139,35 @@ function pebbleParts(rand, frames, recipe, shape) {
 // ---------------------------------------------------------------- assembly
 
 function waterMaterial(liquid, recipe, tex) {
+  const style = liquidStyle(liquid.style);
   return new MeshStandardMaterial({
     color: WHITE,
     map: tex,
     emissive: recipe.liquidColor,
     emissiveMap: tex,
     emissiveIntensity: liquid.emissiveIntensity,
-    roughness: 0.18,
-    metalness: 0.25,
+    roughness: style.roughness,
+    metalness: style.metalness,
     transparent: true,
-    opacity: 0.92,
+    opacity: style.opacity,
     depthWrite: false,
   });
 }
 
-function shoreMaterial(recipe) {
+function shoreMaterial(recipe, styleName) {
+  const glows = recipe.tone === 'dark';
   return new MeshStandardMaterial({
     vertexColors: true, transparent: true, depthWrite: false, roughness: 0.9, metalness: 0,
-    emissive: recipe.tone === 'dark' ? recipe.liquidColor : 0x000000, emissiveIntensity: recipe.tone === 'dark' ? 0.25 : 0,
+    emissive: glows ? recipe.liquidColor : 0x000000, emissiveIntensity: glows ? liquidStyle(styleName).shoreGlow : 0,
   });
 }
 
 export function buildLiquidShape(liquid, recipe) {
   const frames = liquid.shape === 'river' ? riverFrames(liquid) : pondFrames(liquid.at, POND_RADIUS);
-  const tex = recipeLiquidTexture(recipe);
+  const tex = recipeLiquidTexture(recipe, liquid.style);
   const planar = (x, z) => [(x - frames[0].x) / (2 * POND_RADIUS) + 0.5, (z - frames[0].z) / (2 * POND_RADIUS) + 0.5];
   const along = (_x, _z, t, line) => [t, line.k > 0 ? 1 : 0];
-  const shore = new Mesh(ribbon(frames, shoreLines(liquid.shape, recipe), along, SHORE_Y), shoreMaterial(recipe));
+  const shore = new Mesh(ribbon(frames, shoreLines(liquid.shape, recipe, liquidStyle(liquid.style)), along, SHORE_Y), shoreMaterial(recipe, liquid.style));
   const water = new Mesh(ribbon(frames, waterLines(liquid.shape), liquid.shape === 'river' ? along : planar, WATER_Y), waterMaterial(liquid, recipe, tex));
   shore.receiveShadow = true;
   water.receiveShadow = true;

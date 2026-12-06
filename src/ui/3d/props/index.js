@@ -2,6 +2,7 @@ import { addFlowers, addGrass, addStumps, addTrees } from './nature.js';
 import { addCrystals, addRocks, addRuins, addShards } from './stone.js';
 import { addMushrooms, addShafts } from './cave.js';
 import { addBanners, addBones } from './camp.js';
+import { addStalagmites } from './lava.js';
 import { addBackdrop } from './backdrop.js';
 import { addLanterns, addBraziers } from './lights.js';
 
@@ -23,4 +24,5 @@ export const PROP_BUILDERS = {
   bones: addBones,
   lanterns: addLanterns,
   braziers: addBraziers,
+  stalagmites: addStalagmites,
 };

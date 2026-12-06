@@ -43,6 +43,16 @@ const SLAB_LAYOUTS = Object.freeze({
       { r0: 0.345, r1: 0.395, n: 28, wobble: 0.026, skip: 0.5 },
     ],
   },
+  // Basalt columns: small cores, then rings of rough columns with gaps where the lava glows through.
+  basalt: {
+    rings: [
+      { r0: 0.05, r1: 0.12, n: 8, core: true },
+      { r0: 0.13, r1: 0.21, n: 12, core: true },
+      { r0: 0.275, r1: 0.335, n: 20, wobble: 0.012, skip: 0.16 },
+      { r0: 0.345, r1: 0.405, n: 28, wobble: 0.016, skip: 0.32 },
+      { r0: 0.415, r1: 0.475, n: 34, wobble: 0.018, skip: 0.5 },
+    ],
+  },
   void: {
     rings: [
       { r0: 0.04, r1: 0.115, n: 8, core: true },

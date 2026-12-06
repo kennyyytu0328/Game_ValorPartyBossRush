@@ -14,7 +14,7 @@ const geometriesOf = (scene) => {
 };
 
 describe('arena geometry cache', () => {
-  it.each(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief'])('%s builds identical geometry twice and reuses the cached objects', (id) => {
+  it.each(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', 'lava-colossus', 'flame-shaman', 'magma-dragon'])('%s builds identical geometry twice and reuses the cached objects', (id) => {
     clearGeometryCache();
     const first = new Scene();
     const second = new Scene();

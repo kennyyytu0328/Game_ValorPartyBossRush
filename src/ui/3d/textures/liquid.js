@@ -36,17 +36,38 @@ const TONE_SHADES = Object.freeze({
   mid: { shade: 0.5, light: 0.78 },
   dark: { shade: 0.7, light: 0.8 },
 });
+const MOLTEN_SHADE = 0.7;
+const MOLTEN_LIGHT = 0.45;
+
+// How a recipe scene's liquid is drawn and lit, named by a liquid row's `style` (absent means 'default'). 'lava' is
+// glowing molten rock: opaque, matte, a warm highlight instead of a white one, no sparkles, and a hotter shore.
+// `shade` / `light` of null means the tone decides (TONE_SHADES); `sparkle` of null means dark scenes sparkle.
+export const LIQUID_STYLES = Object.freeze({
+  default: Object.freeze({
+    shade: null, light: null, sparkle: null, roughness: 0.18, metalness: 0.25, opacity: 0.92, shoreGlow: 0.25, scorched: false,
+  }),
+  lava: Object.freeze({
+    shade: MOLTEN_SHADE, light: MOLTEN_LIGHT, sparkle: false, roughness: 0.55, metalness: 0, opacity: 1, shoreGlow: 0.6, scorched: true,
+  }),
+});
+
+export function liquidStyle(name = 'default') {
+  const style = LIQUID_STYLES[name];
+  if (!style) throw new Error(`missing appearance: liquid style ${name}`);
+  return style;
+}
 
 // The three liquid colours of a recipe scene: its liquidColor in the middle, a shade and a highlight of it
-// around. Dark scenes also get the sparkles of a pool that mirrors the sky.
-export function liquidPalette(recipe) {
+// around. Dark scenes also get the sparkles of a pool that mirrors the sky, unless the style says otherwise.
+export function liquidPalette(recipe, styleName = 'default') {
+  const style = liquidStyle(styleName);
   const tone = TONE_SHADES[recipe.tone];
   if (!tone) throw new Error(`missing appearance: liquid tone ${recipe.tone}`);
   return {
-    base: css(mixHex(recipe.liquidColor, BLACK, tone.shade)),
+    base: css(mixHex(recipe.liquidColor, BLACK, style.shade ?? tone.shade)),
     mid: css(recipe.liquidColor),
-    hi: css(mixHex(recipe.liquidColor, WHITE, tone.light)),
-    sparkle: recipe.tone === 'dark',
+    hi: css(mixHex(recipe.liquidColor, WHITE, style.light ?? tone.light)),
+    sparkle: style.sparkle ?? recipe.tone === 'dark',
   };
 }
 
@@ -87,7 +108,7 @@ export function createLiquidTexture(kind = 'water') {
   });
 }
 
-// The same painter, coloured from a scene recipe.
-export function recipeLiquidTexture(recipe) {
-  return cached(`liquid:recipe:${recipe.tone}:${recipe.liquidColor}`, () => paintLiquid(liquidPalette(recipe), SEED_DEFAULT));
+// The same painter, coloured from a scene recipe and drawn in one of its liquid styles.
+export function recipeLiquidTexture(recipe, style = 'default') {
+  return cached(`liquid:recipe:${recipe.tone}:${recipe.liquidColor}:${style}`, () => paintLiquid(liquidPalette(recipe, style), SEED_DEFAULT));
 }
