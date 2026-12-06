@@ -1,6 +1,6 @@
 // Textures that let the arena ground melt into the world around it (spec 5.2): a painted outer floor in
 // the recipe's colours, and a radial alpha map that feathers the edge of the ground disc over that floor.
-import { css, mixHex } from '../palette.js';
+import { css, luminanceOf, mixHex } from '../palette.js';
 import { BLACK, TAU, WHITE } from '../constants.js';
 import { cached, makeCanvas, seededRand, finishTexture } from './core.js';
 
@@ -12,10 +12,21 @@ const STROKE_COUNT = 2600;
 const DOT_COUNT = 140;
 // The disc stays opaque to this fraction of its radius, then fades to nothing at its rim.
 export const FADE_START = 0.82;
+// A bright scene's floor is its dominant colour darkened a little; a near-white one (snow) is darkened more, or the
+// lit floor clips to a flat white sheet round a darker arena.
+const BRIGHT_DARKEN = 0.2;
+const SNOW_LUMINANCE = 0.7;
+const SNOW_DARKEN = 0.38;
+const DARK_DARKEN = 0.8;
 
-function floorPalette(recipe) {
+const darkenFor = (recipe) => {
+  if (recipe.tone === 'dark') return DARK_DARKEN;
+  return luminanceOf(recipe.dominant) > SNOW_LUMINANCE ? SNOW_DARKEN : BRIGHT_DARKEN;
+};
+
+export function floorPalette(recipe) {
   const dark = recipe.tone === 'dark';
-  const near = mixHex(recipe.dominant, BLACK, dark ? 0.8 : 0.2);
+  const near = mixHex(recipe.dominant, BLACK, darkenFor(recipe));
   return {
     near,
     far: mixHex(near, recipe.skyHorizon, dark ? 0.25 : 0.32),

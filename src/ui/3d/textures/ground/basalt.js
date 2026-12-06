@@ -6,7 +6,7 @@ import { seededRand } from '../core.js';
 import { BLACK, TAU, WHITE } from '../../constants.js';
 import {
   CLEAR_FRACTION, REFERENCE_SIZE, outsidePoint, paintBlobs, paintBrushStrokes, paintGradientBase, paintPondBank,
-  paintVignette, scatter, softBlob,
+  paintVignette, paintWanderingLines, softBlob,
 } from './brushes.js';
 import { slabsFor, paintCracks, paintSlabs } from './slabs.js';
 
@@ -70,29 +70,6 @@ function paintHeatGlow(ctx, size, rand, pal) {
   for (let i = 0; i < GLOW_BLOB_COUNT; i += 1) {
     const [x, y] = outsidePoint(rand, size, CLEAR_FRACTION + 0.03, 0.46);
     softBlob(ctx, x, y, (70 + rand() * 90) * unit, pal.lava, GLOW_BLOB_ALPHA);
-  }
-}
-
-// Wandering lines over the outer ground: a wide soft halo under a thin bright core, in one colour.
-function paintWanderingLines(ctx, size, rand, colour, spec) {
-  const unit = size / REFERENCE_SIZE;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  for (let i = 0; i < spec.count; i += 1) {
-    let [x, y] = outsidePoint(rand, size, CLEAR_FRACTION + 0.04, 0.47);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    for (let step = 0; step < spec.steps; step += 1) {
-      x += scatter(rand) * spec.reach * unit;
-      y += scatter(rand) * spec.reach * unit;
-      ctx.lineTo(x, y);
-    }
-    ctx.lineWidth = spec.halo * unit;
-    ctx.strokeStyle = css(colour, spec.haloAlpha);
-    ctx.stroke();
-    ctx.lineWidth = spec.core * unit;
-    ctx.strokeStyle = css(colour, spec.coreAlpha);
-    ctx.stroke();
   }
 }
 

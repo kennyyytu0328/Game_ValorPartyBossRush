@@ -66,7 +66,8 @@ const bumpMoves = (layout, scene) => {
 };
 
 describe.each([['meadow', 'stone-golem'], ['void', 'void-mage'], ['cave', 'spore-king'], ['camp', 'goblin-chief'],
-  ['basalt', 'lava-colossus'], ['basalt', 'flame-shaman'], ['basalt', 'magma-dragon']])('slabsFor(%s)', (layout, id) => {
+  ['basalt', 'lava-colossus'], ['basalt', 'flame-shaman'], ['basalt', 'magma-dragon'],
+  ['snow', 'frost-yeti'], ['snow', 'ice-lich'], ['snow', 'frost-wyrm']])('slabsFor(%s)', (layout, id) => {
   const scene = sceneOf(id);
 
   it('is deterministic', () => {
@@ -131,7 +132,7 @@ function strictContext(log) {
   });
 }
 
-describe.each(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', 'lava-colossus', 'flame-shaman', 'magma-dragon'])('%s painters use the canvas correctly', (id) => {
+describe.each(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', 'lava-colossus', 'flame-shaman', 'magma-dragon', 'frost-yeti', 'ice-lich', 'frost-wyrm'])('%s painters use the canvas correctly', (id) => {
   const layout = GROUND_THEMES[id].layout;
   const scene = {
     ...sceneOf(id), props: BOSS_LOOK[id].props,
@@ -207,8 +208,8 @@ describe('the bump texture is cached per scene', () => {
   });
 
   it('keeps one shared bump for the legacy classic scenes', () => {
-    expect(createArenaBumpTexture('frost-yeti')).toBe(createArenaBumpTexture('ice-lich'));
-    expect(createArenaBumpTexture('frost-yeti')).toBe(createArenaBumpTexture());
+    expect(createArenaBumpTexture('abyss-gargoyle')).toBe(createArenaBumpTexture('abyss-assassin'));
+    expect(createArenaBumpTexture('abyss-gargoyle')).toBe(createArenaBumpTexture());
   });
 });
 

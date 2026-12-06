@@ -53,6 +53,15 @@ const SLAB_LAYOUTS = Object.freeze({
       { r0: 0.415, r1: 0.475, n: 34, wobble: 0.018, skip: 0.5 },
     ],
   },
+  // Snow: a small core of flat rock, then a loose ring of stones half buried in the drifts and a sparse outer ring.
+  snow: {
+    rings: [
+      { r0: 0.06, r1: 0.14, n: 7, core: true },
+      { r0: 0.15, r1: 0.22, n: 11, core: true, skip: 0.2 },
+      { r0: 0.285, r1: 0.345, n: 18, wobble: 0.014, skip: 0.3 },
+      { r0: 0.36, r1: 0.43, n: 26, wobble: 0.02, skip: 0.55 },
+    ],
+  },
   void: {
     rings: [
       { r0: 0.04, r1: 0.115, n: 8, core: true },

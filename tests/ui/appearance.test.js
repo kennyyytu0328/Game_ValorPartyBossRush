@@ -22,6 +22,7 @@ import { CHAPTER_TRACKS } from '../../src/ui/audio/bgm.js';
 
 const TRACK_STEPS = 8;
 const CHAPTER_2 = ['lava-colossus', 'flame-shaman', 'magma-dragon'];
+const CHAPTER_3 = ['frost-yeti', 'ice-lich', 'frost-wyrm'];
 const MINION_IDS = [...new Set(BOSSES.flatMap((b) => Object.keys(b.minions ?? {})))];
 
 describe('boss appearance tables', () => {
@@ -81,7 +82,7 @@ describe('arena prop placement', () => {
     }
   });
 
-  const SCENES = ['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', ...CHAPTER_2];
+  const SCENES = ['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3];
   // A pond reaches about 3 x 1.27 out and its shore 1.25 further; a solid prop must stand clear of both.
   const POND_CLEARANCE = 5.2;
   const GROUND_COVER = ['grass', 'flowers', 'backdrop', 'shafts'];
@@ -97,7 +98,7 @@ describe('arena prop placement', () => {
     else expect(Object.keys(arc).sort()).toEqual(['from', 'radius', 'to']);
   });
 
-  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2])('%s keeps solid props off its pond and shore', (id) => {
+  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3])('%s keeps solid props off its pond and shore', (id) => {
     const { at } = BOSS_LOOK[id].liquid;
     for (const prop of BOSS_LOOK[id].props.filter((p) => !GROUND_COVER.includes(p.kind))) {
       for (const [x, z] of prop.spots) {
@@ -151,6 +152,56 @@ describe('chapter 2 arenas', () => {
   });
 });
 
+describe('chapter 3 arenas', () => {
+  const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
+
+  it.each(CHAPTER_3)('%s has a frozen pond named by the ice style, on the recipe path', (id) => {
+    const { kind, shape, style } = BOSS_LOOK[id].liquid;
+    expect([kind, shape, style]).toEqual(['ice', 'pond', 'ice']);
+  });
+
+  it.each(CHAPTER_3)('%s has pines and icicles among at least four prop kinds', (id) => {
+    expect(new Set(kindsOf(id)).size).toBeGreaterThanOrEqual(4);
+    expect(kindsOf(id)).toEqual(expect.arrayContaining(['pines', 'icicles']));
+    expect(typeof PROP_BUILDERS.pines).toBe('function');
+    expect(typeof PROP_BUILDERS.icicles).toBe('function');
+  });
+
+  it('every chapter 3 rock row is frosted warm rock, in a role colour', () => {
+    CHAPTER_3.forEach((id) => {
+      const rocks = BOSS_LOOK[id].props.find((p) => p.kind === 'rocks');
+      expect(rocks.style, id).toBe('frosted');
+      expect(rocks.color, id).toBe('secondaryB');
+    });
+  });
+
+  it('pines are dark pine (accent) and icicles blue ice (secondaryA)', () => {
+    CHAPTER_3.forEach((id) => {
+      expect(BOSS_LOOK[id].props.find((p) => p.kind === 'pines').color, id).toBe('accent');
+      expect(BOSS_LOOK[id].props.find((p) => p.kind === 'icicles').color, id).toBe('secondaryA');
+    });
+  });
+
+  it('the three scenes have different scenery, backdrops and pond spots', () => {
+    expect(new Set(CHAPTER_3.map((id) => kindsOf(id).sort().join())).size).toBe(3);
+    expect(new Set(CHAPTER_3.map((id) => BOSS_LOOK[id].props.find((p) => p.kind === 'backdrop').shape)).size).toBe(3);
+    expect(new Set(CHAPTER_3.map((id) => BOSS_LOOK[id].liquid.at.join())).size).toBe(3);
+  });
+
+  it('each scene has its own ground seeds', () => {
+    const rows = CHAPTER_3.map((id) => GROUND_THEMES[id]);
+    expect(new Set(rows.map((r) => r.seed)).size).toBe(3);
+    expect(new Set(rows.map((r) => r.slabSeed)).size).toBe(3);
+  });
+
+  it('the frozen pond barely glows or flows', () => {
+    CHAPTER_3.forEach((id) => {
+      expect(BOSS_LOOK[id].liquid.emissiveIntensity, id).toBeLessThanOrEqual(0.2);
+      expect(BOSS_LOOK[id].liquid.flowSpeed, id).toBeLessThanOrEqual(0.05);
+    });
+  });
+});
+
 describe('boss arena textures', () => {
   it.each(Object.keys(BOSS_LOOK))('%s liquid and prop textures are kinds that are actually drawn', (id) => {
     expect(LIQUID_KINDS).toContain(BOSS_LOOK[id].liquid.kind);
@@ -171,6 +222,7 @@ describe('ground painters', () => {
     expect(GROUND_THEMES['spore-king'].layout).toBe('cave');
     expect(GROUND_THEMES['goblin-chief'].layout).toBe('camp');
     CHAPTER_2.forEach((id) => expect(GROUND_THEMES[id].layout, id).toBe('basalt'));
+    CHAPTER_3.forEach((id) => expect(GROUND_THEMES[id].layout, id).toBe('snow'));
   });
 });
 
@@ -223,7 +275,7 @@ function hexLikePaths(node, path = []) {
 
 describe('recipe scenes take every colour from their recipe', () => {
   it('includes the samples and chapter 1', () => {
-    expect(RECIPE_SCENES).toEqual(expect.arrayContaining(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', ...CHAPTER_2]));
+    expect(RECIPE_SCENES).toEqual(expect.arrayContaining(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3]));
   });
 
   it('the guard itself catches a hex hidden in a spot tuple', () => {

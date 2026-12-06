@@ -6,6 +6,7 @@ import { paintCave } from './cave.js';
 import { paintBasalt } from './basalt.js';
 import { paintCamp } from './camp.js';
 import { paintMeadow } from './meadow.js';
+import { paintSnow } from './snow.js';
 import { paintVoid } from './void.js';
 import { paintSlabBump } from './slabs.js';
 
@@ -17,6 +18,7 @@ export const GROUND_PAINTERS = Object.freeze({
   cave: paintCave,
   camp: paintCamp,
   basalt: paintBasalt,
+  snow: paintSnow,
   void: paintVoid,
 });
 
@@ -26,6 +28,7 @@ const BUMP_PAINTERS = Object.freeze({
   cave: (ctx, size, scene) => paintSlabBump(ctx, size, 'cave', scene),
   camp: (ctx, size, scene) => paintSlabBump(ctx, size, 'camp', scene),
   basalt: (ctx, size, scene) => paintSlabBump(ctx, size, 'basalt', scene),
+  snow: (ctx, size, scene) => paintSlabBump(ctx, size, 'snow', scene),
   void: (ctx, size, scene) => paintSlabBump(ctx, size, 'void', scene),
 });
 

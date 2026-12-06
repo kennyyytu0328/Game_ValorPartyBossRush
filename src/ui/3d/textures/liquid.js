@@ -38,16 +38,22 @@ const TONE_SHADES = Object.freeze({
 });
 const MOLTEN_SHADE = 0.7;
 const MOLTEN_LIGHT = 0.45;
+const FROZEN_SHADE = 0.3;
+const FROZEN_LIGHT = 0.7;
 
 // How a recipe scene's liquid is drawn and lit, named by a liquid row's `style` (absent means 'default'). 'lava' is
 // glowing molten rock: opaque, matte, a warm highlight instead of a white one, no sparkles, and a hotter shore.
+// 'ice' is a frozen pool: glossy and nearly opaque, glinting even in daylight, with a pale frosted rim.
 // `shade` / `light` of null means the tone decides (TONE_SHADES); `sparkle` of null means dark scenes sparkle.
 export const LIQUID_STYLES = Object.freeze({
   default: Object.freeze({
-    shade: null, light: null, sparkle: null, roughness: 0.18, metalness: 0.25, opacity: 0.92, shoreGlow: 0.25, scorched: false,
+    shade: null, light: null, sparkle: null, roughness: 0.18, metalness: 0.25, opacity: 0.92, shoreGlow: 0.25, scorched: false, frosted: false,
   }),
   lava: Object.freeze({
-    shade: MOLTEN_SHADE, light: MOLTEN_LIGHT, sparkle: false, roughness: 0.55, metalness: 0, opacity: 1, shoreGlow: 0.6, scorched: true,
+    shade: MOLTEN_SHADE, light: MOLTEN_LIGHT, sparkle: false, roughness: 0.55, metalness: 0, opacity: 1, shoreGlow: 0.6, scorched: true, frosted: false,
+  }),
+  ice: Object.freeze({
+    shade: FROZEN_SHADE, light: FROZEN_LIGHT, sparkle: true, roughness: 0.1, metalness: 0.2, opacity: 0.97, shoreGlow: 0, scorched: false, frosted: true,
   }),
 });
 

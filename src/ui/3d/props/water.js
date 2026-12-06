@@ -90,10 +90,16 @@ function ribbon(frames, lines, uvOf, y) {
 // Lava scorches its banks: a glowing wet edge fading into dark rock instead of a pale dry shore.
 const SCORCH_WET = 0.3;
 const SCORCH_DRY = 0.35;
+// Ice frosts them instead: a pale rim of the pond's own colour fading into snow as dark as the painted ground.
+const FROST_WET = 0.4;
+const FROST_DRY = 0.3;
 
 function shoreColours(recipe, style) {
   if (style.scorched) {
     return [mixHex(recipe.liquidColor, BLACK, SCORCH_WET), mixHex(recipe.dominant, BLACK, SCORCH_DRY)];
+  }
+  if (style.frosted) {
+    return [mixHex(recipe.liquidColor, WHITE, FROST_WET), mixHex(recipe.dominant, BLACK, FROST_DRY)];
   }
   if (recipe.tone === 'dark') {
     return [mixHex(recipe.liquidColor, BLACK, 0.55), mixHex(recipe.dominant, WHITE, 0.3)];

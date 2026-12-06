@@ -30,10 +30,14 @@ const CALM_EMISSIVE = 0.35;
 const CALM_FLOW = 0.18;
 const VOID_EMISSIVE = 0.7;
 const VOID_FLOW = 0.08;
+// A frozen pond hardly glows (a glowing sheet over a snow field reads as a flat colour) and hardly drifts.
+const ICE_EMISSIVE = 0.12;
+const ICE_FLOW = 0.02;
 
 const LIQUID_FEEL = {
   lava: { emissiveIntensity: LAVA_EMISSIVE, flowSpeed: LAVA_FLOW },
   void: { emissiveIntensity: VOID_EMISSIVE, flowSpeed: VOID_FLOW },
+  ice: { emissiveIntensity: ICE_EMISSIVE, flowSpeed: ICE_FLOW },
 };
 const CALM_FEEL = { emissiveIntensity: CALM_EMISSIVE, flowSpeed: CALM_FLOW };
 
@@ -267,13 +271,45 @@ const dragonProps = () => [
   { kind: 'braziers', spots: [[-5.6, -5.8], [6.0, -3.8], [6.8, 3.0], [-0.2, -7.6]] },
 ];
 
-const frostProps = (accent) => [
-  { kind: 'rocks', spots: volcanicRockSpots(), color: 0xdbf4ff, accent, texture: 'ice-rock' },
+// Snow fields of chapter 3 (tone bright): warm rock with snow on top, dark pines, blue ice spires and a frozen pond.
+// Spots are [x, z, scale]; ruins and bones add [rotation, kind], lanterns [x, z]. Solid props stand at least 5.2
+// clear of the pond and its shore.
+const ICE_STYLE = { style: 'ice' };
+const YETI_POOL = { shape: 'pond', at: [-10.2, -4.6], ...ICE_STYLE };
+const LICH_POOL = { shape: 'pond', at: [10.0, -5.8], ...ICE_STYLE };
+const WYRM_POOL = { shape: 'pond', at: [10.6, 2.0], ...ICE_STYLE };
+const frostRocks = (spots) => ({ kind: 'rocks', spots, color: 'secondaryB', style: 'frosted', texture: 'stone' });
+const pines = (spots) => ({ kind: 'pines', spots, color: 'accent' });
+const icicles = (spots) => ({ kind: 'icicles', spots, color: 'secondaryA' });
+
+const yetiProps = () => [
+  { kind: 'backdrop', shape: 'peaks' },
+  frostRocks([[9.6, -5.0, 1.5], [5.8, -9.6, 1.4], [-3.0, -10.6, 1.4], [10.8, 1.8, 1.3], [-10.0, 5.6, 1.2], [9.6, 6.8, 1.0]]),
+  pines([[-4.4, -9.6, 1.2], [1.8, -10.8, 1.3], [8.0, -8.2, 1.2], [11.6, -2.2, 1.1], [-8.4, 8.2, 1.0], [10.6, 5.8, 1.1], [-12.2, 1.0, 1.0]]),
+  icicles([[-6.4, -8.6, 1.2], [4.2, -9.6, 1.2], [11.2, -0.6, 1.2], [-9.6, 4.4, 1.0]]),
+  { kind: 'lanterns', spots: [[6.4, -3.6], [7.2, 3.4], [-7.0, 3.4], [3.0, -8.2]], color: 'secondaryA' },
+];
+
+const lichProps = () => [
+  { kind: 'backdrop', shape: 'pillars' },
+  frostRocks([[-9.4, -5.6, 1.4], [-5.6, -9.6, 1.3], [1.6, -10.6, 1.4], [-11.0, 1.2, 1.2], [9.8, 3.0, 1.2], [-9.0, 6.8, 1.0]]),
+  icicles([[-7.2, -7.4, 1.2], [-2.6, -10.2, 1.3], [5.2, -10.4, 1.2], [-11.4, -2.6, 1.2], [10.8, 1.8, 1.1], [-10.4, 5.4, 1.0]]),
   {
-    kind: 'lanterns',
-    spots: [[-6.0, -3.8], [6.0, -3.8], [-6.8, 3.0], [6.8, 3.0], [-4.2, -7.2], [4.2, -7.2]],
-    color: accent,
+    kind: 'ruins',
+    spots: [[0, -11.8, 1.4, 0, 'arch'], [-8.2, -6.8, 1.1, 0.4, 'pillar'], [-11.6, -1.6, 1.1, 0.8, 'pillar'], [-5.6, -10.6, 1.1, 0.3, 'pillar']],
   },
+  pines([[-8.8, -9.0, 1.1], [-12.4, 3.0, 1.0], [10.8, 5.6, 1.0], [4.0, -11.6, 1.0]]),
+];
+
+const wyrmProps = () => [
+  { kind: 'backdrop', shape: 'islands' },
+  frostRocks([[-9.6, -5.4, 1.5], [-5.2, -9.8, 1.4], [3.4, -10.6, 1.4], [-11.0, 1.6, 1.3], [9.0, -7.4, 1.2], [-9.2, 6.6, 1.0]]),
+  {
+    kind: 'bones',
+    spots: [[-4.6, -8.8, 1.6, 0.3, 'ribs'], [5.4, -8.4, 1.3, 1.2, 'long'], [-8.0, -3.4, 1.2, 0.5, 'skull'], [7.4, -6.4, 1.1, 2.0, 'long']],
+  },
+  icicles([[-7.8, -7.6, 1.3], [0.6, -10.8, 1.2], [8.2, -8.4, 1.1], [-11.6, -2.2, 1.2], [-10.2, 4.6, 1.0]]),
+  pines([[-6.4, -10.4, 1.2], [10.4, -4.8, 1.1], [2.8, -11.4, 1.0], [-12.6, -0.4, 1.1], [-8.6, 8.4, 1.0]]),
 ];
 
 const voidProps = (lanternCount) => [
@@ -285,9 +321,6 @@ const bossRecord = (model, ranged, projColor, liquidSpec, props) => ({
   model, ranged, projColor, liquid: typeof liquidSpec === 'string' ? liquid(liquidSpec) : liquidSpec, props,
 });
 
-const ICE_AURORA = 0x5eead4;
-const ICE_SKY = 0x38bdf8;
-
 export const BOSS_LOOK = {
   'stone-golem': bossRecord('stone-golem', false, PROJ_DEFAULT, liquid('water', MEADOW_STREAM), meadowProps()),
   'spore-king': bossRecord('spore-king', true, PROJ_SPORE, liquid('spore', SPORE_POOL), caveProps()),
@@ -295,9 +328,9 @@ export const BOSS_LOOK = {
   'lava-colossus': bossRecord('lava-colossus', false, PROJ_DEFAULT, liquid('lava', COLOSSUS_POOL), colossusProps()),
   'flame-shaman': bossRecord('flame-shaman', true, PROJ_DEFAULT, liquid('lava', SHAMAN_POOL), shamanProps()),
   'magma-dragon': bossRecord('magma-dragon', true, PROJ_DEFAULT, liquid('lava', DRAGON_POOL), dragonProps()),
-  'frost-yeti': bossRecord('frost-yeti', false, PROJ_FROST, 'ice', frostProps(ICE_SKY)),
-  'ice-lich': bossRecord('ice-lich', true, PROJ_FROST, 'ice', frostProps(ICE_SKY)),
-  'frost-wyrm': bossRecord('frost-wyrm', true, PROJ_FROST, 'ice', frostProps(ICE_AURORA)),
+  'frost-yeti': bossRecord('frost-yeti', false, PROJ_FROST, liquid('ice', YETI_POOL), yetiProps()),
+  'ice-lich': bossRecord('ice-lich', true, PROJ_FROST, liquid('ice', LICH_POOL), lichProps()),
+  'frost-wyrm': bossRecord('frost-wyrm', true, PROJ_FROST, liquid('ice', WYRM_POOL), wyrmProps()),
   'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_VOID, 'void', voidProps(VOID_LANTERNS_SMALL)),
   'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_VOID, 'void', voidProps(VOID_LANTERNS_SMALL)),
   'void-mage': bossRecord('void-mage', true, PROJ_VOID, liquid('void', VOID_POOL), voidMageProps()),

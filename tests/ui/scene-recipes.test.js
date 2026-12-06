@@ -89,9 +89,10 @@ describe('neutral colours', () => {
 });
 
 describe('scene recipes', () => {
-  it('holds the samples, chapters 1 and 2 and the hub', () => {
+  it('holds the samples, chapters 1 to 3 and the hub', () => {
     expect(Object.keys(SCENE_RECIPES).sort()).toEqual([
-      'flame-shaman', 'goblin-chief', 'hub', 'lava-colossus', 'magma-dragon', 'spore-king', 'stone-golem', 'void-mage',
+      'flame-shaman', 'frost-wyrm', 'frost-yeti', 'goblin-chief', 'hub', 'ice-lich', 'lava-colossus', 'magma-dragon', 'spore-king',
+      'stone-golem', 'void-mage',
     ]);
     expect(SCENE_RECIPES['stone-golem'].tone).toBe('bright');
     expect(SCENE_RECIPES['void-mage'].tone).toBe('dark');
@@ -255,5 +256,53 @@ describe('chapter 2 recipes', () => {
       expect(isWarm(SCENE_RECIPES[id].key.color), id).toBe(true);
       expect(isWarm(SCENE_RECIPES[id].liquidColor), id).toBe(true);
     });
+  });
+});
+
+describe('chapter 3 recipes', () => {
+  const CHAPTER_3 = ['frost-yeti', 'ice-lich', 'frost-wyrm'];
+  const DOMINANT_MAX_GAP = 30;
+  const SECONDARY_MIN_GAP = 25;
+  const SNOW_MIN_LUMINANCE = 0.8;
+  const pairs = CHAPTER_3.flatMap((a, i) => CHAPTER_3.slice(i + 1).map((b) => [a, b]));
+
+  it('are all bright', () => {
+    expect(CHAPTER_3.map((id) => SCENE_RECIPES[id].tone)).toEqual(['bright', 'bright', 'bright']);
+  });
+
+  it.each(pairs)('%s and %s share the chapter dominant within 30 degrees (snow is neutral: by luminance)', (a, b) => {
+    const [x, y] = [SCENE_RECIPES[a].dominant, SCENE_RECIPES[b].dominant];
+    if (isNeutral(x) || isNeutral(y)) expect(apart(x, y, DOMINANT_MAX_GAP + 1)).toBe(false);
+    else expect(hueDistance(x, y)).toBeLessThanOrEqual(DOMINANT_MAX_GAP);
+  });
+
+  it.each(pairs)('%s and %s differ by 25 degrees in secondaryA or secondaryB', (a, b) => {
+    const [x, y] = [SCENE_RECIPES[a], SCENE_RECIPES[b]];
+    expect(apart(x.secondaryA, y.secondaryA, SECONDARY_MIN_GAP) || apart(x.secondaryB, y.secondaryB, SECONDARY_MIN_GAP)).toBe(true);
+  });
+
+  it('every scene is a snow field: a neutral, near-white dominant', () => {
+    CHAPTER_3.forEach((id) => {
+      expect(isNeutral(SCENE_RECIPES[id].dominant), id).toBe(true);
+      expect(luminanceOf(SCENE_RECIPES[id].dominant), id).toBeGreaterThanOrEqual(SNOW_MIN_LUMINANCE);
+    });
+  });
+
+  it('blue ice is the cool secondary, warm rock the warm one, dark pine the accent', () => {
+    CHAPTER_3.forEach((id) => {
+      const r = SCENE_RECIPES[id];
+      expect(isCool(r.secondaryA), id).toBe(true);
+      expect(isWarm(r.secondaryB), id).toBe(true);
+      expect(luminanceOf(r.accent), id).toBeLessThan(luminanceOf(r.secondaryA));
+      expect(isNeutral(r.accent), id).toBe(false);
+    });
+  });
+
+  it('the ring that marks the arena stays dark enough to read on snow', () => {
+    CHAPTER_3.forEach((id) => expect(luminanceOf(SCENE_RECIPES[id].ringColor), id).toBeLessThan(0.35));
+  });
+
+  it('paint no sky motif (battles paint no sky; the aurora belongs to the map)', () => {
+    CHAPTER_3.forEach((id) => expect(SCENE_RECIPES[id].skyMotif, id).toBeUndefined());
   });
 });

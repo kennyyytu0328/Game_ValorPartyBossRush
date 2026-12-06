@@ -65,6 +65,29 @@ export function paintBrushStrokes(ctx, size, rand, colors, count, alpha) {
   }
 }
 
+// Wandering lines over the outer ground: a wide soft halo under a thin bright core, in one colour.
+export function paintWanderingLines(ctx, size, rand, colour, spec) {
+  const unit = size / REFERENCE_SIZE;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < spec.count; i += 1) {
+    let [x, y] = outsidePoint(rand, size, CLEAR_FRACTION + 0.04, 0.47);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let step = 0; step < spec.steps; step += 1) {
+      x += scatter(rand) * spec.reach * unit;
+      y += scatter(rand) * spec.reach * unit;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineWidth = spec.halo * unit;
+    ctx.strokeStyle = css(colour, spec.haloAlpha);
+    ctx.stroke();
+    ctx.lineWidth = spec.core * unit;
+    ctx.strokeStyle = css(colour, spec.coreAlpha);
+    ctx.stroke();
+  }
+}
+
 // Wet ground round a pond liquid (`liquid.at`, world units): two soft rings of `color`. Any other liquid shape
 // has no pond to dampen, so nothing is painted.
 const POND_BANK_REACH = 4.8;
