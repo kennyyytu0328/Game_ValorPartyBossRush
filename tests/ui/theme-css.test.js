@@ -2,11 +2,16 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CHAPTER_CATALOG } from '../../src/data/chapters.js';
 import { ROLES } from '../../src/data/vocab.js';
+import { luminanceOf, saturationOf } from '../../src/ui/3d/palette.js';
 
 const css = readFileSync('styles/themes.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const TEXT = '#eef1fb';
 const WHITE = '#ffffff';
 const AA_BODY = 4.5;
+const PANEL_MAX_SATURATION = 0.25;
+const PAGE_TOP_MAX_SATURATION = 0.45;
+const PANEL_LUMINANCE_SPREAD = 0.01;
+const NEUTRAL_PANEL_TOKENS = ['--color-bg', '--color-surface', '--color-surface-raised'];
 const HEX_TOKENS = [
   '--color-bg', '--color-surface', '--color-surface-raised', '--color-border', '--color-text-dim',
   '--theme-accent', '--theme-accent-hi', '--theme-accent-lo', '--theme-ink', '--battle-bg-top', '--battle-bg-bottom',
@@ -26,6 +31,8 @@ function token(body, name) {
   const match = body?.match(new RegExp(`${name}\\s*:\\s*(#[0-9a-fA-F]{6})\\b`));
   return match ? match[1] : null;
 }
+
+const toInt = (hex) => parseInt(hex.slice(1), 16);
 
 function luminance(hex) {
   const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -82,6 +89,23 @@ describe('章節與職業配色', () => {
   it.each(chapters)('第 %i 章有對應的頁面底色', (id) => {
     const body = block(`body:has(.screen[data-chapter="${id}"])`);
     expect(token(body, '--page-top'), `chapter ${id}`).not.toBeNull();
+  });
+
+  it.each(chapters)('第 %i 章的面板底色是中性深色', (id) => {
+    const body = chapterBlock(id);
+    for (const name of NEUTRAL_PANEL_TOKENS) {
+      expect(saturationOf(toInt(token(body, name))), `chapter ${id} ${name}`).toBeLessThanOrEqual(PANEL_MAX_SATURATION);
+    }
+  });
+
+  it('四章的面板亮度幾乎一樣', () => {
+    const lums = chapters.map((id) => luminanceOf(toInt(token(chapterBlock(id), '--color-surface'))));
+    expect(Math.max(...lums) - Math.min(...lums)).toBeLessThanOrEqual(PANEL_LUMINANCE_SPREAD);
+  });
+
+  it.each(chapters)('第 %i 章的頁面底色已降低彩度', (id) => {
+    const top = token(block(`body:has(.screen[data-chapter="${id}"])`), '--page-top');
+    expect(saturationOf(toInt(top)), `chapter ${id}`).toBeLessThanOrEqual(PAGE_TOP_MAX_SATURATION);
   });
 
   it.each(ROLES)('%s 職業有完整色票,技能按鈕文字看得清楚', (role) => {
