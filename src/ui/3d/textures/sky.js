@@ -73,20 +73,32 @@ function ash(ctx, rand) {
   }
 }
 
-// Curtains of light hanging from the upper sky.
+// Curtains of light hanging from the upper sky. A showcase camera looks down, so only the top third of the dome is in
+// frame: the bands sit there, tall and strong enough to read as an aurora at a glance, and fade to their own colour
+// (not white) so the sky behind them is tinted rather than washed out.
+const AURORA_BANDS = [
+  { rgb: '110,255,200', top: 0.03 },
+  { rgb: '190,120,255', top: 0.11 },
+  { rgb: '90,235,255', top: 0.19 },
+];
+const AURORA_ALPHA = 0.5;
+const AURORA_HEIGHT = 120;
+const AURORA_STRIP = 8;
+const AURORA_WAVE = 22;
+
 function aurora(ctx, rand) {
   stars(ctx, rand, 90, SKY_SIZE * 0.6, 0.8);
-  for (let band = 0; band < 3; band += 1) {
-    const baseY = SKY_SIZE * (0.18 + band * 0.12);
-    for (let x = 0; x < SKY_SIZE; x += 8) {
-      const y = baseY + Math.sin(x * 0.02 + band * 2 + rand() * 0.2) * 26;
-      const g = ctx.createLinearGradient(0, y, 0, y + 110);
-      g.addColorStop(0, `rgba(${band === 1 ? '190,120,255' : '110,255,200'},0.28)`);
-      g.addColorStop(1, 'rgba(255,255,255,0)');
+  AURORA_BANDS.forEach(({ rgb, top }, band) => {
+    const baseY = SKY_SIZE * top;
+    for (let x = 0; x < SKY_SIZE; x += AURORA_STRIP) {
+      const y = baseY + Math.sin(x * 0.02 + band * 2 + rand() * 0.2) * AURORA_WAVE;
+      const g = ctx.createLinearGradient(0, y, 0, y + AURORA_HEIGHT);
+      g.addColorStop(0, `rgba(${rgb},${AURORA_ALPHA})`);
+      g.addColorStop(1, `rgba(${rgb},0)`);
       ctx.fillStyle = g;
-      ctx.fillRect(x, y, 8, 110);
+      ctx.fillRect(x, y, AURORA_STRIP, AURORA_HEIGHT);
     }
-  }
+  });
 }
 
 function nebula(ctx, rand) {
