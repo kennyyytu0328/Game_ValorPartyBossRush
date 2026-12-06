@@ -168,6 +168,41 @@ export const SCENE_RECIPES = Object.freeze({
     liquidColor: 0x88a0f0,
     ringColor: 0x4a5fd0,
   }),
+  // Chapter 4: three dark purple voids sharing a violet dominant. Each leans on other secondaries: the gargoyle's
+  // bastion burns ember orange over teal stone-light, the assassin's alley cuts crimson against cold cyan with a
+  // poison-green accent, the mage's nebula (below) pairs blue with gold. Fog stays dark and near the dominant.
+  'abyss-gargoyle': freezeRecipe({
+    tone: 'dark',
+    dominant: 0x5a2fa4,
+    secondaryA: 0x2fc8b0,
+    secondaryB: 0xff7a30,
+    accent: 0xe03a7a,
+    skyTop: 0x0e0a24,
+    skyHorizon: 0x2c1a56,
+    key: { color: 0xffc08a, intensity: 2.6 },
+    fill: { sky: 0x8a7cff, ground: 0x341c62, intensity: 2.8 },
+    rim: { color: 0xff7a30, intensity: 1.0 },
+    fogDensity: 0.028,
+    particleColor: 0xffa860,
+    liquidColor: 0x2fc8b0,
+    ringColor: 0xff9a50,
+  }),
+  'abyss-assassin': freezeRecipe({
+    tone: 'dark',
+    dominant: 0x6a34b0,
+    secondaryA: 0xc8284a,
+    secondaryB: 0x3ad0f0,
+    accent: 0x9aee4a,
+    skyTop: 0x0a0820,
+    skyHorizon: 0x261648,
+    key: { color: 0xffc8b4, intensity: 2.4 },
+    fill: { sky: 0x7a86ff, ground: 0x2c1858, intensity: 2.8 },
+    rim: { color: 0x3ad0f0, intensity: 1.1 },
+    fogDensity: 0.03,
+    particleColor: 0xb0f070,
+    liquidColor: 0x3ad0f0,
+    ringColor: 0x5ae0ff,
+  }),
   // Dark purple void: cyan-blue nebula and starlight, gold runes, coral-pink accent.
   'void-mage': freezeRecipe({
     tone: 'dark',

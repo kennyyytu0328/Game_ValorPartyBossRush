@@ -20,7 +20,7 @@ const BATTLE_HEROES = 5;
 const BATTLE_MINIONS = 6;
 const OVERLAY_MESHES_PER_RING = 2; // the ring and its dark backing
 const FOCUSED_UNITS = 2; // the boss, and one hero it targets
-const SAMPLES = ['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', 'lava-colossus', 'flame-shaman', 'magma-dragon', 'frost-yeti', 'ice-lich', 'frost-wyrm'];
+const SAMPLES = ['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', 'lava-colossus', 'flame-shaman', 'magma-dragon', 'frost-yeti', 'ice-lich', 'frost-wyrm', 'abyss-gargoyle', 'abyss-assassin'];
 
 beforeAll(stubCanvas);
 afterAll(unstubCanvas);
@@ -141,11 +141,5 @@ describe('sample arena budget', () => {
     const env = buildArenaEnvironment(new Scene(), id);
     expect(env.root).toBeDefined();
     for (const name of ['pulseSpellLight', 'setThreat', 'update']) expect(typeof env[name]).toBe('function');
-  });
-
-  it('a legacy arena still builds without a recipe', () => {
-    const scene = new Scene();
-    expect(() => buildArenaEnvironment(scene, 'abyss-gargoyle')).not.toThrow();
-    expect(countTree(scene).meshes).toBeGreaterThan(0);
   });
 });

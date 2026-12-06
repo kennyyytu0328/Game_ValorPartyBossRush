@@ -12,17 +12,13 @@ const PROJ_VOID = 0xd946ef;
 // looks from the hero side towards the boss, so a tall prop in that strip would hide a stand position.
 export const PROP_KEEP_OUT = 6.0;
 
-const VOID_ROCK = 0x9a88b8;
-const VOID_ROCK_GLOW = 0xa21caf;
-const VOID_ORCHID = 0xd946ef;
 // The pool keeps the glow and drift of the star pool it replaced; its colours come from the scene recipe.
 const POOL_EMISSIVE = 0.9;
 const POOL_FLOW = 0.05;
+const DIM_POOL_EMISSIVE = 0.5; // the two lesser voids glow less: a bright pool over a dark floor reads as a flat sheet
 const VOID_POOL = { shape: 'pond', at: [9.0, -7.4], emissiveIntensity: POOL_EMISSIVE, flowSpeed: POOL_FLOW };
 // Fresh arrays per call so no two bosses share a mutable spot list.
 const voidLanternSpots = () => [[-6.0, -3.8], [6.0, -3.8], [-6.8, 3.0], [6.8, 3.0], [-4.2, -7.2], [4.2, -7.2]];
-const VOID_LANTERNS_SMALL = 4;
-const VOID_LANTERNS_BIG = 6;
 
 const LAVA_EMISSIVE = 1.1;
 const LAVA_FLOW = 0.1;
@@ -45,12 +41,6 @@ const CALM_FEEL = { emissiveIntensity: CALM_EMISSIVE, flowSpeed: CALM_FLOW };
 // ([x, z], world units), a river has `arc` (canvas units, see stream-arc.js). The liquid's
 // colours then come from the recipe (liquidColor), never from this row. A placement may override the feel.
 const liquid = (kind, placement = {}) => ({ kind, ...(LIQUID_FEEL[kind] ?? CALM_FEEL), ...placement });
-
-// Each factory returns fresh arrays so no two bosses share a mutable spot list.
-const volcanicRockSpots = () => [
-  [-9.0, -5.5, 1.7], [-5.2, -9.0, 1.9], [5.4, -8.8, 1.9], [9.2, -5.0, 1.65],
-  [-9.8, 1.4, 1.45], [9.8, 1.6, 1.45], [0, -10.2, 2.1],
-];
 
 const MEADOW_STREAM = { shape: 'river', arc: STREAM_ARC };
 
@@ -124,7 +114,7 @@ const voidMageProps = () => [
       [-12.0, -3.4, 1.0, 4.2], [12.0, -1.0, 1.0, 4.2],
     ],
   },
-  { kind: 'lanterns', spots: voidLanternSpots().slice(0, VOID_LANTERNS_BIG), color: 'secondaryB' },
+  { kind: 'lanterns', spots: voidLanternSpots(), color: 'secondaryB' },
 ];
 
 // Spore cave of stage 1-2. Spots are [x, z, scale]; a pond sits back-left, so no solid prop stands within
@@ -312,9 +302,62 @@ const wyrmProps = () => [
   pines([[-6.4, -10.4, 1.2], [10.4, -4.8, 1.1], [2.8, -11.4, 1.0], [-12.6, -0.4, 1.1], [-8.6, 8.4, 1.0]]),
 ];
 
-const voidProps = (lanternCount) => [
-  { kind: 'rocks', spots: volcanicRockSpots(), color: VOID_ROCK, accent: VOID_ROCK_GLOW, texture: 'stone' },
-  { kind: 'lanterns', spots: voidLanternSpots().slice(0, lanternCount), color: VOID_ORCHID },
+// Dark voids of stage 4-1 and 4-2 (the mage's is above). Spots are [x, z, scale]; ruins add [rotation, kind], shards
+// [height], banners [x, z, rotation], braziers and lanterns [x, z]. Solid props stand at least 5.2 clear of the pool.
+// The gargoyle's bastion is ruined stone and ember light; the assassin's alley is crystal, shards and poison fungus.
+const GARGOYLE_POOL = { shape: 'pond', at: [-10.2, -5.6], emissiveIntensity: DIM_POOL_EMISSIVE, flowSpeed: POOL_FLOW };
+const ASSASSIN_POOL = { shape: 'pond', at: [10.6, -3.4], emissiveIntensity: DIM_POOL_EMISSIVE, flowSpeed: POOL_FLOW };
+
+const gargoyleProps = () => [
+  { kind: 'backdrop', shape: 'pillars' },
+  {
+    kind: 'rocks',
+    spots: [[9.6, -5.2, 1.4], [4.6, -9.8, 1.3], [-2.4, -10.8, 1.4], [10.8, 1.8, 1.3], [-10.4, 5.4, 1.2], [9.4, 7.0, 1.0]],
+    color: 'dominant',
+    texture: 'stone',
+  },
+  {
+    kind: 'ruins',
+    spots: [
+      [0, -11.8, 1.4, 0, 'arch'], [-4.6, -10.6, 1.2, 0.3, 'pillar'], [7.6, -8.0, 1.2, 0.3, 'pillar'],
+      [11.0, -1.6, 1.1, 0.8, 'pillar'], [-11.4, 2.8, 1.1, 0.4, 'pillar'], [8.8, 6.4, 1.0, 0.5, 'pillar'],
+      [-7.6, 8.0, 1.0, 0.2, 'pillar'],
+    ],
+  },
+  {
+    kind: 'stalagmites',
+    spots: [[-6.0, -9.8, 1.2], [2.6, -10.2, 1.2], [11.4, -3.8, 1.1], [-11.6, 0.8, 1.0], [10.0, 4.4, 1.0]],
+    color: 'dominant',
+  },
+  { kind: 'braziers', spots: [[6.0, -4.0], [-6.4, -1.6], [6.6, 3.4], [-6.6, 3.4]] },
+  { kind: 'banners', spots: [[-5.0, -8.2, 0.4], [4.0, -9.2, 0.2], [8.2, -6.6, -0.5], [-8.6, 2.8, 1.1]] },
+];
+
+const assassinProps = () => [
+  { kind: 'backdrop', shape: 'peaks' },
+  {
+    kind: 'rocks',
+    spots: [[-9.4, -4.8, 1.4], [-4.6, -9.8, 1.3], [3.0, -10.6, 1.3], [-10.8, 1.6, 1.2], [10.4, 5.6, 1.1], [-8.6, 7.2, 1.0]],
+    color: 'dominant',
+    texture: 'stone',
+  },
+  {
+    kind: 'crystals',
+    spots: [[-6.8, -8.6, 1.3], [-11.2, -0.4, 1.2], [1.0, -10.8, 1.1], [5.2, -9.6, 1.1], [-8.0, 4.6, 1.0], [9.6, 4.6, 1.0]],
+  },
+  {
+    kind: 'shards',
+    spots: [
+      [-6.4, -3.8, 0.9, 3.2], [-10.2, 3.0, 1.0, 3.6], [-2.8, -9.4, 0.8, 2.8], [4.8, -8.4, 0.8, 3.0],
+      [7.0, 3.0, 0.8, 2.6], [-12.0, -1.6, 1.0, 4.0],
+    ],
+  },
+  {
+    kind: 'mushrooms',
+    color: 'accent',
+    spots: [[-5.0, -8.4, 1.5], [-9.0, -0.8, 1.3], [2.8, -9.0, 1.4], [-7.4, 6.4, 1.1], [8.6, 6.2, 1.0]],
+  },
+  { kind: 'lanterns', spots: [[-6.0, -3.8], [6.4, 1.0], [-6.6, 3.4], [-3.0, -7.4]], color: 'secondaryB' },
 ];
 
 const bossRecord = (model, ranged, projColor, liquidSpec, props) => ({
@@ -331,8 +374,8 @@ export const BOSS_LOOK = {
   'frost-yeti': bossRecord('frost-yeti', false, PROJ_FROST, liquid('ice', YETI_POOL), yetiProps()),
   'ice-lich': bossRecord('ice-lich', true, PROJ_FROST, liquid('ice', LICH_POOL), lichProps()),
   'frost-wyrm': bossRecord('frost-wyrm', true, PROJ_FROST, liquid('ice', WYRM_POOL), wyrmProps()),
-  'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_VOID, 'void', voidProps(VOID_LANTERNS_SMALL)),
-  'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_VOID, 'void', voidProps(VOID_LANTERNS_SMALL)),
+  'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_VOID, liquid('void', GARGOYLE_POOL), gargoyleProps()),
+  'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_VOID, liquid('void', ASSASSIN_POOL), assassinProps()),
   'void-mage': bossRecord('void-mage', true, PROJ_VOID, liquid('void', VOID_POOL), voidMageProps()),
 };
 

@@ -23,6 +23,7 @@ import { CHAPTER_TRACKS } from '../../src/ui/audio/bgm.js';
 const TRACK_STEPS = 8;
 const CHAPTER_2 = ['lava-colossus', 'flame-shaman', 'magma-dragon'];
 const CHAPTER_3 = ['frost-yeti', 'ice-lich', 'frost-wyrm'];
+const CHAPTER_4 = ['abyss-gargoyle', 'abyss-assassin', 'void-mage'];
 const MINION_IDS = [...new Set(BOSSES.flatMap((b) => Object.keys(b.minions ?? {})))];
 
 describe('boss appearance tables', () => {
@@ -82,7 +83,7 @@ describe('arena prop placement', () => {
     }
   });
 
-  const SCENES = ['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3];
+  const SCENES = ['stone-golem', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, ...CHAPTER_4];
   // A pond reaches about 3 x 1.27 out and its shore 1.25 further; a solid prop must stand clear of both.
   const POND_CLEARANCE = 5.2;
   const GROUND_COVER = ['grass', 'flowers', 'backdrop', 'shafts'];
@@ -98,7 +99,7 @@ describe('arena prop placement', () => {
     else expect(Object.keys(arc).sort()).toEqual(['from', 'radius', 'to']);
   });
 
-  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3])('%s keeps solid props off its pond and shore', (id) => {
+  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, 'abyss-gargoyle', 'abyss-assassin'])('%s keeps solid props off its pond and shore', (id) => {
     const { at } = BOSS_LOOK[id].liquid;
     for (const prop of BOSS_LOOK[id].props.filter((p) => !GROUND_COVER.includes(p.kind))) {
       for (const [x, z] of prop.spots) {
@@ -202,6 +203,37 @@ describe('chapter 3 arenas', () => {
   });
 });
 
+describe('chapter 4 arenas', () => {
+  const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
+
+  it.each(CHAPTER_4)('%s has a void pond on the recipe path', (id) => {
+    const { kind, shape } = BOSS_LOOK[id].liquid;
+    expect([kind, shape]).toEqual(['void', 'pond']);
+  });
+
+  it.each(CHAPTER_4)('%s has at least four prop kinds', (id) => {
+    expect(new Set(kindsOf(id)).size).toBeGreaterThanOrEqual(4);
+  });
+
+  it('the three scenes have different scenery, backdrops and pond spots', () => {
+    expect(new Set(CHAPTER_4.map((id) => kindsOf(id).sort().join())).size).toBe(3);
+    expect(new Set(CHAPTER_4.map((id) => BOSS_LOOK[id].props.find((p) => p.kind === 'backdrop').shape)).size).toBe(3);
+    expect(new Set(CHAPTER_4.map((id) => BOSS_LOOK[id].liquid.at.join())).size).toBe(3);
+  });
+
+  it('each scene has its own ground seeds', () => {
+    const rows = CHAPTER_4.map((id) => GROUND_THEMES[id]);
+    expect(new Set(rows.map((r) => r.seed)).size).toBe(3);
+    expect(new Set(rows.map((r) => r.slabSeed)).size).toBe(3);
+  });
+
+  it('the two lesser pools glow less than the mage pool', () => {
+    ['abyss-gargoyle', 'abyss-assassin'].forEach((id) => {
+      expect(BOSS_LOOK[id].liquid.emissiveIntensity, id).toBeLessThan(BOSS_LOOK['void-mage'].liquid.emissiveIntensity);
+    });
+  });
+});
+
 describe('boss arena textures', () => {
   it.each(Object.keys(BOSS_LOOK))('%s liquid and prop textures are kinds that are actually drawn', (id) => {
     expect(LIQUID_KINDS).toContain(BOSS_LOOK[id].liquid.kind);
@@ -223,6 +255,7 @@ describe('ground painters', () => {
     expect(GROUND_THEMES['goblin-chief'].layout).toBe('camp');
     CHAPTER_2.forEach((id) => expect(GROUND_THEMES[id].layout, id).toBe('basalt'));
     CHAPTER_3.forEach((id) => expect(GROUND_THEMES[id].layout, id).toBe('snow'));
+    CHAPTER_4.forEach((id) => expect(GROUND_THEMES[id].layout, id).toBe('void'));
   });
 });
 
@@ -275,7 +308,7 @@ function hexLikePaths(node, path = []) {
 
 describe('recipe scenes take every colour from their recipe', () => {
   it('includes the samples and chapter 1', () => {
-    expect(RECIPE_SCENES).toEqual(expect.arrayContaining(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3]));
+    expect(RECIPE_SCENES).toEqual(expect.arrayContaining(['stone-golem', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, ...CHAPTER_4]));
   });
 
   it('the guard itself catches a hex hidden in a spot tuple', () => {

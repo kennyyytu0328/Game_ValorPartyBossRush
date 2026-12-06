@@ -89,9 +89,9 @@ describe('neutral colours', () => {
 });
 
 describe('scene recipes', () => {
-  it('holds the samples, chapters 1 to 3 and the hub', () => {
+  it('holds every chapter and the hub', () => {
     expect(Object.keys(SCENE_RECIPES).sort()).toEqual([
-      'flame-shaman', 'frost-wyrm', 'frost-yeti', 'goblin-chief', 'hub', 'ice-lich', 'lava-colossus', 'magma-dragon', 'spore-king',
+      'abyss-assassin', 'abyss-gargoyle', 'flame-shaman', 'frost-wyrm', 'frost-yeti', 'goblin-chief', 'hub', 'ice-lich', 'lava-colossus', 'magma-dragon', 'spore-king',
       'stone-golem', 'void-mage',
     ]);
     expect(SCENE_RECIPES['stone-golem'].tone).toBe('bright');
@@ -314,5 +314,41 @@ describe('chapter 3 recipes', () => {
 
   it('paint no sky motif (battles paint no sky; the aurora belongs to the map)', () => {
     CHAPTER_3.forEach((id) => expect(SCENE_RECIPES[id].skyMotif, id).toBeUndefined());
+  });
+});
+
+describe('chapter 4 recipes', () => {
+  const CHAPTER_4 = ['abyss-gargoyle', 'abyss-assassin', 'void-mage'];
+  const DOMINANT_MAX_GAP = 30;
+  const SECONDARY_MIN_GAP = 25;
+  const FOG_MAX_DENSITY = 0.035;
+  const HORIZON_MAX_CHANNEL = 0x70;
+  const pairs = CHAPTER_4.flatMap((a, i) => CHAPTER_4.slice(i + 1).map((b) => [a, b]));
+
+  it('are all dark', () => {
+    expect(CHAPTER_4.map((id) => SCENE_RECIPES[id].tone)).toEqual(['dark', 'dark', 'dark']);
+  });
+
+  it.each(pairs)('%s and %s share the chapter dominant within 30 degrees (neutral: by luminance)', (a, b) => {
+    const [x, y] = [SCENE_RECIPES[a].dominant, SCENE_RECIPES[b].dominant];
+    if (isNeutral(x) || isNeutral(y)) expect(apart(x, y, DOMINANT_MAX_GAP + 1)).toBe(false);
+    else expect(hueDistance(x, y)).toBeLessThanOrEqual(DOMINANT_MAX_GAP);
+  });
+
+  it.each(pairs)('%s and %s differ by 25 degrees in secondaryA or secondaryB', (a, b) => {
+    const [x, y] = [SCENE_RECIPES[a], SCENE_RECIPES[b]];
+    expect(apart(x.secondaryA, y.secondaryA, SECONDARY_MIN_GAP) || apart(x.secondaryB, y.secondaryB, SECONDARY_MIN_GAP)).toBe(true);
+  });
+
+  it('keeps the fog dark and thin so the horizon does not tint the floor', () => {
+    CHAPTER_4.forEach((id) => {
+      const { skyHorizon, fogDensity } = SCENE_RECIPES[id];
+      channels(skyHorizon).forEach((c) => expect(c, id).toBeLessThanOrEqual(HORIZON_MAX_CHANNEL));
+      expect(fogDensity, id).toBeLessThanOrEqual(FOG_MAX_DENSITY);
+    });
+  });
+
+  it('paint no sky motif (battles paint no sky)', () => {
+    ['abyss-gargoyle', 'abyss-assassin'].forEach((id) => expect(SCENE_RECIPES[id].skyMotif, id).toBeUndefined());
   });
 });

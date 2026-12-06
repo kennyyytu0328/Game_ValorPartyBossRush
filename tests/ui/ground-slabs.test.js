@@ -67,7 +67,8 @@ const bumpMoves = (layout, scene) => {
 
 describe.each([['meadow', 'stone-golem'], ['void', 'void-mage'], ['cave', 'spore-king'], ['camp', 'goblin-chief'],
   ['basalt', 'lava-colossus'], ['basalt', 'flame-shaman'], ['basalt', 'magma-dragon'],
-  ['snow', 'frost-yeti'], ['snow', 'ice-lich'], ['snow', 'frost-wyrm']])('slabsFor(%s)', (layout, id) => {
+  ['snow', 'frost-yeti'], ['snow', 'ice-lich'], ['snow', 'frost-wyrm'],
+  ['void', 'abyss-gargoyle'], ['void', 'abyss-assassin']])('slabsFor(%s)', (layout, id) => {
   const scene = sceneOf(id);
 
   it('is deterministic', () => {
@@ -132,7 +133,7 @@ function strictContext(log) {
   });
 }
 
-describe.each(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', 'lava-colossus', 'flame-shaman', 'magma-dragon', 'frost-yeti', 'ice-lich', 'frost-wyrm'])('%s painters use the canvas correctly', (id) => {
+describe.each(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', 'lava-colossus', 'flame-shaman', 'magma-dragon', 'frost-yeti', 'ice-lich', 'frost-wyrm', 'abyss-gargoyle', 'abyss-assassin'])('%s painters use the canvas correctly', (id) => {
   const layout = GROUND_THEMES[id].layout;
   const scene = {
     ...sceneOf(id), props: BOSS_LOOK[id].props,
@@ -195,7 +196,7 @@ describe('the bump texture is cached per scene', () => {
   });
 
   it('two scenes on one layout with different slab seeds get different bump textures', () => {
-    // No two real rows share a layout yet, so add a twin of the void row: same layout, other stones.
+    // Add a twin of the void row: same layout, other stones.
     GROUND_THEMES['void-twin'] = { seed: 1313, slabSeed: 4313, layout: 'void' };
     try {
       const own = createArenaBumpTexture('void-mage');
@@ -207,9 +208,9 @@ describe('the bump texture is cached per scene', () => {
     }
   });
 
-  it('keeps one shared bump for the legacy classic scenes', () => {
-    expect(createArenaBumpTexture('abyss-gargoyle')).toBe(createArenaBumpTexture('abyss-assassin'));
-    expect(createArenaBumpTexture('abyss-gargoyle')).toBe(createArenaBumpTexture());
+  it('gives each scene on the void layout its own bump', () => {
+    const bumps = ['void-mage', 'abyss-gargoyle', 'abyss-assassin'].map((id) => createArenaBumpTexture(id));
+    expect(new Set(bumps).size).toBe(3);
   });
 });
 
