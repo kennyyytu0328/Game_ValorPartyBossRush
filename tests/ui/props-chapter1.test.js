@@ -187,12 +187,6 @@ describe('braziers', () => {
       expect(flame.material.emissiveIntensity).toBeGreaterThan(0.5);
     });
   });
-
-  it('without a recipe the legacy brazier still builds', () => {
-    const { root, anim } = build('braziers', BRAZIERS, undefined);
-    expect(anim.flames).toHaveLength(BRAZIERS.spots.length);
-    expect(countTree(root).meshes).toBeGreaterThan(0);
-  });
 });
 
 describe('the chapter 1 props do not depend on Math.random', () => {

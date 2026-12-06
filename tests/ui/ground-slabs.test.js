@@ -26,7 +26,6 @@ const sceneOf = (id, overrides = {}) => ({
   seed: GROUND_THEMES[id].seed,
   slabSeed: GROUND_THEMES[id].slabSeed,
   liquid: BOSS_LOOK[id].liquid,
-  colors: null,
   recipe: sceneRecipe(id),
   ...overrides,
 });
@@ -173,7 +172,7 @@ describe('GROUND_THEMES rows do not share stones', () => {
   });
 
   it('every flagstone layout row has a numeric slabSeed', () => {
-    for (const [id, row] of rows.filter(([, r]) => r.layout !== 'classic')) {
+    for (const [id, row] of rows) {
       expect(Number.isInteger(row.slabSeed), id).toBe(true);
     }
   });

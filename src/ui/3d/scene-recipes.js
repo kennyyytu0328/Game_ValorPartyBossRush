@@ -248,6 +248,12 @@ export function roleColour(recipe, role) {
   return recipe[role];
 }
 
+// The one guard for code that needs a recipe: every arena prop and cached build takes its colours from it.
+export function requireRecipe(recipe, what) {
+  if (!recipe) throw new Error(`missing appearance: ${what} need a scene recipe`);
+  return recipe;
+}
+
 export function sceneRecipe(id) {
   const recipe = SCENE_RECIPES[id];
   if (!recipe) throw new Error(`missing appearance: scene ${id}`);

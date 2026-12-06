@@ -15,7 +15,7 @@ import {
 } from '../vendor/three-slim.js';
 import { HERO_BY_ID } from '../../../data/heroes.js';
 import { BOSS_BY_ID } from '../../../data/bosses.js';
-import { createArenaBumpTexture, createSurfaceTexture, createTitleFloorTexture } from '../textures.js';
+import { createSurfaceTexture, createTitleBumpTexture, createTitleFloorTexture } from '../textures.js';
 import { createEnemyModel, createHeroModel } from '../models.js';
 import { HUB_SCENE } from '../palette.js';
 import {
@@ -44,7 +44,7 @@ export function createTitleShowcase({ container }) {
 
   // 1024px Grand Obsidian & Gold Arcane Sanctuary floor with bump relief
   const titleTex = createTitleFloorTexture();
-  const titleBump = createArenaBumpTexture();
+  const titleBump = createTitleBumpTexture();
   const floor = new Mesh(
     new CircleGeometry(16, 48),
     new MeshStandardMaterial({ map: titleTex, bumpMap: titleBump, bumpScale: 0.14, roughness: 0.78, metalness: 0.14 }),

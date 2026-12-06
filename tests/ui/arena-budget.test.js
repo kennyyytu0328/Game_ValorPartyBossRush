@@ -6,7 +6,7 @@ import { clearGeometryCache } from '../../src/ui/3d/props/geometry-cache.js';
 import { createTelegraph, markerStyleFor } from '../../src/ui/3d/markers.js';
 import { SCENE_RECIPES } from '../../src/ui/3d/scene-recipes.js';
 import { createEnemyModel, createHeroModel } from '../../src/ui/3d/models.js';
-import { BOSS_BY_ID } from '../../src/data/bosses.js';
+import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
 import { HEROES } from '../../src/data/heroes.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
@@ -20,7 +20,7 @@ const BATTLE_HEROES = 5;
 const BATTLE_MINIONS = 6;
 const OVERLAY_MESHES_PER_RING = 2; // the ring and its dark backing
 const FOCUSED_UNITS = 2; // the boss, and one hero it targets
-const SAMPLES = ['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', 'lava-colossus', 'flame-shaman', 'magma-dragon', 'frost-yeti', 'ice-lich', 'frost-wyrm', 'abyss-gargoyle', 'abyss-assassin'];
+const BOSS_IDS = BOSSES.map((boss) => boss.id);
 
 beforeAll(stubCanvas);
 afterAll(unstubCanvas);
@@ -91,14 +91,14 @@ function battleOf(id) {
 }
 
 describe('whole-battle budget', () => {
-  it.each(SAMPLES)('%s: arena + boss + five heaviest heroes + minions stays inside the battle budget', (id) => {
+  it.each(BOSS_IDS)('%s: arena + boss + five heaviest heroes + minions stays inside the battle budget', (id) => {
     const { battle } = battleOf(id);
     expect(battle.triangles).toBeLessThanOrEqual(BATTLE_TRIANGLES);
     expect(battle.meshes).toBeLessThanOrEqual(BATTLE_MESHES);
     expect(battle.meshes + battle.shadowCasters).toBeLessThanOrEqual(BATTLE_DRAW_CALLS);
   });
 
-  it.each(SAMPLES)('%s: the whole battle counts the unit rings and the danger circle that a unit count leaves out', (id) => {
+  it.each(BOSS_IDS)('%s: the whole battle counts the unit rings and the danger circle that a unit count leaves out', (id) => {
     const {
       battle, rigs, unitsOut, markers, overlaysIn,
     } = battleOf(id);
@@ -112,7 +112,7 @@ describe('whole-battle budget', () => {
 });
 
 describe('sample arena budget', () => {
-  it.each(SAMPLES)('%s stays inside the arena budget', (id) => {
+  it.each(BOSS_IDS)('%s stays inside the arena budget', (id) => {
     const scene = new Scene();
     buildArenaEnvironment(scene, id);
     const { triangles, meshes, shadowCasters } = countTree(scene);
@@ -121,7 +121,7 @@ describe('sample arena budget', () => {
     expect(shadowCasters).toBeLessThanOrEqual(MAX_CASTERS);
   });
 
-  it.each(SAMPLES)('%s is built identically twice (no Math.random in props)', (id) => {
+  it.each(BOSS_IDS)('%s is built identically twice (no Math.random in props)', (id) => {
     const first = new Scene();
     const second = new Scene();
     buildArenaEnvironment(first, id);
@@ -129,7 +129,7 @@ describe('sample arena budget', () => {
     expect(countTree(second)).toEqual(countTree(first));
   });
 
-  it.each(SAMPLES)('%s is built identically twice, position and colour arrays included', (id) => {
+  it.each(BOSS_IDS)('%s is built identically twice, position and colour arrays included', (id) => {
     const first = contentOf(buildArena(id));
     clearGeometryCache();
     const second = contentOf(buildArena(id));
@@ -137,7 +137,7 @@ describe('sample arena budget', () => {
     expect(second).toEqual(first);
   });
 
-  it.each(SAMPLES)('%s returns every field the battle scene uses', (id) => {
+  it.each(BOSS_IDS)('%s returns every field the battle scene uses', (id) => {
     const env = buildArenaEnvironment(new Scene(), id);
     expect(env.root).toBeDefined();
     for (const name of ['pulseSpellLight', 'setThreat', 'update']) expect(typeof env[name]).toBe('function');

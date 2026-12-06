@@ -9,7 +9,7 @@ import {
 import { SCENE_RECIPES, ROLE_NAMES } from '../../src/ui/3d/scene-recipes.js';
 import { ENEMY_BUILDERS } from '../../src/ui/3d/models.js';
 import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
-import { ENV_PRESETS, PROP_BUILDERS } from '../../src/ui/3d/environments.js';
+import * as environments from '../../src/ui/3d/environments.js';
 import {
   GROUND_THEMES, GROUND_PAINTERS, SURFACE_KINDS, LIQUID_KINDS, createArenaGroundTexture, createLiquidTexture, liquidPalette,
 } from '../../src/ui/3d/textures.js';
@@ -20,6 +20,7 @@ import { PROJ_STYLE } from '../../src/ui/3d/battle-scene.js';
 import { BOSS_THEME } from '../../src/ui/3d/showcase.js';
 import { CHAPTER_TRACKS } from '../../src/ui/audio/bgm.js';
 
+const { PROP_BUILDERS } = environments;
 const TRACK_STEPS = 8;
 const CHAPTER_2 = ['lava-colossus', 'flame-shaman', 'magma-dragon'];
 const CHAPTER_3 = ['frost-yeti', 'ice-lich', 'frost-wyrm'];
@@ -29,8 +30,9 @@ const MINION_IDS = [...new Set(BOSSES.flatMap((b) => Object.keys(b.minions ?? {}
 describe('boss appearance tables', () => {
   it.each(BOSSES.map((b) => b.id))('%s has a complete appearance record', (id) => {
     expect(BOSS_LOOK[id]).toBeDefined();
-    expect(ENV_PRESETS[id] ?? SCENE_RECIPES[id]).toBeDefined();
+    expect(SCENE_RECIPES[id]).toBeDefined();
     expect(GROUND_THEMES[id]).toBeDefined();
+    expect(GROUND_THEMES[id].layout).not.toBe('classic');
     expect(BOSS_THEME[id]).toBeDefined();
     expect(typeof ENEMY_BUILDERS[BOSS_LOOK[id].model]).toBe('function');
   });
@@ -48,6 +50,25 @@ describe('boss appearance tables', () => {
   it.each(MINION_IDS)('minion %s has a look and a builder', (id) => {
     expect(MINION_LOOK[id]).toBeDefined();
     expect(typeof ENEMY_BUILDERS[MINION_LOOK[id].model]).toBe('function');
+  });
+});
+
+describe('the legacy single-hue arena path is gone', () => {
+  it('environments.js exports no ENV_PRESETS', () => {
+    expect(environments.ENV_PRESETS).toBeUndefined();
+  });
+
+  it('no ground layout is called classic', () => {
+    expect(Object.keys(GROUND_PAINTERS)).not.toContain('classic');
+    expect(() => paintGround('classic', {}, 1, {})).toThrow('unknown ground layout: classic');
+  });
+
+  it('every scene in the game has a recipe, a layout and a prop list', () => {
+    BOSSES.forEach(({ id }) => {
+      expect(SCENE_RECIPES[id], id).toBeDefined();
+      expect(GROUND_THEMES[id], id).toBeDefined();
+      expect(BOSS_LOOK[id].props.length, id).toBeGreaterThan(0);
+    });
   });
 });
 

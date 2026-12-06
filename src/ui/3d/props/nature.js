@@ -1,62 +1,36 @@
 import {
   BufferGeometry,
   CylinderGeometry,
-  DodecahedronGeometry,
   Float32BufferAttribute,
-  Group,
   IcosahedronGeometry,
-  MeshStandardMaterial,
   TorusGeometry,
 } from '../vendor/three-slim.js';
-import { addShadowMesh } from '../model-parts.js';
 import { jitter, lathe } from '../model-kit.js';
 import { mixHex } from '../palette.js';
 import { BLACK, SEED_RANGE, TAU, WHITE } from '../constants.js';
-import { createSurfaceTexture } from '../textures.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
 import { mergedMesh, mergeParts, propRand, settle, vary } from '../merge.js';
 
-const FALLBACK_GREEN = 0x4f9a3a;
-const BARK = 0x6b4b38;
 const BARK_DARKEN = 0.68;
-const CUT_WOOD = 0xd2b283;
 const CUT_WOOD_LIGHTEN = 0.08;
 const RING_MIX = 0.5;
 
-// Pale wood of flower centres, stump tops and log ends. A recipe scene takes it from its warm secondary;
-// only the legacy path (no recipe) keeps the fixed colours.
+// Pale wood of flower centres, stump tops and log ends, taken from the scene's warm secondary.
 function woodColours(recipe, bark) {
-  if (!recipe) return { cut: CUT_WOOD, ring: mixHex(CUT_WOOD, BARK, RING_MIX) };
   const cut = mixHex(recipe.secondaryA, WHITE, CUT_WOOD_LIGHTEN);
   return { cut, ring: mixHex(cut, bark, RING_MIX) };
 }
 
-export function buildStylizedTree(x, z, scale = 1) {
-  const g = new Group();
-  g.position.set(x, 0, z);
-  const leafTex = createSurfaceTexture('foliage');
-  const trunkMat = new MeshStandardMaterial({ color: 0x6b4b38, roughness: 0.9, flatShading: true });
-  const leafMatA = new MeshStandardMaterial({ color: 0xb8f0c8, map: leafTex, bumpMap: leafTex, bumpScale: 0.08, roughness: 0.78, flatShading: true });
-  const leafMatB = new MeshStandardMaterial({ color: 0xd9ffe2, map: leafTex, bumpMap: leafTex, bumpScale: 0.08, roughness: 0.74, flatShading: true });
-  addShadowMesh(g, new CylinderGeometry(0.18 * scale, 0.32 * scale, 1.8 * scale, 6), trunkMat, 0, 0.9 * scale, 0);
-  addShadowMesh(g, new DodecahedronGeometry(1.15 * scale, 0), leafMatA, 0, 2.2 * scale, 0, 0.2, 0.4, 0.1);
-  addShadowMesh(g, new DodecahedronGeometry(0.85 * scale, 0), leafMatB, 0.5 * scale, 2.75 * scale, 0.2 * scale, 0.5, 0.2, 0.3);
-  addShadowMesh(g, new DodecahedronGeometry(0.75 * scale, 0), leafMatB, -0.55 * scale, 2.55 * scale, -0.2 * scale, 0.1, 0.9, 0.2);
-  return g;
-}
-
 // ---------------------------------------------------------------- shared helpers
 
-const dominantOf = (recipe) => recipe?.dominant ?? FALLBACK_GREEN;
-
 function leafColours(recipe) {
-  const green = dominantOf(recipe);
-  const warm = recipe ? recipe.secondaryA : green;
+  const green = recipe.dominant;
+  const warm = recipe.secondaryA;
   return {
     deep: mixHex(green, BLACK, 0.5),
     dark: mixHex(green, BLACK, 0.25),
     mid: green,
-    light: mixHex(mixHex(green, recipe?.key.color ?? WHITE, 0.35), WHITE, 0.12),
+    light: mixHex(mixHex(green, recipe.key.color, 0.35), WHITE, 0.12),
     sunny: mixHex(green, warm, 0.45),
   };
 }
@@ -131,7 +105,6 @@ const PATCH_RADIUS = 0.75;
 const OFF_COLOUR_SHARE = 0.3;
 
 function bloomPalette(recipe) {
-  if (!recipe) return [0xff7a8a, 0xb36ae0, 0xf5e6c8];
   return [recipe.accent, recipe.particleColor, mixHex(recipe.secondaryA, WHITE, 0.65), recipe.secondaryB];
 }
 
@@ -152,7 +125,7 @@ function flowerPatches(params, recipe) {
   const rand = propRand('flowers', params);
   const stem = leafColours(recipe);
   const palette = bloomPalette(recipe);
-  const { cut: centre } = woodColours(recipe, BARK);
+  const { cut: centre } = woodColours(recipe, mixHex(recipe.secondaryA, BLACK, BARK_DARKEN));
   return params.spots.flatMap(([x, z, scale], patch) => {
     const patchBloom = palette[patch % palette.length];
     const count = FLOWERS_MIN + Math.floor(rand() * FLOWERS_SPREAD);
@@ -204,7 +177,7 @@ export function addStumps(root, params, _anim, recipe) {
   const geometry = cachedBuild(recipe, keyOf('stumps', params), () => {
     const rand = propRand('stumps', params);
     const moss = leafColours(recipe).dark;
-    const bark = mixHex(recipe ? recipe.secondaryA : BARK, BLACK, BARK_DARKEN);
+    const bark = mixHex(recipe.secondaryA, BLACK, BARK_DARKEN);
     const wood = woodColours(recipe, bark);
     return mergeParts(params.spots.flatMap(([x, z, scale, rotation = 0, kind = 'stump']) => {
       const pieces = kind === 'log' ? logPieces(scale, bark, moss, wood) : stumpPieces(rand, scale, bark, moss, wood);
@@ -236,10 +209,6 @@ function treePieces(rand, [x, z, scale], colours, bark) {
 }
 
 export function addTrees(root, params, _anim, recipe) {
-  if (!recipe) {
-    for (const [x, z, s] of params.spots) root.add(buildStylizedTree(x, z, s));
-    return;
-  }
   const { trunk, crown } = cachedBuild(recipe, keyOf('trees', params), () => {
     const rand = propRand('trees', params);
     const colours = leafColours(recipe);

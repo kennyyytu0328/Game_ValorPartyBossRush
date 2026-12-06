@@ -13,12 +13,6 @@ import { createSurfaceTexture } from '../textures.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
 import { mergedMesh, mergeParts, propRand, settle, topCap, vary } from '../merge.js';
 
-// Legacy arenas (no recipe) keep the old cluster's reach (about 1.3 x scale) and a cap that is the rock
-// colour nudged towards the accent, so lava rock stays dark rock with a hint of glow.
-const LEGACY_REACH = 0.72;
-const LEGACY_CAP_MIX = 0.25;
-const LEGACY_GLOW = 0.12;
-
 // ---------------------------------------------------------------- rocks
 
 const CAP_LEVEL = 0.5;
@@ -57,7 +51,6 @@ function rockStyleOf(name) {
 }
 
 function rockColourOf(recipe, color, style) {
-  if (!recipe) return color;
   if (style) return mixHex(roleColour(recipe, color), WHITE, style.lighten);
   const lighten = ROCK_LIGHTEN[recipe.tone];
   if (lighten === undefined) throw new Error(`missing appearance: rock tone ${recipe.tone}`);
@@ -82,36 +75,33 @@ function boulderParts(rand, [x, z, scale], rockColour, capColour, capLevel) {
   return { bodies, caps };
 }
 
-// Moss in a bright scene, softly glowing lichen in a dark one, a hot crest on basalt. Legacy rows pass params.accent.
-function capColourOf(recipe, accent, rockColour, style) {
-  if (!recipe) return mixHex(rockColour, accent, LEGACY_CAP_MIX);
+// Moss in a bright scene, softly glowing lichen in a dark one, a hot crest on basalt.
+function capColourOf(recipe, rockColour, style) {
   if (style?.crest) return mixHex(mixHex(rockColour, BLACK, BASALT_CREST_DARKEN), recipe.secondaryB, BASALT_CREST_LAVA);
   return recipe.tone === 'dark' ? mixHex(recipe.dominant, WHITE, 0.12) : mixHex(recipe.dominant, BLACK, 0.08);
 }
 
-// What a cap glows with and how strongly: the legacy accent, the recipe's lichen colour, or a basalt crest's lava.
-function capGlowOf(recipe, accent, capColour, style, glows, rockColour) {
+// What a cap glows with and how strongly: the recipe's lichen colour, or a basalt crest's lava.
+function capGlowOf(recipe, capColour, style, glows, rockColour) {
   if (!glows) return { emissive: BLACK, emissiveIntensity: 0 };
-  if (!recipe) return { emissive: accent, emissiveIntensity: LEGACY_GLOW };
   if (style?.crest) return { emissive: mixHex(recipe.secondaryB, rockColour, BASALT_CREST_GLOW_MIX), emissiveIntensity: BASALT_CREST_GLOW };
   return { emissive: capColour, emissiveIntensity: 0.25 };
 }
 
 export function addRocks(root, params, _anim, recipe) {
-  const { spots, color, accent, texture = 'moss-stone' } = params;
+  const { spots, color, texture = 'moss-stone' } = params;
   const style = rockStyleOf(params.style);
   const rockColour = rockColourOf(recipe, color, style);
-  const capColour = capColourOf(recipe, accent, rockColour, style);
+  const capColour = capColourOf(recipe, rockColour, style);
   const { bodies, caps } = cachedBuild(recipe, keyOf('rocks', params), () => {
     const rand = propRand('rocks', { spots });
-    const reach = recipe ? 1 : LEGACY_REACH;
-    const built = spots.map(([x, z, scale]) => boulderParts(rand, [x, z, scale * reach], rockColour, capColour, style?.capLevel ?? CAP_LEVEL));
+    const built = spots.map(([x, z, scale]) => boulderParts(rand, [x, z, scale], rockColour, capColour, style?.capLevel ?? CAP_LEVEL));
     return { bodies: mergeParts(built.flatMap((b) => b.bodies)), caps: mergeParts(built.flatMap((b) => b.caps)) };
   });
   const rockTex = createSurfaceTexture(texture);
   root.add(mergedMesh(bodies, { cast: true, map: rockTex, bump: 0.1, roughness: 0.85 }));
-  const glows = style ? style.crest : texture === 'magma-rock' || recipe?.tone === 'dark';
-  root.add(mergedMesh(caps, { roughness: 0.8, map: recipe ? null : rockTex, bump: 0.1, ...capGlowOf(recipe, accent, capColour, style, glows, rockColour) }));
+  const glows = style ? style.crest : recipe.tone === 'dark';
+  root.add(mergedMesh(caps, { roughness: 0.8, bump: 0.1, ...capGlowOf(recipe, capColour, style, glows, rockColour) }));
 }
 
 // ---------------------------------------------------------------- ruins

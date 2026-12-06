@@ -24,22 +24,19 @@ const LAVA_EMISSIVE = 1.1;
 const LAVA_FLOW = 0.1;
 const CALM_EMISSIVE = 0.35;
 const CALM_FLOW = 0.18;
-const VOID_EMISSIVE = 0.7;
-const VOID_FLOW = 0.08;
 // A frozen pond hardly glows (a glowing sheet over a snow field reads as a flat colour) and hardly drifts.
 const ICE_EMISSIVE = 0.12;
 const ICE_FLOW = 0.02;
 
 const LIQUID_FEEL = {
   lava: { emissiveIntensity: LAVA_EMISSIVE, flowSpeed: LAVA_FLOW },
-  void: { emissiveIntensity: VOID_EMISSIVE, flowSpeed: VOID_FLOW },
   ice: { emissiveIntensity: ICE_EMISSIVE, flowSpeed: ICE_FLOW },
 };
 const CALM_FEEL = { emissiveIntensity: CALM_EMISSIVE, flowSpeed: CALM_FLOW };
 
-// `shape` ('pond' | 'river') and its placement are only set for arenas built from scene recipes: a pond has `at`
-// ([x, z], world units), a river has `arc` (canvas units, see stream-arc.js). The liquid's
-// colours then come from the recipe (liquidColor), never from this row. A placement may override the feel.
+// `shape` ('pond' | 'river') and its placement: a pond has `at` ([x, z], world units), a river has `arc` (canvas
+// units, see stream-arc.js). The liquid's colours come from the recipe (liquidColor), never from this row. A
+// placement may override the feel.
 const liquid = (kind, placement = {}) => ({ kind, ...(LIQUID_FEEL[kind] ?? CALM_FEEL), ...placement });
 
 const MEADOW_STREAM = { shape: 'river', arc: STREAM_ARC };
@@ -360,9 +357,7 @@ const assassinProps = () => [
   { kind: 'lanterns', spots: [[-6.0, -3.8], [6.4, 1.0], [-6.6, 3.4], [-3.0, -7.4]], color: 'secondaryB' },
 ];
 
-const bossRecord = (model, ranged, projColor, liquidSpec, props) => ({
-  model, ranged, projColor, liquid: typeof liquidSpec === 'string' ? liquid(liquidSpec) : liquidSpec, props,
-});
+const bossRecord = (model, ranged, projColor, liquidRow, props) => ({ model, ranged, projColor, liquid: liquidRow, props });
 
 export const BOSS_LOOK = {
   'stone-golem': bossRecord('stone-golem', false, PROJ_DEFAULT, liquid('water', MEADOW_STREAM), meadowProps()),

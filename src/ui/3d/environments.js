@@ -1,17 +1,12 @@
-// Arena assembly for each boss. Scenes with a colour recipe (SCENE_RECIPES) get a gradient sky, warm and cool
-// lights, a textured outer floor, a shaped liquid with a shoreline and the new props; every other scene still
-// takes the legacy path from ENV_PRESETS until its own recipe exists.
+// Arena assembly for each boss. Every scene has a colour recipe (SCENE_RECIPES): it gets warm and cool lights, a
+// painted ground with a feathered edge, a textured outer floor, a shaped liquid with a shoreline and its props.
 import {
   AdditiveBlending,
   AmbientLight,
   BufferGeometry,
   CircleGeometry,
-  Color,
-  DirectionalLight,
   Float32BufferAttribute,
-  FogExp2,
   Group,
-  HemisphereLight,
   Mesh,
   MeshStandardMaterial,
   PlaneGeometry,
@@ -24,18 +19,16 @@ import {
   createArenaGroundTexture,
   createEdgeFadeTexture,
   createGlowTexture,
-  createLiquidTexture,
   createOuterFloorTexture,
   seededRand,
 } from './textures.js';
 import { bossLook } from './appearance.js';
-import { ENV_PRESETS } from './env-presets.js';
 import { PROP_BUILDERS } from './props/index.js';
 import { buildLiquidShape } from './props/water.js';
 import { makeGroundRing, markerStyleFor, styleMarker } from './markers.js';
 import { applyBattleBackground } from './sky.js';
 import { addSceneLights } from './lighting.js';
-import { SCENE_RECIPES } from './scene-recipes.js';
+import { sceneRecipe } from './scene-recipes.js';
 import { ARENA_DISC_RADIUS, CRYSTAL_HEIGHT, FLOOR_Y } from './constants.js';
 
 const GROUND_SEGMENTS = 48;
@@ -73,99 +66,38 @@ function buildAmbientParticles(colorHex, count = 70) {
   return { points, phases };
 }
 
-function envPreset(bossId) {
-  const preset = ENV_PRESETS[bossId];
-  if (!preset) throw new Error(`missing appearance: environment ${bossId}`);
-  return preset;
-}
-
-// ---------------------------------------------------------------- legacy path
-
-function addLegacyLights(root, preset) {
-  const hemi = new HemisphereLight(preset.hemiSky, preset.hemiGround, preset.hemiInt);
-  root.add(hemi);
-  const sun = new DirectionalLight(preset.sunColor, preset.sunInt);
-  sun.position.set(9, 16, 10);
-  sun.castShadow = true;
-  sun.shadow.mapSize.width = 1024;
-  sun.shadow.mapSize.height = 1024;
-  sun.shadow.camera.near = 2;
-  sun.shadow.camera.far = 42;
-  const d = 12;
-  sun.shadow.camera.left = -d;
-  sun.shadow.camera.right = d;
-  sun.shadow.camera.top = d;
-  sun.shadow.camera.bottom = -d;
-  sun.shadow.bias = -0.001;
-  root.add(sun);
-  const rimLight = new PointLight(preset.rimColor, preset.rimInt, 24);
-  rimLight.position.set(-6, 5, -7);
-  root.add(rimLight);
-}
-
-function addGround(root, bossId, { feather }) {
+function addGround(root, bossId) {
   const groundMat = new MeshStandardMaterial({
     map: createArenaGroundTexture(bossId),
     bumpMap: createArenaBumpTexture(bossId),
     bumpScale: 0.14,
     roughness: 0.86,
     metalness: 0.06,
-    alphaMap: feather ? createEdgeFadeTexture() : null,
-    transparent: feather,
+    alphaMap: createEdgeFadeTexture(),
+    transparent: true,
   });
   const ground = new Mesh(new CircleGeometry(ARENA_DISC_RADIUS, GROUND_SEGMENTS), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
-  if (feather) ground.renderOrder = GROUND_ORDER;
+  ground.renderOrder = GROUND_ORDER;
   root.add(ground);
 }
 
-function addOuterFloor(root, material, receiveShadow) {
+function addOuterFloor(root, material) {
   const outerFloor = new Mesh(new PlaneGeometry(OUTER_SIZE, OUTER_SIZE), material);
   outerFloor.rotation.x = -Math.PI / 2;
   outerFloor.position.y = FLOOR_Y;
-  outerFloor.receiveShadow = receiveShadow;
+  outerFloor.receiveShadow = true;
   root.add(outerFloor);
 }
 
-function legacyLiquid(root, preset, liquid) {
-  const liquidTex = createLiquidTexture(liquid.kind);
-  const waterMat = new MeshStandardMaterial({
-    color: 0xffffff,
-    map: liquidTex,
-    emissive: preset.waterColor,
-    emissiveMap: liquidTex,
-    emissiveIntensity: liquid.emissiveIntensity,
-    roughness: 0.18,
-    metalness: 0.25,
-    transparent: true,
-    opacity: 0.92,
-  });
-  const stream = new Mesh(new PlaneGeometry(18, 3.4), waterMat);
-  stream.rotation.x = -Math.PI / 2;
-  stream.rotation.z = -0.45;
-  stream.position.set(6.5, 0.015, -6.5);
-  root.add(stream);
-  return liquidTex;
-}
+// ---------------------------------------------------------------- setting
 
-function buildLegacySetting(scene, root, bossId, liquid) {
-  const preset = envPreset(bossId);
-  scene.background = new Color(preset.sky);
-  scene.fog = new FogExp2(preset.fog, preset.fogDensity);
-  addLegacyLights(root, preset);
-  addGround(root, bossId, { feather: false });
-  addOuterFloor(root, new MeshStandardMaterial({ color: preset.fog, roughness: 1 }), false);
-  return { ringColor: preset.ringColor, particleColor: preset.particleColor, liquidTex: legacyLiquid(root, preset, liquid) };
-}
-
-// ---------------------------------------------------------------- recipe path
-
-function buildRecipeSetting(scene, root, bossId, recipe, liquid) {
+function buildSetting(scene, root, bossId, recipe, liquid) {
   applyBattleBackground(scene, recipe);
   addSceneLights(root, recipe);
-  addGround(root, bossId, { feather: true });
-  addOuterFloor(root, new MeshStandardMaterial({ map: createOuterFloorTexture(bossId, recipe), roughness: 1 }), true);
+  addGround(root, bossId);
+  addOuterFloor(root, new MeshStandardMaterial({ map: createOuterFloorTexture(bossId, recipe), roughness: 1 }));
   const water = buildLiquidShape(liquid, recipe);
   root.add(water.group);
   return { ringColor: recipe.ringColor, particleColor: recipe.particleColor, liquidTex: water.tex };
@@ -232,7 +164,7 @@ function buildController({ root, spellLight, runeRing, runeRingMat, setting, liq
 
 export function buildArenaEnvironment(scene, bossId) {
   const look = bossLook(bossId);
-  const recipe = SCENE_RECIPES[bossId];
+  const recipe = sceneRecipe(bossId);
   const root = new Group();
   scene.add(root);
 
@@ -242,9 +174,7 @@ export function buildArenaEnvironment(scene, bossId) {
   root.add(spellLight);
 
   const { liquid } = look;
-  const setting = recipe
-    ? buildRecipeSetting(scene, root, bossId, recipe, liquid)
-    : buildLegacySetting(scene, root, bossId, liquid);
+  const setting = buildSetting(scene, root, bossId, recipe, liquid);
 
   // Glowing battle rune ring on ground
   const { group: runeRing, mat: runeRingMat } = makeGroundRing({
@@ -262,4 +192,4 @@ export function buildArenaEnvironment(scene, bossId) {
   return buildController({ root, spellLight, runeRing, runeRingMat, setting, liquid, anim, particles });
 }
 
-export { ENV_PRESETS, PROP_BUILDERS };
+export { PROP_BUILDERS };

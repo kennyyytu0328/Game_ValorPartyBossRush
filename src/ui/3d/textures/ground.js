@@ -1,18 +1,15 @@
-import { cached, makeCanvas, seededRand, finishTexture } from './core.js';
+import { cached, makeCanvas, finishTexture } from './core.js';
 import { sceneRecipe } from '../scene-recipes.js';
 import { BOSS_LOOK } from '../appearance.js';
-import { drawArcaneRunes, drawCarvedFlagstoneRing } from './ground/brushes.js';
 import { ARENA_CLEAR_RADIUS, GROUND_PAINTERS, paintGround, paintGroundBump } from './ground/index.js';
 
 export { ARENA_CLEAR_RADIUS, GROUND_PAINTERS };
 
 const GROUND_SIZE = 1024;
 const BUMP_SIZE = 512;
-const CLASSIC_LAYOUT = 'classic';
 
-// Rows of recipe scenes (layout other than 'classic') hold only { seed, slabSeed, layout }: every colour comes
-// from the scene recipe. `seed` drives the painter's scatter, `slabSeed` the flagstone shapes; a scene sharing a
-// layout with another gets its own pair. Legacy rows keep their own colours until their recipe exists.
+// Every row holds only { seed, slabSeed, layout }: every colour comes from the scene recipe. `seed` drives the
+// painter's scatter, `slabSeed` the flagstone shapes; a scene sharing a layout with another gets its own pair.
 export const GROUND_THEMES = {
   'stone-golem': { seed: 101, slabSeed: 4101, layout: 'meadow' },
   'spore-king': { seed: 202, slabSeed: 4202, layout: 'cave' },
@@ -36,19 +33,17 @@ function groundTheme(id) {
 
 export const groundLayout = (id) => groundTheme(id).layout;
 
-// What a painter receives for scene `id`: { recipe, seed, slabSeed, liquid, props } plus `colors` for a classic row.
-// The recipe resolves on first read, so the bump path never needs one.
+// What a painter receives for scene `id`: { recipe, seed, slabSeed, liquid, props }. The recipe resolves on first
+// read, so the bump path never needs one.
 function groundScene(id) {
   const row = groundTheme(id);
-  const legacy = row.layout === CLASSIC_LAYOUT;
   return {
     seed: row.seed,
     slabSeed: row.slabSeed,
     liquid: BOSS_LOOK[id]?.liquid ?? null,
     props: BOSS_LOOK[id]?.props ?? [],
-    colors: legacy ? row : null,
     get recipe() {
-      return legacy ? null : sceneRecipe(id);
+      return sceneRecipe(id);
     },
   };
 }
@@ -63,69 +58,13 @@ export function createArenaGroundTexture(bossId) {
   });
 }
 
-// Matching 512x512 greyscale bump map: slab tops raised, gaps lowered, following the scene's stones. Recipe scenes
-// cache per scene id; every classic scene shares one bump, keyed as before.
+// Matching 512x512 greyscale bump map: slab tops raised, gaps lowered, following the scene's stones. Cached per
+// scene id.
 export function createArenaBumpTexture(bossId) {
-  const layout = bossId === undefined ? CLASSIC_LAYOUT : groundLayout(bossId);
-  const key = layout === CLASSIC_LAYOUT ? CLASSIC_LAYOUT : bossId;
-  return cached(`ground-bump:${key}`, () => {
+  const layout = groundLayout(bossId);
+  return cached(`ground-bump:${bossId}`, () => {
     const { canvas, ctx } = makeCanvas(BUMP_SIZE);
-    paintGroundBump(layout, ctx, BUMP_SIZE, bossId === undefined ? null : groundScene(bossId));
+    paintGroundBump(layout, ctx, BUMP_SIZE, groundScene(bossId));
     return finishTexture(canvas, { color: false });
-  });
-}
-
-// 1024x1024 Grand Obsidian & Gold Arcane Sanctuary floor for the App Home / Title Screen
-export function createTitleFloorTexture() {
-  return cached('title-floor', () => {
-    const size = 1024;
-    const { canvas, ctx } = makeCanvas(size);
-    const rand = seededRand(777);
-    const cx = size / 2;
-    const cy = size / 2;
-
-    const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, size * 0.52);
-    bg.addColorStop(0, '#34306e');
-    bg.addColorStop(0.55, '#1d1b47');
-    bg.addColorStop(1, '#0d0c24');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, size, size);
-
-    const theme = { slabLight: '#5a57a6', slabMid: '#35336e', slabDark: '#13122e' };
-    drawCarvedFlagstoneRing(ctx, cx, cy, 120, 210, 16, theme, rand);
-    drawCarvedFlagstoneRing(ctx, cx, cy, 220, 320, 24, theme, rand);
-    drawCarvedFlagstoneRing(ctx, cx, cy, 330, 430, 32, theme, rand);
-
-    // Radiating gold inlays
-    ctx.strokeStyle = 'rgba(255, 198, 92, 0.35)';
-    ctx.lineWidth = 3;
-    for (let i = 0; i < 8; i += 1) {
-      const a = (i / 8) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * 120, cy + Math.sin(a) * 120);
-      ctx.lineTo(cx + Math.cos(a) * 430, cy + Math.sin(a) * 430);
-      ctx.stroke();
-    }
-
-    // Glowing arcane gold & ember rings
-    drawArcaneRunes(ctx, cx, cy, 265, 20, '#ffd15c', 'rgba(255, 180, 50, 0.7)');
-
-    // Subtle magma fissures under the dragon side (top half)
-    ctx.strokeStyle = 'rgba(255, 102, 36, 0.42)';
-    ctx.shadowColor = 'rgba(255, 80, 0, 0.8)';
-    ctx.shadowBlur = 12;
-    ctx.lineWidth = 4;
-    for (let i = 0; i < 7; i += 1) {
-      const sx = cx + (rand() - 0.5) * 340;
-      const sy = cy - 120 - rand() * 220;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.lineTo(sx + (rand() - 0.5) * 90, sy + (rand() - 0.5) * 70);
-      ctx.lineTo(sx + (rand() - 0.5) * 140, sy + (rand() - 0.5) * 110);
-      ctx.stroke();
-    }
-    ctx.shadowBlur = 0;
-
-    return finishTexture(canvas);
   });
 }

@@ -122,7 +122,7 @@ export function paintVignette(ctx, size, color, alpha) {
   ctx.fillRect(0, 0, size, size);
 }
 
-// ---------------------------------------------------------------- legacy ring masonry (classic layout, title floor)
+// ---------------------------------------------------------------- ring masonry (title floor)
 
 export function drawCarvedFlagstoneRing(ctx, cx, cy, innerR, outerR, segments, theme, rand) {
   const step = (Math.PI * 2) / segments;

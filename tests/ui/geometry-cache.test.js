@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Scene } from '../../src/ui/3d/vendor/three-slim.js';
 import { buildArenaEnvironment } from '../../src/ui/3d/environments.js';
 import { MAX_CACHED_SCENES, cachedBuild, cachedSceneCount, clearGeometryCache } from '../../src/ui/3d/props/geometry-cache.js';
+import { BOSSES } from '../../src/data/bosses.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 beforeAll(stubCanvas);
@@ -14,7 +15,7 @@ const geometriesOf = (scene) => {
 };
 
 describe('arena geometry cache', () => {
-  it.each(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', 'lava-colossus', 'flame-shaman', 'magma-dragon', 'frost-yeti', 'ice-lich', 'frost-wyrm'])('%s builds identical geometry twice and reuses the cached objects', (id) => {
+  it.each(BOSSES.map((boss) => boss.id))('%s builds identical geometry twice and reuses the cached objects', (id) => {
     clearGeometryCache();
     const first = new Scene();
     const second = new Scene();
@@ -41,9 +42,9 @@ describe('arena geometry cache', () => {
     expect(rebuilt).toBe(1);
   });
 
-  it('does not cache legacy builds (no recipe)', () => {
+  it('refuses a build without a recipe instead of skipping the cache', () => {
     clearGeometryCache();
-    cachedBuild(undefined, 'k', () => ({}));
+    expect(() => cachedBuild(undefined, 'k', () => ({}))).toThrow('missing appearance: k need a scene recipe');
     expect(cachedSceneCount()).toBe(0);
   });
 });

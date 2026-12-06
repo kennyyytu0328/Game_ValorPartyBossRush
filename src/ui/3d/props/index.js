@@ -6,10 +6,9 @@ import { addStalagmites } from './lava.js';
 import { addIcicles, addPines } from './frost.js';
 import { addBackdrop } from './backdrop.js';
 import { addLanterns, addBraziers } from './lights.js';
+import { requireRecipe } from '../scene-recipes.js';
 
-// Prop kinds usable in BOSS_LOOK[*].props; each takes (root, params, anim, recipe).
-// anim is { crystals, flames, floaters }; recipe is the scene recipe, or undefined for a legacy arena.
-export const PROP_BUILDERS = {
+const BUILDERS = {
   rocks: addRocks,
   trees: addTrees,
   grass: addGrass,
@@ -29,3 +28,12 @@ export const PROP_BUILDERS = {
   icicles: addIcicles,
   pines: addPines,
 };
+
+// Prop kinds usable in BOSS_LOOK[*].props; each takes (root, params, anim, recipe). anim is
+// { crystals, flames, floaters }. Every colour comes from the scene recipe, so each builder refuses to run without one.
+export const PROP_BUILDERS = Object.fromEntries(
+  Object.entries(BUILDERS).map(([kind, build]) => [
+    kind,
+    (root, params, anim, recipe) => build(root, params, anim, requireRecipe(recipe, kind)),
+  ]),
+);

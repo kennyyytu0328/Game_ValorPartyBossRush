@@ -52,7 +52,6 @@ function clusterParts(rand, [x, z, scale], ice, snow) {
 }
 
 export function addIcicles(root, params, _anim, recipe) {
-  if (!recipe) throw new Error('missing appearance: icicles need a scene recipe');
   const ice = roleColour(recipe, params.color);
   const snow = mixHex(recipe.dominant, BLACK, DRIFT_DARKEN);
   const geometry = cachedBuild(recipe, keyOf('icicles', params), () => {
@@ -110,7 +109,6 @@ function pineParts(rand, spot, colours) {
 }
 
 export function addPines(root, params, _anim, recipe) {
-  if (!recipe) throw new Error('missing appearance: pines need a scene recipe');
   const colours = {
     needles: roleColour(recipe, params.color),
     snow: mixHex(recipe.dominant, BLACK, SNOW_DARKEN),

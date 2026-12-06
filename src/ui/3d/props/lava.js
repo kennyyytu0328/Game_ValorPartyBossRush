@@ -42,7 +42,6 @@ function clusterParts(rand, [x, z, scale], colour) {
 }
 
 export function addStalagmites(root, params, _anim, recipe) {
-  if (!recipe) throw new Error('missing appearance: stalagmites need a scene recipe');
   const colour = mixHex(roleColour(recipe, params.color), WHITE, BASALT_LIGHTEN);
   const geometry = cachedBuild(recipe, keyOf('stalagmites', params), () => {
     const rand = propRand('stalagmites', params);
