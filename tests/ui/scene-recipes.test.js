@@ -89,8 +89,8 @@ describe('neutral colours', () => {
 });
 
 describe('scene recipes', () => {
-  it('holds the three samples', () => {
-    expect(Object.keys(SCENE_RECIPES).sort()).toEqual(['hub', 'stone-golem', 'void-mage']);
+  it('holds the samples, chapter 1 and the hub', () => {
+    expect(Object.keys(SCENE_RECIPES).sort()).toEqual(['goblin-chief', 'hub', 'spore-king', 'stone-golem', 'void-mage']);
     expect(SCENE_RECIPES['stone-golem'].tone).toBe('bright');
     expect(SCENE_RECIPES['void-mage'].tone).toBe('dark');
     expect(SCENE_RECIPES.hub.tone).toBe('dark');
@@ -174,5 +174,43 @@ describe('role colours and shared tints', () => {
     expect(stoneTint(recipe)).toBe(mixHex(recipe.secondaryA, 0xffffff, 0.12));
     expect(stoneTint(SCENE_RECIPES['void-mage'])).toBe(mixHex(SCENE_RECIPES['void-mage'].dominant, 0xffffff, 0.62));
     expect(crystalHues(recipe)).toHaveLength(3);
+  });
+});
+
+describe('chapter 1 recipes', () => {
+  const CHAPTER_1 = ['stone-golem', 'spore-king', 'goblin-chief'];
+  const DOMINANT_MAX_GAP = 30;
+  const SECONDARY_MIN_GAP = 25;
+  const STEEP_KEY_MIN_ELEVATION = 70;
+  const pairs = CHAPTER_1.flatMap((a, i) => CHAPTER_1.slice(i + 1).map((b) => [a, b]));
+
+  it('names tones bright, mid and bright (1-2 is a cave with daylight from above)', () => {
+    expect(CHAPTER_1.map((id) => SCENE_RECIPES[id].tone)).toEqual(['bright', 'mid', 'bright']);
+  });
+
+  it.each(pairs)('%s and %s share the chapter dominant hue within 30 degrees', (a, b) => {
+    const [x, y] = [SCENE_RECIPES[a].dominant, SCENE_RECIPES[b].dominant];
+    if (isNeutral(x) || isNeutral(y)) expect(apart(x, y, DOMINANT_MAX_GAP + 1)).toBe(false);
+    else expect(hueDistance(x, y)).toBeLessThanOrEqual(DOMINANT_MAX_GAP);
+  });
+
+  it.each(pairs)('%s and %s differ by 25 degrees in secondaryA or secondaryB', (a, b) => {
+    const [x, y] = [SCENE_RECIPES[a], SCENE_RECIPES[b]];
+    expect(apart(x.secondaryA, y.secondaryA, SECONDARY_MIN_GAP) || apart(x.secondaryB, y.secondaryB, SECONDARY_MIN_GAP)).toBe(true);
+  });
+
+  it('the cave key light is cool and steep, the others keep the default angle', () => {
+    const { key } = SCENE_RECIPES['spore-king'];
+    expect(isCool(key.color)).toBe(true);
+    const [x, y, z] = key.position;
+    expect((Math.atan2(y, Math.hypot(x, z)) * 180) / Math.PI).toBeGreaterThanOrEqual(STEEP_KEY_MIN_ELEVATION);
+    expect(Object.isFrozen(key.position)).toBe(true);
+    expect(SCENE_RECIPES['stone-golem'].key.position).toBeUndefined();
+    expect(SCENE_RECIPES['goblin-chief'].key.position).toBeUndefined();
+  });
+
+  it('the camp lights its fire amber (warm) and the cave glows teal (cool)', () => {
+    expect(isWarm(SCENE_RECIPES['goblin-chief'].secondaryB)).toBe(true);
+    expect(isCool(SCENE_RECIPES['spore-king'].secondaryB)).toBe(true);
   });
 });

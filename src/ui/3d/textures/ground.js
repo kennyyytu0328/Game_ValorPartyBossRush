@@ -15,42 +15,8 @@ const CLASSIC_LAYOUT = 'classic';
 // layout with another gets its own pair. Legacy rows keep their own colours until their recipe exists.
 export const GROUND_THEMES = {
   'stone-golem': { seed: 101, slabSeed: 4101, layout: 'meadow' },
-  'spore-king': {
-    seed: 202,
-    layout: 'classic',
-    baseTop: '#352c63',
-    baseMid: '#231c47',
-    baseOuter: '#120e29',
-    pathColor: '#56478c',
-    pathEdge: '#362a61',
-    slabLight: '#6b5da8',
-    slabMid: '#483b7a',
-    slabDark: '#231a45',
-    speckA: '#49e6b8',
-    speckB: '#9e5cf6',
-    flowerA: '#52ffc8',
-    flowerB: '#c084fc',
-    runeColor: '#5cf7c4',
-    runeGlow: 'rgba(82, 255, 200, 0.58)',
-  },
-  'goblin-chief': {
-    seed: 303,
-    layout: 'classic',
-    baseTop: '#875c3d',
-    baseMid: '#613f29',
-    baseOuter: '#331e14',
-    pathColor: '#ab8059',
-    pathEdge: '#735035',
-    slabLight: '#bd9670',
-    slabMid: '#8a6445',
-    slabDark: '#472c1c',
-    speckA: '#c49666',
-    speckB: '#422618',
-    flowerA: '#fb923c',
-    flowerB: '#fde047',
-    runeColor: '#ff9442',
-    runeGlow: 'rgba(255, 132, 56, 0.58)',
-  },
+  'spore-king': { seed: 202, slabSeed: 4202, layout: 'cave' },
+  'goblin-chief': { seed: 303, slabSeed: 4303, layout: 'camp' },
   'lava-colossus': {
     seed: 404,
     layout: 'classic',
@@ -206,7 +172,7 @@ function groundTheme(id) {
 
 export const groundLayout = (id) => groundTheme(id).layout;
 
-// What a painter receives for scene `id`: { recipe, seed, slabSeed, liquid } plus `colors` for a classic row.
+// What a painter receives for scene `id`: { recipe, seed, slabSeed, liquid, props } plus `colors` for a classic row.
 // The recipe resolves on first read, so the bump path never needs one.
 function groundScene(id) {
   const row = groundTheme(id);
@@ -215,6 +181,7 @@ function groundScene(id) {
     seed: row.seed,
     slabSeed: row.slabSeed,
     liquid: BOSS_LOOK[id]?.liquid ?? null,
+    props: BOSS_LOOK[id]?.props ?? [],
     colors: legacy ? row : null,
     get recipe() {
       return legacy ? null : sceneRecipe(id);

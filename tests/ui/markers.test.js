@@ -135,7 +135,7 @@ describe('applySky and addSceneLights', () => {
     expect(scene.fog.density).toBe(recipe.fogDensity);
   });
 
-  it.each(['stone-golem', 'void-mage'])('building the %s arena paints no sky texture', (id) => {
+  it.each(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief'])('building the %s arena paints no sky texture', (id) => {
     const skySpy = vi.spyOn(skyTextures, 'createSkyTexture');
     const scene = new Scene();
     buildArenaEnvironment(scene, id);
@@ -236,5 +236,20 @@ describe('dark scene hero fill', () => {
     const bright = new Group();
     addSceneLights(bright, sceneRecipe('stone-golem'));
     expect(bright.children).toHaveLength(3);
+  });
+});
+
+describe('a recipe with its own key position', () => {
+  it('the cave key light stands where the recipe puts it; other recipes keep the default angle', () => {
+    const cave = sceneRecipe('spore-king');
+    const { sun } = addSceneLights(new Group(), cave);
+    expect(sun.position.toArray()).toEqual([...cave.key.position]);
+    expect(addSceneLights(new Group(), sceneRecipe('stone-golem')).sun.position.toArray()).toEqual([9, 16, 10]);
+  });
+
+  it('a mid scene adds no hero fill light (only dark scenes do)', () => {
+    const root = new Group();
+    addSceneLights(root, sceneRecipe('spore-king'));
+    expect(root.children).toHaveLength(3);
   });
 });

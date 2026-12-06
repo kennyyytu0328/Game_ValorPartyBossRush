@@ -80,15 +80,36 @@ describe('arena prop placement', () => {
     }
   });
 
-  it.each(['stone-golem', 'void-mage'])('%s uses at least four distinct prop kinds', (id) => {
+  const SCENES = ['stone-golem', 'void-mage', 'spore-king', 'goblin-chief'];
+  // A pond reaches about 3 x 1.27 out and its shore 1.25 further; a solid prop must stand clear of both.
+  const POND_CLEARANCE = 5.2;
+  const GROUND_COVER = ['grass', 'flowers', 'backdrop', 'shafts'];
+
+  it.each(SCENES)('%s uses at least four distinct prop kinds', (id) => {
     expect(new Set(BOSS_LOOK[id].props.map((p) => p.kind)).size).toBeGreaterThanOrEqual(4);
   });
 
-  it.each(['stone-golem', 'void-mage'])('%s has a shaped liquid with a position', (id) => {
+  it.each(SCENES)('%s has a shaped liquid with a position', (id) => {
     const { shape, at, arc } = BOSS_LOOK[id].liquid;
     expect(['pond', 'river']).toContain(shape);
     if (shape === 'pond') expect(at).toHaveLength(2);
     else expect(Object.keys(arc).sort()).toEqual(['from', 'radius', 'to']);
+  });
+
+  it.each(['spore-king', 'goblin-chief'])('%s keeps solid props off its pond and shore', (id) => {
+    const { at } = BOSS_LOOK[id].liquid;
+    for (const prop of BOSS_LOOK[id].props.filter((p) => !GROUND_COVER.includes(p.kind))) {
+      for (const [x, z] of prop.spots) {
+        expect(Math.hypot(x - at[0], z - at[1]), `${prop.kind} at ${x},${z}`).toBeGreaterThanOrEqual(POND_CLEARANCE);
+      }
+    }
+  });
+
+  it('each chapter 1 scene has its own props, not a copy of another scene', () => {
+    const kinds = (id) => BOSS_LOOK[id].props.map((p) => p.kind).sort().join();
+    expect(new Set(['stone-golem', 'spore-king', 'goblin-chief'].map(kinds)).size).toBe(3);
+    expect(BOSS_LOOK['spore-king'].props.map((p) => p.kind)).toEqual(expect.arrayContaining(['mushrooms', 'shafts']));
+    expect(BOSS_LOOK['goblin-chief'].props.map((p) => p.kind)).toEqual(expect.arrayContaining(['banners', 'braziers', 'bones']));
   });
 });
 
@@ -106,9 +127,11 @@ describe('ground painters', () => {
     expect(Object.keys(GROUND_PAINTERS)).toContain(GROUND_THEMES[id].layout);
   });
 
-  it('the two samples use their own layouts', () => {
+  it('the recipe scenes use their own layouts', () => {
     expect(GROUND_THEMES['stone-golem'].layout).toBe('meadow');
     expect(GROUND_THEMES['void-mage'].layout).toBe('void');
+    expect(GROUND_THEMES['spore-king'].layout).toBe('cave');
+    expect(GROUND_THEMES['goblin-chief'].layout).toBe('camp');
   });
 });
 
@@ -160,8 +183,8 @@ function hexLikePaths(node, path = []) {
 }
 
 describe('recipe scenes take every colour from their recipe', () => {
-  it('includes the two samples', () => {
-    expect(RECIPE_SCENES).toEqual(expect.arrayContaining(['stone-golem', 'void-mage']));
+  it('includes the samples and chapter 1', () => {
+    expect(RECIPE_SCENES).toEqual(expect.arrayContaining(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief']));
   });
 
   it('the guard itself catches a hex hidden in a spot tuple', () => {

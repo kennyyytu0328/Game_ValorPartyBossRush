@@ -1,15 +1,10 @@
 import {
   BoxGeometry,
   CylinderGeometry,
-  DoubleSide,
-  Group,
   IcosahedronGeometry,
-  MeshStandardMaterial,
   OctahedronGeometry,
-  PlaneGeometry,
   TorusGeometry,
 } from '../vendor/three-slim.js';
-import { addShadowMesh } from '../model-parts.js';
 import { glowSprite, jitter, lathe } from '../model-kit.js';
 import { crystalHues, mixHex, stoneTint } from '../palette.js';
 import { roleColour } from '../scene-recipes.js';
@@ -23,20 +18,6 @@ import { mergedMesh, mergeParts, propRand, settle, topCap, vary } from '../merge
 const LEGACY_REACH = 0.72;
 const LEGACY_CAP_MIX = 0.25;
 const LEGACY_GLOW = 0.12;
-
-export function buildWarBanner(x, z, rotY) {
-  const g = new Group();
-  g.position.set(x, 0, z);
-  g.rotation.y = rotY;
-  const woodMat = new MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
-  const clothMat = new MeshStandardMaterial({ color: 0xb82525, roughness: 0.85, side: DoubleSide });
-  const goldMat = new MeshStandardMaterial({ color: 0xf5b841, roughness: 0.4, metalness: 0.5 });
-  addShadowMesh(g, new CylinderGeometry(0.08, 0.1, 3.6, 6), woodMat, 0, 1.8, 0);
-  addShadowMesh(g, new BoxGeometry(1.1, 0.1, 0.1), woodMat, 0, 3.3, 0);
-  addShadowMesh(g, new PlaneGeometry(0.95, 1.7), clothMat, 0, 2.4, 0.06);
-  addShadowMesh(g, new OctahedronGeometry(0.18, 0), goldMat, 0, 3.7, 0);
-  return g;
-}
 
 // ---------------------------------------------------------------- rocks
 

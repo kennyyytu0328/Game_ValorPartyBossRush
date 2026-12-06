@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { buildSlabs, slabsFor } from '../../src/ui/3d/textures/ground/slabs.js';
 import { paintGround, paintGroundBump } from '../../src/ui/3d/textures/ground/index.js';
 import { dampBandPoints } from '../../src/ui/3d/textures/ground/meadow.js';
+import { clearGeometryCache } from '../../src/ui/3d/props/geometry-cache.js';
 import { STREAM_ARC, arcToWorld, canvasToWorld, riverArc, worldToCanvas } from '../../src/ui/3d/stream-arc.js';
 import { buildLiquidShape } from '../../src/ui/3d/props/water.js';
 import { BOSS_LOOK } from '../../src/ui/3d/appearance.js';
@@ -64,7 +65,7 @@ const bumpMoves = (layout, scene) => {
   return moves;
 };
 
-describe.each([['meadow', 'stone-golem'], ['void', 'void-mage']])('slabsFor(%s)', (layout, id) => {
+describe.each([['meadow', 'stone-golem'], ['void', 'void-mage'], ['cave', 'spore-king'], ['camp', 'goblin-chief']])('slabsFor(%s)', (layout, id) => {
   const scene = sceneOf(id);
 
   it('is deterministic', () => {
@@ -101,6 +102,50 @@ describe.each([['meadow', 'stone-golem'], ['void', 'void-mage']])('slabsFor(%s)'
       expect(bump.every((point) => painted.has(point))).toBe(true);
       expect(bumpMoves(layout, other).every((point) => painted.has(point))).toBe(false);
     }
+  });
+});
+
+// A context that accepts only real 2D canvas calls and refuses any non-finite number, so a typo or a NaN
+// coordinate in a painter fails here (the fake canvas of the other tests swallows everything).
+const CANVAS_CALLS = new Set([
+  'beginPath', 'closePath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'arc', 'ellipse', 'fill', 'stroke', 'clip',
+  'fillRect', 'save', 'restore', 'translate', 'rotate', 'createRadialGradient', 'createLinearGradient',
+]);
+const CANVAS_FIELDS = new Set(['fillStyle', 'strokeStyle', 'lineWidth', 'lineCap', 'lineJoin', 'globalAlpha', 'shadowColor', 'shadowBlur']);
+
+function strictContext(log) {
+  const gradient = { addColorStop: (at, colour) => log.push(...(Number.isFinite(at) && typeof colour === 'string' ? [] : [`stop ${at} ${colour}`])) };
+  return new Proxy({}, {
+    get: (_t, key) => (key === 'canvas' ? {} : (...args) => {
+      if (!CANVAS_CALLS.has(key)) log.push(`unknown call ${String(key)}`);
+      args.forEach((arg) => { if (typeof arg === 'number' && !Number.isFinite(arg)) log.push(`${String(key)} got ${arg}`); });
+      return gradient;
+    }),
+    set: (_t, key, value) => {
+      if (!CANVAS_FIELDS.has(key)) log.push(`unknown field ${String(key)}`);
+      if (typeof value === 'number' && !Number.isFinite(value)) log.push(`${String(key)} = ${value}`);
+      if (typeof value === 'string' && /NaN|undefined/.test(value)) log.push(`${String(key)} = ${value}`);
+      return true;
+    },
+  });
+}
+
+describe.each(['stone-golem', 'void-mage', 'spore-king', 'goblin-chief'])('%s painters use the canvas correctly', (id) => {
+  const layout = GROUND_THEMES[id].layout;
+  const scene = {
+    ...sceneOf(id), props: BOSS_LOOK[id].props,
+  };
+
+  it('draws the ground with real canvas calls and finite numbers', () => {
+    const log = [];
+    paintGround(layout, strictContext(log), 1024, scene);
+    expect(log).toEqual([]);
+  });
+
+  it('draws the bump map likewise', () => {
+    const log = [];
+    paintGroundBump(layout, strictContext(log), 512, scene);
+    expect(log).toEqual([]);
   });
 });
 
@@ -147,9 +192,50 @@ describe('the bump texture is cached per scene', () => {
     expect(createArenaBumpTexture('void-mage')).not.toBe(golem);
   });
 
+  it('two scenes on one layout with different slab seeds get different bump textures', () => {
+    // No two real rows share a layout yet, so add a twin of the void row: same layout, other stones.
+    GROUND_THEMES['void-twin'] = { seed: 1313, slabSeed: 4313, layout: 'void' };
+    try {
+      const own = createArenaBumpTexture('void-mage');
+      const twin = createArenaBumpTexture('void-twin');
+      expect(twin).not.toBe(own);
+      expect(createArenaBumpTexture('void-twin')).toBe(twin);
+    } finally {
+      delete GROUND_THEMES['void-twin'];
+    }
+  });
+
   it('keeps one shared bump for the legacy classic scenes', () => {
-    expect(createArenaBumpTexture('spore-king')).toBe(createArenaBumpTexture('goblin-chief'));
-    expect(createArenaBumpTexture('spore-king')).toBe(createArenaBumpTexture());
+    expect(createArenaBumpTexture('lava-colossus')).toBe(createArenaBumpTexture('flame-shaman'));
+    expect(createArenaBumpTexture('lava-colossus')).toBe(createArenaBumpTexture());
+  });
+});
+
+describe('liquid pebbles are seeded by their scene', () => {
+  beforeAll(stubCanvas);
+  afterAll(unstubCanvas);
+
+  const TURN = 1;
+  // The same bend turned round the centre: with one shared seed every pebble would turn with it, so the
+  // sorted heights of all vertices (a turn round the vertical axis keeps them) would match exactly.
+  const TURNED = Object.freeze({
+    ...GOLEM_LIQUID,
+    arc: Object.freeze({ ...STREAM_ARC, from: STREAM_ARC.from + TURN, to: STREAM_ARC.to + TURN }),
+  });
+
+  const pebbleHeights = (liquid) => {
+    clearGeometryCache();
+    const { group } = buildLiquidShape(liquid, sceneRecipe('stone-golem'));
+    const pos = group.children[group.children.length - 1].geometry.attributes.position;
+    return Array.from({ length: pos.count }, (_, i) => pos.getY(i).toFixed(4)).sort();
+  };
+
+  it('two rivers on different arcs do not scatter the same pebbles', () => {
+    expect(pebbleHeights(TURNED)).not.toEqual(pebbleHeights(GOLEM_LIQUID));
+  });
+
+  it('the same record gives the same pebbles twice', () => {
+    expect(pebbleHeights(GOLEM_LIQUID)).toEqual(pebbleHeights(GOLEM_LIQUID));
   });
 });
 

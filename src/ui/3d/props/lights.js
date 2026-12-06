@@ -11,7 +11,7 @@ import { addShadowMesh } from '../model-parts.js';
 import { glowSprite } from '../model-kit.js';
 import { mixHex, stoneTint } from '../palette.js';
 import { roleColour } from '../scene-recipes.js';
-import { BLACK, CRYSTAL_HEIGHT, TAU } from '../constants.js';
+import { BLACK, CRYSTAL_HEIGHT, TAU, WHITE } from '../constants.js';
 import { createSurfaceTexture } from '../textures.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
 import { mergedMesh, mergeParts } from '../merge.js';
@@ -111,8 +111,47 @@ export function addLanterns(root, { spots, color }, anim, recipe) {
   }
 }
 
-export function addBraziers(root, { spots }, anim) {
+const FLAME_HEIGHT = 1.55;
+const FLAME_GLOW_SIZE = 2.6;
+const FLAME_GLOW_OPACITY = 0.45;
+const IRON_DARKEN = 0.78;
+const FIRE_LIGHTEN = 0.3;
+
+function brazierIron(x, z, iron) {
+  return [
+    { geo: new CylinderGeometry(0.45, 0.25, 0.95, 6), x, y: 0.48, z, color: iron },
+    { geo: new CylinderGeometry(0.58, 0.35, 0.32, 6), x, y: 1.05, z, color: mixHex(iron, WHITE, 0.08) },
+    { geo: new TorusGeometry(0.5, 0.05, 4, 10), x, y: 1.22, z, rx: Math.PI / 2, color: iron },
+  ];
+}
+
+// Iron bowls merged into one mesh; each flame is its own mesh because the arena flickers it (anim.flames).
+function addRecipeBraziers(root, { spots }, anim, recipe) {
+  const fire = recipe.secondaryB;
+  const iron = mixHex(recipe.secondaryA, BLACK, IRON_DARKEN);
+  const geometry = cachedBuild(recipe, keyOf('braziers', { spots }), () => mergeParts(spots.flatMap(([x, z]) => brazierIron(x, z, iron))));
+  root.add(mergedMesh(geometry, { cast: true, roughness: 0.6 }));
   for (const [x, z] of spots) {
+    const material = new MeshStandardMaterial({
+      color: mixHex(fire, WHITE, FIRE_LIGHTEN), emissive: fire, emissiveIntensity: 1.7, roughness: 0.2, flatShading: true,
+    });
+    const flame = new Mesh(new ConeGeometry(0.36, 0.85, 6), material);
+    flame.position.set(x, FLAME_HEIGHT, z);
+    root.add(flame);
+    anim.flames.push(flame);
+    const halo = glowSprite(fire, FLAME_GLOW_SIZE);
+    halo.material.opacity = FLAME_GLOW_OPACITY;
+    halo.position.set(x, FLAME_HEIGHT, z);
+    root.add(halo);
+  }
+}
+
+export function addBraziers(root, params, anim, recipe) {
+  if (recipe) {
+    addRecipeBraziers(root, params, anim, recipe);
+    return;
+  }
+  for (const [x, z] of params.spots) {
     const b = buildWarBrazier(x, z);
     root.add(b.group);
     anim.flames.push(b.flame);

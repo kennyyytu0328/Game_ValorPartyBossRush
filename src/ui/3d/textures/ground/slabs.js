@@ -27,6 +27,22 @@ const SLAB_LAYOUTS = Object.freeze({
       { r0: 0.36, r1: 0.41, n: 32, wobble: 0.02, skip: 0.45, stream: true },
     ],
   },
+  // Mossy cave floor: two small cores, then rough rings with many gaps where moss shows through.
+  cave: {
+    rings: [
+      { r0: 0.06, r1: 0.13, n: 8, core: true },
+      { r0: 0.14, r1: 0.22, n: 13, core: true },
+      { r0: 0.275, r1: 0.34, n: 22, wobble: 0.018, skip: 0.22 },
+      { r0: 0.35, r1: 0.415, n: 30, wobble: 0.024, skip: 0.45 },
+    ],
+  },
+  // Trodden goblin yard: bare earth in the middle, a rough ring of set stones round it.
+  camp: {
+    rings: [
+      { r0: 0.285, r1: 0.335, n: 20, wobble: 0.02, skip: 0.25 },
+      { r0: 0.345, r1: 0.395, n: 28, wobble: 0.026, skip: 0.5 },
+    ],
+  },
   void: {
     rings: [
       { r0: 0.04, r1: 0.115, n: 8, core: true },

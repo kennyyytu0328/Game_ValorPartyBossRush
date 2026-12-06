@@ -164,7 +164,8 @@ export function buildLiquidShape(liquid, recipe) {
   water.receiveShadow = true;
   shore.renderOrder = -1;
   const pebbles = cachedBuild(recipe, keyOf('pebbles', liquid), () => {
-    const rand = propRand('liquid', { spots: [liquid.shape, liquid.at] });
+    // The seed names the scene's own placement (pond spot or river arc), so no two liquids share pebbles.
+    const rand = propRand('liquid', { spots: [liquid.shape, liquid.at, liquid.arc] });
     return mergeParts(pebbleParts(rand, frames, recipe, liquid.shape));
   });
   const stones = mergedMesh(pebbles, { roughness: 0.9 });

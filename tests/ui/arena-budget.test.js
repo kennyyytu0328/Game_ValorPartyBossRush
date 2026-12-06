@@ -20,7 +20,7 @@ const BATTLE_HEROES = 5;
 const BATTLE_MINIONS = 6;
 const OVERLAY_MESHES_PER_RING = 2; // the ring and its dark backing
 const FOCUSED_UNITS = 2; // the boss, and one hero it targets
-const SAMPLES = ['stone-golem', 'void-mage'];
+const SAMPLES = ['stone-golem', 'void-mage', 'spore-king', 'goblin-chief'];
 
 beforeAll(stubCanvas);
 afterAll(unstubCanvas);

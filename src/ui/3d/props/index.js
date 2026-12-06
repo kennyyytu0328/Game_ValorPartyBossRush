@@ -1,5 +1,7 @@
-import { buildGiantMushroom, addFlowers, addGrass, addStumps, addTrees } from './nature.js';
-import { addCrystals, addRocks, addRuins, addShards, buildWarBanner } from './stone.js';
+import { addFlowers, addGrass, addStumps, addTrees } from './nature.js';
+import { addCrystals, addRocks, addRuins, addShards } from './stone.js';
+import { addMushrooms, addShafts } from './cave.js';
+import { addBanners, addBones } from './camp.js';
 import { addBackdrop } from './backdrop.js';
 import { addLanterns, addBraziers } from './lights.js';
 
@@ -15,12 +17,10 @@ export const PROP_BUILDERS = {
   crystals: addCrystals,
   shards: addShards,
   backdrop: addBackdrop,
-  mushrooms: (root, { spots }) => {
-    for (const [x, z, s, cap, glow] of spots) root.add(buildGiantMushroom(x, z, s, cap, glow));
-  },
-  banners: (root, { spots }) => {
-    for (const [x, z, rot] of spots) root.add(buildWarBanner(x, z, rot));
-  },
+  mushrooms: addMushrooms,
+  shafts: addShafts,
+  banners: addBanners,
+  bones: addBones,
   lanterns: addLanterns,
   braziers: addBraziers,
 };

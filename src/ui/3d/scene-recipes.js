@@ -1,10 +1,13 @@
 // Per-scene colour recipes (spec 5.1): four role colours plus everything that derives from them.
 // Pure data, no WebGL. Sky, lights, ground and props all read their colours from here.
 // skyMotif is optional (battle-only recipes omit it); when present it names a key of SKY_MOTIFS (textures/sky.js).
+// key.position is optional too: [x, y, z] of the key light, for a scene that wants another angle than the default.
+
+const freezeKey = (key) => Object.freeze({ ...key, ...(key.position ? { position: Object.freeze([...key.position]) } : {}) });
 
 const freezeRecipe = (recipe) => Object.freeze({
   ...recipe,
-  key: Object.freeze(recipe.key),
+  key: freezeKey(recipe.key),
   fill: Object.freeze(recipe.fill),
   rim: Object.freeze(recipe.rim),
 });
@@ -26,6 +29,41 @@ export const SCENE_RECIPES = Object.freeze({
     particleColor: 0xb36ae0,
     liquidColor: 0x3a8fd9,
     ringColor: 0xffe9a8,
+  }),
+  // Spore cave: a mossy floor lit from a hole in the roof (a steep cool key and light shafts), violet stone, teal
+  // glow, pink caps. Mid brightness: daylight comes in, but the cave stays dim at the edges.
+  'spore-king': freezeRecipe({
+    tone: 'mid',
+    dominant: 0x569646,
+    secondaryA: 0x8a64d8,
+    secondaryB: 0x2fe0b0,
+    accent: 0xff5a8a,
+    skyTop: 0x1f3a44,
+    skyHorizon: 0x4a7a68,
+    key: { color: 0xcfe6ff, intensity: 2.4, position: [2, 22, 3] },
+    fill: { sky: 0xb890f0, ground: 0x3f6a3a, intensity: 1.4 },
+    rim: { color: 0x2fe0b0, intensity: 1.2 },
+    fogDensity: 0.02,
+    particleColor: 0xd6f26a,
+    liquidColor: 0x2bbf9a,
+    ringColor: 0xffe6a0,
+  }),
+  // Goblin camp: dry grass trodden to earth, tan rocks and wood, amber fire, a blue war-paint accent.
+  'goblin-chief': freezeRecipe({
+    tone: 'bright',
+    dominant: 0x75a93a,
+    secondaryA: 0xb46f45,
+    secondaryB: 0xff9a2e,
+    accent: 0x3f7be8,
+    skyTop: 0x5aa0e0,
+    skyHorizon: 0xe6dcc0,
+    key: { color: 0xffe2b0, intensity: 1.9 },
+    fill: { sky: 0x9cc8ff, ground: 0x7a6a3a, intensity: 1.05 },
+    rim: { color: 0xff9a2e, intensity: 0.8 },
+    fogDensity: 0.014,
+    particleColor: 0xffd27a,
+    liquidColor: 0x5a9a7a,
+    ringColor: 0xfff0c0,
   }),
   // Dark purple void: cyan-blue nebula and starlight, gold runes, coral-pink accent.
   'void-mage': freezeRecipe({

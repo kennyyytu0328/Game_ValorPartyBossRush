@@ -23,7 +23,7 @@ export function addSceneLights(target, recipe, { shadowMapSize = 1024, shadowExt
   target.add(hemi);
 
   const sun = new DirectionalLight(recipe.key.color, recipe.key.intensity);
-  sun.position.set(...SUN_POSITION);
+  sun.position.set(...(recipe.key.position ?? SUN_POSITION));
   sun.castShadow = true;
   sun.shadow.mapSize.width = shadowMapSize;
   sun.shadow.mapSize.height = shadowMapSize;

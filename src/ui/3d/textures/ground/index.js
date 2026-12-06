@@ -2,6 +2,8 @@
 // `scene = { recipe, seed, slabSeed, liquid, colors }`: `recipe` and `liquid` belong to recipe scenes, `colors` to
 // the legacy classic scenes. A layout name that is not registered throws.
 import { paintClassicBump, paintClassicGround } from './classic.js';
+import { paintCave } from './cave.js';
+import { paintCamp } from './camp.js';
 import { paintMeadow } from './meadow.js';
 import { paintVoid } from './void.js';
 import { paintSlabBump } from './slabs.js';
@@ -11,12 +13,16 @@ export { ARENA_CLEAR_RADIUS } from './brushes.js';
 export const GROUND_PAINTERS = Object.freeze({
   classic: paintClassicGround,
   meadow: paintMeadow,
+  cave: paintCave,
+  camp: paintCamp,
   void: paintVoid,
 });
 
 const BUMP_PAINTERS = Object.freeze({
   classic: (ctx, size) => paintClassicBump(ctx, size),
   meadow: (ctx, size, scene) => paintSlabBump(ctx, size, 'meadow', scene),
+  cave: (ctx, size, scene) => paintSlabBump(ctx, size, 'cave', scene),
+  camp: (ctx, size, scene) => paintSlabBump(ctx, size, 'camp', scene),
   void: (ctx, size, scene) => paintSlabBump(ctx, size, 'void', scene),
 });
 
