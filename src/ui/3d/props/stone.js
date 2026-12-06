@@ -34,8 +34,10 @@ const ROCK_LIGHTEN = Object.freeze({ bright: 0.45, mid: 0.54, dark: 0.63 });
 // A rock row's `style` (absent means the tone's pastel rock). 'basalt' is dark rock that barely lightens, with a hot
 // crest lit from secondaryB, so lava fields get black rock with glowing tops instead of lilac stone.
 const BASALT_LIGHTEN = 0.14;
-const BASALT_CREST_DARKEN = 0.45;
-const BASALT_CREST_GLOW = 0.7;
+// The crest is a small dark crown (only the top of the boulder) that glows faintly, so the rock body stays dominant.
+const BASALT_CAP_LEVEL = 0.78;
+const BASALT_CREST_DARKEN = 0.75;
+const BASALT_CREST_GLOW = 0.3;
 const ROCK_STYLES = Object.freeze({ basalt: Object.freeze({ lighten: BASALT_LIGHTEN }) });
 
 function rockStyleOf(name) {
@@ -53,7 +55,7 @@ function rockColourOf(recipe, color, style) {
   return mixHex(roleColour(recipe, color), WHITE, lighten);
 }
 
-function boulderParts(rand, [x, z, scale], rockColour, capColour) {
+function boulderParts(rand, [x, z, scale], rockColour, capColour, capLevel) {
   const bodies = [];
   const caps = [];
   const pieces = [{ dx: 0, dz: 0, size: 1, lift: 0.5, capped: true }, ...ROCK_COMPANIONS];
@@ -66,7 +68,7 @@ function boulderParts(rand, [x, z, scale], rockColour, capColour) {
       sx: ROCK_STRETCH[0] * size, sy: ROCK_STRETCH[1] * size, sz: ROCK_STRETCH[2] * size,
     };
     bodies.push({ ...place, geo: base, color: mixHex(rockColour, rand() < 0.5 ? WHITE : BLACK, rand() * 0.18) });
-    if (piece.capped) caps.push({ ...place, geo: topCap(base, CAP_LEVEL, rand), color: mixHex(capColour, WHITE, rand() * 0.14) });
+    if (piece.capped) caps.push({ ...place, geo: topCap(base, capLevel, rand), color: mixHex(capColour, WHITE, rand() * 0.14) });
   });
   return { bodies, caps };
 }
@@ -94,7 +96,7 @@ export function addRocks(root, params, _anim, recipe) {
   const { bodies, caps } = cachedBuild(recipe, keyOf('rocks', params), () => {
     const rand = propRand('rocks', { spots });
     const reach = recipe ? 1 : LEGACY_REACH;
-    const built = spots.map(([x, z, scale]) => boulderParts(rand, [x, z, scale * reach], rockColour, capColour));
+    const built = spots.map(([x, z, scale]) => boulderParts(rand, [x, z, scale * reach], rockColour, capColour, style ? BASALT_CAP_LEVEL : CAP_LEVEL));
     return { bodies: mergeParts(built.flatMap((b) => b.bodies)), caps: mergeParts(built.flatMap((b) => b.caps)) };
   });
   const rockTex = createSurfaceTexture(texture);

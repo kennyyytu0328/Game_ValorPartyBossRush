@@ -238,9 +238,14 @@ describe('chapter 2 recipes', () => {
     expect(apart(x.secondaryA, y.secondaryA, SECONDARY_MIN_GAP) || apart(x.secondaryB, y.secondaryB, SECONDARY_MIN_GAP)).toBe(true);
   });
 
-  it('every scene has a cool basalt dominant and lava as its warm secondaryB', () => {
+  it('every scene has a neutral blue-grey basalt dominant and lava as its warm secondaryB', () => {
+    const BLUE_MIN_HUE = 180;
+    const BLUE_MAX_HUE = 260;
     CHAPTER_2.forEach((id) => {
-      expect(isCool(SCENE_RECIPES[id].dominant), id).toBe(true);
+      const { dominant } = SCENE_RECIPES[id];
+      expect(isNeutral(dominant), id).toBe(true);
+      expect(hueOf(dominant), id).toBeGreaterThanOrEqual(BLUE_MIN_HUE);
+      expect(hueOf(dominant), id).toBeLessThanOrEqual(BLUE_MAX_HUE);
       expect(isWarm(SCENE_RECIPES[id].secondaryB), id).toBe(true);
     });
   });

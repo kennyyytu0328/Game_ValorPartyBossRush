@@ -86,7 +86,16 @@ describe('basalt rocks', () => {
   it('crown with a hot crest lit from secondaryB', () => {
     const crest = meshesOf(build('rocks', { ...ROCKS, style: 'basalt' }, lava)).find((m) => !m.castShadow);
     expect(crest.material.emissive.getHex()).toBe(new Color(lava.secondaryB).getHex());
-    expect(crest.material.emissiveIntensity).toBeGreaterThan(0.4);
+    expect(crest.material.emissiveIntensity).toBeGreaterThan(0);
+    expect(crest.material.emissiveIntensity).toBeLessThanOrEqual(0.3);
+  });
+
+  it('keep the glow to a small crown: far fewer crest triangles than a default rock cap', () => {
+    const capTriangles = (params) => {
+      const cap = meshesOf(build('rocks', params, lava)).find((m) => !m.castShadow);
+      return cap.geometry.attributes.position.count / 3;
+    };
+    expect(capTriangles({ ...ROCKS, style: 'basalt' })).toBeLessThan(capTriangles(ROCKS) / 2);
   });
 
   it('leave a rock row without a style exactly as before', () => {

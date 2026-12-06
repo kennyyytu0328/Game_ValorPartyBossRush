@@ -27,7 +27,7 @@ const BASALT_MIX = Object.freeze({
   glow: 0.35,
 });
 const GAP_WIDTH = 5;
-const VEINS = Object.freeze({ count: 20, steps: 5, reach: 44, halo: 5, core: 1.6, haloAlpha: 0.12, coreAlpha: 0.7 });
+const VEINS = Object.freeze({ count: 34, steps: 5, reach: 46, halo: 9, core: 2.8, haloAlpha: 0.2, coreAlpha: 0.9 });
 const FISSURES = Object.freeze({ count: 7, steps: 6, reach: 62, halo: 11, core: 3.2, haloAlpha: 0.18, coreAlpha: 0.9 });
 const EMBER_COUNT = 360;
 const GLOW_BLOB_COUNT = 26;
