@@ -21,6 +21,10 @@
 }
 
 .battle {
+  --cast-min-width: 440px;
+  --skills-block: 99px; /* skill bar (91px) plus the gap above it */
+  --combo-half-width: 150px; /* half the combo button plus a gap */
+  --skills-block-compact: 63px; /* compact layout: skill bar (60px) plus gap */
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -613,7 +617,6 @@
 .battle.is-3d .b-top,
 .battle.is-3d .b-skills,
 .battle.is-3d .coop-ping-bar,
-.battle.is-3d .coach-text,
 .battle.is-3d .pause-card,
 .battle.is-3d .tutorial-layer {
   pointer-events: auto;
@@ -630,23 +633,39 @@
 
 .battle.is-3d .b-cast {
   height: 70px;
-  width: 40%; /* the boss stands in the middle: keep the cast bar left of its body */
+  /* the boss stands in the middle: keep the cast bar left of its body, but wide enough for name, badge, pills and timer */
+  width: max(40%, var(--cast-min-width));
 }
 
-/* The coach prompt floats over the combo row instead of reserving a row that pushes the hero cards onto the heroes */
+.battle.is-3d .cast-box {
+  padding: 4px 8px;
+}
+
+.battle.is-3d .cast-hint {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* The coach prompt floats over the combo row (it must not catch clicks meant for the combo button) instead of
+   reserving a row that pushes the hero cards onto the heroes */
 .battle.is-3d .coach-text {
   position: absolute;
   left: 0;
-  right: 0;
-  bottom: 99px; /* skill bar height + gap */
+  width: calc(50% - var(--combo-half-width)); /* ends left of the centred combo button */
+  bottom: var(--skills-block); /* skill bar height + gap */
+  padding: 0 8px;
+  font-size: var(--font-size-md);
+  line-height: 1.15;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .battle.is-3d .cast-name {
-  font-size: 22px;
+  font-size: 20px;
 }
 
 .battle.is-3d .cast-secs {
-  font-size: 26px;
+  font-size: 24px;
 }
 
 .battle.is-3d .b-arena {
@@ -871,7 +890,7 @@
     top: 44px;
     left: 6px;
     right: auto;
-    width: 40%;
+    width: max(40%, var(--cast-min-width));
     height: 46px;
     z-index: 15;
     pointer-events: none;
@@ -892,7 +911,7 @@
     font-size: 10px;
   }
 
-  .cast-hint {
+  .battle.is-3d .cast-hint {
     font-size: 11px;
   }
 
@@ -965,7 +984,7 @@
   }
 
   .battle.is-3d .coach-text {
-    bottom: 63px;
+    bottom: var(--skills-block-compact);
   }
 
   .battle.is-3d .b-skills {

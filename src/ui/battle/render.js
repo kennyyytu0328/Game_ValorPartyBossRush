@@ -205,8 +205,9 @@ function buildTop(v, { onPause, onSpeed }) {
     class: 'btn ctl-btn',
     onClick: () => onSpeed(v.speedNow === SPEEDS[0] ? SPEEDS[1] : SPEEDS[0]),
   });
-  return h('div', { class: 'b-top' }, v.pauseBtn, v.speedBtn,
+  v.topBar = h('div', { class: 'b-top' }, v.pauseBtn, v.speedBtn,
     h('div', { class: 'b-boss' }, v.topName, h('div', { class: 'b-bars' }, v.bossHp.el, v.bossShield.el)));
+  return v.topBar;
 }
 
 const fxZone = (name) => h('div', { class: 'fx-zone', attrs: { 'data-fx': name } });
@@ -331,7 +332,7 @@ function positionEnemyCard3d(v, cardEl, unitId, scene3d) {
 
 // Floating numbers keep to the head (or the body's side) even when the card itself is clamped inside the area.
 function placeFloats(v, cardEl, card, head, areaRect) {
-  const barBottom = v.enemyArea.closest('.battle')?.querySelector('.b-top')?.getBoundingClientRect().bottom ?? areaRect.top;
+  const barBottom = v.topBar.getBoundingClientRect().bottom;
   const floorY = floatFloor(barBottom - areaRect.top);
   const anchor = floatAnchor({ head: { x: head.x, y: head.y }, halfWidth: head.halfWidth, areaWidth: areaRect.width, floorY });
   cardEl.style.setProperty('--fx-dx', `${Math.round(anchor.x - card.x)}px`);

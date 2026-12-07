@@ -36,6 +36,15 @@ describe('floatAnchor', () => {
     expect(b.x).toBeLessThanOrEqual(AREA.width);
   });
 
+  it('keeps the side start inside the area on both edges', () => {
+    const right = floatAnchor({ head: { x: 995, y: floor - 50 }, halfWidth: 200, areaWidth: AREA.width, floorY: floor });
+    expect(right.x).toBeGreaterThanOrEqual(0);
+    expect(right.x).toBeLessThanOrEqual(AREA.width);
+    const left = floatAnchor({ head: { x: 5, y: floor - 50 }, halfWidth: 200, areaWidth: AREA.width, floorY: floor });
+    expect(left.x).toBeGreaterThanOrEqual(0);
+    expect(left.x).toBeLessThanOrEqual(AREA.width);
+  });
+
   it('keeps every start at or below the floor', () => {
     for (const y of [-300, -60, 0, floor, floor + 1, 500]) {
       const a = floatAnchor({ head: { x: 500, y }, halfWidth: 60, areaWidth: AREA.width, floorY: floor });
