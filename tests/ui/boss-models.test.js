@@ -3,9 +3,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 // Later boss tasks append their ids here.
-const REBUILT = ['stone-golem', 'void-mage', 'spore-king', 'goblin-chief'];
+const REBUILT = ['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', 'lava-colossus', 'flame-shaman', 'magma-dragon'];
 // Minions rebuilt with the kit; each is built through its owning boss's minion table.
-const REBUILT_MINIONS = ['goblin'];
+const REBUILT_MINIONS = ['goblin', 'ember-imp'];
 
 const BUDGET = { triangles: 12000, meshes: 45, shadowCasters: 15 };
 const TRIANGLE_FLOOR = 2500;
@@ -14,6 +14,8 @@ const MINION_BUDGET = { triangles: 1500, meshes: 8, shadowCasters: 2 };
 const MINION_TRIANGLE_FLOOR = 800;
 // Tops measured before the chapter 1 rebuild (what the top bar was cleared for); the new models stay at or under them.
 const CH1_OLD_TOP = { 'spore-king': 3.275, 'goblin-chief': 3.566 };
+// Tops measured before the chapter 2 rebuild (what the top bar was cleared for); the new models stay at or under them.
+const CH2_OLD_TOP = { 'lava-colossus': 3.51, 'flame-shaman': 3.78, 'magma-dragon': 4.601 };
 const MIN_FLASH_PARTS = 4;
 const MIN_SOURCE_FILES = 50;
 // Void Mage top (collar tips, staff star) measured before the 13B shrink, and the shrink the gate asked for.
@@ -200,6 +202,12 @@ describe('void mage size', () => {
 
 describe('chapter 1 boss size', () => {
   it.each(Object.entries(CH1_OLD_TOP))('%s: is no taller than before the rebuild', (id, oldTop) => {
+    expect(meshTop(build(id))).toBeLessThanOrEqual(oldTop + SCALE_TOLERANCE);
+  });
+});
+
+describe('chapter 2 boss size', () => {
+  it.each(Object.entries(CH2_OLD_TOP))('%s: is no taller than before the rebuild', (id, oldTop) => {
     expect(meshTop(build(id))).toBeLessThanOrEqual(oldTop + SCALE_TOLERANCE);
   });
 });

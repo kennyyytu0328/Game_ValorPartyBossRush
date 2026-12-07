@@ -3,7 +3,7 @@
 // the body, tendril-fingered arms and four spore pods that circle it. The cap sways in `idle(t)`.
 import { ConeGeometry, CylinderGeometry, DodecahedronGeometry, Group, SphereGeometry, BoxGeometry } from '../vendor/three-slim.js';
 import { addDetail, addPart, mat } from '../model-parts.js';
-import { eye, glowSprite, jitter, lathe, tube } from '../model-kit.js';
+import { eye, glowSprite, jitter, lathe, lerp, sampleProfile, tube } from '../model-kit.js';
 import { mergedMesh } from '../merge.js';
 import { createSkinTexture } from '../textures.js';
 
@@ -51,17 +51,6 @@ const FACE = { eyeX: 0.42, eyeY: 1.2, eyeRadius: 0.21, browY: 1.5, mouthY: 0.72,
 // The orbit is wide enough that, seen from the battle camera, a pod passes over the roots and not over the face.
 const POD = { count: 4, orbit: 2.7, radius: 0.24, halo: 0.9 };
 const IDLE = { swayX: 1.1, swayXAmp: 0.025, swayZ: 0.8, swayZAmp: 0.035, pulse: 2.2, pulseAmp: 0.1, halo: 0.75 };
-
-const lerp = (a, b, u) => a + (b - a) * u;
-
-// Point on a [radius, y] profile where its `axis` (0 = radius, 1 = y) equals `value`.
-function sampleProfile(profile, axis, value) {
-  for (let i = 1; i < profile.length; i += 1) {
-    const [a, b] = [profile[i - 1], profile[i]];
-    if (value <= b[axis]) return [lerp(a[0], b[0], (value - a[axis]) / (b[axis] - a[axis])), lerp(a[1], b[1], (value - a[axis]) / (b[axis] - a[axis]))];
-  }
-  return profile[profile.length - 1];
-}
 
 // Point at fractional index `f` along a profile plus the surface tilt (radians off vertical, outward).
 function along(profile, f) {

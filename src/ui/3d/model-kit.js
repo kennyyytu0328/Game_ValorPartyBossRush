@@ -3,7 +3,8 @@ import {
   AdditiveBlending, CatmullRomCurve3, ExtrudeGeometry, Group, LatheGeometry, Shape, SphereGeometry,
   Sprite, SpriteMaterial, TubeGeometry, Vector2, Vector3,
 } from './vendor/three-slim.js';
-import { mat, addDetail } from './model-parts.js';
+import { mat, addDetail, addPart } from './model-parts.js';
+import { mergeParts } from './merge.js';
 import { createGlowTexture, seededRand } from './textures/core.js';
 
 const LATHE_SEGMENTS = 16;
@@ -146,4 +147,52 @@ export function glowSprite(colorHex, size) {
   sprite.scale.set(size, size, 1);
   sprite.userData.isGlow = true;
   return sprite;
+}
+
+export const lerp = (a, b, u) => a + (b - a) * u;
+
+// Radius of a [radius, y] outline at height y (the top radius above the outline).
+export function radiusAt(profile, y) {
+  for (let i = 1; i < profile.length; i += 1) {
+    const [a, b] = [profile[i - 1], profile[i]];
+    if (y <= b[1]) return lerp(a[0], b[0], (y - a[1]) / (b[1] - a[1]));
+  }
+  return profile[profile.length - 1][0];
+}
+
+// Point on a [radius, y] outline where the chosen axis (0 = radius, 1 = y) equals value.
+export function sampleProfile(profile, axis, value) {
+  for (let i = 1; i < profile.length; i += 1) {
+    const [a, b] = [profile[i - 1], profile[i]];
+    if (value <= b[axis]) {
+      const u = (value - a[axis]) / (b[axis] - a[axis]);
+      return [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
+    }
+  }
+  return profile[profile.length - 1];
+}
+
+// Half-ellipse outline (bottom to top) for a boulder or belly lathe.
+export function blobProfile(rx, ry, rings) {
+  const points = [];
+  for (let i = 0; i <= rings; i += 1) {
+    const a = (Math.PI * i) / rings;
+    points.push([Math.sin(a) * rx, -Math.cos(a) * ry]);
+  }
+  return points;
+}
+
+// Ellipsoid of revolution as a lathe, with a small seeded wobble.
+export function blob(rx, ry, { rings = 10, segs = 18, amount = 0.04, seed = 1 } = {}) {
+  return jitter(lathe(blobProfile(rx, ry, rings), segs), amount, seed);
+}
+
+// One mesh from many parts, coloured by its vertices and flashable like any addPart mesh.
+// opts.baseColor is the colour the body mostly shows, so the hit flash can be damped by its brightness.
+export function vertexMesh(parent, parts, opts, flash = null) {
+  const { baseColor, flat = false, roughness = 0.75, metalness = 0.05, emissive = 0x000000, emissiveIntensity = 0 } = opts;
+  const material = mat(0xffffff, { roughness, metalness, flat, emissive, emissiveIntensity });
+  material.vertexColors = true;
+  material.userData.baseColor = baseColor;
+  return addPart(parent, mergeParts(parts), material, 0, 0, 0, 0, 0, 0, flash);
 }

@@ -6,7 +6,7 @@ import {
   SphereGeometry,
 } from '../vendor/three-slim.js';
 import { addDetail, addPart, mat } from '../model-parts.js';
-import { glowSprite, jitter, lathe, tube } from '../model-kit.js';
+import { blobProfile, glowSprite, jitter, lathe, tube } from '../model-kit.js';
 import { createSurfaceTexture } from '../textures.js';
 
 // ---- Stone Golem: hunched mossy boulder giant with one oversized arm -------------------------------
@@ -33,16 +33,6 @@ const TORSO_HALF_HEIGHT = 1.5;
 const BIG_ARM_FLARE = -0.2;
 const SMALL_ARM_FLARE = 0.12;
 const GOLEM_SEED = { torso: 11, hump: 23, head: 31, legL: 41, legR: 43, bigArm: 53, smallArm: 61, fist: 71, brow: 83 };
-
-// Half-ellipse outline (bottom to top) for a boulder lathe.
-function blobProfile(rx, ry, rings) {
-  const points = [];
-  for (let i = 0; i <= rings; i += 1) {
-    const a = (Math.PI * i) / rings;
-    points.push([Math.sin(a) * rx, -Math.cos(a) * ry]);
-  }
-  return points;
-}
 
 function rock(rx, ry, seed, { rings = 9, segs = 14, amount = 0.1 } = {}) {
   return jitter(lathe(blobProfile(rx, ry, rings), segs), amount, seed);

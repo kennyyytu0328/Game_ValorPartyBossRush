@@ -208,3 +208,38 @@ describe('createSkinTexture', () => {
       .toThrow('unknown skin pattern: plaid');
   });
 });
+
+describe('shared profile helpers', () => {
+  const profile = [[1, 0], [2, 1], [1, 3]];
+
+  it('lerp interpolates between two numbers', () => {
+    expect(kit.lerp(2, 6, 0.25)).toBe(3);
+  });
+
+  it('radiusAt reads the radius at a height and clamps above the top', () => {
+    expect(kit.radiusAt(profile, 0.5)).toBeCloseTo(1.5, 9);
+    expect(kit.radiusAt(profile, 2)).toBeCloseTo(1.5, 9);
+    expect(kit.radiusAt(profile, 9)).toBe(1);
+  });
+
+  it('sampleProfile finds the point where an axis reaches a value', () => {
+    expect(kit.sampleProfile(profile, 1, 2)).toEqual([1.5, 2]);
+    expect(kit.sampleProfile(profile, 0, 1.5)).toEqual([1.5, 0.5]);
+    expect(kit.sampleProfile(profile, 1, 99)).toEqual([1, 3]);
+  });
+
+  it('blobProfile runs bottom to top and spans the requested radii', () => {
+    const points = kit.blobProfile(2, 3, 6);
+    expect(points).toHaveLength(7);
+    expect(points[0][1]).toBeCloseTo(-3, 9);
+    expect(points[6][1]).toBeCloseTo(3, 9);
+    expect(Math.max(...points.map(([r]) => r))).toBeCloseTo(2, 9);
+  });
+
+  it('blob is a seeded lathe of that profile', () => {
+    const a = kit.blob(1, 1.5, { seed: 4 });
+    const b = kit.blob(1, 1.5, { seed: 4 });
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(box(a).max.y).toBeGreaterThan(1.4);
+  });
+});

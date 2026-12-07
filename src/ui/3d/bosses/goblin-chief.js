@@ -3,7 +3,7 @@
 // and the mantle tufts flutter in `idle(t)`.
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, LatheGeometry, SphereGeometry, TorusGeometry, Vector2 } from '../vendor/three-slim.js';
 import { addDetail, addPart, mat } from '../model-parts.js';
-import { eye, glowSprite, jitter, lathe, membrane, tube } from '../model-kit.js';
+import { blob, eye, glowSprite, jitter, lathe, membrane, radiusAt, tube } from '../model-kit.js';
 import { mergedMesh } from '../merge.js';
 import { createSkinTexture } from '../textures.js';
 
@@ -32,27 +32,6 @@ const BLADE = [[-0.12, 0.45], [0.12, 0.45], [0.2, 0.62], [0.34, 0.85], [0.22, 0.
 const BLADE_DEPTH = 0.08;
 const HORN_PATH = [[-0.5, -0.15, 0], [-0.2, -0.28, 0], [0.15, -0.2, 0], [0.45, 0.1, 0], [0.6, 0.5, 0]];
 const HORN_BELL = 3.4;
-
-const lerp = (a, b, u) => a + (b - a) * u;
-
-// Radius of a [radius, y] outline at height y.
-function radiusAt(profile, y) {
-  for (let i = 1; i < profile.length; i += 1) {
-    const [a, b] = [profile[i - 1], profile[i]];
-    if (y <= b[1]) return lerp(a[0], b[0], (y - a[1]) / (b[1] - a[1]));
-  }
-  return profile[profile.length - 1][0];
-}
-
-// Ellipsoid of revolution as a lathe, with a small seeded wobble.
-function blob(rx, ry, { rings = 10, segs = 18, amount = 0.04, seed = 1 } = {}) {
-  const points = [];
-  for (let i = 0; i <= rings; i += 1) {
-    const a = (Math.PI * i) / rings;
-    points.push([Math.sin(a) * rx, -Math.cos(a) * ry]);
-  }
-  return jitter(lathe(points, segs), amount, seed);
-}
 
 function chiefMaterials() {
   const skinTex = createSkinTexture({ top: '#8ae05a', bottom: '#4a9a2a', pattern: 'none', seed: 21 });

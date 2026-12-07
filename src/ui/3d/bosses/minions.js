@@ -7,8 +7,7 @@ import {
   SphereGeometry,
 } from '../vendor/three-slim.js';
 import { addPart, mat } from '../model-parts.js';
-import { jitter, lathe, membrane } from '../model-kit.js';
-import { mergeParts } from '../merge.js';
+import { jitter, lathe, membrane, tube, vertexMesh } from '../model-kit.js';
 
 // ---- goblin minion: a small goblin of the chief's tribe (fur collar, bone tooth, big ears, tusks) -----
 // Four vertex-coloured meshes (body, head, one per arm) keep it far under the minion budget.
@@ -27,15 +26,6 @@ const GOBLIN_ARM_Y = 0.72;
 const GOBLIN_TORSO = [[0.2, 0.38], [0.3, 0.52], [0.28, 0.7], [0.2, 0.8]];
 const GOBLIN_COLLAR = [[0.24, 0.66], [0.34, 0.7], [0.36, 0.76], [0.26, 0.82]];
 const GOBLIN_SEED = { torso: 9, collar: 11 };
-
-// A mesh whose colour comes from its vertices, flashable like any addPart mesh.
-// `baseColor` is the colour the body mostly shows, so the hit flash can be damped by its brightness.
-function vertexMesh(parent, parts, opts, flash) {
-  const material = mat(0xffffff, { roughness: 0.75, metalness: 0.05, flat: opts.flat ?? false });
-  material.vertexColors = true;
-  material.userData.baseColor = opts.baseColor;
-  return addPart(parent, mergeParts(parts), material, 0, 0, 0, 0, 0, 0, flash);
-}
 
 function goblinBodyParts() {
   const leg = (side) => ({ geo: new CapsuleGeometry(0.1, 0.22, 3, 6), x: side * 0.14, y: 0.24, z: 0, color: GOBLIN.skin });
@@ -98,23 +88,90 @@ export function buildGoblinMinion(body, flashMeshes) {
   return { leftArm, rightArm, headHeight: GOBLIN_HEAD_HEIGHT, radius: GOBLIN_RADIUS };
 }
 
+// ---- ember imp minion: a round little fire imp with horns, an ember crown, fangs and a flame-tipped tail ----
+// Five meshes: body, head, embers (glowing eyes, crown and tail flame) and one per arm.
+
+const IMP_HEAD_HEIGHT = 1.6;
+const IMP_RADIUS = 0.65;
+const IMP = {
+  skin: 0xea580c, skinDark: 0xb43c0a, belly: 0xfb923c, horn: 0xfde047, white: 0xfff3c4, pupil: 0x3a0a05, mouth: 0x450a0a, fang: 0xffffff,
+  flame: 0xfb923c, flameHot: 0xfef08a, glow: 0xff5a00,
+};
+const IMP_HEAD = { y: 1.1, z: 0.04, r: 0.34 };
+const IMP_ARM = { x: 0.36, y: 0.85 };
+const IMP_TAIL = [[0, 0.4, -0.25], [0, 0.2, -0.5], [0.15, 0.14, -0.78], [0.26, 0.4, -0.88]];
+const IMP_EAR = [[0, 0.06], [0.1, 0.12], [0.26, 0.2], [0.14, 0.02], [0.06, -0.06]];
+const IMP_EAR_DEPTH = 0.03;
+const IMP_SEED = { torso: 21, head: 23 };
+
+function impBodyParts() {
+  const leg = (side) => ({ geo: new CapsuleGeometry(0.09, 0.2, 2, 5), x: side * 0.15, y: 0.22, z: 0, color: IMP.skin });
+  const foot = (side) => ({ geo: new SphereGeometry(1, 8, 5), x: side * 0.15, y: 0.05, z: 0.08, sx: 0.12, sy: 0.06, sz: 0.17, color: IMP.skinDark });
+  const toe = (side, dx) => ({ geo: new ConeGeometry(0.025, 0.08, 4), x: side * 0.15 + dx, y: 0.05, z: 0.25, rx: Math.PI / 2, color: IMP.horn });
+  const spike = (i) => ({ geo: new ConeGeometry(0.05, 0.14, 4), x: 0, y: 0.78 - i * 0.14, z: -0.3 + i * 0.03, rx: -0.9, color: IMP.horn });
+  return [
+    leg(-1), leg(1), foot(-1), foot(1), ...[-1, 1].flatMap((side) => [-0.05, 0.05].map((dx) => toe(side, dx))),
+    { geo: jitter(new SphereGeometry(0.3, 10, 6), 0.012, IMP_SEED.torso), x: 0, y: 0.62, z: 0, sy: 1.1, color: IMP.skin },
+    { geo: new SphereGeometry(0.22, 8, 5), x: 0, y: 0.58, z: 0.16, sy: 1.1, sz: 0.6, color: IMP.belly },
+    { geo: tube(IMP_TAIL, 0.055, { tubular: 10, radial: 5, endScale: 0.5 }), x: 0, y: 0, z: 0, color: IMP.skinDark },
+    ...[0, 1, 2].map(spike),
+  ];
+}
+
+function impHeadParts() {
+  const { y, z, r } = IMP_HEAD;
+  const ear = (side) => ({
+    geo: membrane(IMP_EAR.map(([x, v]) => [side * x, v]), IMP_EAR_DEPTH), x: side * (r - 0.03), y: y + 0.08, z: z - IMP_EAR_DEPTH / 2, ry: side * 0.5, color: IMP.skinDark,
+  });
+  const horn = (side) => ({ geo: new ConeGeometry(0.075, 0.34, 6), x: side * 0.2, y: y + 0.3, z: z - 0.02, rz: -side * 0.4, color: IMP.horn });
+  const eyeWhite = (side) => ({ geo: new SphereGeometry(0.08, 7, 5), x: side * 0.12, y: y + 0.04, z: z + 0.28, sy: 1.15, color: IMP.white });
+  const pupil = (side) => ({ geo: new SphereGeometry(0.024, 5, 4), x: side * 0.12, y: y + 0.04, z: z + 0.375, color: IMP.pupil });
+  const brow = (side) => ({ geo: new BoxGeometry(0.17, 0.05, 0.08), x: side * 0.12, y: y + 0.15, z: z + 0.27, rz: side * 0.4, color: IMP.skinDark });
+  const fang = (x) => ({ geo: new ConeGeometry(0.025, 0.08, 4), x, y: y - 0.2, z: z + 0.29, rz: Math.PI, color: IMP.fang });
+  return [
+    { geo: jitter(new SphereGeometry(r, 12, 8), 0.01, IMP_SEED.head), x: 0, y, z, color: IMP.skin },
+    ear(-1), ear(1), horn(-1), horn(1), ...[-1, 1].flatMap((side) => [eyeWhite(side), pupil(side), brow(side)]),
+    { geo: new SphereGeometry(0.05, 6, 5), x: 0, y: y - 0.04, z: z + 0.33, color: IMP.skinDark },
+    { geo: new SphereGeometry(1, 8, 5), x: 0, y: y - 0.16, z: z + 0.27, sx: 0.15, sy: 0.045, sz: 0.05, color: IMP.mouth },
+    fang(-0.08), fang(0.08),
+  ];
+}
+
+function impEmberParts() {
+  const { y, z } = IMP_HEAD;
+  const iris = (side) => ({ geo: new SphereGeometry(0.05, 5, 4), x: side * 0.12, y: y + 0.04, z: z + 0.34, color: IMP.flameHot });
+  const [tx, ty, tz] = IMP_TAIL[IMP_TAIL.length - 1];
+  return [
+    iris(-1), iris(1),
+    { geo: new ConeGeometry(0.1, 0.3, 6), x: 0, y: y + 0.4, z, color: IMP.flame },
+    { geo: new ConeGeometry(0.06, 0.2, 5), x: 0.09, y: y + 0.35, z: z - 0.03, color: IMP.flameHot },
+    { geo: new ConeGeometry(0.1, 0.28, 6), x: tx, y: ty + 0.22, z: tz, color: IMP.flame },
+  ];
+}
+
+function buildImpArm(body, flash, side) {
+  const arm = new Group();
+  arm.position.set(side * IMP_ARM.x, IMP_ARM.y, 0.02);
+  const claw = (dx) => ({ geo: new ConeGeometry(0.022, 0.1, 4), x: dx, y: -0.4, z: 0.2, rx: Math.PI / 2 + 0.5, color: IMP.horn });
+  const parts = [
+    { geo: new CapsuleGeometry(0.07, 0.22, 2, 5), x: 0, y: -0.15, z: 0.05, rx: 0.4, color: IMP.skin },
+    { geo: new SphereGeometry(0.09, 7, 5), x: 0, y: -0.33, z: 0.14, color: IMP.skin },
+    claw(-0.04), claw(0), claw(0.04),
+  ];
+  vertexMesh(arm, parts, { baseColor: IMP.skin, emissive: 0x9a3412, emissiveIntensity: 0.45 }, flash).castShadow = false;
+  body.add(arm);
+  return arm;
+}
+
 export function buildEmberImp(body, flashMeshes) {
-  const impMat = mat(0xea580c, { emissive: 0x9a3412, emissiveIntensity: 0.45, roughness: 0.65 });
-  const hornMat = mat(0xfef08a, { emissive: 0xf59e0b, emissiveIntensity: 0.9 });
-  addPart(body, new SphereGeometry(0.36, 8, 8), impMat, 0, 0.85, 0, 0, 0, 0, flashMeshes);
-  addPart(body, new ConeGeometry(0.1, 0.36, 5), hornMat, -0.24, 1.25, 0, 0, 0, 0.45);
-  addPart(body, new ConeGeometry(0.1, 0.36, 5), hornMat, 0.24, 1.25, 0, 0, 0, -0.45);
-  addPart(body, new SphereGeometry(0.06, 5, 5), hornMat, -0.12, 0.9, 0.32);
-  addPart(body, new SphereGeometry(0.06, 5, 5), hornMat, 0.12, 0.9, 0.32);
-  const rightArm = new Group();
-  rightArm.position.set(-0.36, 0.82, 0);
-  addPart(rightArm, new ConeGeometry(0.12, 0.42, 4), impMat, 0, -0.1, 0.2, 1.1, 0, 0, flashMeshes);
-  body.add(rightArm);
-  const leftArm = new Group();
-  leftArm.position.set(0.36, 0.82, 0);
-  addPart(leftArm, new ConeGeometry(0.12, 0.42, 4), impMat, 0, -0.1, 0.2, 1.1, 0, 0, flashMeshes);
-  body.add(leftArm);
-  return { leftArm, rightArm, headHeight: 1.6, radius: 0.65 };
+  const glow = { emissive: 0x9a3412, emissiveIntensity: 0.45 };
+  vertexMesh(body, impBodyParts(), { baseColor: IMP.skin, ...glow }, flashMeshes);
+  vertexMesh(body, impHeadParts(), { baseColor: IMP.skin, ...glow }, flashMeshes);
+  const embers = vertexMesh(body, impEmberParts(), { baseColor: IMP.flame, emissive: IMP.glow, emissiveIntensity: 1.5, roughness: 0.3 }, null);
+  embers.castShadow = false;
+  const rightArm = buildImpArm(body, flashMeshes, -1);
+  const leftArm = buildImpArm(body, flashMeshes, 1);
+  return { leftArm, rightArm, headHeight: IMP_HEAD_HEIGHT, radius: IMP_RADIUS };
 }
 
 export function buildFrostWisp(body, flashMeshes) {
