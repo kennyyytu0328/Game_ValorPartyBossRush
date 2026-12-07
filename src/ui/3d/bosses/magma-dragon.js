@@ -2,9 +2,9 @@
 // a long S-curved neck, a wedge head with horns and a hinged, toothed lower jaw, a row of back spines, a glowing
 // belly plate, a tail ending in a spade fin, and two bat wings with finger bones and scalloped membranes.
 // The jaw opens and the tail sways in `idle(t)`. Frost Wyrm (3-3) is the coiled serpent; this one stands.
-import { BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, OctahedronGeometry, SphereGeometry } from '../vendor/three-slim.js';
+import { ConeGeometry, CylinderGeometry, DoubleSide, Group, OctahedronGeometry, SphereGeometry } from '../vendor/three-slim.js';
 import { addDetail, addPart, mat } from '../model-parts.js';
-import { blob, eye, glowSprite, jitter, lerp, membrane, tube, vertexMesh } from '../model-kit.js';
+import { batWingBones, batWingWeb, blob, eye, glowSprite, jitter, lerp, membrane, tube, vertexMesh } from '../model-kit.js';
 import { createSkinTexture } from '../textures.js';
 
 // Measured top of the model at rest (wing tips and horns); the rig contract wants it within 0.15.
@@ -41,7 +41,10 @@ const ARM_BONES = [[0, 0, 0], [0.55, 0.95, -0.1], [WRIST[0], WRIST[1], -0.2]];
 const FINGER_TIPS = [[2.75, 2.15], [3.0, 1.2], [2.55, 0.25], [1.75, -0.5]];
 const WING_OUTLINE = [[0.15, -0.2], [1.75, -0.5], [1.85, 0.2], [2.55, 0.25], [2.25, 0.85], [3.0, 1.2], [2.45, 1.55], [2.75, 2.15], [1.45, 1.7], [0.55, 0.95], [0, 0]];
 const WEB = { edgeSteps: 3, curveSteps: 6, rings: 4, boneSpan: 0.45, billow: 0.14, edgeDarken: 0.4 };
+const WING_SHAPE = { outline: WING_OUTLINE, armBones: ARM_BONES, fingerTips: FINGER_TIPS };
 const SPADE = [[0, 0], [0.18, 0.2], [0.4, 0.55], [0.34, 0.9], [0, 1.15], [-0.34, 0.9], [-0.4, 0.55], [-0.18, 0.2]];
+
+const WEB_COLOURS = { near: COLORS.webNear, far: COLORS.webFar, edge: COLORS.webEdge };
 
 // The web is vertex-coloured: dark where it meets a bone, lighter between bones, darker again toward the
 // trailing edge, and it bulges backward between the bones so the light changes across it.
@@ -198,75 +201,6 @@ function buildTail(body, m, flash) {
 
 // ---- wings: the arms -------------------------------------------------------------------------------
 
-function boneParts(side) {
-  const flip = ([x, y, z = 0]) => [side * x, y, z];
-  const bones = [{ geo: tube(ARM_BONES.map(flip), 0.13, { tubular: 10, radial: 6, endScale: 0.65 }), x: 0, y: 0, z: 0, color: COLORS.bone }];
-  for (const [tx, ty] of FINGER_TIPS) {
-    const mid = [lerp(WRIST[0], tx, 0.5), lerp(WRIST[1], ty, 0.5) + 0.04, -0.2];
-    bones.push({ geo: tube([[side * WRIST[0], WRIST[1], -0.2], flip(mid), [side * tx, ty, -0.2]], 0.06, { tubular: 6, radial: 5, endScale: 0.35 }), x: 0, y: 0, z: 0, color: COLORS.bone });
-    bones.push({ geo: new ConeGeometry(0.045, 0.2, 4), x: side * tx, y: ty - 0.05, z: -0.2, rz: -side * 0.5, color: COLORS.horn });
-  }
-  bones.push({ geo: new ConeGeometry(0.07, 0.34, 5), x: side * WRIST[0], y: WRIST[1] + 0.1, z: -0.2, rz: -side * 0.8, color: COLORS.horn });
-  return bones;
-}
-
-const quadratic = (a, c, b, u) => [0, 1].map((k) => (1 - u) ** 2 * a[k] + 2 * (1 - u) * u * c[k] + u * u * b[k]);
-
-// Trailing edge from the body to the leading finger: straight to the first tip, then a curved scallop between tips.
-function webEdge() {
-  const o = WING_OUTLINE;
-  const edge = Array.from({ length: WEB.edgeSteps }, (_, i) => [lerp(o[0][0], o[1][0], i / WEB.edgeSteps), lerp(o[0][1], o[1][1], i / WEB.edgeSteps)]);
-  for (const i of [1, 3, 5]) {
-    for (let step = 0; step < WEB.curveSteps; step += 1) edge.push(quadratic(o[i], o[i + 1], o[i + 2], step / WEB.curveSteps));
-  }
-  return [...edge, o[7]];
-}
-
-function segmentDistance([px, py], [ax, ay], [bx, by]) {
-  const [dx, dy] = [bx - ax, by - ay];
-  const u = Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
-  return Math.hypot(px - (ax + u * dx), py - (ay + u * dy));
-}
-
-function webShade(point, ring) {
-  const bones = [[[0, 0], ARM_BONES[1]], [ARM_BONES[1], WRIST], ...FINGER_TIPS.map((tip) => [WRIST, tip])];
-  const near = Math.min(1, Math.min(...bones.map(([a, b]) => segmentDistance(point, a, b))) / WEB.boneSpan);
-  const colour = new Color(COLORS.webNear).lerp(new Color(COLORS.webFar), near);
-  colour.lerp(new Color(COLORS.webEdge), (ring / WEB.rings) ** 3 * WEB.edgeDarken * 2);
-  return { colour, near };
-}
-
-// Fan of rings from the wrist out to the scalloped edge, plus the small patch between wrist, elbow and body.
-function wingWeb(side) {
-  const edge = webEdge();
-  const positions = [];
-  const colours = [];
-  const index = [];
-  const push = (point, ring) => {
-    const { colour, near } = webShade(point, ring);
-    positions.push(side * point[0], point[1], -WEB.billow * near);
-    colours.push(colour.r, colour.g, colour.b);
-    return positions.length / 3 - 1;
-  };
-  const hub = push(WRIST, 0);
-  let previous = edge.map(() => hub);
-  for (let ring = 1; ring <= WEB.rings; ring += 1) {
-    const f = ring / WEB.rings;
-    const row = edge.map(([x, y]) => push([lerp(WRIST[0], x, f), lerp(WRIST[1], y, f)], ring));
-    for (let k = 0; k < edge.length - 1; k += 1) index.push(previous[k], row[k], row[k + 1], previous[k], row[k + 1], previous[k + 1]);
-    previous = row;
-  }
-  const o = WING_OUTLINE;
-  const [e, root, back] = [push(o[9], 1), push(o[10], 1), push(o[0], 1)];
-  index.push(hub, e, root, hub, root, back, hub, back, previous[0]);
-  const geo = new BufferGeometry();
-  geo.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geo.setAttribute('color', new Float32BufferAttribute(colours, 3));
-  geo.setIndex(index);
-  geo.computeVertexNormals();
-  return geo;
-}
-
 function buildWing(body, m, flash, side) {
   const arm = new Group();
   arm.position.set(side * WING.x, WING.y, WING.z);
@@ -274,8 +208,8 @@ function buildWing(body, m, flash, side) {
   frame.rotation.y = side * WING.sweep;
   frame.scale.setScalar(WING.scale);
   arm.add(frame);
-  addPart(frame, wingWeb(side), m.wing, 0, 0, WING.back, 0, 0, 0, flash).castShadow = false;
-  vertexMesh(frame, boneParts(side), { baseColor: COLORS.bone, flat: false, roughness: 0.6 }, flash).castShadow = false;
+  addPart(frame, batWingWeb(side, WING_SHAPE, WEB, WEB_COLOURS), m.wing, 0, 0, WING.back, 0, 0, 0, flash).castShadow = false;
+  vertexMesh(frame, batWingBones(side, WING_SHAPE, { bone: COLORS.bone, claw: COLORS.horn }), { baseColor: COLORS.bone, flat: false, roughness: 0.6 }, flash).castShadow = false;
   body.add(arm);
   return arm;
 }

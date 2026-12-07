@@ -1,7 +1,7 @@
 // Sculpting helpers shared by the boss, minion and hero builders.
 import {
-  AdditiveBlending, CatmullRomCurve3, ConeGeometry, ExtrudeGeometry, Group, LatheGeometry, OctahedronGeometry, Shape, SphereGeometry,
-  Sprite, SpriteMaterial, TubeGeometry, Vector2, Vector3,
+  AdditiveBlending, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry,
+  OctahedronGeometry, Shape, SphereGeometry, Sprite, SpriteMaterial, TubeGeometry, Vector2, Vector3,
 } from './vendor/three-slim.js';
 import { mat, addDetail, addPart } from './model-parts.js';
 import { mergeParts } from './merge.js';
@@ -225,4 +225,111 @@ export function orbitRing(parent, orbitals, { count, orbit, y, size, material, h
     crystal.add(glowSprite(...halo));
     orbitals.push(crystal);
   }
+}
+
+// ---- bat wing ---------------------------------------------------------------------------------------
+// A wing is described in its own plane (x outward, y up) by `shape`:
+//   outline     [x, y] points: root, tip, notch, tip, notch, tip, notch, tip, wrist, elbow, shoulder
+//               (tips are finger ends from the body outward in the order the trailing edge visits them)
+//   armBones    [x, y, z] points from the shoulder through the elbow to the wrist
+//   fingerTips  [x, y] finger ends, leading finger first
+// `web` tunes the membrane (edgeSteps, curveSteps, rings, boneSpan, billow, edgeDarken, and an optional cup);
+// `colours` holds near (at a bone), far (between bones) and edge (the trailing edge). Mirror with side = -1.
+// `cup` curls the outer wing backward (-z) by cup * (x / reach)^2, so a folded wing is not one flat plane;
+// batWingBones takes the same `cup` so the bones stay on the web.
+const FINGER_Z = -0.2;
+const FINGER_MID_LIFT = 0.04;
+const SCALLOP_CONTROLS = [1, 3, 5];
+const BONE_TIP_RADIUS = { arm: 0.65, finger: 0.35 };
+const BONE_CLAW = { radius: 0.045, length: 0.2, sides: 4, drop: 0.05, lean: 0.5 };
+const WRIST_CLAW = { radius: 0.07, length: 0.34, sides: 5, lift: 0.1, lean: 0.8 };
+const EDGE_POWER = 3;
+const EDGE_WEIGHT = 2;
+
+const quadratic = (a, c, b, u) => [0, 1].map((k) => (1 - u) ** 2 * a[k] + 2 * (1 - u) * u * c[k] + u * u * b[k]);
+
+// Trailing edge from the body to the leading finger: straight to the first tip, then a curved scallop between tips.
+function webEdge(outline, web) {
+  const o = outline;
+  const edge = Array.from({ length: web.edgeSteps }, (_, i) => [lerp(o[0][0], o[1][0], i / web.edgeSteps), lerp(o[0][1], o[1][1], i / web.edgeSteps)]);
+  for (const i of SCALLOP_CONTROLS) {
+    for (let step = 0; step < web.curveSteps; step += 1) edge.push(quadratic(o[i], o[i + 1], o[i + 2], step / web.curveSteps));
+  }
+  return [...edge, o[7]];
+}
+
+function segmentDistance([px, py], [ax, ay], [bx, by]) {
+  const [dx, dy] = [bx - ax, by - ay];
+  const u = Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(px - (ax + u * dx), py - (ay + u * dy));
+}
+
+const wristOf = (shape) => shape.armBones[shape.armBones.length - 1];
+
+// Backward displacement at wing-plane distance x: zero at the shoulder, `cup` at the outermost point.
+function cupAt(shape, cup, x) {
+  if (!cup) return 0;
+  const reach = Math.max(...shape.outline.map(([px]) => px));
+  return -cup * (x / reach) ** 2;
+}
+
+function webShade(shape, web, colours, point, ring) {
+  const wrist = wristOf(shape);
+  const [shoulder, elbow] = shape.armBones;
+  const bones = [[shoulder, elbow], [elbow, wrist], ...shape.fingerTips.map((tip) => [wrist, tip])];
+  const near = Math.min(1, Math.min(...bones.map(([a, b]) => segmentDistance(point, a, b))) / web.boneSpan);
+  const colour = new Color(colours.near).lerp(new Color(colours.far), near);
+  colour.lerp(new Color(colours.edge), (ring / web.rings) ** EDGE_POWER * web.edgeDarken * EDGE_WEIGHT);
+  return { colour, near };
+}
+
+// Vertex-coloured membrane: a fan of rings from the wrist out to the scalloped edge, plus the small patch between
+// wrist, elbow and body. Dark where it meets a bone, lighter between bones, darker toward the trailing edge, and
+// bulging backward (-z) between the bones so the light changes across it.
+export function batWingWeb(side, shape, web, colours) {
+  const o = shape.outline;
+  const wrist = wristOf(shape);
+  const edge = webEdge(o, web);
+  const positions = [];
+  const shades = [];
+  const index = [];
+  const push = (point, ring) => {
+    const { colour, near } = webShade(shape, web, colours, point, ring);
+    positions.push(side * point[0], point[1], -web.billow * near + cupAt(shape, web.cup, point[0]));
+    shades.push(colour.r, colour.g, colour.b);
+    return positions.length / 3 - 1;
+  };
+  const hub = push(wrist, 0);
+  let previous = edge.map(() => hub);
+  for (let ring = 1; ring <= web.rings; ring += 1) {
+    const f = ring / web.rings;
+    const row = edge.map(([x, y]) => push([lerp(wrist[0], x, f), lerp(wrist[1], y, f)], ring));
+    for (let k = 0; k < edge.length - 1; k += 1) index.push(previous[k], row[k], row[k + 1], previous[k], row[k + 1], previous[k + 1]);
+    previous = row;
+  }
+  const [e, root, back] = [push(o[9], 1), push(o[10], 1), push(o[0], 1)];
+  index.push(hub, e, root, hub, root, back, hub, back, previous[0]);
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new Float32BufferAttribute(shades, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Merge parts for the wing's skeleton: the arm bone, a bone and a claw tip per finger, and a claw at the wrist.
+export function batWingBones(side, shape, {
+  bone, claw, armRadius = 0.13, fingerRadius = 0.06, cup = 0,
+}) {
+  const flip = ([x, y, z = 0]) => [side * x, y, z + cupAt(shape, cup, x)];
+  const wrist = wristOf(shape);
+  const bones = [{ geo: tube(shape.armBones.map(flip), armRadius, { tubular: 10, radial: 6, endScale: BONE_TIP_RADIUS.arm }), x: 0, y: 0, z: 0, color: bone }];
+  for (const [tx, ty] of shape.fingerTips) {
+    const mid = [lerp(wrist[0], tx, 0.5), lerp(wrist[1], ty, 0.5) + FINGER_MID_LIFT, FINGER_Z];
+    const path = [flip([wrist[0], wrist[1], FINGER_Z]), flip(mid), flip([tx, ty, FINGER_Z])];
+    bones.push({ geo: tube(path, fingerRadius, { tubular: 6, radial: 5, endScale: BONE_TIP_RADIUS.finger }), x: 0, y: 0, z: 0, color: bone });
+    bones.push({ geo: new ConeGeometry(BONE_CLAW.radius, BONE_CLAW.length, BONE_CLAW.sides), x: side * tx, y: ty - BONE_CLAW.drop, z: FINGER_Z + cupAt(shape, cup, tx), rz: -side * BONE_CLAW.lean, color: claw });
+  }
+  bones.push({ geo: new ConeGeometry(WRIST_CLAW.radius, WRIST_CLAW.length, WRIST_CLAW.sides), x: side * wrist[0], y: wrist[1] + WRIST_CLAW.lift, z: FINGER_Z + cupAt(shape, cup, wrist[0]), rz: -side * WRIST_CLAW.lean, color: claw });
+  return bones;
 }

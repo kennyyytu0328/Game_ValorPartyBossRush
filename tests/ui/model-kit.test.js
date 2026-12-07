@@ -297,3 +297,69 @@ describe('orbitRing', () => {
     });
   });
 });
+
+describe('bat wing', () => {
+  // Outline order: root, tip, notch, tip, notch, tip, notch, tip, wrist, elbow, shoulder.
+  const shape = {
+    outline: [[0.15, -0.2], [1.75, -0.5], [1.85, 0.2], [2.55, 0.25], [2.25, 0.85], [3, 1.2], [2.45, 1.55], [2.75, 2.15], [1.45, 1.7], [0.55, 0.95], [0, 0]],
+    armBones: [[0, 0, 0], [0.55, 0.95, -0.1], [1.45, 1.7, -0.2]],
+    fingerTips: [[2.75, 2.15], [3, 1.2], [2.55, 0.25], [1.75, -0.5]],
+  };
+  const web = { edgeSteps: 3, curveSteps: 6, rings: 4, boneSpan: 0.45, billow: 0.14, edgeDarken: 0.4 };
+  const colours = { near: 0x400000, far: 0xa00000, edge: 0x600000 };
+  const xs = (geo) => Array.from({ length: geo.attributes.position.count }, (_, i) => geo.attributes.position.getX(i));
+
+  it('builds a vertex-coloured web that spans the outline on the chosen side', () => {
+    const right = kit.batWingWeb(1, shape, web, colours);
+    const left = kit.batWingWeb(-1, shape, web, colours);
+    expect(right.attributes.color.count).toBe(right.attributes.position.count);
+    expect(right.index.count % 3).toBe(0);
+    expect(Math.max(...xs(right))).toBeCloseTo(3, 6);
+    expect(Math.min(...xs(left))).toBeCloseTo(-3, 6);
+    expect(Math.min(...xs(right))).toBeGreaterThanOrEqual(0);
+  });
+
+  it('billows backward only where the web is away from a bone, and never forward', () => {
+    const geo = kit.batWingWeb(1, shape, web, colours);
+    const z = Array.from({ length: geo.attributes.position.count }, (_, i) => geo.attributes.position.getZ(i));
+    expect(Math.max(...z)).toBeLessThanOrEqual(0);
+    expect(Math.min(...z)).toBeLessThan(-web.billow * 0.5);
+    expect(Math.min(...z)).toBeGreaterThanOrEqual(-web.billow - 1e-6);
+  });
+
+  it('cups the outer wing backward by the cup, leaving the shoulder and a cup of 0 unchanged', () => {
+    const flat = kit.batWingWeb(1, shape, web, colours);
+    const cupped = kit.batWingWeb(1, shape, { ...web, cup: 0.5 }, colours);
+    const zAtTip = (geo) => {
+      const pos = geo.attributes.position;
+      let best = 0;
+      for (let i = 0; i < pos.count; i += 1) if (pos.getX(i) > pos.getX(best)) best = i;
+      return pos.getZ(best);
+    };
+    expect(zAtTip(cupped) - zAtTip(flat)).toBeCloseTo(-0.5, 5);
+    expect(cupped.attributes.position.getZ(0)).toBeGreaterThan(flat.attributes.position.getZ(0) - 0.2);
+    const same = kit.batWingWeb(1, shape, { ...web, cup: 0 }, colours);
+    expect(Array.from(same.attributes.position.array)).toEqual(Array.from(flat.attributes.position.array));
+  });
+
+  it('moves the bones back with the same cup so they stay on the web', () => {
+    const flat = kit.batWingBones(1, shape, { bone: 1, claw: 2 });
+    const cupped = kit.batWingBones(1, shape, { bone: 1, claw: 2, cup: 0.5 });
+    const outer = (parts) => parts.filter((p) => p.color === 2 && Math.abs(p.x - 3) < 1e-9)[0];
+    expect(outer(cupped).z - outer(flat).z).toBeCloseTo(-0.5, 9);
+  });
+
+  it('is deterministic and does not mutate its inputs', () => {
+    const before = JSON.stringify([shape, web, colours]);
+    const [a, b] = [kit.batWingWeb(1, shape, web, colours), kit.batWingWeb(1, shape, web, colours)];
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(JSON.stringify([shape, web, colours])).toBe(before);
+  });
+
+  it('makes one arm bone, two parts per finger and a wrist claw, mirrored with the side', () => {
+    const parts = kit.batWingBones(-1, shape, { bone: 0x333333, claw: 0xffd15c });
+    expect(parts).toHaveLength(1 + shape.fingerTips.length * 2 + 1);
+    expect(parts.filter((p) => p.color === 0xffd15c)).toHaveLength(shape.fingerTips.length + 1);
+    expect(Math.max(...parts.filter((p) => p.x !== 0).map((p) => p.x))).toBeLessThan(0);
+  });
+});
