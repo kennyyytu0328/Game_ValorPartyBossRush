@@ -72,7 +72,7 @@ function addOuterFloor(root, material) {
 
 function buildSetting(scene, root, bossId, recipe, liquid) {
   applyBattleBackground(scene, recipe);
-  addSceneLights(root, recipe);
+  addSceneLights(root, recipe, { heroFill: true });
   root.add(makeGroundDisc(bossId));
   addOuterFloor(root, new MeshStandardMaterial({ map: createOuterFloorTexture(bossId, recipe), roughness: 1 }));
   const water = buildLiquidShape(liquid, recipe);

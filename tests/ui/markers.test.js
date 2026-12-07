@@ -230,13 +230,28 @@ describe('marker styles per scene tone', () => {
 });
 
 describe('dark scene hero fill', () => {
-  it('adds a short-range fill light only for dark recipes', () => {
+  it('adds a short-range fill light only when asked for and the recipe is dark', () => {
     const dark = new Group();
-    addSceneLights(dark, sceneRecipe('void-mage'));
+    addSceneLights(dark, sceneRecipe('void-mage'), { heroFill: true });
     expect(dark.children).toHaveLength(4);
     const bright = new Group();
-    addSceneLights(bright, sceneRecipe('stone-golem'));
+    addSceneLights(bright, sceneRecipe('stone-golem'), { heroFill: true });
     expect(bright.children).toHaveLength(3);
+  });
+
+  it('adds no fill to a dark scene that does not ask for it (hub showcases)', () => {
+    const hub = new Group();
+    addSceneLights(hub, sceneRecipe('void-mage'));
+    expect(hub.children).toHaveLength(3);
+  });
+
+  it('the arena environment asks for the fill on a dark boss', () => {
+    const lights = (id) => {
+      const scene = new Scene();
+      buildArenaEnvironment(scene, id);
+      return scene.children[0].children.filter((c) => c.isLight).length;
+    };
+    expect(lights('void-mage')).toBe(lights('stone-golem') + 1);
   });
 });
 

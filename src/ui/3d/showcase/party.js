@@ -18,6 +18,7 @@ import { bossLook } from '../appearance.js';
 import { sceneRecipe } from '../scene-recipes.js';
 import { applySky } from '../sky.js';
 import { addSceneLights } from '../lighting.js';
+import { disposeTree } from '../budget.js';
 import { addScenery, propsOutside } from './scenery.js';
 import { hubStageRecipe } from './hub.js';
 import { makePedestal, pedestalDepth } from './pedestal.js';
@@ -116,7 +117,10 @@ export function createPartyShowcase({ container, bossId }) {
   globalThis.addEventListener('pointerup', onUp);
 
   function setParty(heroIds) {
-    for (const item of activeRigs) squadGroup.remove(item.rig.root);
+    for (const item of activeRigs) {
+      squadGroup.remove(item.rig.root);
+      disposeTree(item.rig.root);
+    }
     activeRigs = [];
     const ordered = orderParty(heroIds);
     ordered.forEach((id, i) => {
