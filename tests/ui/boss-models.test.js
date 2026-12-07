@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 import { BOSSES } from '../../src/data/bosses.js';
+import { HEROES } from '../../src/data/heroes.js';
 
 // Every boss and every minion a boss summons is rebuilt with the kit.
 const REBUILT = BOSSES.map((boss) => boss.id);
@@ -40,6 +41,7 @@ const RANDOM_ALLOWED = Object.freeze({
   'vendor/three-slim.js': 'vendored three.js (uuid generation)',
 });
 let createEnemyModel;
+let createHeroModel;
 let countTree;
 let Vector3;
 let modelParts;
@@ -47,7 +49,7 @@ let MODEL_SCALE;
 
 beforeAll(async () => {
   stubCanvas();
-  ({ createEnemyModel } = await import('../../src/ui/3d/models.js'));
+  ({ createEnemyModel, createHeroModel } = await import('../../src/ui/3d/models.js'));
   ({ countTree } = await import('../../src/ui/3d/budget.js'));
   ({ Vector3 } = await import('../../src/ui/3d/vendor/three-slim.js'));
   ({ MODEL_SCALE } = await import('../../src/ui/3d/bosses/void-mage-parts.js'));
@@ -441,6 +443,98 @@ describe('rig contract', () => {
     a.forEach((mesh, i) => {
       expect(Array.from(mesh.geometry.attributes.position.array)).toEqual(Array.from(b[i].geometry.attributes.position.array));
     });
+  });
+});
+
+// Hero shading pass (spec 5.6): smoother and painted, but never bigger than the budget and never a part fewer.
+const HERO_BUDGET = { triangles: 3000, meshes: 18, shadowCasters: 4 };
+const HERO_HEAD_HEIGHT = 2.15;
+// Geometry types of each hero's drawn model parts before the shading pass, recorded from the old builder.
+const TODAY_HERO_GEOMETRY = Object.freeze({
+  'shield-knight': 'Box,Capsule,Cone,Cylinder,Octahedron,Sphere',
+  'flame-swordsman': 'Box,Capsule,Cone,Cylinder,Sphere',
+  'star-mage': 'Box,Capsule,Cone,Cylinder,Octahedron,Sphere',
+  'gale-ranger': 'Box,Capsule,Cylinder,Sphere,Torus',
+  'shadow-blade': 'Box,Capsule,Cone,Cylinder,Sphere,Torus',
+  'dawn-priest': 'Box,Capsule,Cylinder,Sphere,Torus',
+  'forest-guardian': 'Box,Capsule,Cone,Cylinder,Sphere',
+  'frost-queen': 'Box,Capsule,Cylinder,Octahedron,Sphere',
+  'thunder-valkyrie': 'Box,Capsule,Cylinder,Sphere',
+  'starlight-bard': 'Box,Capsule,Cylinder,Sphere,Torus',
+  'storm-duelist': 'Box,Capsule,Cone,Cylinder,Sphere',
+  'ember-gunner': 'Box,Capsule,Cylinder,Sphere',
+  'glacier-paladin': 'Box,Capsule,Cylinder,Octahedron,Sphere',
+  'aurora-oracle': 'Box,Capsule,Cylinder,Sphere,Torus',
+  'winter-berserker': 'Box,Capsule,Cone,Cylinder,Sphere',
+  'moon-mystic': 'Box,Capsule,Cone,Cylinder,Octahedron,Sphere',
+  'curse-breaker': 'Box,Capsule,Cylinder,Sphere,Torus',
+  'void-walker': 'Box,Capsule,Cylinder,Sphere,Torus',
+});
+const HERO_FLASH = 0.85;
+
+const buildHero = (hero) => createHeroModel(hero);
+
+function drawnModelMeshes(rig) {
+  const list = [];
+  rig.root.traverse((n) => {
+    if (!n.isMesh) return;
+    for (let p = n; p; p = p.parent) if (p.visible === false || p.userData.sharedOverlay) return;
+    list.push(n);
+  });
+  return list;
+}
+
+describe('hero models', () => {
+  it('covers all eighteen heroes', () => {
+    expect(HEROES).toHaveLength(Object.keys(TODAY_HERO_GEOMETRY).length);
+  });
+
+  it.each(HEROES)('$id: stays inside the hero budget and keeps its head height', (hero) => {
+    const rig = buildHero(hero);
+    const counts = countTree(rig.root, { excludeOverlays: true });
+    expect(counts.triangles).toBeLessThanOrEqual(HERO_BUDGET.triangles);
+    expect(counts.meshes).toBeLessThanOrEqual(HERO_BUDGET.meshes);
+    expect(counts.shadowCasters).toBeLessThanOrEqual(HERO_BUDGET.shadowCasters);
+    expect(rig.headHeight).toBe(HERO_HEAD_HEIGHT);
+  });
+
+  it.each(HEROES)('$id: no part of the old model is gone', (hero) => {
+    const types = new Set(drawnModelMeshes(buildHero(hero)).map((m) => m.geometry.type.replace('Geometry', '')));
+    for (const type of TODAY_HERO_GEOMETRY[hero.id].split(',')) expect(types, type).toContain(type);
+  });
+
+  it.each(HEROES)('$id: two builds match and share no material', (hero) => {
+    const [a, b] = [buildHero(hero), buildHero(hero)];
+    const [ma, mb] = [meshes(a), meshes(b)];
+    expect(ma).toHaveLength(mb.length);
+    ma.forEach((mesh, i) => {
+      expect(Array.from(mesh.geometry.attributes.position.array)).toEqual(Array.from(mb[i].geometry.attributes.position.array));
+    });
+    expect([...materialSet(a)].filter((m) => materialSet(b).has(m))).toHaveLength(0);
+  });
+
+  it.each(HEROES)('$id: head, hair and cape are smooth and painted', (hero) => {
+    const rig = buildHero(hero);
+    const painted = drawnModelMeshes(rig).filter((m) => m.material.map && !m.material.flatShading);
+    expect(painted.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(HEROES)('$id: eyes carry a highlight', (hero) => {
+    const rig = buildHero(hero);
+    const eyes = drawnModelMeshes(rig).filter((m) => m.userData.eyeHighlight);
+    expect(eyes).toHaveLength(2);
+  });
+
+  it.each(HEROES)('$id: hit flash and the locked dim still work', async (hero) => {
+    const rig = buildHero(hero);
+    modelParts.flashRig(rig.flashMeshes, HERO_FLASH);
+    for (const m of rig.flashMeshes) expect(m.material.emissiveIntensity).toBe(HERO_FLASH);
+    modelParts.clearFlash(rig.flashMeshes);
+    for (const m of rig.flashMeshes) expect(m.material.emissiveIntensity).toBe(m.userData.baseEmissive.intensity);
+    const { dimLockedRig } = await import('../../src/ui/3d/rig-dim.js');
+    const before = rig.flashMeshes.map((m) => m.material.color.r);
+    dimLockedRig(rig);
+    rig.flashMeshes.forEach((m, i) => expect(m.material.color.r).toBeLessThan(before[i]));
   });
 });
 

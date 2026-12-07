@@ -6,7 +6,7 @@
 // 1. Builder: `(body, flashMeshes, orbitals) => { leftArm, rightArm, headHeight, radius, idle? }`.
 //    Everything is added under `body`; both arms are Groups whose parent is `body`. `headHeight` is the top
 //    of the model at rest (within 0.15), because the HP label sits there. `radius` is the model's reach on
-//    the floor: attachSharedOverlays (models.js) sizes the base ring, focus ring, shield dome, freeze cage,
+//    the floor: attachSharedOverlays (shared-overlays.js) sizes the base ring, focus ring, shield dome, freeze cage,
 //    status aura and stagger stars from it. It does not size the hit test (the fixed BOSS_HITBOX in
 //    constants.js), the HP label (placed from headHeight) or the showcase framing (measureRig).
 // 2. flashMeshes: parts added with addPart(..., flashList). Each has an emissive material and
