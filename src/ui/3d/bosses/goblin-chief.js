@@ -6,8 +6,8 @@ import { addDetail, addPart, mat } from '../model-parts.js';
 import { blob, eye, glowSprite, jitter, lathe, membrane, radiusAt, tube } from '../model-kit.js';
 import { mergedMesh } from '../merge.js';
 import { createSkinTexture } from '../textures.js';
+import { TAU } from '../constants.js';
 
-const FULL_TURN = Math.PI * 2;
 const HEAD_Z_SQUASH = 0.91;
 const COLORS = {
   limb: 0x62b236, skinDark: 0x3e7a22, bone: 0xe8d8b0, leather: 0x4a2e22, gold: 0xffd34a, ember: 0xff5a2a,
@@ -21,7 +21,7 @@ const MANTLE_REACH = 1.3;
 const MANTLE_OPEN = 0.35 * Math.PI;
 const MANTLE_TUFT_Y = 1.5;
 const MANTLE_TUFTS = 24;
-const MANTLE_ARC = FULL_TURN - 2 * MANTLE_OPEN;
+const MANTLE_ARC = TAU - 2 * MANTLE_OPEN;
 const EAR = [[0, 0.3], [0.4, 0.42], [0.85, 0.6], [1.25, 0.55], [0.92, 0.1], [0.62, -0.2], [0.2, -0.35]];
 const EAR_DEPTH = 0.07;
 const EAR_INNER = 0.6;

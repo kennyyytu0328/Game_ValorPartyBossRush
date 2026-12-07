@@ -12,7 +12,7 @@ const HEAD_HEIGHT = 4.5;
 const RADIUS = 2.15;
 const QUARTER_TURN = Math.PI / 2;
 const COLORS = {
-  scaleTop: '#4a5878', scaleBottom: '#1b2436', horn: 0xffd15c, hornDark: 0xb7791f, wing: 0xdc2626, wingDark: 0x7f1d1d, webNear: 0x4a1212, webFar: 0x9a2a2a, webEdge: 0x6a1c1c, webBase: 0x8a2424, glow: 0xff5500,
+  scaleTop: '#4a5878', scaleBottom: '#1b2436', horn: 0xffd15c, hornDark: 0xb7791f, wingDark: 0x7f1d1d, webNear: 0x4a1212, webFar: 0x9a2a2a, webEdge: 0x6a1c1c, webBase: 0x8a2424, glow: 0xff5500,
   lava: 0xff8a2a, lavaHot: 0xfde047, eye: 0xfef08a, tooth: 0xf0e6cc, claw: 0x2a2f3a, bone: 0x3a2a2a, scale: 0x334155,
 };
 const SEED = { torso: 3, chest: 5, hips: 7, skull: 9, snout: 11, jaw: 13 };

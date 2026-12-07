@@ -7,11 +7,11 @@ import { addPart, mat } from '../model-parts.js';
 import { aim, blob, coneAlong, eye, glowSprite, jitter, lathe, lerp, orbitRing, tube, vertexMesh } from '../model-kit.js';
 import { seededRand } from '../textures/core.js';
 import { createSkinTexture } from '../textures.js';
+import { TAU } from '../constants.js';
 
 // Measured top of the model at rest (the horn curls); the rig contract wants it within 0.15.
 const HEAD_HEIGHT = 3.4;
 const RADIUS = 1.95;
-const FULL_TURN = Math.PI * 2;
 const COLORS = {
   furTop: '#ffffff', furBottom: '#b4daf5', fur: 0xf6fbff, furShade: 0xc9e4f8, furTip: 0xa9d2f2, skin: 0x5db4ea, skinDark: 0x2c78b8,
   brow: 0x1e3a8a, mouth: 0x0c2a4a, fang: 0xffffff, ice: 0xbfe9ff, iceGlow: 0x0284c7, eye: 0x38bdf8, claw: 0xe0f2fe,
@@ -82,7 +82,7 @@ function furRows(ellipsoid, rows, seed, { skip = () => false, scale = 1 } = {}) 
   const parts = [];
   rows.forEach(([height, count], row) => {
     for (let j = 0; j < count; j += 1) {
-      const phi = ((j + (row % 2) * 0.5) / count) * FULL_TURN + (rand() - 0.5) * CLUMP.wobble;
+      const phi = ((j + (row % 2) * 0.5) / count) * TAU + (rand() - 0.5) * CLUMP.wobble;
       const uy = Math.max(-1, Math.min(1, height + (rand() - 0.5) * CLUMP.wobble * 0.3));
       const ring = Math.sqrt(1 - uy * uy);
       const u = [ring * Math.sin(phi), uy, ring * Math.cos(phi)];
@@ -152,7 +152,7 @@ function faceParts() {
   ];
 }
 
-function buildJaw(body, m) {
+function buildJaw(body) {
   const jaw = new Group();
   jaw.position.set(0, JAW.y, JAW.z);
   jaw.rotation.x = JAW.rest;
@@ -209,7 +209,7 @@ function armFur(side) {
   return ARM_FUR.stations.flatMap((fraction, station) => {
     const [x, y, z] = armAt(fraction);
     return Array.from({ length: ARM_FUR.around }, (_, k) => {
-      const angle = (k / ARM_FUR.around) * FULL_TURN + station * 0.9;
+      const angle = (k / ARM_FUR.around) * TAU + station * 0.9;
       const out = [Math.cos(angle), 0, Math.sin(angle)];
       const base = [side * x + out[0] * ARM_RADIUS * ARM_FUR.reach, y, z + out[2] * ARM_RADIUS * ARM_FUR.reach];
       const size = CLUMP_SIZES[Math.floor(rand() * CLUMP_SIZES.length)].map((v) => v * (1 - fraction * 0.25));
@@ -267,7 +267,7 @@ export function buildFrostYeti(body, flashMeshes, orbitals) {
   const m = materials();
   buildBody(body, m, flashMeshes);
   buildHead(body, m, flashMeshes);
-  const jaw = buildJaw(body, m);
+  const jaw = buildJaw(body);
   buildHorns(body);
   const beard = buildBeard(body);
   const rightArm = buildArm(body, m, flashMeshes, -1);

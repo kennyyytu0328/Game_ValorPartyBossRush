@@ -4,6 +4,7 @@ import { addDetail, addPart, hideOnDeath } from '../model-parts.js';
 import { glowSprite, membrane, tube } from '../model-kit.js';
 import { mergedMesh } from '../merge.js';
 import { seededRand } from '../textures/core.js';
+import { TAU } from '../constants.js';
 
 export const HOVER = 1.05;
 // The whole mage is drawn at full size and shrunk by this factor so it clears the top bar on a wide screen.
@@ -17,7 +18,6 @@ export const LILAC = 0xf0abfc;
 export const GOLD = 0xf2b640;
 export const GOLD_GLOW = 0x8a5a10;
 export const HALO = { eye: 0.55, staff: 1.1, palm: 0.7 };
-const FULL_TURN = Math.PI * 2;
 const ORB_COUNT = 3;
 // The battle loop owns the orbs' y (it bobs them around this height each frame); this is only their start.
 const ORB_HEIGHT = 1.65;
@@ -56,7 +56,7 @@ function wispGroup(indices, seed, hemRadius) {
   const rand = seededRand(seed);
   const parts = [];
   for (const i of indices) {
-    const theta = (i / WISPS) * FULL_TURN + rand() * 0.4;
+    const theta = (i / WISPS) * TAU + rand() * 0.4;
     const reach = 0.8 + rand() * 0.1;
     const length = 0.6 + rand() * 0.2;
     const points = [0, 1, 2, 3, 4].map((k) => {
@@ -87,13 +87,13 @@ export function buildRing(inner) {
   tilt.add(ring);
   const dashes = [];
   for (let i = 0; i < RING_DASHES; i += 1) {
-    dashes.push({ geo: new TorusGeometry(RING_RADIUS, 0.035, 5, 8, RING_DASH_ARC), rx: Math.PI / 2, ry: -(i / RING_DASHES) * FULL_TURN, color: GOLD });
+    dashes.push({ geo: new TorusGeometry(RING_RADIUS, 0.035, 5, 8, RING_DASH_ARC), rx: Math.PI / 2, ry: -(i / RING_DASHES) * TAU, color: GOLD });
   }
   ring.add(goldMesh(dashes));
   const face = membrane([[-0.17, -0.25], [0.17, -0.25], [0.21, 0.1], [0, 0.32], [-0.21, 0.1]], TABLET_DEPTH);
   const glyph = membrane([[-0.09, -0.14], [0.09, -0.14], [0.12, 0.08], [0, 0.18], [-0.12, 0.08]], 0.02);
   const place = (geo, lift, color) => Array.from({ length: TABLETS }, (_, i) => {
-    const a = (i / TABLETS) * FULL_TURN;
+    const a = (i / TABLETS) * TAU;
     const r = RING_RADIUS + lift - TABLET_DEPTH / 2;
     return { geo, x: Math.cos(a) * r, z: Math.sin(a) * r, ry: Math.PI / 2 - a, color };
   });
@@ -139,7 +139,7 @@ function addStaff(arm, m) {
   addPart(arm, tube([[lx, ly + STAFF_BASE, lz], [lx, ly + (STAFF_BASE + STAFF_TOP) / 2, lz], [lx, ly + STAFF_TOP, lz]], 0.075, { tubular: 12, radial: 6 }), m.wood, 0, 0, 0, 0, 0, 0);
   const gold = [0.0, 1.3, 2.5].map((dy) => ({ geo: new TorusGeometry(0.1, 0.03, 5, 10), x: lx, y: ly + STAFF_BASE + 0.2 + dy, z: lz, rx: Math.PI / 2, color: GOLD }));
   const bars = Array.from({ length: CAGE_BARS }, (_, i) => {
-    const a = (i / CAGE_BARS) * FULL_TURN;
+    const a = (i / CAGE_BARS) * TAU;
     const at = (r, y) => [Math.cos(a) * r + lx, ly + y, Math.sin(a) * r + lz];
     return { geo: tube([at(0.06, CAGE_BOTTOM), at(CAGE_RADIUS, STAR_Y - 0.05), at(0.06, CAGE_TOP)], 0.028, { tubular: 14, radial: 4 }), color: GOLD };
   });
@@ -168,7 +168,7 @@ export function buildArms(body, m, flash) {
 
 export function addOrbs(body, m, orbitals) {
   for (let i = 0; i < ORB_COUNT; i += 1) {
-    const a = (i / ORB_COUNT) * FULL_TURN;
+    const a = (i / ORB_COUNT) * TAU;
     const orb = addPart(body, new SphereGeometry(ORB_SIZE, 10, 8), m.orb, Math.cos(a) * ORB_ORBIT, ORB_HEIGHT, Math.sin(a) * ORB_ORBIT);
     orb.userData.orbitAngle = a;
     orb.userData.orbitRadius = ORB_ORBIT;

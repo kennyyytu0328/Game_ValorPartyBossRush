@@ -7,11 +7,11 @@ import { addDetail, addPart, mat } from '../model-parts.js';
 import { eye, glowSprite, jitter, lathe, membrane, radiusAt, tube, vertexMesh } from '../model-kit.js';
 import { mergedMesh } from '../merge.js';
 import { createSkinTexture } from '../textures.js';
+import { TAU } from '../constants.js';
 
 // Measured top of the model at rest (the brazier flame); the rig contract wants it within 0.15.
 const HEAD_HEIGHT = 3.74;
 const RADIUS = 1.75;
-const FULL_TURN = Math.PI * 2;
 const COLORS = {
   robeTop: '#dc2626', robeBottom: '#7f1d1d', coat: 0x7f1d1d, mask: 0x450a0a, gold: 0xfbbf24, goldDark: 0xb7791f,
   fire: 0xff8800, fireGlow: 0xff4500, fireHot: 0xfde047, eye: 0xfde047, bone: 0xf5ead0, bead: 0xf97316, wood: 0x5a1a10,
@@ -164,7 +164,7 @@ function staffParts() {
   const rod = { geo: new CylinderGeometry(0.06, 0.07, STAFF.top - STAFF.bottom, 8), x, y: (STAFF.top + STAFF.bottom) / 2, z, color: COLORS.gold };
   const bowl = { geo: new LatheGeometry(BOWL.map(([r, y]) => new Vector2(r, y)), 14), x, y: 0, z, color: COLORS.gold };
   const prongs = Array.from({ length: 5 }, (_, i) => {
-    const a = (i / 5) * FULL_TURN;
+    const a = (i / 5) * TAU;
     return { geo: new ConeGeometry(0.04, 0.28, 5), x: x + Math.cos(a) * 0.36, y: 1.46, z: z + Math.sin(a) * 0.36, rz: -Math.cos(a) * 0.3, rx: Math.sin(a) * 0.3, color: COLORS.gold };
   });
   const rings = [0.2, 0.7].map((y) => ({ geo: new TorusGeometry(0.09, 0.03, 5, 10), x, y, z, rx: Math.PI / 2, color: COLORS.goldDark }));
@@ -221,7 +221,7 @@ function buildTotems(body, m, orbitals) {
     { geo: new ConeGeometry(0.05, 0.12, 4), x: 0, y: 0.02, z: TOTEM.size * 0.6, rx: Math.PI / 2, color: COLORS.fireHot },
   ];
   for (let i = 0; i < TOTEM.count; i += 1) {
-    const angle = (i / TOTEM.count) * FULL_TURN;
+    const angle = (i / TOTEM.count) * TAU;
     const totem = mergedMesh(block(i), { flat: false, roughness: 0.6 });
     totem.position.set(Math.cos(angle) * TOTEM.orbit, 1.65, Math.sin(angle) * TOTEM.orbit);
     totem.userData.orbitAngle = angle;

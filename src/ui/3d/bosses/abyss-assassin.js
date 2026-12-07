@@ -81,7 +81,7 @@ function legParts() {
   ]);
 }
 
-function buildCape(body, m, flash) {
+function buildCape(body, flash) {
   const cape = new Group();
   SHELLS.forEach((shell, i) => {
     addPart(cape, cloakShell(shell), clothMaterial(SEED.cloth + i), 0, 0, shell.z, shell.lean, 0, 0, flash);
@@ -185,7 +185,7 @@ export function buildAbyssAssassin(body, flashMeshes) {
   const m = materials();
   buildTorso(body, m, flashMeshes);
   vertexMesh(body, legParts(), { baseColor: C.clothDark, flat: false, roughness: 0.8 }, flashMeshes);
-  const cape = buildCape(body, m, flashMeshes);
+  const cape = buildCape(body, flashMeshes);
   buildHead(body, m, flashMeshes);
   const scarf = buildScarf(body, m);
   const rightArm = buildArm(body, m, flashMeshes, -1);

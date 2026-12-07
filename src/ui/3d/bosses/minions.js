@@ -80,7 +80,8 @@ function buildGoblinArm(body, flash, side, withDagger) {
 }
 
 export function buildGoblinMinion(body, flashMeshes) {
-  vertexMesh(body, goblinBodyParts(), { baseColor: GOBLIN.cloth }, flashMeshes);
+  vertexMesh(body, goblinBodyParts(), { baseColor: GOBLIN.cloth }, flashMeshes).castShadow = false;
+  // Only the head casts a shadow (the larger part); six goblins at once would otherwise overshoot the draw-call peak.
   vertexMesh(body, goblinHeadParts(), { baseColor: GOBLIN.skin }, flashMeshes);
   const rightArm = buildGoblinArm(body, flashMeshes, -1, true);
   const leftArm = buildGoblinArm(body, flashMeshes, 1, false);

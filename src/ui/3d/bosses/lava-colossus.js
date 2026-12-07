@@ -6,11 +6,11 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, OctahedronGeometry,
 import { addDetail, addPart, mat } from '../model-parts.js';
 import { eye, glowSprite, jitter, lathe, lerp, radiusAt, vertexMesh } from '../model-kit.js';
 import { createSurfaceTexture } from '../textures.js';
+import { TAU } from '../constants.js';
 
 // Measured top of the model at rest (pauldron horns); the rig contract wants it within 0.15.
 const HEAD_HEIGHT = 3.45;
 const RADIUS = 1.95;
-const FULL_TURN = Math.PI * 2;
 const COLORS = {
   basalt: 0x475569, basaltDark: 0x2b3545, basaltLight: 0x64748b, iron: 0x1c232e, lava: 0xff6b2b, lavaHot: 0xffd34a,
   glow: 0xff4500, eye: 0xfef08a, tooth: 0xd8cdb0, smoke: 0x3a3d46,
@@ -146,7 +146,7 @@ function buildHead(body, m, flash) {
 function armArmour(side) {
   const claw = (dx) => ({ geo: new ConeGeometry(0.06, 0.22, 5), x: dx, y: -2.2, z: 0.6, rx: Math.PI - 0.5, color: COLORS.iron });
   const finger = (dx) => ({ geo: new BoxGeometry(0.2, 0.3, 0.22), x: dx, y: -2.02, z: 0.5, color: COLORS.basaltLight });
-  const cap = new SphereGeometry(0.5, 7, 3, 0, FULL_TURN, 0, Math.PI / 2);
+  const cap = new SphereGeometry(0.5, 7, 3, 0, TAU, 0, Math.PI / 2);
   const knuckles = [-0.33, -0.11, 0.11, 0.33];
   return [
     { geo: cap, x: side * 0.1, y: 0.32, z: 0, sx: 1.2, sy: 0.8, color: COLORS.basaltLight },

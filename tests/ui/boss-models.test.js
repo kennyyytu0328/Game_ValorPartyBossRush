@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 import { BOSSES } from '../../src/data/bosses.js';
 import { HEROES } from '../../src/data/heroes.js';
+import { Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
 import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
 
 // Every boss and every minion a boss summons is rebuilt with the kit.
@@ -286,6 +287,18 @@ describe('chapter 4 boss size', () => {
 });
 
 describe('rebuilt minions', () => {
+  it('a goblin keeps one shadow caster, its largest part, so six goblins stay inside the draw-call peak', () => {
+    const volume = (mesh) => {
+      mesh.geometry.computeBoundingBox();
+      const { x, y, z } = mesh.geometry.boundingBox.getSize(new Vector3());
+      return x * y * z;
+    };
+    const parts = meshes({ root: buildMinion('goblin').body });
+    const casters = parts.filter((p) => p.castShadow);
+    expect(casters).toHaveLength(1);
+    for (const part of parts) expect(volume(casters[0])).toBeGreaterThanOrEqual(volume(part));
+  });
+
   it.each(REBUILT_MINIONS)('%s: stays inside the minion budget and is more than a few primitives', (id) => {
     const counts = countTree(buildMinion(id).root, { excludeOverlays: true });
     expect(counts.triangles).toBeLessThanOrEqual(MINION_BUDGET.triangles);

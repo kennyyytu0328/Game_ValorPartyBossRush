@@ -4,13 +4,13 @@ import { BoxGeometry, ConeGeometry, DodecahedronGeometry, DoubleSide, Group } fr
 import { addDetail, addPart, mat } from '../model-parts.js';
 import { batWingBones, batWingWeb, jitter, lathe, radiusAt, vertexMesh } from '../model-kit.js';
 import { seededRand } from '../textures/core.js';
+import { TAU } from '../constants.js';
 
 export const GARGOYLE_COLORS = {
   stone: 0x7a5cb8, stoneDark: 0x3a2468, stoneDeep: 0x1e1233, claw: 0xd9c6f5, glow: 0xd946ef, glowDeep: 0xa21caf,
   webNear: 0x1a0d33, webFar: 0x5b2d9e, webEdge: 0x2a1650, webBase: 0x4a2486, bone: 0x2a1650, horn: 0x1e1233,
 };
 const C = GARGOYLE_COLORS;
-const FULL_TURN = Math.PI * 2;
 const SEED = { pillar: 61, rubble: 67 };
 
 // Top of the pillar stump, and where it stands (it sits slightly behind the body's centre).
@@ -43,7 +43,7 @@ function pillarMaterial(stone) {
 // A ring of broken edges around the top: low in front, tall at the back.
 function shardParts(rand) {
   return Array.from({ length: SHARDS.count }, (_, i) => {
-    const angle = (i / SHARDS.count) * FULL_TURN + rand() * 0.2;
+    const angle = (i / SHARDS.count) * TAU + rand() * 0.2;
     const height = SHARDS.baseHeight + SHARDS.backHeight * Math.max(0, -Math.cos(angle)) * (0.55 + rand() * 0.45);
     return {
       geo: new ConeGeometry(SHARDS.radius * (0.8 + rand() * 0.5), height, 4), x: Math.sin(angle) * SHARDS.rim, y: PILLAR.top + height / 2 - 0.04,
@@ -70,7 +70,7 @@ export function buildPillar(body, stoneMap) {
   const cracks = vertexMesh(body, crackParts(), { baseColor: C.glow, emissive: C.glow, emissiveIntensity: 1.5, roughness: 0.3, flat: true }, null);
   cracks.castShadow = false;
   for (let i = 0; i < RUBBLE.count; i += 1) {
-    const angle = (i / RUBBLE.count) * FULL_TURN + 0.4;
+    const angle = (i / RUBBLE.count) * TAU + 0.4;
     const size = RUBBLE.size * (0.7 + rand() * 0.6);
     const stone = addDetail(body, new DodecahedronGeometry(size, 0), material, Math.sin(angle) * RUBBLE.orbit, size * 0.5, PILLAR.z + Math.cos(angle) * RUBBLE.orbit);
     stone.rotation.set(rand() * 2, rand() * 2, 0);

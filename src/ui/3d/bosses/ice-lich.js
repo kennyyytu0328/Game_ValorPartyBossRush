@@ -7,11 +7,11 @@ import { ConeGeometry, DoubleSide, Group, LatheGeometry, OctahedronGeometry, Sph
 import { addDetail, addPart, mat } from '../model-parts.js';
 import { blob, coneAlong, glowSprite, jitter, lerp, membrane, orbitRing, tube, vertexMesh } from '../model-kit.js';
 import { createSkinTexture } from '../textures.js';
+import { TAU } from '../constants.js';
 
 // Measured top of the model at rest (the crown spikes); the rig contract wants it within 0.15.
 const HEAD_HEIGHT = 3.86;
 const RADIUS = 1.75;
-const FULL_TURN = Math.PI * 2;
 const QUARTER_TURN = Math.PI / 2;
 const COLORS = {
   robeTop: '#1d4ed8', robeBottom: '#1e1b4b', rag: 0x1e3a8a, ragDark: 0x172554, bone: 0xe6e2d2, boneDark: 0xb8b09a,
@@ -72,7 +72,7 @@ const boneMesh = (parent, parts, flash = null) => {
 // ---- robe, rags ----------------------------------------------------------------------------------
 
 function buildRobe(body, m, flash) {
-  const robe = new LatheGeometry(ROBE.map(([r, y]) => new Vector2(r, y)), ROBE_SEGMENTS, ROBE_GAP, FULL_TURN - ROBE_GAP * 2);
+  const robe = new LatheGeometry(ROBE.map(([r, y]) => new Vector2(r, y)), ROBE_SEGMENTS, ROBE_GAP, TAU - ROBE_GAP * 2);
   addPart(body, robe, m.robe, 0, 0, 0, 0, 0, 0, flash);
   addPart(body, new LatheGeometry(SKIRT.map(([r, y]) => new Vector2(r, y)), ROBE_SEGMENTS), m.robe, 0, 0, 0, 0, 0, 0, flash);
 }
@@ -81,7 +81,7 @@ function ragParts() {
   const parts = [];
   for (const [layer, ring] of RAGS.entries()) {
     for (let i = 0; i < ring.count; i += 1) {
-      const angle = ((i + ring.offset) / ring.count) * FULL_TURN;
+      const angle = ((i + ring.offset) / ring.count) * TAU;
       const h = ring.height * RAG_HEIGHTS[i % RAG_HEIGHTS.length];
       const w = ring.width;
       const outline = [[-w, 0], [w, 0], [w * 0.9, -h * 0.55], [w * 0.4, -h * 0.7], [0, -h], [-w * 0.5, -h * 0.62], [-w * 0.95, -h * 0.5]];
@@ -110,7 +110,7 @@ function ribParts() {
     const radius = lerp(RIBS.radiusLow, RIBS.radiusHigh, u);
     const y = lerp(RIBS.bottom, RIBS.top, u);
     return {
-      geo: new TorusGeometry(radius, RIBS.tube, 4, 18, FULL_TURN - RIBS.frontGap * 2), x: 0, y, z: SPINE.z + radius * RIBS.depth * 0.3,
+      geo: new TorusGeometry(radius, RIBS.tube, 4, 18, TAU - RIBS.frontGap * 2), x: 0, y, z: SPINE.z + radius * RIBS.depth * 0.3,
       rx: -QUARTER_TURN, rz: -QUARTER_TURN + RIBS.frontGap, sy: RIBS.depth, color: COLORS.bone,
     };
   });
@@ -178,7 +178,7 @@ function buildJaw(body) {
 
 function buildCrown(body) {
   const spikes = Array.from({ length: CROWN.count }, (_, i) => {
-    const angle = (i / CROWN.count) * FULL_TURN;
+    const angle = (i / CROWN.count) * TAU;
     const height = lerp(CROWN.short, CROWN.tall, Math.max(0, Math.cos(angle)));
     const dir = [Math.sin(angle) * CROWN.tilt, 1, Math.cos(angle) * CROWN.tilt * 0.6 - 0.1];
     const base = [Math.sin(angle) * CROWN.radius, CROWN.y, SKULL.z + Math.cos(angle) * CROWN.radius * 0.9];

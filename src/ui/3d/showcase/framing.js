@@ -1,6 +1,7 @@
 // Camera framing for the boss turntable: place and aim the camera from the rig's measured extent so the
 // whole boss fits the square card at every turn of the pedestal.
 import { Vector3 } from '../vendor/three-slim.js';
+import { TAU } from '../constants.js';
 
 const PITCH = 0.2;
 const FLOOR_Y = -0.3;
@@ -13,7 +14,6 @@ const FAR_MARGIN = 2;
 const DISTANCE_STEP = 0.1;
 const AIM_STEP = 0.1;
 const RING_SAMPLES = 16;
-const FULL_TURN = Math.PI * 2;
 
 // Greatest height and greatest distance from the vertical axis over the vertices of visible meshes.
 export function measureRig(root) {
@@ -37,7 +37,7 @@ export function measureRig(root) {
 
 function ringPoints(radius, y) {
   return Array.from({ length: RING_SAMPLES }, (_, i) => {
-    const a = (i / RING_SAMPLES) * FULL_TURN;
+    const a = (i / RING_SAMPLES) * TAU;
     return [Math.cos(a) * radius, y, Math.sin(a) * radius];
   });
 }

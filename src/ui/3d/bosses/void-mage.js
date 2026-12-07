@@ -9,9 +9,9 @@ import { createSkinTexture } from '../textures.js';
 import {
   GOLD, HALO, HOVER, LILAC, MODEL_SCALE, RADIUS, addOrbs, buildArms, buildRing, buildWisps, goldMesh,
 } from './void-mage-parts.js';
+import { TAU } from '../constants.js';
 
 const HEAD_HEIGHT = 5.2;
-const FULL_TURN = Math.PI * 2;
 
 const ROBE_VIOLET = 0x3a1a8c;
 const VOID_BLACK = 0x05020d;
@@ -82,7 +82,7 @@ function scaleUv(geometry, k) {
 }
 
 function arcLathe(points, segments, open) {
-  return new LatheGeometry(points.map(([r, y]) => new Vector2(r, y)), segments, open, FULL_TURN - open * 2);
+  return new LatheGeometry(points.map(([r, y]) => new Vector2(r, y)), segments, open, TAU - open * 2);
 }
 
 function materials() {
@@ -116,7 +116,7 @@ function robeGeometry() {
     const folds = clamp01((2.7 - y) / 1.9);
     const s = 1 + FOLD_DEPTH * folds * Math.sin(FOLDS * theta);
     const ragged = clamp01(1 - (y - HOVER) / HEM_RAGGED_BAND);
-    const drop = HEM_DROP * ragged * (1 - triangular((theta * HEM_TEETH) / FULL_TURN));
+    const drop = HEM_DROP * ragged * (1 - triangular((theta * HEM_TEETH) / TAU));
     return [x * s, y - drop, z * s];
   });
 }
@@ -157,7 +157,7 @@ function addCollar(inner, m, flash, gold) {
   const rim = [];
   const steps = 28;
   for (let i = 0; i <= steps; i += 1) {
-    const phi = COLLAR_OPEN + ((FULL_TURN - COLLAR_OPEN * 2) * i) / steps;
+    const phi = COLLAR_OPEN + ((TAU - COLLAR_OPEN * 2) * i) / steps;
     const r = top[0] + 0.03;
     rim.push([r * Math.sin(phi), top[1] + COLLAR_SPIKE * spike(phi), r * Math.cos(phi)]);
   }

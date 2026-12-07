@@ -177,7 +177,7 @@ const SPOT_COUNT = 40;
 const DEFAULT_PATTERN_COLOR = '#000000';
 const PATTERN_ALPHA = 0.28;
 
-function paintScales(ctx, size, rand, color) {
+function paintScales(ctx, size, _rand, color) {
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.5;
   for (let row = 0; row * SCALE_RADIUS < size + SCALE_RADIUS; row += 1) {
@@ -203,7 +203,7 @@ function paintFur(ctx, size, rand, color) {
   }
 }
 
-function paintCloth(ctx, size, rand, color) {
+function paintCloth(ctx, size, _rand, color) {
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
   for (let p = 0; p < size; p += CLOTH_STEP) {

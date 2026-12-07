@@ -7,13 +7,13 @@ import { mat } from '../model-parts.js';
 import { jitter, lerp } from '../model-kit.js';
 import { seededRand } from '../textures/core.js';
 import { createSkinTexture } from '../textures.js';
+import { TAU } from '../constants.js';
 
 export const ASSASSIN_COLORS = {
   cloth: 0x4a1d80, clothDark: 0x1e0b3a, clothLight: 0x7e3fc4, trim: 0xa855f7, trimGlow: 0xc026d3, mask: 0x0b0614, eye: 0xf0abfc, blade: 0xe9d5ff,
   bladeGlow: 0xd946ef, leather: 0x1e1233, scarfNear: 0x7e22ce, scarfFar: 0xd946ef, wrap: 0x2a1650,
 };
 const C = ASSASSIN_COLORS;
-const FULL_TURN = Math.PI * 2;
 const CLOAK_SEGMENTS = 20;
 const HEM_ZIG = [1, 0.3, 0.75, 0.15];
 
@@ -26,7 +26,7 @@ export function clothMaterial(seed, opts = {}) {
 // Teeth depend on the segment index modulo the ring, so the seam stays closed.
 export function cloakShell({ profile, open, drop, seed }) {
   const points = profile.map(([r, y]) => new Vector2(r, y));
-  const geo = new LatheGeometry(points, CLOAK_SEGMENTS, open / 2, FULL_TURN - open);
+  const geo = new LatheGeometry(points, CLOAK_SEGMENTS, open / 2, TAU - open);
   const rand = seededRand(seed);
   const jag = Array.from({ length: CLOAK_SEGMENTS }, (_, i) => HEM_ZIG[i % HEM_ZIG.length] * (0.7 + rand() * 0.6));
   const pos = geo.attributes.position;

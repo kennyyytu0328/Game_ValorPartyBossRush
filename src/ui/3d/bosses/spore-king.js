@@ -6,10 +6,10 @@ import { addDetail, addPart, mat } from '../model-parts.js';
 import { eye, glowSprite, jitter, lathe, lerp, sampleProfile, tube } from '../model-kit.js';
 import { mergedMesh } from '../merge.js';
 import { createSkinTexture } from '../textures.js';
+import { TAU } from '../constants.js';
 
 const HEAD_HEIGHT = 3.35;
 const RADIUS = 1.9;
-const FULL_TURN = Math.PI * 2;
 
 const CAP_TOP = '#ff5a8a';
 const CAP_BOTTOM = '#8a1f6a';
@@ -121,7 +121,7 @@ function spotParts() {
 
 function gillParts() {
   return Array.from({ length: GILLS }, (_, i) => {
-    const heading = (i / GILLS) * FULL_TURN;
+    const heading = (i / GILLS) * TAU;
     const end = i % 2 === 0 ? 1.95 : 1.6;
     const mid = (GILL_START + end) / 2;
     const [, dishY] = sampleProfile(DISH_PROFILE, 0, mid);
@@ -135,7 +135,7 @@ function gillParts() {
 function miniParts(spots) {
   return spots.flatMap(([x, y, z, size]) => [
     { geo: new CylinderGeometry(0.25, 0.3, 1, 6), x, y: y + size * 0.25, z, sx: size * 0.5, sy: size * 0.5, sz: size * 0.5, color: STEM_TOP },
-    { geo: new SphereGeometry(1, 9, 5, 0, FULL_TURN, 0, Math.PI / 2), x, y: y + size * 0.5, z, sx: size * 0.5, sy: size * 0.38, sz: size * 0.5, color: MINI_CAP },
+    { geo: new SphereGeometry(1, 9, 5, 0, TAU, 0, Math.PI / 2), x, y: y + size * 0.5, z, sx: size * 0.5, sy: size * 0.38, sz: size * 0.5, color: MINI_CAP },
   ]);
 }
 
@@ -158,7 +158,7 @@ function buildCap(body, m, flash) {
 
 function buildRoots(body) {
   const parts = Array.from({ length: ROOTS }, (_, i) => {
-    const a = (i / ROOTS) * FULL_TURN + 0.2;
+    const a = (i / ROOTS) * TAU + 0.2;
     const [s, c] = [Math.sin(a), Math.cos(a)];
     const points = [[0.7 * s, 0.7, 0.7 * c], [1.15 * s, 0.32, 1.15 * c], [1.55 * s, 0.14, 1.55 * c], [1.95 * s, 0.07, 1.95 * c]];
     return { geo: tube(points, 0.2, { tubular: 12, radial: 6, endScale: 0.25 }), x: 0, y: 0, z: 0, color: ROOT };
@@ -190,7 +190,7 @@ function buildArm(body, m, flash, side) {
 
 function buildPods(body, m, orbitals) {
   for (let i = 0; i < POD.count; i += 1) {
-    const angle = (i / POD.count) * FULL_TURN;
+    const angle = (i / POD.count) * TAU;
     const pod = addDetail(body, new DodecahedronGeometry(POD.radius, 0), m.spore, Math.cos(angle) * POD.orbit, 1.65, Math.sin(angle) * POD.orbit);
     pod.userData.orbitAngle = angle;
     pod.userData.orbitRadius = POD.orbit;
