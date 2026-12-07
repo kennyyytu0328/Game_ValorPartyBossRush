@@ -1,7 +1,7 @@
 // Goblin Chief (stage 1-3): a squat, barrel-bellied warlord with an oversized head, big ears, an
 // underbite with tusks, a fur mantle and bone armour, a serrated cleaver and a war horn. The ears twitch
 // and the mantle tufts flutter in `idle(t)`.
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, SphereGeometry, TorusGeometry } from '../vendor/three-slim.js';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, LatheGeometry, SphereGeometry, TorusGeometry, Vector2 } from '../vendor/three-slim.js';
 import { addDetail, addPart, mat } from '../model-parts.js';
 import { eye, glowSprite, jitter, lathe, membrane, tube } from '../model-kit.js';
 import { mergedMesh } from '../merge.js';
@@ -11,14 +11,17 @@ const FULL_TURN = Math.PI * 2;
 const HEAD_Z_SQUASH = 0.91;
 const COLORS = {
   limb: 0x62b236, skinDark: 0x3e7a22, bone: 0xe8d8b0, leather: 0x4a2e22, gold: 0xffd34a, ember: 0xff5a2a,
-  fur: 0x7a4a28, furDark: 0x54301a, steel: 0xcbd5e1, wood: 0x5a3a1e, mouth: 0x2a1008, iris: 0xff3b30, inner: 0x9bd36a,
+  fur: 0x7a4a28, furDark: 0x54301a, steel: 0xcbd5e1, wood: 0x5a3a1e, mouth: 0x2a1008, iris: 0xffd34a, paint: 0xc8281c, ray: 0xffb23e, inner: 0x9bd36a,
 };
 // [radius, y] outline of the torso, bottom to top.
 const TORSO = [[0.8, 0.8], [1.02, 1.08], [1.15, 1.38], [1.15, 1.68], [1.0, 1.95], [0.8, 2.15], [0.55, 2.25]];
-const MANTLE = [[1.45, 1.7], [1.58, 1.9], [1.5, 2.08], [1.25, 2.2], [1.0, 2.24], [0.82, 2.22]];
-const MANTLE_REACH = 1.45;
-const MANTLE_TUFTS = 30;
-const TUFT_Y = 1.7;
+// Shoulder cape: an arc of the lathe that leaves the chest open and drapes down the back.
+const MANTLE = [[1.3, 1.5], [1.45, 1.8], [1.35, 2.05], [1.1, 2.17], [0.9, 2.18]];
+const MANTLE_REACH = 1.3;
+const MANTLE_OPEN = 0.35 * Math.PI;
+const MANTLE_TUFT_Y = 1.5;
+const MANTLE_TUFTS = 24;
+const MANTLE_ARC = FULL_TURN - 2 * MANTLE_OPEN;
 const EAR = [[0, 0.3], [0.4, 0.42], [0.85, 0.6], [1.25, 0.55], [0.92, 0.1], [0.62, -0.2], [0.2, -0.35]];
 const EAR_DEPTH = 0.07;
 const EAR_INNER = 0.6;
@@ -71,9 +74,10 @@ function chiefMaterials() {
 
 // Fur cape over the shoulders plus a ring of hanging tufts. Returns the tuft group, which flutters in idle.
 function addMantle(body, m, flash) {
-  addPart(body, jitter(lathe(MANTLE, 24), 0.06, SEED.mantle), m.fur, 0, 0, 0, 0, 0, 0, flash);
+  const cape = new LatheGeometry(MANTLE.map(([r, y]) => new Vector2(r, y)), 20, MANTLE_OPEN, MANTLE_ARC);
+  addPart(body, jitter(cape, 0.05, SEED.mantle), m.fur, 0, 0, 0, 0, 0, 0, flash);
   const tufts = Array.from({ length: MANTLE_TUFTS }, (_, i) => {
-    const heading = (i / MANTLE_TUFTS) * FULL_TURN;
+    const heading = MANTLE_OPEN + (i / (MANTLE_TUFTS - 1)) * MANTLE_ARC;
     const size = 0.3 + ((i * 7) % 3) * 0.07;
     return {
       geo: new ConeGeometry(0.17, size, 6), x: Math.sin(heading) * MANTLE_REACH, y: -size / 2 + 0.08, z: Math.cos(heading) * MANTLE_REACH, rz: Math.PI,
@@ -81,7 +85,7 @@ function addMantle(body, m, flash) {
     };
   });
   const group = new Group();
-  group.position.y = TUFT_Y;
+  group.position.y = MANTLE_TUFT_Y;
   group.add(mergedMesh(tufts, { flat: false, roughness: 1 }));
   body.add(group);
   return group;
@@ -196,6 +200,8 @@ const BROW_Y = 3.08;
 const MOUTH_Y = 2.48;
 const NOSE_Y = 2.74;
 const JAW = { y: 2.34, z: 0.66, rx: 0.6, ry: 0.28 };
+const PAINT = { x: 0.56, rows: [2.8, 2.72, 2.64], yaw: 0.7, roll: 0.2 };
+const HEADDRESS = { angles: [-1.4, -0.9, -0.4, 0.4, 0.9, 1.4], y: 2.8, z: -0.55, length: 0.85, radius: 0.13, lean: 0.55 };
 const TUSK = { x: 0.42, y: 2.6, z: 1.08, radius: 0.09, length: 0.38 };
 const EAR_Y = 2.85;
 const EAR_Z = 0.05;
@@ -268,7 +274,26 @@ function addMouth(body, m) {
     geo: new ConeGeometry(0.035, 0.1, 4), x, y: MOUTH_Y - 0.1, z: headSurfaceZ(x, MOUTH_Y) + 0.06, rz: Math.PI, color: COLORS.bone,
   }));
   const nose = { geo: new SphereGeometry(0.2, 10, 8), x: 0, y: NOSE_Y, z: headSurfaceZ(0, NOSE_Y) + 0.1, sy: 0.8, sz: 1.15, color: COLORS.skinDark };
-  body.add(mergedMesh([...tusks, ...teeth, nose], { flat: false, roughness: 0.6 }));
+  body.add(mergedMesh([...tusks, ...teeth, nose, ...warPaint()], { flat: false, roughness: 0.6 }));
+}
+
+// Three red stripes on each cheek, lying on the head's surface.
+function warPaint() {
+  return [-1, 1].flatMap((side) => PAINT.rows.map((y) => ({
+    geo: new BoxGeometry(0.24, 0.035, 0.03), x: side * PAINT.x, y, z: headSurfaceZ(side * PAINT.x, y) + 0.01, ry: side * PAINT.yaw, rz: side * PAINT.roll, color: COLORS.paint,
+  })));
+}
+
+// Fan of ember and gold rays behind the head, as on the portrait; the glow goes dark on death.
+function addHeaddress(body) {
+  const rays = HEADDRESS.angles.map((roll, i) => {
+    const length = HEADDRESS.length * (i % 2 === 0 ? 1 : 0.8);
+    return {
+      geo: new ConeGeometry(HEADDRESS.radius, length, 5), x: -Math.sin(roll) * length / 2, y: HEADDRESS.y + Math.cos(roll) * length / 2, z: HEADDRESS.z,
+      rx: -HEADDRESS.lean, rz: roll, color: i % 2 === 0 ? COLORS.ember : COLORS.ray,
+    };
+  });
+  body.add(mergedMesh(rays, { flat: false, roughness: 0.4, emissive: COLORS.ray, emissiveIntensity: 0.7 }));
 }
 
 // Two curved bone horns on the crown with a short fur crest between them.
@@ -289,6 +314,7 @@ function buildHead(body, m, flash) {
   const halos = addEyes(body, m);
   addMouth(body, m);
   addHeadgear(body);
+  addHeaddress(body);
   return halos;
 }
 

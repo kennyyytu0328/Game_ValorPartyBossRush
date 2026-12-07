@@ -238,6 +238,15 @@ describe('rebuilt minions', () => {
     expect([...materialSet(a)].filter((m) => materialSet(b).has(m))).toHaveLength(0);
   });
 
+  it.each(REBUILT_MINIONS)('%s: the damped hit flash stays above the floor fraction', (id) => {
+    const rig = buildMinion(id);
+    const amount = 0.85;
+    modelParts.flashRig(rig.flashMeshes, amount, { damped: true });
+    for (const m of rig.flashMeshes) {
+      expect(m.material.emissiveIntensity).toBeGreaterThan(amount * modelParts.FLASH_FLOOR_FRACTION);
+    }
+  });
+
   it.each(REBUILT_MINIONS)('%s: every glow goes dark on death and restore is exact', (id) => {
     const rig = buildMinion(id);
     const before = emissiveMaterials(rig).map((m) => [m, m.emissiveIntensity]);

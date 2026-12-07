@@ -84,11 +84,12 @@ export const FLASH_COLOR = 0xffffff;
 export const FLASH_LUMINANCE_DAMPING = 1.5;
 export const FLASH_FLOOR_FRACTION = 0.15;
 
-// Luminance of the colour the body visibly shows: the diffuse colour times the painted map's
-// representative colour (texture.userData.baseColor) when it has one.
+// Luminance of the colour the body visibly shows: the diffuse colour times a representative colour when
+// there is one: material.userData.baseColor (vertex-coloured meshes) or the painted map's
+// texture.userData.baseColor.
 export function bodyLuminance(material) {
   const color = material.color.getHex();
-  const base = material.map?.userData?.baseColor;
+  const base = material.userData?.baseColor ?? material.map?.userData?.baseColor;
   if (base === undefined) return luminanceOf(color);
   const [a, b] = [channelsOf(color), channelsOf(base)];
   const [r, g, bl] = a.map((c, i) => Math.round((c * b[i]) / BYTE));

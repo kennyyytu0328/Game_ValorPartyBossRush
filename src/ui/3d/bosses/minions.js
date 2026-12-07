@@ -29,9 +29,11 @@ const GOBLIN_COLLAR = [[0.24, 0.66], [0.34, 0.7], [0.36, 0.76], [0.26, 0.82]];
 const GOBLIN_SEED = { torso: 9, collar: 11 };
 
 // A mesh whose colour comes from its vertices, flashable like any addPart mesh.
+// `baseColor` is the colour the body mostly shows, so the hit flash can be damped by its brightness.
 function vertexMesh(parent, parts, opts, flash) {
   const material = mat(0xffffff, { roughness: 0.75, metalness: 0.05, flat: opts.flat ?? false });
   material.vertexColors = true;
+  material.userData.baseColor = opts.baseColor;
   return addPart(parent, mergeParts(parts), material, 0, 0, 0, 0, 0, 0, flash);
 }
 
@@ -73,21 +75,24 @@ function buildGoblinArm(body, flash, side, withDagger) {
     { geo: new CapsuleGeometry(0.075, 0.2, 3, 6), x: 0, y: -0.13, z: 0.02, color: GOBLIN.skin },
     { geo: new SphereGeometry(0.1, 8, 6), x: 0, y: -0.3, z: 0.05, color: GOBLIN.skin },
   ];
+  for (const dx of [-0.05, 0, 0.05]) {
+    parts.push({ geo: new ConeGeometry(0.02, 0.09, 4), x: dx, y: -0.37, z: 0.12, rx: Math.PI / 2 + 0.5, color: GOBLIN.bone });
+  }
+  vertexMesh(arm, parts, { baseColor: GOBLIN.skin }, flash).castShadow = false;
   if (withDagger) {
-    parts.push(
+    const blade = [
       { geo: new ConeGeometry(0.06, 0.5, 4), x: 0, y: -0.2, z: 0.3, rx: 1.15, color: GOBLIN.steel },
       { geo: new BoxGeometry(0.2, 0.04, 0.05), x: 0, y: -0.28, z: 0.1, color: GOBLIN.bone },
-    );
+    ];
+    vertexMesh(arm, blade, { flat: true, baseColor: GOBLIN.steel }, null).castShadow = false;
   }
-  const mesh = vertexMesh(arm, parts, { flat: true }, flash);
-  mesh.castShadow = false;
   body.add(arm);
   return arm;
 }
 
 export function buildGoblinMinion(body, flashMeshes) {
-  vertexMesh(body, goblinBodyParts(), {}, flashMeshes);
-  vertexMesh(body, goblinHeadParts(), {}, flashMeshes);
+  vertexMesh(body, goblinBodyParts(), { baseColor: GOBLIN.cloth }, flashMeshes);
+  vertexMesh(body, goblinHeadParts(), { baseColor: GOBLIN.skin }, flashMeshes);
   const rightArm = buildGoblinArm(body, flashMeshes, -1, true);
   const leftArm = buildGoblinArm(body, flashMeshes, 1, false);
   return { leftArm, rightArm, headHeight: GOBLIN_HEAD_HEIGHT, radius: GOBLIN_RADIUS };

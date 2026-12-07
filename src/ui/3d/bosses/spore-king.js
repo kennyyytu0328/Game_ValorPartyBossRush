@@ -48,7 +48,8 @@ const GILLS = 36;
 const GILL_START = 0.9;
 const ROOTS = 7;
 const FACE = { eyeX: 0.42, eyeY: 1.2, eyeRadius: 0.21, browY: 1.5, mouthY: 0.72, noseY: 1.0 };
-const POD = { count: 4, orbit: 2.1, radius: 0.24, halo: 0.9 };
+// The orbit is wide enough that, seen from the battle camera, a pod passes over the roots and not over the face.
+const POD = { count: 4, orbit: 2.7, radius: 0.24, halo: 0.9 };
 const IDLE = { swayX: 1.1, swayXAmp: 0.025, swayZ: 0.8, swayZAmp: 0.035, pulse: 2.2, pulseAmp: 0.1, halo: 0.75 };
 
 const lerp = (a, b, u) => a + (b - a) * u;
