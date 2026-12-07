@@ -97,6 +97,7 @@ const IMP = {
   skin: 0xea580c, skinDark: 0xb43c0a, belly: 0xfb923c, horn: 0xfde047, white: 0xfff3c4, pupil: 0x3a0a05, mouth: 0x450a0a, fang: 0xffffff,
   flame: 0xfb923c, flameHot: 0xfef08a, glow: 0xff5a00,
 };
+const IMP_GLOW = { emissive: 0x9a3412, emissiveIntensity: 0.45 };
 const IMP_HEAD = { y: 1.1, z: 0.04, r: 0.34 };
 const IMP_ARM = { x: 0.36, y: 0.85 };
 const IMP_TAIL = [[0, 0.4, -0.25], [0, 0.2, -0.5], [0.15, 0.14, -0.78], [0.26, 0.4, -0.88]];
@@ -158,15 +159,14 @@ function buildImpArm(body, flash, side) {
     { geo: new SphereGeometry(0.09, 7, 5), x: 0, y: -0.33, z: 0.14, color: IMP.skin },
     claw(-0.04), claw(0), claw(0.04),
   ];
-  vertexMesh(arm, parts, { baseColor: IMP.skin, emissive: 0x9a3412, emissiveIntensity: 0.45 }, flash).castShadow = false;
+  vertexMesh(arm, parts, { baseColor: IMP.skin, ...IMP_GLOW }, flash).castShadow = false;
   body.add(arm);
   return arm;
 }
 
 export function buildEmberImp(body, flashMeshes) {
-  const glow = { emissive: 0x9a3412, emissiveIntensity: 0.45 };
-  vertexMesh(body, impBodyParts(), { baseColor: IMP.skin, ...glow }, flashMeshes);
-  vertexMesh(body, impHeadParts(), { baseColor: IMP.skin, ...glow }, flashMeshes);
+  vertexMesh(body, impBodyParts(), { baseColor: IMP.skin, ...IMP_GLOW }, flashMeshes);
+  vertexMesh(body, impHeadParts(), { baseColor: IMP.skin, ...IMP_GLOW }, flashMeshes);
   const embers = vertexMesh(body, impEmberParts(), { baseColor: IMP.flame, emissive: IMP.glow, emissiveIntensity: 1.5, roughness: 0.3 }, null);
   embers.castShadow = false;
   const rightArm = buildImpArm(body, flashMeshes, -1);

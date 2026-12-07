@@ -1,6 +1,6 @@
 // Lava Colossus (stage 2-1): an upright, left-right symmetric giant of overlapping basalt armour. The
 // chest is banded in lames with lava glowing in the seams and a barred furnace grate; the shoulders carry
-// domed pauldrons with lava-lit horns and two smoke vents; the fists have knuckle claws. The vents puff
+// layered basalt pauldrons with lava seams and glowing horns and two smoke vents; the fists have knuckle claws. The vents puff
 // smoke in `idle(t)`. Rock is flat-shaded.
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, OctahedronGeometry, SphereGeometry } from '../vendor/three-slim.js';
 import { addDetail, addPart, mat } from '../model-parts.js';
@@ -15,8 +15,15 @@ const COLORS = {
   basalt: 0x475569, basaltDark: 0x2b3545, basaltLight: 0x64748b, iron: 0x1c232e, lava: 0xff6b2b, lavaHot: 0xffd34a,
   glow: 0xff4500, eye: 0xfef08a, tooth: 0xd8cdb0, smoke: 0x3a3d46,
 };
-const SEED = { legL: 3, legR: 5, head: 7, jaw: 9, arm: 11 };
+const SEED = { legL: 3, legR: 5, head: 7, jaw: 9, arm: 11, pelvis: 13 };
 const SEGMENTS = 10;
+// Shoulder plates, top to bottom: each is wider than the one above and tilts outward, with a lava seam between.
+const PAULDRON_THICK = 0.18;
+const PAULDRON = [
+  { y: 0.22, w: 0.95, d: 0.8, tilt: 0.1, color: COLORS.basalt }, { y: 0.0, w: 1.2, d: 0.95, tilt: 0.14, color: COLORS.basaltDark }, { y: -0.2, w: 1.35, d: 1.05, tilt: 0.18, color: COLORS.basalt },
+];
+const PAULDRON_SEAMS = [0.12, -0.1];
+const HORN = { x: 0.66, y: 0.45, tilt: 0.7, radius: 0.17, height: 0.75 };
 
 // [radius, y] outline of the torso core, bottom to top; the lames are cut from the same outline.
 const TORSO = [[0.85, 1.0], [1.05, 1.3], [1.2, 1.75], [1.25, 2.15], [1.1, 2.5], [0.7, 2.64]];
@@ -40,7 +47,6 @@ function materials() {
     rock: mat(COLORS.basalt, rock),
     rockDark: mat(COLORS.basaltDark, rock),
     smoke: mat(COLORS.smoke, { roughness: 1, metalness: 0, flat: false, transparent: true, opacity: 0.55 }),
-    heart: mat(COLORS.lavaHot, { emissive: COLORS.glow, emissiveIntensity: 1.6, roughness: 0.25 }),
   };
 }
 
@@ -72,7 +78,7 @@ function grateParts() {
 function buildTorso(body, flash) {
   const grate = grateParts();
   const core = { geo: lathe(TORSO, SEGMENTS), x: 0, y: 0, z: 0, sz: TORSO_DEPTH, color: COLORS.lava };
-  const pelvis = { geo: jitter(new BoxGeometry(1.7, 0.5, 1.1, 3, 2, 2), 0.04, SEED.legL), x: 0, y: 1.0, z: 0, color: COLORS.basaltDark };
+  const pelvis = { geo: jitter(new BoxGeometry(1.7, 0.5, 1.1, 3, 2, 2), 0.04, SEED.pelvis), x: 0, y: 1.0, z: 0, color: COLORS.basaltDark };
   const lava = [core, { geo: new CylinderGeometry(0.9, 0.9, 0.12, SEGMENTS), x: 0, y: 1.24, z: 0, sz: 0.9, color: COLORS.lava }, grate.backing];
   const plates = [...LAMES.map(lamePart), pelvis, ...grate.iron];
   const lavaMesh = vertexMesh(body, lava, { baseColor: COLORS.lava, emissive: COLORS.glow, emissiveIntensity: 1.3, roughness: 0.3, flat: true }, null);
@@ -140,13 +146,11 @@ function buildHead(body, m, flash) {
 function armArmour(side) {
   const claw = (dx) => ({ geo: new ConeGeometry(0.06, 0.22, 5), x: dx, y: -2.2, z: 0.6, rx: Math.PI - 0.5, color: COLORS.iron });
   const finger = (dx) => ({ geo: new BoxGeometry(0.2, 0.3, 0.22), x: dx, y: -2.02, z: 0.5, color: COLORS.basaltLight });
-  const dome = new SphereGeometry(0.78, SEGMENTS, 6, 0, FULL_TURN, 0, Math.PI / 2);
+  const cap = new SphereGeometry(0.5, 7, 3, 0, FULL_TURN, 0, Math.PI / 2);
   const knuckles = [-0.33, -0.11, 0.11, 0.33];
   return [
-    { geo: dome, x: side * 0.12, y: 0.05, z: 0, sx: 1.1, sy: 0.7, color: COLORS.basaltLight },
-    { geo: new BoxGeometry(1.2, 0.16, 1.0), x: side * 0.15, y: -0.1, z: 0, rz: side * 0.12, color: COLORS.basalt },
-    { geo: new BoxGeometry(1.0, 0.16, 0.9), x: side * 0.1, y: -0.28, z: 0, rz: side * 0.08, color: COLORS.basaltDark },
-    { geo: new ConeGeometry(0.17, 0.75, 6), x: side * 0.66, y: 0.45, z: 0, rz: -side * 0.7, color: COLORS.basaltDark },
+    { geo: cap, x: side * 0.1, y: 0.32, z: 0, sx: 1.2, sy: 0.8, color: COLORS.basaltLight },
+    ...PAULDRON.map(({ y, w, d, tilt, color }, i) => ({ geo: new BoxGeometry(w, PAULDRON_THICK, d), x: side * (0.1 + i * 0.05), y, z: 0, rz: side * tilt, color })),
     ...[-1.05, -1.3, -1.55].map((y) => ({ geo: new BoxGeometry(0.92, 0.1, 0.92), x: side * 0.03, y, z: 0.06, color: COLORS.basalt })),
     ...knuckles.map(finger), ...knuckles.map(claw),
   ];
@@ -161,7 +165,11 @@ function buildArm(body, m, flash, side) {
   block(0.84, ARM.fore, 0.84, -1.32, 0.06, side * 0.03);
   block(0.98, 0.56, 0.9, -1.95, 0.12);
   vertexMesh(arm, armArmour(side), { baseColor: COLORS.basalt, flat: true, roughness: 0.85, metalness: 0.15 }, flash).castShadow = false;
-  const seams = [-0.93, -1.72].map((y) => ({ geo: new BoxGeometry(0.7, 0.09, 0.7), x: 0, y, z: 0.05, color: COLORS.lava }));
+  const seam = (y, w, d) => ({ geo: new BoxGeometry(w, 0.09, d), x: 0, y, z: 0.05, color: COLORS.lava });
+  const seams = [
+    seam(-0.93, 0.7, 0.7), seam(-1.72, 0.7, 0.7), ...PAULDRON_SEAMS.map((y, i) => ({ ...seam(y, 1.0 + i * 0.2, 0.8 + i * 0.12), x: side * (0.12 + i * 0.05), z: 0 })),
+    { geo: new ConeGeometry(HORN.radius, HORN.height, 6), x: side * HORN.x, y: HORN.y, z: 0, rz: -side * HORN.tilt, color: COLORS.lavaHot },
+  ];
   const lava = vertexMesh(arm, seams, { baseColor: COLORS.lava, emissive: COLORS.glow, emissiveIntensity: 1.3, roughness: 0.3, flat: true }, null);
   lava.castShadow = false;
   body.add(arm);
