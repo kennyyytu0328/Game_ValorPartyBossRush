@@ -11,6 +11,8 @@ export const MODEL_SCALE = 0.87;
 // Orbit radius of the orbs and the rig's reach, scaled with the model (2.0 at full size). The orbs themselves are not
 // scaled. The tap hitbox is a fixed BOSS_HITBOX in constants.js, not derived from this.
 export const RADIUS = 2.0 * MODEL_SCALE;
+// The orbs circle outside the robe, sleeves and rune ring (the battle loop sets their height between about 1.4 and 1.9).
+const ORB_ORBIT = 2.5;
 export const LILAC = 0xf0abfc;
 export const GOLD = 0xf2b640;
 export const GOLD_GLOW = 0x8a5a10;
@@ -167,9 +169,9 @@ export function buildArms(body, m, flash) {
 export function addOrbs(body, m, orbitals) {
   for (let i = 0; i < ORB_COUNT; i += 1) {
     const a = (i / ORB_COUNT) * FULL_TURN;
-    const orb = addPart(body, new SphereGeometry(ORB_SIZE, 10, 8), m.orb, Math.cos(a) * RADIUS, ORB_HEIGHT, Math.sin(a) * RADIUS);
+    const orb = addPart(body, new SphereGeometry(ORB_SIZE, 10, 8), m.orb, Math.cos(a) * ORB_ORBIT, ORB_HEIGHT, Math.sin(a) * ORB_ORBIT);
     orb.userData.orbitAngle = a;
-    orb.userData.orbitRadius = RADIUS;
+    orb.userData.orbitRadius = ORB_ORBIT;
     const halo = glowSprite(ORCHID, ORB_HALO);
     orb.add(halo);
     orbitals.push(orb);

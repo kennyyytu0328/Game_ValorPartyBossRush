@@ -42,8 +42,9 @@ const WHISKER_IDLE = { speed: 1.1, amp: 0.1 };
 const ARM_PATH = [[0, 0, 0], [0.12, -0.4, 0.28], [0.18, -0.78, 0.5]];
 const ARM_RADIUS = 0.2;
 const SHOULDERS = [[-1, 0.25, 1.68, 0.58], [1, 1.15, 1.72, 0.55]];
-// Above the dorsal fins of the floor coil and below the whisker tips, even when they sway.
-const CRYSTAL = { count: 3, orbit: 2.1, y: 1.95, size: 0.28, halo: 0.6 };
+// Outside the floor coil and its fins, below the whisker tips. The battle loop sets the height (about 1.4 to 1.9), so only
+// the radius keeps them clear; `y` is just where they start.
+const CRYSTAL = { count: 3, orbit: 2.55, y: 1.65, size: 0.28, halo: 0.6 };
 
 function materials() {
   const scaleTex = createSkinTexture({ top: COLORS.scaleTop, bottom: COLORS.scaleBottom, pattern: 'scales', seed: 71 });

@@ -213,8 +213,9 @@ export function coneAlong(base, dir, length, radius, sides, color) {
 
 const RING_STRETCH = 1.5;
 
-// Octahedral crystals that float round the unit on a circle of radius `orbit` at height `y` (the battle loop
-// moves them in x / z only), each with a glow halo. `offset` shifts the ring by a fraction of one step.
+// Octahedral crystals that float round the unit on a circle of radius `orbit`, each with a glow halo. `y` is only
+// where they start: the battle loop and showcases (stepOrbitals) then set the height themselves (about 1.4 to 1.9),
+// so clearance has to come from the radius. `offset` shifts the ring by a fraction of one step.
 export function orbitRing(parent, orbitals, { count, orbit, y, size, material, halo, offset = 0 }) {
   for (let i = 0; i < count; i += 1) {
     const angle = ((i + offset) / count) * Math.PI * 2;

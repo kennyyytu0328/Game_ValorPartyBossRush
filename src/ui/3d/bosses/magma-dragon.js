@@ -32,7 +32,8 @@ const CHEST_ARC = { from: 50, to: -75, count: 8, reach: 1.03 };
 const WING = { x: 0.85, y: 2.35, z: 0.25, sweep: 0.4, scale: 0.96, back: -0.05 };
 const TAIL = { pivot: [0, 1.55, -1.6], swing: 1.1, swingAmp: 0.18, spikes: [[0.4, 0.0], [0.22, 0.35], [0.06, 0.7], [-0.1, 1.05]] };
 const FIN_SCALE = 0.75;
-const EMBER = { count: 3, orbit: 2.5, radius: 0.2, halo: 0.8 };
+// Outside the wing tips and the tail; the battle loop sets the embers' height (about 1.4 to 1.9).
+const EMBER = { count: 3, orbit: 3.1, radius: 0.2, halo: 0.8 };
 
 // Wing outlines in the wing plane (x outward, y up). Bones run from the shoulder to the elbow and wrist, then
 // four fingers fan out from the wrist; the membrane stretches between the finger tips with scalloped edges.

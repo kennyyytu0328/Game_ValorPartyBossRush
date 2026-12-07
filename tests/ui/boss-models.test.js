@@ -29,6 +29,8 @@ const SCALE_TOLERANCE = 0.01;
 const HEAD_TOLERANCE = 0.15;
 const MODEL_SCALE_FLOOR = 0.8;
 const IDLE_TIMES = [0, 0.7, 1.5, 2.9];
+const ORBIT_SWEEP_SECONDS = 6;
+const ORBIT_SWEEP_STEP = 0.1;
 const SRC_3D = new URL('../../src/ui/3d/', import.meta.url);
 // Files under src/ui/3d allowed to call Math.random, each with the reason. Everything else must be deterministic.
 const RANDOM_ALLOWED = Object.freeze({
@@ -215,10 +217,10 @@ describe('chapter 2 boss size', () => {
   });
 });
 
-describe('chapter 3 orbitals', () => {
-  // Swept volume of one floating orbital (it keeps its height and circles at orbitRadius): the extent of its own
+describe('orbitals clear the body under the battle motion', () => {
+  // Swept volume of one floating orbital (stepOrbitals circles it at orbitRadius and bobs its height): the extent of its own
   // meshes around its centre. A body vertex scoring under 1 on |r - orbit| / halfWidth + |y - height| / halfHeight
-  // lies inside what the orbital sweeps, so the orbital would pass through it once per lap.
+  // lies inside what the orbital sweeps at that moment, so the orbital would pass through it.
   function sweptExtent(orbital) {
     const centre = new Vector3().setFromMatrixPosition(orbital.matrixWorld);
     const v = new Vector3();
@@ -253,12 +255,15 @@ describe('chapter 3 orbitals', () => {
     return lowest;
   }
 
-  it.each(Object.keys(CH3_OLD_TOP))('%s: no orbital passes through the body, at rest or while idling', (id) => {
+  // The battle and the showcases run stepOrbitals (which sets the orbital's height) and then idle every frame;
+  // the sweep covers well over one bob cycle and one lap.
+  it.each(REBUILT)('%s: no orbital passes through the body while it circles, bobs and idles', async (id) => {
+    const { stepOrbitals } = await import('../../src/ui/3d/unit-step.js');
     const rig = build(id);
-    expect(clearance(rig)).toBeGreaterThanOrEqual(1);
-    for (const t of IDLE_TIMES) {
+    for (let t = 0; t <= ORBIT_SWEEP_SECONDS; t += ORBIT_SWEEP_STEP) {
+      stepOrbitals(rig, t);
       rig.idle?.(t);
-      expect(clearance(rig)).toBeGreaterThanOrEqual(1);
+      expect(clearance(rig), `${id} at t=${t.toFixed(2)}`).toBeGreaterThanOrEqual(1);
     }
   });
 });
