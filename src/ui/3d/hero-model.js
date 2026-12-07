@@ -14,7 +14,7 @@ import {
 import { addDetail, addPart, mat } from './model-parts.js';
 import { HERO_STYLE } from './hero-styles.js';
 import { createSkinTexture, createSurfaceTexture } from './textures.js';
-import { mixHex } from './palette.js';
+import { BYTE, channelsOf } from './palette.js';
 import { attachSharedOverlays, ROLE_RING } from './shared-overlays.js';
 import { attachHeroWeapon } from './hero-weapons.js';
 
@@ -25,19 +25,18 @@ const FALLBACK_STYLE = 'shield-knight';
 const FALLBACK_RING = 0x60a5fa;
 const MAX_SHADOW_CASTERS = 4;
 
-// Gradient textures run a little lighter at the top and darker at the bottom, so the mean stays the style colour.
-const GRADIENT_LIGHTEN = 0.18;
-const GRADIENT_DARKEN = 0.18;
-const WHITE = 0xffffff;
-const BLACK = 0x000000;
+// Gradient textures run lighter at the top and darker at the bottom by the same per-channel amount, so the
+// top/bottom midpoint is exactly the style colour. The amount is a fraction of the headroom to the nearer
+// end of the channel (min(c, 255 - c)), which keeps both stops inside 0..255.
+const GRADIENT_SPREAD = 0.3;
+// Matte, so hair reads the same soft way on every hero.
+const HAIR_ROUGHNESS = 0.9;
 const SKIN_SEEDS = Object.freeze({ skin: 31, hair: 37, cape: 41 });
 
-// Segment counts: round enough to read as smooth, still well under the per-hero triangle budget.
+// Segment counts of the organic parts (limbs, head); torso, hair caps and headgear keep their original geometry.
 const LIMB_SEGMENTS = [6, 12];
-const TORSO_SIDES = 14;
 const HEAD_SEGMENTS = [18, 14];
-const CAP_SEGMENTS = [16, 10];
-const EYE_SEGMENTS = [10, 8];
+const EYE_SEGMENTS = [6, 6];
 
 const EYE_COLOR = 0x111827;
 const HIGHLIGHT_COLOR = 0xffffff;
@@ -46,27 +45,32 @@ const HIGHLIGHT_OFFSET = [0.012, 0.014, 0.03];
 const EYE_POSITIONS = [[-0.1, 1.33, 0.26], [0.1, 1.33, 0.26]];
 const EYE_RADIUS = 0.038;
 
-const hexString = (hex) => `#${hex.toString(16).padStart(6, '0')}`;
+const channelHex = (value) => Math.round(value).toString(16).padStart(2, '0');
+const stopOf = (channels) => `#${channels.map(channelHex).join('')}`;
+
+export function gradientStops(color) {
+  const channels = channelsOf(color);
+  const delta = channels.map((c) => GRADIENT_SPREAD * Math.min(c, BYTE - c));
+  return {
+    top: stopOf(channels.map((c, i) => c + delta[i])),
+    bottom: stopOf(channels.map((c, i) => c - delta[i])),
+  };
+}
 
 function gradientTexture(color, pattern, seed) {
-  return createSkinTexture({
-    top: hexString(mixHex(color, WHITE, GRADIENT_LIGHTEN)),
-    bottom: hexString(mixHex(color, BLACK, GRADIENT_DARKEN)),
-    pattern,
-    seed,
-  });
+  return createSkinTexture({ ...gradientStops(color), pattern, seed });
 }
 
 // Fresh materials per rig: dimming and flashing mutate them. The textures are cached and shared.
 function heroMaterials(style) {
   const armorTex = createSurfaceTexture('armor');
-  const painted = (color, pattern, seed, roughness) => mat(WHITE, { map: gradientTexture(color, pattern, seed), roughness, flat: false });
+  const painted = (color, pattern, seed, roughness) => mat(0xffffff, { map: gradientTexture(color, pattern, seed), roughness, metalness: 0, flat: false });
   return {
-    armor: mat(style.armor, { map: armorTex, bumpMap: armorTex, bumpScale: 0.03, roughness: 0.48, metalness: 0.28, flat: false }),
-    trim: mat(style.trim, { map: armorTex, metalness: 0.55, roughness: 0.32, flat: false }),
+    armor: mat(style.armor, { map: armorTex, bumpMap: armorTex, bumpScale: 0.03, roughness: 0.48, metalness: 0.28 }),
+    trim: mat(style.trim, { map: armorTex, metalness: 0.55, roughness: 0.32 }),
     cape: painted(style.cape, 'cloth', SKIN_SEEDS.cape, 0.85),
     skin: painted(style.skin, 'none', SKIN_SEEDS.skin, 0.72),
-    hair: painted(style.hair, 'fur', SKIN_SEEDS.hair, 0.7),
+    hair: painted(style.hair, 'none', SKIN_SEEDS.hair, HAIR_ROUGHNESS),
     dark: mat(0x1f2433, { roughness: 0.8, flat: false }),
   };
 }
@@ -75,7 +79,7 @@ function buildBody(body, m, flash) {
   const leg = () => new CapsuleGeometry(0.12, 0.26, ...LIMB_SEGMENTS);
   addPart(body, leg(), m.dark, -0.15, 0.24, 0, 0, 0, 0, flash);
   addPart(body, leg(), m.dark, 0.15, 0.24, 0, 0, 0, 0, flash);
-  addPart(body, new CylinderGeometry(0.28, 0.34, 0.66, TORSO_SIDES), m.armor, 0, 0.74, 0, 0, 0, 0, flash);
+  addPart(body, new CylinderGeometry(0.28, 0.34, 0.66, 7), m.armor, 0, 0.74, 0, 0, 0, 0, flash);
   addPart(body, new BoxGeometry(0.68, 0.14, 0.38), m.trim, 0, 1.0, 0, 0, 0, 0, flash);
   addPart(body, new BoxGeometry(0.56, 0.68, 0.08), m.cape, 0, 0.68, -0.26, 0.18, 0, 0);
 }
@@ -92,20 +96,20 @@ function buildFace(body, m, flash) {
   }
 }
 
-const cap = (portion) => new SphereGeometry(0.31, ...CAP_SEGMENTS, 0, Math.PI * 2, 0, Math.PI * portion);
+const cap = (portion) => new SphereGeometry(0.31, 8, 8, 0, Math.PI * 2, 0, Math.PI * portion);
 const goggleLens = () => mat(0x38bdf8, { emissive: 0x0ea5e9, emissiveIntensity: 0.8 });
 
 // Headgear by style.hat; the fall-through (no hat) is the helmet with its spike.
 const HATS = {
   wizard: (body, m) => {
-    addPart(body, new CylinderGeometry(0.42, 0.42, 0.06, 18), m.armor, 0, 1.54, 0);
-    addPart(body, new ConeGeometry(0.28, 0.62, 14), m.armor, 0, 1.84, -0.04, -0.15, 0, 0);
+    addPart(body, new CylinderGeometry(0.42, 0.42, 0.06, 10), m.armor, 0, 1.54, 0);
+    addPart(body, new ConeGeometry(0.28, 0.62, 8), m.armor, 0, 1.84, -0.04, -0.15, 0, 0);
   },
   crown: (body) => {
     addPart(body, new CylinderGeometry(0.24, 0.2, 0.22, 6), mat(0x99f6ff, { emissive: 0x38bdf8, emissiveIntensity: 0.7 }), 0, 1.62, 0);
   },
   halo: (body, m, orbitals) => {
-    const halo = addPart(body, new TorusGeometry(0.26, 0.035, 8, 24), mat(0xffe066, { emissive: 0xffc300, emissiveIntensity: 1.1 }), 0, 1.72, 0, Math.PI / 2, 0, 0);
+    const halo = addPart(body, new TorusGeometry(0.26, 0.035, 6, 16), mat(0xffe066, { emissive: 0xffc300, emissiveIntensity: 1.1 }), 0, 1.72, 0, Math.PI / 2, 0, 0);
     orbitals.push(halo);
   },
   antlers: (body) => {
@@ -114,10 +118,10 @@ const HATS = {
     addPart(body, new ConeGeometry(0.06, 0.42, 5), antler, 0.22, 1.68, 0, 0, 0, -0.45);
   },
   hood: (body, m) => {
-    addPart(body, new SphereGeometry(0.32, ...CAP_SEGMENTS, 0, Math.PI * 2, 0, Math.PI * 0.62), m.armor, 0, 1.36, -0.03);
+    addPart(body, new SphereGeometry(0.32, 8, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), m.armor, 0, 1.36, -0.03);
   },
   scarf: (body, m) => {
-    addPart(body, new TorusGeometry(0.22, 0.07, 8, 18), m.trim, 0, 1.12, 0.02, Math.PI / 2, 0, 0);
+    addPart(body, new TorusGeometry(0.22, 0.07, 6, 12), m.trim, 0, 1.12, 0.02, Math.PI / 2, 0, 0);
     addPart(body, cap(0.55), m.hair, 0, 1.36, -0.02);
   },
   wings: (body, m) => {
@@ -127,12 +131,12 @@ const HATS = {
   },
   goggles: (body, m) => {
     addPart(body, cap(0.56), m.hair, 0, 1.36, -0.02);
-    addPart(body, new CylinderGeometry(0.08, 0.08, 0.08, 12), goggleLens(), -0.11, 1.48, 0.24, Math.PI / 2, 0, 0);
-    addPart(body, new CylinderGeometry(0.08, 0.08, 0.08, 12), goggleLens(), 0.11, 1.48, 0.24, Math.PI / 2, 0, 0);
+    addPart(body, new CylinderGeometry(0.08, 0.08, 0.08, 8), goggleLens(), -0.11, 1.48, 0.24, Math.PI / 2, 0, 0);
+    addPart(body, new CylinderGeometry(0.08, 0.08, 0.08, 8), goggleLens(), 0.11, 1.48, 0.24, Math.PI / 2, 0, 0);
   },
   helmet: (body, m) => {
     addPart(body, cap(0.58), m.hair, 0, 1.36, -0.02);
-    addPart(body, new ConeGeometry(0.09, 0.34, 8), m.trim, 0, 1.66, -0.06, -0.35, 0, 0);
+    addPart(body, new ConeGeometry(0.09, 0.34, 5), m.trim, 0, 1.66, -0.06, -0.35, 0, 0);
   },
 };
 

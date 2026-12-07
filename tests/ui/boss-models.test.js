@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 import { BOSSES } from '../../src/data/bosses.js';
 import { HEROES } from '../../src/data/heroes.js';
+import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
 
 // Every boss and every minion a boss summons is rebuilt with the kit.
 const REBUILT = BOSSES.map((boss) => boss.id);
@@ -42,6 +43,7 @@ const RANDOM_ALLOWED = Object.freeze({
 });
 let createEnemyModel;
 let createHeroModel;
+let channelsOf;
 let countTree;
 let Vector3;
 let modelParts;
@@ -51,6 +53,7 @@ beforeAll(async () => {
   stubCanvas();
   ({ createEnemyModel, createHeroModel } = await import('../../src/ui/3d/models.js'));
   ({ countTree } = await import('../../src/ui/3d/budget.js'));
+  ({ channelsOf } = await import('../../src/ui/3d/palette.js'));
   ({ Vector3 } = await import('../../src/ui/3d/vendor/three-slim.js'));
   ({ MODEL_SCALE } = await import('../../src/ui/3d/bosses/void-mage-parts.js'));
   modelParts = await import('../../src/ui/3d/model-parts.js');
@@ -471,6 +474,7 @@ const TODAY_HERO_GEOMETRY = Object.freeze({
   'void-walker': 'Box,Capsule,Cylinder,Sphere,Torus',
 });
 const HERO_FLASH = 0.85;
+const MEAN_TOLERANCE = 1;
 
 const buildHero = (hero) => createHeroModel(hero);
 
@@ -513,10 +517,21 @@ describe('hero models', () => {
     expect([...materialSet(a)].filter((m) => materialSet(b).has(m))).toHaveLength(0);
   });
 
-  it.each(HEROES)('$id: head, hair and cape are smooth and painted', (hero) => {
-    const rig = buildHero(hero);
-    const painted = drawnModelMeshes(rig).filter((m) => m.material.map && !m.material.flatShading);
-    expect(painted.length).toBeGreaterThanOrEqual(3);
+  // The painted parts are the white-coloured materials with a gradient map; its baseColor is the top/bottom midpoint.
+  const paintedMeans = (rig) => drawnModelMeshes(rig)
+    .filter((m) => m.material.color.getHex() === 0xffffff && m.material.map?.userData.baseColor !== undefined)
+    .map((m) => ({ mesh: m, mean: m.material.map.userData.baseColor }));
+
+  it.each(HEROES)('$id: skin, hair and cape are smooth, painted, and average to the style colour', (hero) => {
+    const painted = paintedMeans(buildHero(hero));
+    const style = HERO_STYLE[hero.id];
+    // Hair is visible only under the hair-cap headgear; wizard, hood, crown, halo and antlers show none.
+    const showsHair = [undefined, 'scarf', 'wings', 'goggles'].includes(style.hat);
+    for (const key of showsHair ? ['skin', 'hair', 'cape'] : ['skin', 'cape']) {
+      const found = painted.filter(({ mean }) => channelsOf(mean).every((c, i) => Math.abs(c - channelsOf(style[key])[i]) <= MEAN_TOLERANCE));
+      expect(found.length, `${hero.id} ${key}`).toBeGreaterThan(0);
+      for (const { mesh } of found) expect(mesh.material.flatShading).toBe(false);
+    }
   });
 
   it.each(HEROES)('$id: eyes carry a highlight', (hero) => {
