@@ -196,3 +196,9 @@ export function vertexMesh(parent, parts, opts, flash = null) {
   material.userData.baseColor = baseColor;
   return addPart(parent, mergeParts(parts), material, 0, 0, 0, 0, 0, 0, flash);
 }
+
+// Rotation (rx, ry; use with rz = 0 and the merge order YXZ) that turns a part's +Y axis onto a direction.
+export function aim(dx, dy, dz) {
+  const length = Math.hypot(dx, dy, dz);
+  return { rx: Math.acos(dy / length), ry: Math.atan2(dx, dz) };
+}

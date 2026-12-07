@@ -243,3 +243,16 @@ describe('shared profile helpers', () => {
     expect(box(a).max.y).toBeGreaterThan(1.4);
   });
 });
+
+describe('aim', () => {
+  // A part's rotation (merge order YXZ, rz = 0) must turn +Y onto the requested direction.
+  const turned = ({ rx, ry }) => {
+    // Rx then Ry on +Y, written out because the slim build does not export Euler.
+    return new three.Vector3(Math.sin(rx) * Math.sin(ry), Math.cos(rx), Math.sin(rx) * Math.cos(ry));
+  };
+
+  it.each([[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 2, 3], [0.3, -0.7, -0.2]])('turns +Y onto (%s, %s, %s)', (x, y, z) => {
+    const want = new three.Vector3(x, y, z).normalize();
+    expect(turned(kit.aim(x, y, z)).distanceTo(want)).toBeLessThan(1e-9);
+  });
+});

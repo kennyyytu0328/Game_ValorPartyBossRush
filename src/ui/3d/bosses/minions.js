@@ -6,8 +6,7 @@ import {
   OctahedronGeometry,
   SphereGeometry,
 } from '../vendor/three-slim.js';
-import { addPart, mat } from '../model-parts.js';
-import { jitter, lathe, membrane, tube, vertexMesh } from '../model-kit.js';
+import { glowSprite, jitter, lathe, membrane, tube, vertexMesh } from '../model-kit.js';
 
 // ---- goblin minion: a small goblin of the chief's tribe (fur collar, bone tooth, big ears, tusks) -----
 // Four vertex-coloured meshes (body, head, one per arm) keep it far under the minion budget.
@@ -174,19 +173,83 @@ export function buildEmberImp(body, flashMeshes) {
   return { leftArm, rightArm, headHeight: IMP_HEAD_HEIGHT, radius: IMP_RADIUS };
 }
 
+// ---- frost wisp minion: a hovering drop of living frost with a curling tail, a crown of ice spikes, a collar of
+// shards, a scowling face and two clawed crystal hands. Five meshes: body, face, eyes (the glow) and one per arm.
+
+const WISP_HEAD_HEIGHT = 1.65;
+const WISP_RADIUS = 0.65;
+const WISP = {
+  ice: 0x56b8ec, iceDeep: 0x2f86c8, frost: 0xdff3ff, claw: 0xe0f2fe, white: 0xf4f9ff, pupil: 0x0c2a4a, mouth: 0x0c2a4a, fang: 0xffffff,
+  eye: 0xbdeaff, glow: 0x0284c7,
+};
+const WISP_GLOW = { emissive: WISP.glow, emissiveIntensity: 0.55 };
+const WISP_BODY = [[0.04, 0.34], [0.12, 0.48], [0.22, 0.68], [0.32, 0.92], [0.38, 1.12], [0.34, 1.3], [0.22, 1.44], [0.08, 1.5], [0, 1.52]];
+const WISP_SEGMENTS = 16;
+const WISP_TAIL = [[0, 0.52, -0.05], [0.04, 0.38, -0.2], [0.18, 0.3, -0.4], [0.34, 0.4, -0.5]];
+const WISP_FACE = { y: 1.12, z: 0.3, eyeX: 0.13 };
+const WISP_ARM = { x: 0.4, y: 0.92, z: 0.05 };
+const WISP_HALO = { size: 1.5, y: 0.95 };
+const WISP_SEED = { body: 31 };
+
+function wispBodyParts() {
+  const spike = (angle, tall) => ({
+    geo: new ConeGeometry(0.06, tall, 5), x: Math.sin(angle) * 0.1, y: 1.44 + tall * 0.4, z: Math.cos(angle) * 0.1, rx: Math.cos(angle) * 0.35, rz: -Math.sin(angle) * 0.35, color: WISP.frost,
+  });
+  const shard = (i) => {
+    const angle = ((i + 0.5) / 7) * Math.PI * 2;
+    return { geo: new ConeGeometry(0.07, 0.3, 4), x: Math.sin(angle) * 0.4, y: 0.98, z: Math.cos(angle) * 0.4, rx: Math.cos(angle) * 0.9, rz: -Math.sin(angle) * 0.9, color: WISP.frost };
+  };
+  return [
+    { geo: jitter(lathe(WISP_BODY, WISP_SEGMENTS), 0.012, WISP_SEED.body), x: 0, y: 0, z: 0, color: WISP.ice },
+    { geo: tube(WISP_TAIL, 0.1, { tubular: 10, radial: 6, endScale: 0.25 }), x: 0, y: 0, z: 0, color: WISP.iceDeep },
+    spike(0, 0.25), spike(Math.PI * 0.5, 0.17), spike(-Math.PI * 0.5, 0.17), spike(Math.PI, 0.18),
+    ...Array.from({ length: 7 }, (_, i) => shard(i)),
+  ];
+}
+
+function wispFaceParts() {
+  const { y, z, eyeX } = WISP_FACE;
+  const eyePart = (side) => [
+    { geo: new SphereGeometry(0.075, 8, 6), x: side * eyeX, y, z, sy: 1.1, color: WISP.white },
+    { geo: new SphereGeometry(0.035, 6, 5), x: side * eyeX, y, z: z + 0.062, color: WISP.pupil },
+  ];
+  const brow = (side) => ({ geo: new ConeGeometry(0.04, 0.17, 4), x: side * eyeX, y: y + 0.11, z: z - 0.01, rz: side * (Math.PI / 2 - 0.45), color: WISP.iceDeep });
+  const fang = (x) => ({ geo: new ConeGeometry(0.022, 0.08, 4), x, y: y - 0.21, z: z - 0.02, rz: Math.PI, color: WISP.fang });
+  return [
+    ...eyePart(-1), ...eyePart(1), brow(-1), brow(1),
+    { geo: new SphereGeometry(1, 8, 5), x: 0, y: y - 0.17, z: z - 0.03, sx: 0.12, sy: 0.04, sz: 0.04, color: WISP.mouth },
+    { geo: new SphereGeometry(0.045, 6, 5), x: 0, y: y - 0.05, z: z + 0.03, color: WISP.iceDeep },
+    fang(-0.05), fang(0.05),
+  ];
+}
+
+function wispEyeGlow() {
+  const { y, z, eyeX } = WISP_FACE;
+  return [-1, 1].map((side) => ({ geo: new SphereGeometry(0.03, 6, 5), x: side * eyeX, y, z: z + 0.07, color: WISP.eye }));
+}
+
+function buildWispArm(body, flash, side) {
+  const arm = new Group();
+  arm.position.set(side * WISP_ARM.x, WISP_ARM.y, WISP_ARM.z);
+  const claw = (dx) => ({ geo: new ConeGeometry(0.02, 0.12, 4), x: dx, y: -0.04, z: 0.2, rx: Math.PI / 2 + 0.3, color: WISP.claw });
+  const parts = [
+    { geo: new OctahedronGeometry(0.1, 0), x: 0, y: 0, z: 0.04, sy: 1.3, color: WISP.frost },
+    { geo: new OctahedronGeometry(0.1, 0), x: side * 0.03, y: -0.01, z: 0.16, color: WISP.ice },
+    claw(-0.05), claw(0), claw(0.05),
+  ];
+  vertexMesh(arm, parts, { baseColor: WISP.ice, flat: true, roughness: 0.25, ...WISP_GLOW }, flash).castShadow = false;
+  body.add(arm);
+  return arm;
+}
+
 export function buildFrostWisp(body, flashMeshes) {
-  const wispMat = mat(0x7dd3fc, { emissive: 0x0284c7, emissiveIntensity: 0.75, roughness: 0.2 });
-  const eyeMat = mat(0xe0f2fe, { emissive: 0xffffff, emissiveIntensity: 1.5 });
-  addPart(body, new OctahedronGeometry(0.42, 0), wispMat, 0, 0.95, 0, 0, 0, 0, flashMeshes);
-  addPart(body, new SphereGeometry(0.06, 5, 5), eyeMat, -0.12, 0.98, 0.3);
-  addPart(body, new SphereGeometry(0.06, 5, 5), eyeMat, 0.12, 0.98, 0.3);
-  const rightArm = new Group();
-  rightArm.position.set(-0.38, 0.9, 0);
-  addPart(rightArm, new OctahedronGeometry(0.14, 0), wispMat, 0, 0, 0.12, 0, 0, 0, flashMeshes);
-  body.add(rightArm);
-  const leftArm = new Group();
-  leftArm.position.set(0.38, 0.9, 0);
-  addPart(leftArm, new OctahedronGeometry(0.14, 0), wispMat, 0, 0, 0.12, 0, 0, 0, flashMeshes);
-  body.add(leftArm);
-  return { leftArm, rightArm, headHeight: 1.65, radius: 0.65 };
+  vertexMesh(body, wispBodyParts(), { baseColor: WISP.ice, flat: false, roughness: 0.3, ...WISP_GLOW }, flashMeshes);
+  vertexMesh(body, wispFaceParts(), { baseColor: WISP.iceDeep, flat: false, roughness: 0.5, metalness: 0 }, null).castShadow = false;
+  vertexMesh(body, wispEyeGlow(), { baseColor: WISP.eye, emissive: WISP.eye, emissiveIntensity: 1.5, roughness: 0.2 }, null).castShadow = false;
+  const halo = glowSprite(WISP.glow, WISP_HALO.size);
+  halo.position.y = WISP_HALO.y;
+  body.add(halo);
+  const rightArm = buildWispArm(body, flashMeshes, -1);
+  const leftArm = buildWispArm(body, flashMeshes, 1);
+  return { leftArm, rightArm, headHeight: WISP_HEAD_HEIGHT, radius: WISP_RADIUS };
 }

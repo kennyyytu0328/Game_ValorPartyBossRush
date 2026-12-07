@@ -3,9 +3,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 // Later boss tasks append their ids here.
-const REBUILT = ['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', 'lava-colossus', 'flame-shaman', 'magma-dragon'];
+const REBUILT = ['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', 'lava-colossus', 'flame-shaman', 'magma-dragon', 'frost-yeti', 'ice-lich', 'frost-wyrm'];
 // Minions rebuilt with the kit; each is built through its owning boss's minion table.
-const REBUILT_MINIONS = ['goblin', 'ember-imp'];
+const REBUILT_MINIONS = ['goblin', 'ember-imp', 'frost-wisp'];
 
 const BUDGET = { triangles: 12000, meshes: 45, shadowCasters: 15 };
 const TRIANGLE_FLOOR = 2500;
@@ -16,6 +16,8 @@ const MINION_TRIANGLE_FLOOR = 800;
 const CH1_OLD_TOP = { 'spore-king': 3.275, 'goblin-chief': 3.566 };
 // Tops measured before the chapter 2 rebuild (what the top bar was cleared for); the new models stay at or under them.
 const CH2_OLD_TOP = { 'lava-colossus': 3.51, 'flame-shaman': 3.78, 'magma-dragon': 4.601 };
+// Tops measured before the chapter 3 rebuild (what the top bar was cleared for); the new models stay at or under them.
+const CH3_OLD_TOP = { 'frost-yeti': 3.56, 'ice-lich': 3.935, 'frost-wyrm': 4.642 };
 const MIN_FLASH_PARTS = 4;
 const MIN_SOURCE_FILES = 50;
 // Void Mage top (collar tips, staff star) measured before the 13B shrink, and the shrink the gate asked for.
@@ -208,6 +210,12 @@ describe('chapter 1 boss size', () => {
 
 describe('chapter 2 boss size', () => {
   it.each(Object.entries(CH2_OLD_TOP))('%s: is no taller than before the rebuild', (id, oldTop) => {
+    expect(meshTop(build(id))).toBeLessThanOrEqual(oldTop + SCALE_TOLERANCE);
+  });
+});
+
+describe('chapter 3 boss size', () => {
+  it.each(Object.entries(CH3_OLD_TOP))('%s: is no taller than before the rebuild', (id, oldTop) => {
     expect(meshTop(build(id))).toBeLessThanOrEqual(oldTop + SCALE_TOLERANCE);
   });
 });
