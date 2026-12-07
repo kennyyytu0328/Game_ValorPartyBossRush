@@ -1,11 +1,12 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
+import { BOSSES } from '../../src/data/bosses.js';
 
-// Later boss tasks append their ids here.
-const REBUILT = ['stone-golem', 'void-mage', 'spore-king', 'goblin-chief', 'lava-colossus', 'flame-shaman', 'magma-dragon', 'frost-yeti', 'ice-lich', 'frost-wyrm', 'abyss-gargoyle', 'abyss-assassin'];
-// Minions rebuilt with the kit; each is built through its owning boss's minion table.
-const REBUILT_MINIONS = ['goblin', 'ember-imp', 'frost-wisp'];
+// Every boss and every minion a boss summons is rebuilt with the kit.
+const REBUILT = BOSSES.map((boss) => boss.id);
+// Each minion is built through its owning boss's minion table.
+const REBUILT_MINIONS = [...new Set(BOSSES.flatMap((boss) => Object.keys(boss.minions)))];
 
 const BUDGET = { triangles: 12000, meshes: 45, shadowCasters: 15 };
 const TRIANGLE_FLOOR = 2500;
@@ -41,7 +42,6 @@ let countTree;
 let Vector3;
 let modelParts;
 let MODEL_SCALE;
-let BOSSES;
 
 beforeAll(async () => {
   stubCanvas();
@@ -50,7 +50,6 @@ beforeAll(async () => {
   ({ Vector3 } = await import('../../src/ui/3d/vendor/three-slim.js'));
   ({ MODEL_SCALE } = await import('../../src/ui/3d/bosses/void-mage-parts.js'));
   modelParts = await import('../../src/ui/3d/model-parts.js');
-  ({ BOSSES } = await import('../../src/data/bosses.js'));
 });
 
 afterAll(() => { unstubCanvas(); });
@@ -389,6 +388,13 @@ describe('rig contract', () => {
     a.forEach((mesh, i) => {
       expect(Array.from(mesh.geometry.attributes.position.array)).toEqual(Array.from(b[i].geometry.attributes.position.array));
     });
+  });
+});
+
+describe('coverage', () => {
+  it('every enemy builder belongs to a rebuilt boss or minion', async () => {
+    const { ENEMY_BUILDERS } = await import('../../src/ui/3d/bosses/index.js');
+    expect(Object.keys(ENEMY_BUILDERS).sort()).toEqual([...REBUILT, ...REBUILT_MINIONS].sort());
   });
 });
 
