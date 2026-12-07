@@ -21,6 +21,7 @@ export const escapeStyle = (css) => escapeEndTag(css, 'style');
 const STRIPPED = [
   /[ \t]*<link[^>]+rel=["']manifest["'][^>]*>\r?\n?/gi,
   /[ \t]*<link[^>]+rel=["']apple-touch-icon["'][^>]*>\r?\n?/gi,
+  /[ \t]*<link[^>]+rel=["']icon["'][^>]*>\r?\n?/gi,
   /[ \t]*<link[^>]+rel=["']stylesheet["'][^>]*>\r?\n?/gi,
   /[ \t]*<script[^>]+src=[^>]*><\/script>\r?\n?/gi,
 ];

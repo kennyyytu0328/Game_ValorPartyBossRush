@@ -17,6 +17,7 @@ describe('單檔打包', () => {
     expect(html).not.toMatch(/<script[^>]+src=/i);
     expect(html).not.toMatch(/<link[^>]+rel=["']stylesheet["']/i);
     expect(html).not.toMatch(/<link[^>]+rel=["']manifest["']/i);
+    expect(html).not.toMatch(/<link[^>]+href=["']assets\//i);
     expect(html).not.toMatch(/\bimport\s*\(|from\s+["']\.\//);
   });
   it('內含樣式、程式與遊戲內容', () => {
