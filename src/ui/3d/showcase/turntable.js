@@ -69,7 +69,8 @@ export function createTurntableShowcase({ container, kind, id }) {
     camera.lookAt(0, 0.98, 0);
   }
 
-  addSceneLights(scene, recipe, { shadowExtent: TURNTABLE_SHADOW_EXTENT });
+  // A hero also gets the camera-side fill, so the face and colours read on the dark hub floor.
+  addSceneLights(scene, recipe, { shadowExtent: TURNTABLE_SHADOW_EXTENT, heroFill: isHero });
   // Heroes stand on the hub's sanctuary floor; a boss stands on the ground of its own arena.
   let scenery = null;
   if (isHero) addHubFloor(scene, { radius: HERO_FLOOR_RADIUS, y: -PEDESTAL_DROP });

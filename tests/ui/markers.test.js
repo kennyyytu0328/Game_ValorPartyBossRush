@@ -239,7 +239,7 @@ describe('dark scene hero fill', () => {
     expect(bright.children).toHaveLength(3);
   });
 
-  it('adds no fill to a dark scene that does not ask for it (hub showcases)', () => {
+  it('adds no fill to a dark scene that does not ask for it (title, party stage, boss turntable)', () => {
     const hub = new Group();
     addSceneLights(hub, sceneRecipe('void-mage'));
     expect(hub.children).toHaveLength(3);

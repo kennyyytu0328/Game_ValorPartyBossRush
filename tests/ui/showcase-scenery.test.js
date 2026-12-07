@@ -65,8 +65,15 @@ describe('showcase scenery helpers', () => {
     expect(() => applySky(new Scene(), recipe)).not.toThrow();
   });
 
-  it('an unknown role keeps the plain hub recipe', () => {
-    expect(roleRecipe('nope')).toBe(sceneRecipe('hub'));
+  it('an unknown role keeps the untinted hub stage recipe', () => {
+    expect(roleRecipe('nope')).toEqual(hubStageRecipe());
+  });
+
+  it('a hero turntable is lit like the boss turntable, not the dimmer title hub', () => {
+    const stage = hubStageRecipe();
+    const recipe = roleRecipe(HEROES[0].role);
+    expect(recipe.key.intensity).toBe(stage.key.intensity);
+    expect(recipe.fill.intensity).toBe(stage.fill.intensity);
   });
 
   it('the hub sky shows a nebula as well as stars', () => {

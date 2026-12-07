@@ -11,7 +11,7 @@ const FLOOR_ROUGHNESS = 0.78;
 const FLOOR_METALNESS = 0.14;
 // How far a hero's role colour pulls the hub's horizon towards itself.
 const ROLE_HORIZON_MIX = 0.25;
-// The party stage and boss turntable light a model and its pedestal from close by with no arena to fill the room, so
+// The party stage and the turntables light a model and its pedestal from close by with no arena to fill the room, so
 // the hub's key and fill are lifted; the sky and the dark tone stay the hub's.
 const STAGE_KEY_INTENSITY = 1.4;
 const STAGE_FILL_INTENSITY = 1.0;
@@ -34,9 +34,10 @@ export function addHubFloor(parent, { radius, y = 0 }) {
   return floor;
 }
 
-// The hub recipe tinted for one hero role: the sky leans towards the role's colour and so does the rim light.
+// The hub stage recipe tinted for one hero role: the sky leans towards the role's colour and so does the rim light.
+// It starts from the stage lighting, as the hero turntable lights a single model from close by like the boss turntable.
 export function roleRecipe(role) {
-  const hub = sceneRecipe('hub');
+  const hub = hubStageRecipe();
   const tint = ROLE_HEX[role];
   if (tint === undefined) return hub;
   return {
@@ -47,7 +48,7 @@ export function roleRecipe(role) {
   };
 }
 
-// The hub recipe for the party stage and the boss turntable: the same dark sky and colours, lit well enough for a model.
+// The hub recipe for the party stage and the turntables: the same dark sky and colours, lit well enough for a model.
 export function hubStageRecipe() {
   const hub = sceneRecipe('hub');
   return {

@@ -26,7 +26,7 @@ export const HERO_STYLE = {
     weapon: 'sun-staff', ranged: true, projColor: 0xffe680, hat: 'halo',
   },
   'forest-guardian': {
-    armor: 0x4f6d3a, trim: 0x8ce99a, cape: 0x2d4a22, skin: 0x8f6b47, hair: 0x3d7a37,
+    armor: 0x4f6d3a, trim: 0x8ce99a, cape: 0x2d4a22, skin: 0xe0a878, hair: 0x3d7a37,
     weapon: 'hammer-shield', ranged: false, projColor: 0x8ce99a, hat: 'antlers',
   },
   'frost-queen': {

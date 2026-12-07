@@ -10,7 +10,7 @@ const SHADOW_FAR = 42;
 const SHADOW_BIAS = -0.001;
 const RIM_POSITION = [-6, 5, -7];
 const RIM_DISTANCE = 24;
-// The battle arena asks for a short-range fill (dark scenes only) from the camera side over the hero row, so heroes stay easy to
+// The battle arena and the hero turntable ask for a short-range fill (dark scenes only) from the camera side over the hero row, so heroes stay easy to
 // pick out while the floor and props beyond keep the scene's dark mood.
 const HERO_FILL_POSITION = [0, 4, 7];
 const HERO_FILL_DISTANCE = 11;
