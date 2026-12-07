@@ -3,10 +3,17 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 // Later boss tasks append their ids here.
-const REBUILT = ['stone-golem', 'void-mage'];
+const REBUILT = ['stone-golem', 'void-mage', 'spore-king', 'goblin-chief'];
+// Minions rebuilt with the kit; each is built through its owning boss's minion table.
+const REBUILT_MINIONS = ['goblin'];
 
 const BUDGET = { triangles: 12000, meshes: 45, shadowCasters: 15 };
 const TRIANGLE_FLOOR = 2500;
+const MINION_BUDGET = { triangles: 1500, meshes: 8, shadowCasters: 2 };
+// A third of the boss floor: the old goblin was 636 triangles of capsules and cones, a rebuilt one has ears, eyes, tusks and a collar.
+const MINION_TRIANGLE_FLOOR = 800;
+// Tops measured before the chapter 1 rebuild (what the top bar was cleared for); the new models stay at or under them.
+const CH1_OLD_TOP = { 'spore-king': 3.275, 'goblin-chief': 3.566 };
 const MIN_FLASH_PARTS = 4;
 const MIN_SOURCE_FILES = 50;
 // Void Mage top (collar tips, staff star) measured before the 13B shrink, and the shrink the gate asked for.
@@ -28,6 +35,7 @@ let countTree;
 let Vector3;
 let modelParts;
 let MODEL_SCALE;
+let BOSSES;
 
 beforeAll(async () => {
   stubCanvas();
@@ -36,11 +44,17 @@ beforeAll(async () => {
   ({ Vector3 } = await import('../../src/ui/3d/vendor/three-slim.js'));
   ({ MODEL_SCALE } = await import('../../src/ui/3d/bosses/void-mage-parts.js'));
   modelParts = await import('../../src/ui/3d/model-parts.js');
+  ({ BOSSES } = await import('../../src/data/bosses.js'));
 });
 
 afterAll(() => { unstubCanvas(); });
 
 const build = (id) => createEnemyModel({ id, kind: 'boss' }, id);
+
+function buildMinion(id) {
+  const boss = BOSSES.find((b) => b.minions[id]);
+  return createEnemyModel({ kind: 'minion', def: boss.minions[id] }, boss.id);
+}
 
 function meshes(rig) {
   const list = [];
@@ -181,6 +195,59 @@ describe('void mage size', () => {
     expect(top).toBeLessThanOrEqual(MAGE_OLD_TOP * MODEL_SCALE + SCALE_TOLERANCE);
     expect(top).toBeGreaterThanOrEqual(MAGE_OLD_TOP * MODEL_SCALE - SCALE_TOLERANCE);
     expect(Math.abs(rig.headHeight - top)).toBeLessThanOrEqual(HEAD_TOLERANCE);
+  });
+});
+
+describe('chapter 1 boss size', () => {
+  it.each(Object.entries(CH1_OLD_TOP))('%s: is no taller than before the rebuild', (id, oldTop) => {
+    expect(meshTop(build(id))).toBeLessThanOrEqual(oldTop + SCALE_TOLERANCE);
+  });
+});
+
+describe('rebuilt minions', () => {
+  it.each(REBUILT_MINIONS)('%s: stays inside the minion budget and is more than a few primitives', (id) => {
+    const counts = countTree(buildMinion(id).root, { excludeOverlays: true });
+    expect(counts.triangles).toBeLessThanOrEqual(MINION_BUDGET.triangles);
+    expect(counts.meshes).toBeLessThanOrEqual(MINION_BUDGET.meshes);
+    expect(counts.shadowCasters).toBeLessThanOrEqual(MINION_BUDGET.shadowCasters);
+    expect(counts.triangles).toBeGreaterThanOrEqual(MINION_TRIANGLE_FLOOR);
+  });
+
+  it.each(REBUILT_MINIONS)('%s: honours the rig contract', async (id) => {
+    const rig = buildMinion(id);
+    for (const arm of [rig.leftArm, rig.rightArm]) {
+      expect(arm.isGroup).toBe(true);
+      expect(arm.parent).toBe(rig.body);
+    }
+    expect(rig.headHeight).toBeGreaterThan(0);
+    expect(rig.flashMeshes.length).toBeGreaterThan(0);
+    const { ENEMY_BUILDERS } = await import('../../src/ui/3d/bosses/index.js');
+    const { Group } = await import('../../src/ui/3d/vendor/three-slim.js');
+    const built = ENEMY_BUILDERS[id](new Group(), [], []);
+    expect(built.radius).toBeGreaterThan(0);
+    expect(built.headHeight).toBeGreaterThan(0);
+  });
+
+  it.each(REBUILT_MINIONS)('%s: two builds match on every vertex and share no material', (id) => {
+    const [a, b] = [buildMinion(id), buildMinion(id)];
+    const [ma, mb] = [meshes(a), meshes(b)];
+    expect(ma).toHaveLength(mb.length);
+    ma.forEach((mesh, i) => {
+      expect(Array.from(mesh.geometry.attributes.position.array)).toEqual(Array.from(mb[i].geometry.attributes.position.array));
+    });
+    expect([...materialSet(a)].filter((m) => materialSet(b).has(m))).toHaveLength(0);
+  });
+
+  it.each(REBUILT_MINIONS)('%s: every glow goes dark on death and restore is exact', (id) => {
+    const rig = buildMinion(id);
+    const before = emissiveMaterials(rig).map((m) => [m, m.emissiveIntensity]);
+    modelParts.applyDeathLook(rig);
+    for (const n of glowSprites(rig)) expect(n.visible).toBe(false);
+    for (const m of emissiveMaterials(rig)) expect(m.emissiveIntensity).toBe(0);
+    modelParts.flashRig(rig.flashMeshes, 0.85);
+    for (const m of emissiveMaterials(rig)) expect(m.emissiveIntensity).toBe(0);
+    modelParts.restoreDeathLook(rig);
+    for (const [m, v] of before) expect(m.emissiveIntensity).toBe(v);
   });
 });
 
