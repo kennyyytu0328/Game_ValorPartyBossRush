@@ -619,3 +619,64 @@ during execution where the plan was silent, ambiguous or wrong.
 - Hue rules need a saturation floor before the grey chapters 2 and 3.
 - Component mesh caps sum to 273 against a total of 270; add the whole-battle budget test early and record the
   bundle size per task.
+
+**Phases 3–5 (Tasks 13A–26)**
+
+Rulings (R-numbers from the execution ledger)
+
+- R19 (13A): whole-battle mesh cap 270 → 300; per-unit caps exclude shared overlays. Component caps summed to 273
+  before markers; the draw-call cap of 380 is unchanged.
+- R20 (13A): the floor-brightness check uses one crop the implementer defines; pass = branch floor ≥ 95% of main.
+- R21, R25 (13B): glow-dark-on-death and flash damping apply to enemy rigs only. Heroes keep main's look until Task 25.
+- R22 → R24 (13B): flash damping reads the visible body colour (`material.color` × `map.userData.baseColor`), not
+  `color` alone; the golem and mage store their colour differently.
+- R23 (13A): accept the brighter chapter-4 map floor until Task 18 retunes per-chapter map lighting.
+- R26 (13C): named surface textures on prop rows are shared materials, exempt from the recipe-only colour rule.
+- R27 (13C): `projColor` is a combat-readability colour, the one named exemption in the colour guard.
+- R28 (13C): accept the 13C look shifts (warmer golem rocks, less cyan water, darker void pool).
+- R29 (13C): the colour guard flags any integer > 0xff, widened from the plan's example key list (spec 5.1 binds).
+- R30 (13D): ground rows carry a second seed, `slabSeed`, so paint and slab seeds stay independent and pixels hold.
+- R31 (13D): Step 5 clear-zone numbers are satisfied by identical draw-call hashes for both sample grounds.
+- R32 (13D): keep each implementer's accurate co-author trailer; no history rewrite.
+- R33 (13D): accept the re-rolled 1-1 river pebbles; no approved screenshot pins them. Carry: seed from the scene seed.
+- R34 (13E): dropped the "radius ≤ BOSS_HITBOX" contract rule; `radius` is ring/framing size, hit testing is separate.
+- R35 (13F): "neutral" colour = OKLCH chroma < 0.03, not HSL saturation ~0.15 (HSL fails snow and dark pines).
+- R36: scope of the user's "continue" was Phase 3 only; stop at the phase boundary for the user.
+- R37 (Task 17): ground colour comes from `veinColour(recipe)`; no named vein role, row shape stays {seed, slabSeed, layout}.
+- R38 (Task 17): scenes 4-1 and 4-2 reuse layout `void` with their own seeds; identity comes from props and secondaries.
+- R39 (Task 18): title, party stage, turntables and hero roster stay dark (spec 5.1); stage and turntable use the hub
+  recipe's sky and lights but keep the boss's own ground and props.
+- R40 (Task 18): the title sky gets a nebula as well as stars (spec 5.8).
+- R41 (Tasks 20–23): one file per rebuilt boss, `src/ui/3d/bosses/<id>.js`; chapter files re-export so
+  `ENEMY_BUILDERS` is unchanged (ch1.js alone would pass the 400-line cap).
+- R42 (Task 22): accept the lich's bone-white skull and no staff; it helps the silhouette line-up in Task 24.
+- R43 (Task 23): the assassin's mask mouth stays a slit; the portrait wins over spec 5.5 for masked faces.
+- R44 (Task 24): `stepOrbitals` keeps its fixed height contract; the orbital clearance test drives the real
+  stepper and idle for every boss, and clipping bosses (wyrm, magma-dragon, void-mage) were fixed in the builders.
+- R45 (Task 24A): commit locally and hand the before/after shots over at the end instead of pausing (user said run on).
+- R46 (Task 24A): goblin-chief's in-play draw-call peak of 392 is recorded, not fixed; the 380 cap is defined at
+  battle start and passes.
+- R47 (Task 24A): accept the cast banner grazing 16% of frost-wyrm's wing-spike tips at 1024×768; a whole banner wins.
+
+Files and behaviour that differ from the File Structure table
+
+- Task 9 added `props/merge.js`, `props/backdrop.js`, `props/water.js` (and `textures/outer-floor.js`); legacy
+  `ENV_PRESETS` live in `env-presets.js` until Task 17 (R8).
+- Task 18: ring brushes moved to `title-floor.js`; map recipes ch1–ch4 use stone-golem, lava-colossus, ice-lich,
+  void-mage; `groundKey` dropped; showcases have no backdrop ring or outer floor.
+- Shared boss helpers moved into `model-kit.js` (Tasks 21–23): `lerp`, `radiusAt`, `sampleProfile`, `blobProfile`,
+  `blob`, `vertexMesh`, `aim`, `coneAlong`, `orbitRing`, `batWingWeb`, `batWingBones`.
+- Task 25: the hero builder moved to `src/ui/3d/hero-model.js`, with `hero-weapons.js` and `shared-overlays.js`;
+  `models.js` re-exports.
+- Task 25: heroes now 2,412–2,972 triangles and 14–18 meshes with 4 casters (before 840–1,180 triangles, 12–16 casters).
+- Final bundle 1,237,755 B, +186,538 B over baseline (cap 560 KB).
+
+**Open items handed to the user**
+
+- Goblin-chief in-play draw-call peak is 392 > 380 for under 1% of frames (R46); cheapest fix is goblin casters 2 → 1.
+- Hero HP cards still cover back-row heroes at viewport heights 685–548.
+- `styles/battle.css` is about 1,280 lines, over the 800-line rule (CSS; pre-existing at 1,251).
+- Frost-wyrm wing-spike tips are grazed 16% by the cast banner at 1024×768 (R47).
+- `test:coverage` measures only `src/engine`, `src/game`, `src/save` and `src/data/validate.js`; `src/ui` is not
+  measured. Three sim tests time out under coverage instrumentation at the default 5 s (pass at 30 s).
+- The tablet check and the double-click `file://` check of the bundle are the user's.
