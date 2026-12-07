@@ -655,7 +655,7 @@ Rulings (R-numbers from the execution ledger)
   stepper and idle for every boss, and clipping bosses (wyrm, magma-dragon, void-mage) were fixed in the builders.
 - R45 (Task 24A): commit locally and hand the before/after shots over at the end instead of pausing (user said run on).
 - R46 (Task 24A): goblin-chief's in-play draw-call peak of 392 is recorded, not fixed; the 380 cap is defined at
-  battle start and passes.
+  battle start and passes. Closed in the final fix wave (max 347).
 - R47 (Task 24A): accept the cast banner grazing 16% of frost-wyrm's wing-spike tips at 1024×768; a whole banner wins.
 
 Files and behaviour that differ from the File Structure table
@@ -673,7 +673,7 @@ Files and behaviour that differ from the File Structure table
 
 **Open items handed to the user**
 
-- Goblin-chief in-play draw-call peak is 392 > 380 for under 1% of frames (R46); cheapest fix is goblin casters 2 → 1.
+- Goblin-chief in-play draw-call peak (R46) closed in the final fix wave: goblin shadow casters 2 → 1; measured max 347 / p99 327 (was 392 / 372).
 - Hero HP cards still cover back-row heroes at viewport heights 685–548.
 - `styles/battle.css` is about 1,280 lines, over the 800-line rule (CSS; pre-existing at 1,251).
 - Frost-wyrm wing-spike tips are grazed 16% by the cast banner at 1024×768 (R47).
