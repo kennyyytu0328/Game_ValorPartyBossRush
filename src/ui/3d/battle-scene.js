@@ -501,12 +501,19 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
     const w = container.clientWidth;
     const h = container.clientHeight;
     if (!w || !h) return null;
-    tmpVec.set(entry.rig.root.position.x, entry.rig.headHeight, entry.rig.root.position.z);
+    const { position } = entry.rig.root;
+    tmpVec.set(position.x, entry.rig.headHeight, position.z);
     tmpVec.project(camera);
     if (tmpVec.z > 1) return null;
+    const x = (tmpVec.x * 0.5 + 0.5) * w;
+    const y = (-tmpVec.y * 0.5 + 0.5) * h;
+    // body half-width on screen: the radius, seen at mid height
+    tmpVec.set(position.x + (entry.rig.radius ?? 0), entry.rig.headHeight * 0.5, position.z);
+    tmpVec.project(camera);
     return {
-      x: (tmpVec.x * 0.5 + 0.5) * w,
-      y: (-tmpVec.y * 0.5 + 0.5) * h,
+      x,
+      y,
+      halfWidth: Math.abs((tmpVec.x * 0.5 + 0.5) * w - x),
     };
   }
 

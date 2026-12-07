@@ -531,7 +531,7 @@
 
 .float {
   position: absolute;
-  top: 20%;
+  top: calc(20% + var(--fx-dy, 0px));
   left: 50%;
   white-space: nowrap;
   font-size: 26px;
@@ -630,6 +630,15 @@
 
 .battle.is-3d .b-cast {
   height: 70px;
+  width: 40%; /* the boss stands in the middle: keep the cast bar left of its body */
+}
+
+/* The coach prompt floats over the combo row instead of reserving a row that pushes the hero cards onto the heroes */
+.battle.is-3d .coach-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 99px; /* skill bar height + gap */
 }
 
 .battle.is-3d .cast-name {
@@ -861,7 +870,8 @@
     position: absolute;
     top: 44px;
     left: 6px;
-    right: 6px;
+    right: auto;
+    width: 40%;
     height: 46px;
     z-index: 15;
     pointer-events: none;
@@ -952,6 +962,10 @@
   .coach-text {
     height: 24px;
     font-size: 12px;
+  }
+
+  .battle.is-3d .coach-text {
+    bottom: 63px;
   }
 
   .battle.is-3d .b-skills {

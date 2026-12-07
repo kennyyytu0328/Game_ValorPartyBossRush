@@ -35,7 +35,7 @@ function spawn(layer, className, text, ms) {
 function floatText(layer, count, className, text) {
   if (count >= MAX_FLOATS_PER_UNIT) return;
   const node = spawn(layer, `float ${className}`, text, FLOAT_MS);
-  node.style.left = `calc(${PCT_CENTER}% + ${offsetFor(count)}px)`;
+  node.style.left = `calc(${PCT_CENTER}% + ${offsetFor(count)}px + var(--fx-dx, 0px))`;
 }
 
 function flash(layer, className) {

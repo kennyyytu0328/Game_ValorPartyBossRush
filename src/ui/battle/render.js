@@ -6,6 +6,7 @@ import { isSealed } from '../../engine/statuses.js';
 import { displayedBossTarget, getFocus } from '../../engine/targeting.js';
 import { canPlayerControlHero, comboControlForPlayer } from '../../net/protocol.js';
 import { clear, h } from '../dom.js';
+import { floatAnchor, floatFloor } from './float-anchor.js';
 import { portrait } from '../portrait.js';
 
 const PERCENT = 100;
@@ -325,6 +326,16 @@ function positionEnemyCard3d(v, cardEl, unitId, scene3d) {
   const y = Math.round(Math.max(26, Math.min(areaRect.height - 8, rawY)));
   cardEl.style.left = `${x}px`;
   cardEl.style.top = `${y}px`;
+  placeFloats(v, cardEl, { x, y }, { x: rawX, y: rawY, halfWidth: pt.halfWidth ?? 0 }, areaRect);
+}
+
+// Floating numbers keep to the head (or the body's side) even when the card itself is clamped inside the area.
+function placeFloats(v, cardEl, card, head, areaRect) {
+  const barBottom = v.enemyArea.closest('.battle')?.querySelector('.b-top')?.getBoundingClientRect().bottom ?? areaRect.top;
+  const floorY = floatFloor(barBottom - areaRect.top);
+  const anchor = floatAnchor({ head: { x: head.x, y: head.y }, halfWidth: head.halfWidth, areaWidth: areaRect.width, floorY });
+  cardEl.style.setProperty('--fx-dx', `${Math.round(anchor.x - card.x)}px`);
+  cardEl.style.setProperty('--fx-dy', `${Math.round(anchor.y - card.y)}px`);
 }
 
 function updateEnemies(v, state, focusId, onFocus, coachId, scene3d) {
