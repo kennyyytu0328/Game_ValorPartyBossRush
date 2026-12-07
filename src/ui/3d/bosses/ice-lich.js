@@ -42,7 +42,7 @@ const ARM_PATH = [[0, 0, 0], [0.12, -0.55, 0.1], [0.1, -0.95, 0.5], [0.05, -1.0,
 const SLEEVE = { radius: 0.13, endScale: 1.7 };
 const FINGERS = { count: 4, spread: 0.075, length: 0.26 };
 const ORB = { y: 0.12, z: 0.18, radius: 0.15, halo: 0.55 };
-const PHYLACTERY = { orbit: 1.55, y: 1.7, halo: 0.7 };
+const PHYLACTERY = { orbit: 1.9, y: 1.7, halo: 0.7 };
 const SHARD = { count: 3, orbit: 1.75, y: 2.2, size: 0.2, halo: 0.45 };
 const IDLE = { rags: 0.9, ragsAmp: 0.05 };
 

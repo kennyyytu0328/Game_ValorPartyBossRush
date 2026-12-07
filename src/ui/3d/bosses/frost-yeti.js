@@ -34,7 +34,7 @@ const HORN_PATH = [[0.4, 3.05, 0.72], [0.85, 3.22, 0.62], [1.1, 2.98, 0.42], [1.
 const BEARD = { y: 2.52, z: 1.3, count: 7, half: 0.36, swayAmp: 0.07, swaySpeed: 1.2 };
 // Outside the arms, which hang between radius 1.2 and 2.3 at this height.
 const SHARD = { count: 3, orbit: 2.7, y: 1.5, size: 0.26, halo: 0.55 };
-// A clump is a teardrop (profile as fractions of width and length); `shade` colours it root to tip.
+// A clump is a teardrop (profile as fractions of width and length); its colour runs root to tip.
 const CLUMP = { sides: 4, droop: 1.4, inset: 0.05, wobble: 0.3, profile: [[0.7, 0], [1, 0.25], [0.55, 0.65], [0.12, 0.92], [0, 1]] };
 // [width, length] of the three clump sizes.
 const CLUMP_SIZES = [[0.22, 0.7], [0.27, 0.8], [0.19, 0.55]];
@@ -71,8 +71,7 @@ function ellipsoidPoint({ cx, cy, cz, rx, ry, rz }, [ux, uy, uz]) {
 // One smooth clump whose base sits at `base` and which hangs along `dir`.
 function clump(base, dir, [width, length], color) {
   const profile = CLUMP.profile.map(([r, h]) => [width * r, length * h]);
-  const norm = Math.hypot(...dir);
-  return { geo: lathe(profile, CLUMP.sides), x: base[0], y: base[1], z: base[2], ...aim(...dir.map((d) => d / norm)), gradient: color };
+  return { geo: lathe(profile, CLUMP.sides), x: base[0], y: base[1], z: base[2], ...aim(...dir), gradient: color };
 }
 
 const clumpColor = (rand) => (rand() < 0.5 ? [COLORS.furShade, COLORS.fur] : [COLORS.furTip, COLORS.fur]);

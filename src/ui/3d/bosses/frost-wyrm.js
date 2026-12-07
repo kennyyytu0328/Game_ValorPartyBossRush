@@ -11,7 +11,6 @@ import { createSkinTexture } from '../textures.js';
 // Measured top of the model at rest (the crest crystals); the rig contract wants it within 0.15.
 const HEAD_HEIGHT = 4.56;
 const RADIUS = 2.15;
-const FULL_TURN = Math.PI * 2;
 const QUARTER_TURN = Math.PI / 2;
 const COLORS = {
   scaleTop: '#38bdf8', scaleBottom: '#1e3a8a', belly: 0xe0f2fe, bellyDark: 0xbae6fd, ice: 0xe0f2fe, iceDeep: 0x7dd3fc, iceGlow: 0x38bdf8,
@@ -43,8 +42,8 @@ const WHISKER_IDLE = { speed: 1.1, amp: 0.1 };
 const ARM_PATH = [[0, 0, 0], [0.12, -0.4, 0.28], [0.18, -0.78, 0.5]];
 const ARM_RADIUS = 0.2;
 const SHOULDERS = [[-1, 0.25, 1.68, 0.58], [1, 1.15, 1.72, 0.55]];
-// Below the whisker tips (y about 2.4) and above the floor coil.
-const CRYSTAL = { count: 3, orbit: 2.1, y: 1.75, size: 0.28, halo: 0.6 };
+// Above the dorsal fins of the floor coil and below the whisker tips, even when they sway.
+const CRYSTAL = { count: 3, orbit: 2.1, y: 1.95, size: 0.28, halo: 0.6 };
 
 function materials() {
   const scaleTex = createSkinTexture({ top: COLORS.scaleTop, bottom: COLORS.scaleBottom, pattern: 'scales', seed: 71 });

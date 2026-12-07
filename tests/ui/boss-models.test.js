@@ -215,6 +215,54 @@ describe('chapter 2 boss size', () => {
   });
 });
 
+describe('chapter 3 orbitals', () => {
+  // Swept volume of one floating orbital (it keeps its height and circles at orbitRadius): the extent of its own
+  // meshes around its centre. A body vertex scoring under 1 on |r - orbit| / halfWidth + |y - height| / halfHeight
+  // lies inside what the orbital sweeps, so the orbital would pass through it once per lap.
+  function sweptExtent(orbital) {
+    const centre = new Vector3().setFromMatrixPosition(orbital.matrixWorld);
+    const v = new Vector3();
+    let halfWidth = 0;
+    let halfHeight = 0;
+    orbital.traverse((n) => {
+      if (!n.isMesh) return;
+      const p = n.geometry.attributes.position;
+      for (let i = 0; i < p.count; i += 1) {
+        v.fromBufferAttribute(p, i).applyMatrix4(n.matrixWorld).sub(centre);
+        halfWidth = Math.max(halfWidth, Math.hypot(v.x, v.z));
+        halfHeight = Math.max(halfHeight, Math.abs(v.y));
+      }
+    });
+    return { halfWidth, halfHeight, orbit: orbital.userData.orbitRadius, y: centre.y };
+  }
+
+  function clearance(rig) {
+    rig.root.updateMatrixWorld(true);
+    const floating = rig.orbitals.filter((o) => o.userData.orbitRadius);
+    const swept = floating.map(sweptExtent);
+    const v = new Vector3();
+    let lowest = Infinity;
+    rig.body.traverse((n) => {
+      if (!n.isMesh || floating.some((o) => o === n || o.getObjectById(n.id))) return;
+      const p = n.geometry.attributes.position;
+      for (let i = 0; i < p.count; i += 1) {
+        v.fromBufferAttribute(p, i).applyMatrix4(n.matrixWorld);
+        for (const e of swept) lowest = Math.min(lowest, Math.abs(Math.hypot(v.x, v.z) - e.orbit) / e.halfWidth + Math.abs(v.y - e.y) / e.halfHeight);
+      }
+    });
+    return lowest;
+  }
+
+  it.each(Object.keys(CH3_OLD_TOP))('%s: no orbital passes through the body, at rest or while idling', (id) => {
+    const rig = build(id);
+    expect(clearance(rig)).toBeGreaterThanOrEqual(1);
+    for (const t of IDLE_TIMES) {
+      rig.idle?.(t);
+      expect(clearance(rig)).toBeGreaterThanOrEqual(1);
+    }
+  });
+});
+
 describe('chapter 3 boss size', () => {
   it.each(Object.entries(CH3_OLD_TOP))('%s: is no taller than before the rebuild', (id, oldTop) => {
     expect(meshTop(build(id))).toBeLessThanOrEqual(oldTop + SCALE_TOLERANCE);
