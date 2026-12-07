@@ -656,7 +656,11 @@
   padding: 0 8px;
   font-size: var(--font-size-md);
   line-height: 1.15;
+  height: auto;
+  min-height: 40px;
+  max-height: 56px;
   overflow: hidden;
+  text-overflow: ellipsis;
   pointer-events: none;
 }
 
@@ -890,7 +894,7 @@
     top: 44px;
     left: 6px;
     right: auto;
-    width: max(40%, var(--cast-min-width));
+    width: 40%;
     height: 46px;
     z-index: 15;
     pointer-events: none;
@@ -913,6 +917,15 @@
 
   .battle.is-3d .cast-hint {
     font-size: 11px;
+  }
+
+  /* narrow cast bar (40% wide): the name stays on one line, the pills' label gives its room back */
+  .battle.is-3d .cast-name {
+    white-space: nowrap;
+  }
+
+  .battle.is-3d .cast-act-label {
+    display: none;
   }
 
   .battle.is-3d .cast-secs {
@@ -985,6 +998,9 @@
 
   .battle.is-3d .coach-text {
     bottom: var(--skills-block-compact);
+    min-height: 24px;
+    max-height: 36px;
+    font-size: 12px;
   }
 
   .battle.is-3d .b-skills {
