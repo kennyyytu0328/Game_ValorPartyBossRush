@@ -23,9 +23,9 @@ describe('3D 場景配色', () => {
     expect(new Set([...skies, HUB_SCENE.sky]).size).toBe(CHAPTER_CATALOG.length + 1);
   });
 
-  it('沒有對應章節時退回大廳配色', () => {
-    expect(chapterScene(99)).toBe(HUB_SCENE);
-    expect(chapterScene(undefined)).toBe(HUB_SCENE);
+  it('沒有對應章節時直接報錯,不退回大廳配色', () => {
+    expect(() => chapterScene(99)).toThrow('missing appearance');
+    expect(() => chapterScene(undefined)).toThrow('missing appearance');
   });
 
   it('第 1、3 章是亮場景,第 2、4 章與大廳是暗場景', () => {
@@ -58,7 +58,7 @@ describe('3D 場景配色', () => {
     for (const role of ROLES) expect(ROLE_HEX[role]).toBeTypeOf('number');
   });
 
-  it('不認得的職業退回大廳配色', () => {
-    expect(roleBackdrop('nope')).toBe(HUB_SCENE);
+  it('不認得的職業直接報錯,不退回大廳配色', () => {
+    expect(() => roleBackdrop('nope')).toThrow('missing appearance');
   });
 });

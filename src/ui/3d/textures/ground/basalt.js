@@ -39,7 +39,9 @@ const isCoolHue = (hex) => hueOf(hex) >= VEIN_MIN_HUE && hueOf(hex) <= VEIN_MAX_
 
 // Mineral veins are always a cool colour: secondaryA when it is cool, otherwise the accent when that is.
 export function veinColour(recipe) {
-  return [recipe.secondaryA, recipe.accent].find(isCoolHue) ?? recipe.secondaryA;
+  const vein = [recipe.secondaryA, recipe.accent].find(isCoolHue);
+  if (vein === undefined) throw new Error('missing appearance: vein colour (no cool secondaryA or accent)');
+  return vein;
 }
 
 function basaltPalette(recipe) {

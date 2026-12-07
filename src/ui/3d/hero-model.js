@@ -21,8 +21,6 @@ import { attachHeroWeapon } from './hero-weapons.js';
 const HEAD_HEIGHT = 2.15;
 const OVERLAY_RADIUS = 0.72;
 const OVERLAY_HEIGHT = 1.9;
-const FALLBACK_STYLE = 'shield-knight';
-const FALLBACK_RING = 0x60a5fa;
 const MAX_SHADOW_CASTERS = 4;
 
 // Gradient textures run lighter at the top and darker at the bottom by the same per-channel amount, so the
@@ -108,7 +106,7 @@ const HATS = {
   crown: (body) => {
     addPart(body, new CylinderGeometry(0.24, 0.2, 0.22, 6), mat(0x99f6ff, { emissive: 0x38bdf8, emissiveIntensity: 0.7 }), 0, 1.62, 0);
   },
-  halo: (body, m, orbitals) => {
+  halo: (body, _m, orbitals) => {
     const halo = addPart(body, new TorusGeometry(0.26, 0.035, 6, 16), mat(0xffe066, { emissive: 0xffc300, emissiveIntensity: 1.1 }), 0, 1.72, 0, Math.PI / 2, 0, 0);
     orbitals.push(halo);
   },
@@ -166,7 +164,10 @@ function keepLargestCasters(body, max) {
 }
 
 export function createHeroModel(hero) {
-  const style = HERO_STYLE[hero.id] ?? HERO_STYLE[FALLBACK_STYLE];
+  const style = HERO_STYLE[hero.id];
+  if (!style) throw new Error(`missing appearance: hero style ${hero.id}`);
+  const ringColor = ROLE_RING[hero.role];
+  if (ringColor === undefined) throw new Error(`missing appearance: role ring ${hero.role}`);
   const root = new Group();
   const body = new Group();
   root.add(body);
@@ -182,7 +183,7 @@ export function createHeroModel(hero) {
   attachHeroWeapon(rightArm, leftArm, style, orbitals);
   keepLargestCasters(body, MAX_SHADOW_CASTERS);
 
-  const overlays = attachSharedOverlays(root, OVERLAY_RADIUS, OVERLAY_HEIGHT, ROLE_RING[hero.role] ?? FALLBACK_RING);
+  const overlays = attachSharedOverlays(root, OVERLAY_RADIUS, OVERLAY_HEIGHT, ringColor);
 
   return {
     id: hero.id,

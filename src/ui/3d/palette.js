@@ -30,7 +30,9 @@ const CHAPTER_SCENES = Object.freeze({
 });
 
 export function chapterScene(chapter) {
-  return CHAPTER_SCENES[chapter] ?? HUB_SCENE;
+  const scene = CHAPTER_SCENES[chapter];
+  if (!scene) throw new Error(`missing appearance: chapter scene ${chapter}`);
+  return scene;
 }
 
 export const channelsOf = (hex) => [(hex >> 16) & BYTE, (hex >> 8) & BYTE, hex & BYTE];
@@ -106,7 +108,9 @@ const ROLE_SCENES = Object.freeze(Object.fromEntries(Object.entries(ROLE_HEX).ma
 ])));
 
 export function roleBackdrop(role) {
-  return ROLE_SCENES[role] ?? HUB_SCENE;
+  const scene = ROLE_SCENES[role];
+  if (!scene) throw new Error(`missing appearance: role backdrop ${role}`);
+  return scene;
 }
 
 // Sandstone in a bright scene, lilac-grey in a dark one: the stone colour every prop in a scene shares.
