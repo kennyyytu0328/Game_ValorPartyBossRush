@@ -256,3 +256,44 @@ describe('aim', () => {
     expect(turned(kit.aim(x, y, z)).distanceTo(want)).toBeLessThan(1e-9);
   });
 });
+
+describe('coneAlong', () => {
+  it('seats the base at the given point and points the tip along the direction', async () => {
+    const { mergeParts } = await import('../../src/ui/3d/merge.js');
+    const base = [1, 2, 3];
+    const dir = [1, 2, -2];
+    const part = kit.coneAlong(base, dir, 0.9, 0.1, 5, 0xffffff);
+    const geo = mergeParts([part]);
+    const pos = geo.attributes.position;
+    let tip = null;
+    let low = null;
+    for (let i = 0; i < pos.count; i += 1) {
+      const p = new three.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i));
+      if (!tip || p.distanceTo(new three.Vector3(...base)) > tip.distanceTo(new three.Vector3(...base))) tip = p;
+      if (!low || p.distanceTo(new three.Vector3(...base)) < low.distanceTo(new three.Vector3(...base))) low = p;
+    }
+    const want = new three.Vector3(...dir).normalize().multiplyScalar(0.9).add(new three.Vector3(...base));
+    expect(tip.distanceTo(want)).toBeLessThan(1e-4);
+    expect(low.distanceTo(new three.Vector3(...base))).toBeLessThan(0.11);
+  });
+});
+
+describe('orbitRing', () => {
+  it('adds count orbitals on a circle at a fixed height, each with an angle, a radius and a glow sprite', () => {
+    const parent = new three.Group();
+    const orbitals = [];
+    const material = new three.MeshStandardMaterial();
+    kit.orbitRing(parent, orbitals, { count: 3, orbit: 2.5, y: 1.4, size: 0.3, material, halo: [0xffffff, 0.5], offset: 0.5 });
+    expect(orbitals).toHaveLength(3);
+    expect(parent.children).toHaveLength(3);
+    orbitals.forEach((o, i) => {
+      const angle = ((i + 0.5) / 3) * Math.PI * 2;
+      expect(o.userData.orbitAngle).toBeCloseTo(angle, 9);
+      expect(o.userData.orbitRadius).toBe(2.5);
+      expect(Math.hypot(o.position.x, o.position.z)).toBeCloseTo(2.5, 9);
+      expect(o.position.y).toBe(1.4);
+      expect(o.children.some((c) => c.userData.isGlow)).toBe(true);
+      expect(o.castShadow).toBe(false);
+    });
+  });
+});

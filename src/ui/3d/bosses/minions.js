@@ -174,7 +174,8 @@ export function buildEmberImp(body, flashMeshes) {
 }
 
 // ---- frost wisp minion: a hovering drop of living frost with a curling tail, a crown of ice spikes, a collar of
-// shards, a scowling face and two clawed crystal hands. Five meshes: body, face, eyes (the glow) and one per arm.
+// shards, a scowling face and two clawed crystal hands. Six meshes (body, flat ice spikes, face, eyes, one per arm)
+// and a glow sprite.
 
 const WISP_HEAD_HEIGHT = 1.65;
 const WISP_RADIUS = 0.65;
@@ -191,7 +192,7 @@ const WISP_ARM = { x: 0.4, y: 0.92, z: 0.05 };
 const WISP_HALO = { size: 1.5, y: 0.95 };
 const WISP_SEED = { body: 31 };
 
-function wispBodyParts() {
+function wispSpikeParts() {
   const spike = (angle, tall) => ({
     geo: new ConeGeometry(0.06, tall, 5), x: Math.sin(angle) * 0.1, y: 1.44 + tall * 0.4, z: Math.cos(angle) * 0.1, rx: Math.cos(angle) * 0.35, rz: -Math.sin(angle) * 0.35, color: WISP.frost,
   });
@@ -199,11 +200,13 @@ function wispBodyParts() {
     const angle = ((i + 0.5) / 7) * Math.PI * 2;
     return { geo: new ConeGeometry(0.07, 0.3, 4), x: Math.sin(angle) * 0.4, y: 0.98, z: Math.cos(angle) * 0.4, rx: Math.cos(angle) * 0.9, rz: -Math.sin(angle) * 0.9, color: WISP.frost };
   };
+  return [spike(0, 0.25), spike(Math.PI * 0.5, 0.17), spike(-Math.PI * 0.5, 0.17), spike(Math.PI, 0.18), ...Array.from({ length: 7 }, (_, i) => shard(i))];
+}
+
+function wispBodyParts() {
   return [
     { geo: jitter(lathe(WISP_BODY, WISP_SEGMENTS), 0.012, WISP_SEED.body), x: 0, y: 0, z: 0, color: WISP.ice },
     { geo: tube(WISP_TAIL, 0.1, { tubular: 10, radial: 6, endScale: 0.25 }), x: 0, y: 0, z: 0, color: WISP.iceDeep },
-    spike(0, 0.25), spike(Math.PI * 0.5, 0.17), spike(-Math.PI * 0.5, 0.17), spike(Math.PI, 0.18),
-    ...Array.from({ length: 7 }, (_, i) => shard(i)),
   ];
 }
 
@@ -244,6 +247,8 @@ function buildWispArm(body, flash, side) {
 
 export function buildFrostWisp(body, flashMeshes) {
   vertexMesh(body, wispBodyParts(), { baseColor: WISP.ice, flat: false, roughness: 0.3, ...WISP_GLOW }, flashMeshes);
+  // Ice is crystal, so the spikes and collar shards are flat-shaded in a mesh of their own.
+  vertexMesh(body, wispSpikeParts(), { baseColor: WISP.frost, flat: true, roughness: 0.25, metalness: 0.1 }, null).castShadow = false;
   vertexMesh(body, wispFaceParts(), { baseColor: WISP.iceDeep, flat: false, roughness: 0.5, metalness: 0 }, null).castShadow = false;
   vertexMesh(body, wispEyeGlow(), { baseColor: WISP.eye, emissive: WISP.eye, emissiveIntensity: 1.5, roughness: 0.2 }, null).castShadow = false;
   const halo = glowSprite(WISP.glow, WISP_HALO.size);

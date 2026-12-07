@@ -1,6 +1,6 @@
 // Sculpting helpers shared by the boss, minion and hero builders.
 import {
-  AdditiveBlending, CatmullRomCurve3, ExtrudeGeometry, Group, LatheGeometry, Shape, SphereGeometry,
+  AdditiveBlending, CatmullRomCurve3, ConeGeometry, ExtrudeGeometry, Group, LatheGeometry, OctahedronGeometry, Shape, SphereGeometry,
   Sprite, SpriteMaterial, TubeGeometry, Vector2, Vector3,
 } from './vendor/three-slim.js';
 import { mat, addDetail, addPart } from './model-parts.js';
@@ -201,4 +201,28 @@ export function vertexMesh(parent, parts, opts, flash = null) {
 export function aim(dx, dy, dz) {
   const length = Math.hypot(dx, dy, dz);
   return { rx: Math.acos(dy / length), ry: Math.atan2(dx, dz) };
+}
+
+// Merge part for a cone whose base sits at `base` and whose tip lies `length` along `dir`.
+export function coneAlong(base, dir, length, radius, sides, color) {
+  const norm = Math.hypot(...dir);
+  const unit = dir.map((d) => d / norm);
+  const [x, y, z] = base.map((b, i) => b + (unit[i] * length) / 2);
+  return { geo: new ConeGeometry(radius, length, sides), x, y, z, ...aim(...unit), color };
+}
+
+const RING_STRETCH = 1.5;
+
+// Octahedral crystals that float round the unit on a circle of radius `orbit` at height `y` (the battle loop
+// moves them in x / z only), each with a glow halo. `offset` shifts the ring by a fraction of one step.
+export function orbitRing(parent, orbitals, { count, orbit, y, size, material, halo, offset = 0 }) {
+  for (let i = 0; i < count; i += 1) {
+    const angle = ((i + offset) / count) * Math.PI * 2;
+    const crystal = addDetail(parent, new OctahedronGeometry(size, 0), material, Math.cos(angle) * orbit, y, Math.sin(angle) * orbit);
+    crystal.scale.y = RING_STRETCH;
+    crystal.userData.orbitAngle = angle;
+    crystal.userData.orbitRadius = orbit;
+    crystal.add(glowSprite(...halo));
+    orbitals.push(crystal);
+  }
 }

@@ -3,9 +3,9 @@
 // toothed jaw, long drifting whiskers and a row of ice-crystal dorsal fins. Two short clawed forelegs hang
 // from the chest pale belly plates run down the front, and three ice crystals circle it low.
 // The jaw opens and the whiskers drift in `idle(t)`. Magma Dragon (2-3) is the one that stands on four legs.
-import { CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, OctahedronGeometry, SphereGeometry, Vector3 } from '../vendor/three-slim.js';
+import { CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, SphereGeometry, Vector3 } from '../vendor/three-slim.js';
 import { addDetail, addPart, mat } from '../model-parts.js';
-import { aim, blob, eye, glowSprite, jitter, lerp, tube, vertexMesh } from '../model-kit.js';
+import { aim, blob, coneAlong, eye, glowSprite, jitter, lerp, orbitRing, tube, vertexMesh } from '../model-kit.js';
 import { createSkinTexture } from '../textures.js';
 
 // Measured top of the model at rest (the crest crystals); the rig contract wants it within 0.15.
@@ -43,7 +43,8 @@ const WHISKER_IDLE = { speed: 1.1, amp: 0.1 };
 const ARM_PATH = [[0, 0, 0], [0.12, -0.4, 0.28], [0.18, -0.78, 0.5]];
 const ARM_RADIUS = 0.2;
 const SHOULDERS = [[-1, 0.25, 1.68, 0.58], [1, 1.15, 1.72, 0.55]];
-const CRYSTAL = { count: 3, orbit: 2.1, y: 2.2, size: 0.28, halo: 0.6 };
+// Below the whisker tips (y about 2.4) and above the floor coil.
+const CRYSTAL = { count: 3, orbit: 2.1, y: 1.75, size: 0.28, halo: 0.6 };
 
 function materials() {
   const scaleTex = createSkinTexture({ top: COLORS.scaleTop, bottom: COLORS.scaleBottom, pattern: 'scales', seed: 71 });
@@ -78,11 +79,8 @@ function finParts(segment, count, [from, reach], sizes) {
     const { point, tangent, dorsal, radius } = spineAt(segment, curve, u);
     const size = lerp(sizes[0], sizes[1], i / (count - 1));
     const base = offset(point, dorsal, radius * 0.85);
-    const dir = dorsal.clone().addScaledVector(tangent, FINS.sweep).normalize();
-    const mid = offset(base, dir, size / 2);
-    return {
-      geo: new ConeGeometry(FINS.width, size, FINS.sides), x: mid.x, y: mid.y, z: mid.z, ...aim(dir.x, dir.y, dir.z), color: i % 2 === 0 ? COLORS.ice : COLORS.iceDeep,
-    };
+    const dir = dorsal.clone().addScaledVector(tangent, FINS.sweep);
+    return coneAlong(base.toArray(), dir.toArray(), size, FINS.width, FINS.sides, i % 2 === 0 ? COLORS.ice : COLORS.iceDeep);
   });
 }
 
@@ -122,25 +120,24 @@ function crestParts() {
   return Array.from({ length: CREST.count }, (_, i) => {
     const u = (i / (CREST.count - 1)) * 2 - 1;
     const height = lerp(CREST.tall, CREST.short, Math.abs(u));
-    const dir = [u * 0.35, 0.75, -CREST.sweep * 0.8];
-    const norm = Math.hypot(...dir);
-    const unit = dir.map((d) => d / norm);
     const base = [HEAD.x + u * CREST.spread * 2, HEAD.y + CREST.y - Math.abs(u) * 0.05, HEAD.z + CREST.z];
-    return {
-      geo: new ConeGeometry(0.15, height, 4), x: base[0] + (unit[0] * height) / 2, y: base[1] + (unit[1] * height) / 2, z: base[2] + (unit[2] * height) / 2,
-      ...aim(...unit), color: i % 2 === 0 ? COLORS.ice : COLORS.iceDeep,
-    };
+    return coneAlong(base, [u * 0.35, 0.75, -CREST.sweep * 0.8], height, 0.15, 4, i % 2 === 0 ? COLORS.ice : COLORS.iceDeep);
   });
+}
+
+// Brow ridges are organic, so they sit in a smooth-shaded mesh of their own.
+function browParts() {
+  const brow = (side) => {
+    const [x, y, z] = atHead([side * EYE.x, EYE.y + 0.13, EYE.z - 0.1]);
+    return { geo: jitter(new SphereGeometry(1, 8, 6), 0.02, SEED.skull + side), x, y, z, rz: side * 0.3, sx: 0.2, sy: 0.07, sz: 0.2, color: COLORS.scale };
+  };
+  return [brow(-1), brow(1)];
 }
 
 function faceParts() {
   const horn = (side) => ({
     geo: tube(HORN_PATH.map((p) => atHead(mirrored(side, p))), 0.09, { tubular: 10, radial: 6, endScale: 0.2 }), x: 0, y: 0, z: 0, color: COLORS.horn,
   });
-  const brow = (side) => {
-    const [x, y, z] = atHead([side * EYE.x, EYE.y + 0.13, EYE.z - 0.1]);
-    return { geo: jitter(new SphereGeometry(1, 8, 6), 0.02, SEED.skull + side), x, y, z, rz: side * 0.3, sx: 0.2, sy: 0.07, sz: 0.2, color: COLORS.scale };
-  };
   const nostril = (side) => {
     const [x, y, z] = atHead([side * 0.09, SNOUT.dy + 0.08, SNOUT.dz + SNOUT.length / 2 + 0.02]);
     return { geo: new SphereGeometry(0.04, 6, 5), x, y, z, color: COLORS.mouth };
@@ -150,7 +147,7 @@ function faceParts() {
     return { geo: new ConeGeometry(0.035, 0.15, 4), x, y, z, rz: Math.PI, color: COLORS.tooth };
   };
   const teeth = [-1, 1].flatMap((side) => [0, 1, 2, 3, 4].map((i) => tooth(side, i)));
-  return [horn(-1), horn(1), brow(-1), brow(1), nostril(-1), nostril(1), ...teeth, ...crestParts()];
+  return [horn(-1), horn(1), nostril(-1), nostril(1), ...teeth, ...crestParts()];
 }
 
 function buildHead(body, m, flash) {
@@ -159,6 +156,7 @@ function buildHead(body, m, flash) {
   const [sx, sy, sz] = atHead([0, SNOUT.dy, SNOUT.dz]);
   const snout = addPart(body, jitter(new CylinderGeometry(SNOUT.front, SNOUT.back, SNOUT.length, 8, 3), 0.015, SEED.snout), m.scale, sx, sy, sz, QUARTER_TURN, 0, 0, flash);
   snout.scale.z = SNOUT.flatten;
+  vertexMesh(body, browParts(), { baseColor: COLORS.scale, flat: false, roughness: 0.45, metalness: 0.3 }, null).castShadow = false;
   vertexMesh(body, faceParts(), { baseColor: COLORS.ice, flat: true, roughness: 0.25, metalness: 0.2, emissive: COLORS.iceGlow, emissiveIntensity: 0.7 }, null).castShadow = false;
   for (const side of [-1, 1]) {
     const [x, y, z] = atHead([side * EYE.x, EYE.y, EYE.z]);
@@ -219,15 +217,7 @@ function buildForeleg(body, m, flash, [side, x, y, z]) {
 // ---- ice crystals that circle the coil low, below the face -------------------------------------------
 
 function buildCrystals(body, m, orbitals) {
-  for (let i = 0; i < CRYSTAL.count; i += 1) {
-    const angle = (i / CRYSTAL.count) * FULL_TURN;
-    const crystal = addDetail(body, new OctahedronGeometry(CRYSTAL.size, 0), m.ice, Math.cos(angle) * CRYSTAL.orbit, CRYSTAL.y, Math.sin(angle) * CRYSTAL.orbit);
-    crystal.scale.y = 1.5;
-    crystal.userData.orbitAngle = angle;
-    crystal.userData.orbitRadius = CRYSTAL.orbit;
-    crystal.add(glowSprite(COLORS.iceGlow, CRYSTAL.halo));
-    orbitals.push(crystal);
-  }
+  orbitRing(body, orbitals, { ...CRYSTAL, material: m.ice, halo: [COLORS.iceGlow, CRYSTAL.halo] });
 }
 
 // Pure function of t: the jaw opens and the whiskers drift. The loop owns the body, the forelegs and the

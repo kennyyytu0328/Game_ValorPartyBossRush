@@ -5,7 +5,7 @@
 // The jaw chatters and the rags sway in `idle(t)`. Narrow and ragged, it reads apart from the broad Flame Shaman.
 import { ConeGeometry, DoubleSide, Group, LatheGeometry, OctahedronGeometry, SphereGeometry, TorusGeometry, Vector2 } from '../vendor/three-slim.js';
 import { addDetail, addPart, mat } from '../model-parts.js';
-import { aim, blob, glowSprite, jitter, lerp, membrane, tube, vertexMesh } from '../model-kit.js';
+import { blob, coneAlong, glowSprite, jitter, lerp, membrane, orbitRing, tube, vertexMesh } from '../model-kit.js';
 import { createSkinTexture } from '../textures.js';
 
 // Measured top of the model at rest (the crown spikes); the rig contract wants it within 0.15.
@@ -29,12 +29,14 @@ const RAGS = [
   { radius: 0.95, top: 1.0, height: 0.62, count: 14, width: 0.24, tilt: 0.2, offset: 0.5 },
 ];
 const RAG_DEPTH = 0.04;
+const RAG_HEIGHTS = [1, 0.78, 0.88];
 const SPINE = { top: 2.6, bottom: 1.05, z: -0.1, vertebrae: 10, radius: 0.045 };
 const RIBS = { count: 6, bottom: 1.5, top: 2.4, radiusLow: 0.47, radiusHigh: 0.36, depth: 0.62, tube: 0.034, frontGap: 0.15 };
 const SKULL = { y: 3.05, z: 0.1, rx: 0.36, ry: 0.4, depth: 0.95 };
 const FACE = { eyeX: 0.14, eyeY: 3.08, eyeZ: 0.38, socket: 0.1, halo: 0.34 };
 const JAW = { y: 2.88, z: 0.16, rest: 0.08, open: 0.2, speed: 6, flutter: 0.9 };
 const CROWN = { y: 3.28, radius: 0.3, count: 7, tall: 0.58, short: 0.3, tilt: 0.38 };
+const PAULDRON = { height: [0.55, 0.38, 0.3], tilt: [0.7, 1.0, 0.35] };
 const SHOULDER = { x: 0.62, y: 2.45, z: 0.05 };
 const ARM_PATH = [[0, 0, 0], [0.12, -0.55, 0.1], [0.1, -0.95, 0.5], [0.05, -1.0, 0.8]];
 const SLEEVE = { radius: 0.13, endScale: 1.7 };
@@ -80,7 +82,7 @@ function ragParts() {
   for (const [layer, ring] of RAGS.entries()) {
     for (let i = 0; i < ring.count; i += 1) {
       const angle = ((i + ring.offset) / ring.count) * FULL_TURN;
-      const h = ring.height * (i % 3 === 0 ? 1 : i % 3 === 1 ? 0.78 : 0.88);
+      const h = ring.height * RAG_HEIGHTS[i % RAG_HEIGHTS.length];
       const w = ring.width;
       const outline = [[-w, 0], [w, 0], [w * 0.9, -h * 0.55], [w * 0.4, -h * 0.7], [0, -h], [-w * 0.5, -h * 0.62], [-w * 0.95, -h * 0.5]];
       parts.push({
@@ -136,10 +138,9 @@ function buildTorso(body, m) {
 // ---- skull, jaw, crown -----------------------------------------------------------------------------
 
 function faceParts() {
-  const side = (s) => ({ eye: s * FACE.eyeX });
   const cheek = (s) => ({ geo: jitter(new SphereGeometry(1, 8, 6), 0.015, SEED.cheek + s), x: s * 0.2, y: 2.97, z: SKULL.z + 0.22, sx: 0.12, sy: 0.08, sz: 0.1, color: COLORS.bone });
-  const socket = (s) => ({ geo: new SphereGeometry(1, 8, 6), x: side(s).eye, y: FACE.eyeY, z: FACE.eyeZ - 0.02, sx: FACE.socket, sy: FACE.socket * 1.1, sz: 0.08, rz: s * 0.25, color: COLORS.socket });
-  const brow = (s) => ({ geo: new SphereGeometry(1, 8, 5), x: side(s).eye, y: FACE.eyeY + 0.13, z: FACE.eyeZ - 0.04, rz: s * 0.4, sx: 0.15, sy: 0.04, sz: 0.1, color: COLORS.boneDark });
+  const socket = (s) => ({ geo: new SphereGeometry(1, 8, 6), x: s * FACE.eyeX, y: FACE.eyeY, z: FACE.eyeZ - 0.02, sx: FACE.socket, sy: FACE.socket * 1.1, sz: 0.08, rz: s * 0.25, color: COLORS.socket });
+  const brow = (s) => ({ geo: new SphereGeometry(1, 8, 5), x: s * FACE.eyeX, y: FACE.eyeY + 0.13, z: FACE.eyeZ - 0.04, rz: s * 0.4, sx: 0.15, sy: 0.04, sz: 0.1, color: COLORS.boneDark });
   const tooth = (i) => ({ geo: new ConeGeometry(0.022, 0.09, 4), x: (i - 3.5) * 0.045, y: 2.9, z: SKULL.z + 0.3 - Math.abs(i - 3.5) * 0.015, rz: Math.PI, color: COLORS.bone });
   return [
     cheek(-1), cheek(1), socket(-1), socket(1), brow(-1), brow(1),
@@ -178,16 +179,10 @@ function buildJaw(body) {
 function buildCrown(body) {
   const spikes = Array.from({ length: CROWN.count }, (_, i) => {
     const angle = (i / CROWN.count) * FULL_TURN;
-    const front = Math.max(0, Math.cos(angle));
-    const height = lerp(CROWN.short, CROWN.tall, front);
+    const height = lerp(CROWN.short, CROWN.tall, Math.max(0, Math.cos(angle)));
     const dir = [Math.sin(angle) * CROWN.tilt, 1, Math.cos(angle) * CROWN.tilt * 0.6 - 0.1];
-    const norm = Math.hypot(...dir);
-    const unit = dir.map((d) => d / norm);
     const base = [Math.sin(angle) * CROWN.radius, CROWN.y, SKULL.z + Math.cos(angle) * CROWN.radius * 0.9];
-    return {
-      geo: new ConeGeometry(0.075, height, 5), x: base[0] + (unit[0] * height) / 2, y: base[1] + (unit[1] * height) / 2, z: base[2] + (unit[2] * height) / 2,
-      ...aim(...unit), color: COLORS.ice,
-    };
+    return coneAlong(base, dir, height, 0.075, 5, COLORS.ice);
   });
   const band = { geo: new TorusGeometry(CROWN.radius, 0.04, 5, 16), x: 0, y: CROWN.y, z: SKULL.z, rx: QUARTER_TURN, sy: 0.9, color: COLORS.trim };
   iceMesh(body, [band, ...spikes], 1.1);
@@ -197,16 +192,10 @@ function buildCrown(body) {
 
 function buildPauldrons(body) {
   const spike = (side, i) => {
-    const heights = [0.55, 0.38, 0.3];
-    const tilt = [0.7, 1.0, 0.35][i];
+    const tilt = PAULDRON.tilt[i];
     const dir = [side * Math.sin(tilt), Math.cos(tilt), -0.1 * i];
-    const norm = Math.hypot(...dir);
-    const unit = dir.map((d) => d / norm);
     const base = [side * (SHOULDER.x + 0.02 + i * 0.1), SHOULDER.y + 0.02 - i * 0.04, SHOULDER.z - 0.1 + i * 0.12];
-    return {
-      geo: new ConeGeometry(0.09 - i * 0.012, heights[i], 5), x: base[0] + (unit[0] * heights[i]) / 2, y: base[1] + (unit[1] * heights[i]) / 2, z: base[2] + (unit[2] * heights[i]) / 2,
-      ...aim(...unit), color: COLORS.ice,
-    };
+    return coneAlong(base, dir, PAULDRON.height[i], 0.09 - i * 0.012, 5, COLORS.ice);
   };
   iceMesh(body, [-1, 1].flatMap((side) => [0, 1, 2].map((i) => spike(side, i))), 0.8);
 }
@@ -246,29 +235,20 @@ function buildArm(body, m, flash, side, holdsOrb) {
 
 function buildPhylactery(body, m, orbitals) {
   const group = new Group();
-  const angle = 0;
-  group.position.set(Math.cos(angle) * PHYLACTERY.orbit, PHYLACTERY.y, Math.sin(angle) * PHYLACTERY.orbit);
+  group.position.set(PHYLACTERY.orbit, PHYLACTERY.y, 0);
   addDetail(group, new OctahedronGeometry(0.2, 0), m.ice, 0, 0, 0).scale.y = 1.4;
   const cage = [0, 1, 2].map((i) => ({ geo: new TorusGeometry(0.3, 0.025, 4, 14), x: 0, y: 0, z: 0, ry: (i / 3) * Math.PI, color: COLORS.trim }));
   const frame = vertexMesh(group, cage, { baseColor: COLORS.trim, flat: true, roughness: 0.3, metalness: 0.6 }, null);
   frame.castShadow = false;
   group.add(glowSprite(COLORS.soul, PHYLACTERY.halo));
-  group.userData.orbitAngle = angle;
+  group.userData.orbitAngle = 0;
   group.userData.orbitRadius = PHYLACTERY.orbit;
   body.add(group);
   orbitals.push(group);
 }
 
 function buildShards(body, m, orbitals) {
-  for (let i = 0; i < SHARD.count; i += 1) {
-    const angle = ((i + 0.5) / SHARD.count) * FULL_TURN;
-    const shard = addDetail(body, new OctahedronGeometry(SHARD.size, 0), m.ice, Math.cos(angle) * SHARD.orbit, SHARD.y, Math.sin(angle) * SHARD.orbit);
-    shard.scale.y = 1.5;
-    shard.userData.orbitAngle = angle;
-    shard.userData.orbitRadius = SHARD.orbit;
-    shard.add(glowSprite(COLORS.soul, SHARD.halo));
-    orbitals.push(shard);
-  }
+  orbitRing(body, orbitals, { ...SHARD, material: m.ice, halo: [COLORS.soul, SHARD.halo], offset: 0.5 });
 }
 
 // Pure function of t: the jaw chatters and the rags sway. The battle loop owns the body, the arms and the
