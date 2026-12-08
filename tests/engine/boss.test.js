@@ -317,13 +317,21 @@ describe('階段強化 phaseStats', () => {
     const crossed = run(casting.state, 0.2, { 5.6: [cast('n')] });
     expect(crossed.state.boss.phase).toBe(2);
     expect(crossed.state.boss.cast).not.toBeNull();
-    const killed = { ...crossed.state, heroes: crossed.state.heroes.map((h) => (h.id === 'd' ? { ...h, hp: 0, alive: false } : h)) };
+    const IMMUNE = { kind: 'immune', value: 0, remaining: 99, cleansable: false };
+    // 活著的英雄都有無敵,倒下的 d 沒有:只看活著的目標,所以整次記為 mitigated
+    const killed = {
+      ...crossed.state,
+      heroes: crossed.state.heroes.map((h) => (h.id === 'd'
+        ? { ...h, hp: 0, alive: false }
+        : { ...h, statuses: [...h.statuses, IMMUNE] })),
+    };
     const end = run(killed, 3);
     expect(end.state.boss.cast).toBeNull();
     const use = end.state.log.abilityUses.find((u) => u.abilityId === 'ambush');
-    expect(use).toMatchObject({ outcome: 'hit' });
+    expect(use).toMatchObject({ outcome: 'mitigated' });
     expect(use.targetIds).toContain('d');
-    expect(end.state.heroes.find((h) => h.id === 't').hp).toBeLessThan(1000);
+    expect(end.state.heroes.find((h) => h.id === 'd').hp).toBe(0);
+    expect(end.state.heroes.find((h) => h.id === 't').hp).toBe(1000);
   });
 });
 

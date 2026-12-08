@@ -458,6 +458,116 @@ export const BOSSES = [
     star3: { type: 'noStatusExpired', kind: 'seal', label: '每次虛空牢籠都用解除狀態救出隊友' },
     rewards: { xp: 1200, skillPoints: 3, unlockHero: 'void-walker', liftsLevelCap: true },
   },
+  {
+    id: 'temple-warden', name: '神殿守衛石像', stage: '5-1', chapter: 5, chapterBoss: false, recommendedLevel: 21,
+    base: { hp: 63000, atk: 318, attackInterval: 2.4, mitigation: { physical: 0.3, magic: 0.05 }, damageType: 'physical' },
+    info: {
+      traits: ['神殿守衛石像會揮動巨劍,重擊站在最前面的英雄。', '牠還會低聲吟唱古老的咒文,震傷全隊。'],
+      recommendedRoles: ['tank', 'support', 'assassin'],
+      required: ['mitigate', 'interrupt'],
+      tips: [
+        '看到「石劍重斬」(不可打斷)讀條,立刻讓坦克開護盾或減傷扛住。',
+        '「神殿聖歌」(可打斷)讀條完成會震傷全隊,別讓牠唱完!',
+        '石像的外殼很硬,耐心輸出,別急著硬拼。',
+      ],
+    },
+    abilities: [
+      {
+        id: 'warden-slash', name: '石劍重斬', hint: '巨劍砸向前排!讓坦克開護盾',
+        trigger: { type: 'interval', every: 15, first: 12 },
+        castTime: 3, interruptible: false, target: 'currentTarget',
+        responds: ['mitigate'], effects: [{ type: 'damage', power: 6.4 }],
+      },
+      {
+        id: 'temple-hymn', name: '神殿聖歌', hint: '石像正在吟唱!快用打斷技能阻止',
+        trigger: { type: 'interval', every: 18, first: 9 },
+        castTime: 3, interruptible: true, target: 'allHeroes',
+        responds: ['interrupt'],
+        effects: [{ type: 'damage', power: 1.9, damageType: 'magic' }],
+      },
+    ],
+    minions: {},
+    star3: {
+      type: 'allAbilityUsesCountered', abilityId: 'temple-hymn', outcome: 'interrupted',
+      label: '每一次神殿聖歌都打斷',
+    },
+    rewards: { xp: 1300, skillPoints: 2, unlockFormations: ['iron-wall', 'assault'] },
+  },
+  {
+    id: 'storm-hawk-knight', name: '風暴鷹騎士', stage: '5-2', chapter: 5, chapterBoss: false, recommendedLevel: 22,
+    base: { hp: 66000, atk: 330, attackInterval: 2.1, mitigation: { physical: 0.05, magic: 0.25 }, damageType: 'physical' },
+    info: {
+      traits: ['風暴鷹騎士會乘著風俯衝,突襲血量最低的後排英雄。', '血量變少時,牠會召喚風暴小鷹助陣。'],
+      recommendedRoles: ['tank', 'support', 'mage'],
+      required: ['mitigate', 'heal', 'aoe'],
+      tips: [
+        '看到「疾風突襲」(不可打斷)讀條,幫被盯上的後排英雄開護盾或補血!',
+        '風暴小鷹成群飛來時,用範圍技能一口氣清掉。',
+        '別讓任何英雄的血量掉得太低,不然很難撐到最後。',
+      ],
+    },
+    abilities: [
+      {
+        id: 'gale-ambush', name: '疾風突襲', hint: '突襲最脆弱的後排!開護盾或補血',
+        trigger: { type: 'interval', every: 16, first: 10 },
+        castTime: 3, interruptible: false, target: 'lowestHpBack',
+        responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 2.7 }],
+      },
+      {
+        id: 'call-hawks', name: '召喚風暴鷹', hint: '風暴小鷹來了!用範圍技能清場',
+        trigger: { type: 'hpBelow', thresholds: [0.7, 0.35] },
+        castTime: 0, interruptible: false, target: 'self',
+        responds: ['aoe'], effects: [{ type: 'summon', unitId: 'storm-hawk', count: 3 }],
+      },
+    ],
+    minions: {
+      'storm-hawk': { name: '風暴小鷹', hp: 900, atk: 80, attackInterval: 1.9, damageType: 'physical' },
+    },
+    star3: { type: 'minHeroHpRatioAtLeast', threshold: 0.3, label: '沒有英雄的血量低於 30%' },
+    rewards: { xp: 1450, skillPoints: 2, unlockFormations: ['renewal'] },
+  },
+  {
+    id: 'fallen-angel', name: '墮落天使', stage: '5-3', chapter: 5, chapterBoss: true, recommendedLevel: 24,
+    phases: [1, 0.5],
+    base: { hp: 92000, atk: 395, attackInterval: 2.3, mitigation: { physical: 0.1, magic: 0.2 }, damageType: 'magic' },
+    phaseStats: { 2: { atkMult: 1.3, attackInterval: 1.9 } },
+    phaseHints: { 2: '墮落天使變身了!她的攻擊變得更兇猛!' },
+    info: {
+      traits: ['天空神殿的終極魔王,會吟唱聖歌重創全隊。', '血量剩一半時,她會墮落變身。'],
+      recommendedRoles: ['tank', 'support', 'assassin'],
+      required: ['interrupt', 'mitigate', 'heal'],
+      tips: [
+        '看到「聖光詠唱」(可打斷)讀條,務必立刻打斷,不然全隊會重傷!',
+        '她變身之後,攻擊會完全不同,先看清楚她的新招式再應對。',
+        '別在前半場把資源全部用光。',
+      ],
+    },
+    abilities: [
+      {
+        id: 'holy-chant', name: '聖光詠唱', hint: '墮落天使正在詠唱!快用打斷技能阻止',
+        trigger: { type: 'interval', every: 18, first: 10 },
+        castTime: 3, interruptible: true, target: 'allHeroes',
+        responds: ['interrupt'],
+        effects: [
+          { type: 'damage', power: 2.4, damageType: 'magic' },
+          status('dot', 0.22, 6, { cleansable: true, damageType: 'magic' }),
+        ],
+      },
+      {
+        id: 'dark-ambush', name: '暗黑突襲', hint: '暗黑之翼撲向後排!開護盾或補血',
+        phase: 2,
+        trigger: { type: 'interval', every: 14, first: 8 },
+        castTime: 3, interruptible: false, target: 'lowestHpBack',
+        responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 3.0 }],
+      },
+    ],
+    minions: {},
+    star3: {
+      type: 'allAbilityUsesCountered', abilityId: 'dark-ambush', outcome: 'mitigatedOrHealed',
+      label: '每次暗黑突襲都用護盾、減傷或補血接住',
+    },
+    rewards: { xp: 1800, skillPoints: 3, unlockHero: 'seraph-healer', liftsLevelCap: true },
+  },
 ];
 
 export const BOSS_BY_ID = Object.fromEntries(BOSSES.map((boss) => [boss.id, boss]));

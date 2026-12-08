@@ -4,10 +4,10 @@ import { validateHero } from '../../src/data/validate.js';
 import { ROLES } from '../../src/data/vocab.js';
 
 describe('HEROES', () => {
-  it('共 18 隻且 id 不重複', () => {
-    expect(HEROES).toHaveLength(18);
-    expect(new Set(HEROES.map((h) => h.id)).size).toBe(18);
-    expect(Object.keys(HERO_BY_ID)).toHaveLength(18);
+  it('共 19 隻且 id 不重複', () => {
+    expect(HEROES).toHaveLength(19);
+    expect(new Set(HEROES.map((h) => h.id)).size).toBe(19);
+    expect(Object.keys(HERO_BY_ID)).toHaveLength(19);
   });
   it('每一隻都通過資料檢查', () => {
     for (const hero of HEROES) expect(validateHero(hero), hero.id).toEqual([]);
@@ -27,8 +27,20 @@ describe('HEROES', () => {
       expect(genders).toEqual(new Set(['f', 'm']));
     }
   });
-  it('每種職業各有 3 隻英雄', () => {
-    for (const role of ROLES) expect(HEROES.filter((h) => h.role === role), role).toHaveLength(3);
+  it('每種職業各有 3 隻英雄,輔助多一隻聖翼天使', () => {
+    for (const role of ROLES) expect(HEROES.filter((h) => h.role === role), role).toHaveLength(role === 'support' ? 4 : 3);
+  });
+  it('聖翼天使:輔助、不是起始、治療小技能與無敵大招', () => {
+    const hero = HERO_BY_ID['seraph-healer'];
+    expect(hero).toMatchObject({ name: '聖翼天使', role: 'support', gender: 'f', starter: false });
+    const [small, ult] = hero.skills;
+    expect(small).toMatchObject({ target: 'lowestAlly', responds: ['heal'] });
+    expect(small.cooldown).toBeGreaterThanOrEqual(7);
+    expect(small.cooldown).toBeLessThanOrEqual(12);
+    expect(ult).toMatchObject({ target: 'allAllies', responds: ['mitigate'] });
+    expect(ult.cooldown).toBeGreaterThanOrEqual(20);
+    expect(ult.cooldown).toBeLessThanOrEqual(26);
+    expect(ult.effects).toEqual([{ type: 'status', kind: 'immune', value: 0, duration: 3.5 }]);
   });
   it('至少各有一招能應對 mitigate、heal、interrupt、aoe、cleanse', () => {
     const all = new Set(HEROES.flatMap((h) => h.skills.flatMap((s) => s.responds)));
@@ -37,7 +49,7 @@ describe('HEROES', () => {
 });
 
 describe('技能標籤與效果一致', () => {
-  const blocks = (e) => e.type === 'shield' || (e.type === 'status' && e.kind === 'mitigate');
+  const blocks = (e) => e.type === 'shield' || (e.type === 'status' && (e.kind === 'mitigate' || e.kind === 'immune'));
   it('標成減傷應對的技能,一定帶護盾或減傷狀態', () => {
     const missing = HEROES.flatMap((h) => h.skills
       .filter((s) => s.responds.includes('mitigate') && !s.effects.some(blocks))

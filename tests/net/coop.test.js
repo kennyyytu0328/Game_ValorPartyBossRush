@@ -241,6 +241,20 @@ describe('net/coop-ai', () => {
     expect(getCoopAiCommands(state, ['star-mage'])).toContainEqual(cast('star-mage', 0));
   });
 
+  describe('seraph-healer immunity', () => {
+    const PARTY = ['shield-knight', 'shadow-blade', 'dawn-priest', 'seraph-healer', 'star-mage'];
+    it('the ultimate is an immune status, which the AI reads as mitigation', () => {
+      expect(HERO_BY_ID['seraph-healer'].skills[1].effects.map((e) => e.kind)).toEqual(['immune']);
+    });
+    it('holds the immunity ultimate until a mitigable boss cast is running', () => {
+      const state = makeAiBattle('abyss-assassin', PARTY);
+      isolateSkill(state, 'seraph-healer', 1);
+      expect(getCoopAiCommands(state, ['seraph-healer'])).not.toContainEqual(cast('seraph-healer', 1));
+      withCast(state, 'shadow-ambush');
+      expect(getCoopAiCommands(state, ['seraph-healer'])).toContainEqual(cast('seraph-healer', 1));
+    });
+  });
+
   describe('seal', () => {
     const SEALED = { kind: 'seal', value: 0, remaining: 8, cleansable: true };
     const sealed = (state, heroId) => heroOf(state, heroId).statuses.push({ ...SEALED });

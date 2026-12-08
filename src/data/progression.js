@@ -1,5 +1,5 @@
 export const GROWTH_PER_LEVEL = 0.06;
-export const CHAPTER_LEVEL_CAPS = [10, 20, 30, 40, 50];
+export const CHAPTER_LEVEL_CAPS = [10, 20, 30, 40, 50, 60];
 export const XP_BASE = 100;
 export const XP_PER_LEVEL = 40;
 export const LOSS_XP_RATIO = 0.4;

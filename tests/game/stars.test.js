@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { evaluateStars, star3Uses } from '../../src/game/stars.js';
+import { BOSS_BY_ID } from '../../src/data/bosses.js';
+import { star3Breakdown } from '../../src/ui/view-models.js';
 
 const log = (over = {}) => ({ abilityUses: [], deaths: [], minHeroHpRatio: 1, minionSeconds: 0, bossShieldsExpired: 0, bossShieldsBroken: 0, healingDone: 0, ...over });
 const result = (over = {}) => ({ bossId: 'b', outcome: 'win', duration: 100, heroesDowned: 0, partyIds: [], log: log(), ...over });
@@ -57,5 +59,15 @@ describe('star3Uses', () => {
   });
   it('第三顆星不是招式類型時回傳 null', () => {
     expect(star3Uses(result(), ratio)).toBeNull();
+  });
+});
+
+describe('5-3 墮落天使的第三顆星', () => {
+  const angel = BOSS_BY_ID['fallen-angel'];
+  it('第二階段暗黑突襲還沒出手就贏了:第三顆星維持空集合為真,結算不列失敗行', () => {
+    const won = result({ bossId: 'fallen-angel', log: log({ abilityUses: [{ abilityId: 'holy-chant', time: 12, outcome: 'interrupted' }] }) });
+    expect(evaluateStars(won, angel)).toEqual([true, true, true]);
+    expect(star3Uses(won, angel)).toEqual([]);
+    expect(star3Breakdown(won, angel)).toBeNull();
   });
 });

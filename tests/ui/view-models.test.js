@@ -35,7 +35,7 @@ describe('partyScreenModel', () => {
     const row = (id) => m.roster.find((r) => r.heroId === id);
     expect(row('shield-knight')).toMatchObject({ unlocked: true, selected: true, roleLabel: '坦克' });
     expect(row('frost-queen')).toMatchObject({ unlocked: false, selected: false });
-    expect(m.roster).toHaveLength(18);
+    expect(m.roster).toHaveLength(19);
   });
 });
 

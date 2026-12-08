@@ -85,7 +85,7 @@ describe('sanitizeSave', () => {
     expect(save.polluted).toBeUndefined();
     expect({}.polluted).toBeUndefined();
     expect(Object.hasOwn(save.heroes, 'constructor')).toBe(false);
-    expect(Object.keys(save.heroes)).toHaveLength(18);
+    expect(Object.keys(save.heroes)).toHaveLength(19);
   });
 });
 
@@ -94,12 +94,15 @@ describe('陣形存檔欄位', () => {
   it('新存檔預設:未解鎖、均衡', () => {
     expect(fresh()).toMatchObject({ unlockedFormations: [], lastFormation: 'balanced' });
   });
-  it('舊存檔(18 位英雄、12 隻魔王、沒有陣形欄位)可讀,陣形鎖住', () => {
+  it('舊存檔(18 位英雄、12 隻魔王、沒有陣形欄位)可讀,陣形鎖住,新英雄鎖住', () => {
     const old = fresh();
     delete old.unlockedFormations; delete old.lastFormation;
+    delete old.heroes['seraph-healer'];
+    for (const id of ['temple-warden', 'storm-hawk-knight', 'fallen-angel']) delete old.bosses[id];
     const { save } = clean(old);
-    expect(Object.keys(save.heroes)).toHaveLength(18);
-    expect(Object.keys(save.bosses)).toHaveLength(12);
+    expect(Object.keys(save.heroes)).toHaveLength(19);
+    expect(Object.keys(save.bosses)).toHaveLength(15);
+    expect(save.heroes['seraph-healer'].unlocked).toBe(false);
     expect(save.unlockedFormations).toEqual([]);
     expect(save.lastFormation).toBe('balanced');
   });

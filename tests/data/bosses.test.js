@@ -15,12 +15,12 @@ const heroIds = HEROES.map((h) => h.id);
 const valid = () => structuredClone(BOSSES[2]);
 
 describe('BOSSES', () => {
-  it('十二隻王依 1-1..4-3 排列,每章最後一隻是章節王', () => {
+  it('十五隻王依 1-1..5-3 排列,每章最後一隻是章節王', () => {
     expect(BOSSES.map((b) => b.stage)).toEqual([
-      '1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-3']);
+      '1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-3', '5-1', '5-2', '5-3']);
     expect(BOSSES.map((b) => b.chapterBoss)).toEqual([
-      false, false, true, false, false, true, false, false, true, false, false, true]);
-    expect(Object.keys(BOSS_BY_ID)).toHaveLength(12);
+      false, false, true, false, false, true, false, false, true, false, false, true, false, false, true]);
+    expect(Object.keys(BOSS_BY_ID)).toHaveLength(15);
   });
   it('每一隻都通過資料檢查', () => {
     for (const boss of BOSSES) expect(validateBoss(boss, heroIds), boss.id).toEqual([]);
@@ -180,5 +180,66 @@ describe('validateBoss 的 phaseStats 與 phaseHints', () => {
   ])('%s 時回報錯誤', (_label, mutate) => {
     const boss = twoPhase(); mutate(boss);
     expect(validateBoss(boss, heroIds)).not.toEqual([]);
+  });
+});
+
+describe('第五章魔王', () => {
+  const CH5 = ['temple-warden', 'storm-hawk-knight', 'fallen-angel'];
+  const FORBIDDEN_TIP_WORDS = ['陣形', '鐵壁', '強襲', '回春', '均衡'];
+  const texts = (b) => [...b.info.tips, ...b.abilities.map((a) => a.hint)];
+
+  it('三隻王的階段、章節王與獎勵', () => {
+    expect(CH5.map((id) => BOSS_BY_ID[id].stage)).toEqual(['5-1', '5-2', '5-3']);
+    expect(CH5.map((id) => BOSS_BY_ID[id].chapterBoss)).toEqual([false, false, true]);
+    expect(CH5.map((id) => BOSS_BY_ID[id].rewards.unlockFormations)).toEqual([['iron-wall', 'assault'], ['renewal'], undefined]);
+    expect(CH5.map((id) => BOSS_BY_ID[id].rewards.unlockHero)).toEqual([undefined, undefined, 'seraph-healer']);
+    expect(BOSS_BY_ID['fallen-angel'].rewards.liftsLevelCap).toBe(true);
+  });
+  it('三隻王通過資料檢查', () => {
+    for (const id of CH5) expect(validateBoss(BOSS_BY_ID[id], heroIds), id).toEqual([]);
+  });
+  it('5-1:重擊要減傷、吟唱可打斷,第三顆星要求每次吟唱都打斷', () => {
+    const b = BOSS_BY_ID['temple-warden'];
+    const heavy = b.abilities.find((a) => a.target === 'currentTarget');
+    const chant = b.abilities.find((a) => a.target === 'allHeroes');
+    expect(heavy).toMatchObject({ interruptible: false, responds: ['mitigate'] });
+    expect(chant).toMatchObject({ interruptible: true, responds: ['interrupt'] });
+    expect(b.star3).toMatchObject({ type: 'allAbilityUsesCountered', abilityId: chant.id, outcome: 'interrupted' });
+  });
+  it('5-2:突襲後排與召喚風暴小鷹', () => {
+    const b = BOSS_BY_ID['storm-hawk-knight'];
+    const ambush = b.abilities.find((a) => a.target === 'lowestHpBack');
+    const summon = b.abilities.find((a) => a.effects.some((e) => e.type === 'summon'));
+    expect(ambush).toMatchObject({ interruptible: false, responds: ['mitigate', 'heal'] });
+    expect(summon).toMatchObject({ trigger: { type: 'hpBelow', thresholds: [0.7, 0.35] }, responds: ['aoe'] });
+    expect(summon.effects[0].unitId).toBe('storm-hawk');
+    expect(b.minions['storm-hawk'].name).toBe('風暴小鷹');
+    expect(b.star3).toMatchObject({ type: 'minHeroHpRatioAtLeast', threshold: 0.3 });
+  });
+  it('5-3:兩階段、第二階段更兇、第三顆星看暗黑突襲', () => {
+    const b = BOSS_BY_ID['fallen-angel'];
+    expect(b.phases).toEqual([1, 0.5]);
+    const phase2 = b.abilities.filter((a) => a.phase === 2);
+    expect(phase2).toHaveLength(1);
+    expect(phase2[0]).toMatchObject({ target: 'lowestHpBack', interruptible: false, responds: ['mitigate', 'heal'] });
+    expect(b.abilities.filter((a) => (a.phase ?? 1) === 1).every((a) => a.interruptible && a.effects.some((e) => e.damageType === 'magic'))).toBe(true);
+    expect(b.phaseStats[2].atkMult).toBeGreaterThan(1);
+    expect(b.phaseStats[2].attackInterval).toBeLessThan(b.base.attackInterval);
+    expect(b.phaseHints[2]).toBe('墮落天使變身了!她的攻擊變得更兇猛!');
+    expect(b.info.traits.join('')).toContain('變身');
+    expect(b.star3).toMatchObject({ type: 'allAbilityUsesCountered', abilityId: phase2[0].id, outcome: 'mitigatedOrHealed' });
+  });
+  it('提示與招式說明不洩漏陣形或解法', () => {
+    for (const id of CH5) {
+      for (const text of texts(BOSS_BY_ID[id])) {
+        for (const word of FORBIDDEN_TIP_WORDS) expect(text, `${id}: ${text}`).not.toContain(word);
+      }
+    }
+    expect(BOSS_BY_ID['fallen-angel'].info.traits.join('')).not.toMatch(/陣|換|切/);
+  });
+  it('建議等級遞增且不超過進入該章時的等級上限', () => {
+    const levels = CH5.map((id) => BOSS_BY_ID[id].recommendedLevel);
+    expect(levels).toEqual([...levels].sort((a, b) => a - b));
+    expect(Math.max(...levels)).toBeLessThanOrEqual(P.CHAPTER_LEVEL_CAPS[3]);
   });
 });

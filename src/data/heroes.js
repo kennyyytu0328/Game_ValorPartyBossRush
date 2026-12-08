@@ -18,6 +18,8 @@ function ultimate(spec) {
   return { responds: [], ...spec, auto: false, upgrades: upgradesFor(spec.cooldown, ULTIMATE_COOLDOWN.min) };
 }
 
+const IMMUNE_SECONDS = 3.5;
+
 const status = (kind, value, duration, extra = {}) => ({ type: 'status', kind, value, duration, ...extra });
 
 export const HEROES = [
@@ -217,6 +219,17 @@ export const HEROES = [
         effects: [{ type: 'damage', power: 2.0, damageType: 'magic' }, status('vulnerable', 0.2, 6, { damageType: 'magic' })] }),
       ultimate({ name: '次元裂斬', desc: '撕裂空間重擊,施法中更痛', cooldown: 21, target: 'focus', responds: ['burst'],
         effects: [{ type: 'damage', power: 4.1, damageType: 'magic', bonusIfCasting: 1.6 }] }),
+    ],
+  },
+  {
+    id: 'seraph-healer', name: '聖翼天使', role: 'support', gender: 'f', starter: false,
+    base: { hp: 790, atk: 38, mitigation: 0, attackInterval: 1.9, damageType: 'magic' },
+    passive: { type: 'healOnAttack', name: '聖翼庇佑', desc: '攻擊時順便治療隊友', percentMaxHp: 0.035 },
+    skills: [
+      small({ name: '聖光治癒', desc: '大幅治療血最少的隊友', cooldown: 8, target: 'lowestAlly', responds: ['heal'],
+        effects: [{ type: 'heal', percentMaxHp: 0.4 }] }),
+      ultimate({ name: '天使之翼', desc: '全隊短暫無敵,不受任何傷害', cooldown: 24, target: 'allAllies', responds: ['mitigate'],
+        effects: [status('immune', 0, IMMUNE_SECONDS)] }),
     ],
   },
 ];

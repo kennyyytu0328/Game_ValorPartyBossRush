@@ -41,6 +41,7 @@ function applyPhaseStats(work, phase) {
   const stats = work.boss.def.phaseStats?.[phase];
   if (!stats) return;
   const boss = findUnit(work, BOSS_ID);
+  // 階段 1 的讀條在轉階段後才結算時,用的是階段 2 的 atk
   boss.atk = Math.round(work.boss.def.base.atk * stats.atkMult);
   boss.attackInterval = stats.attackInterval;
 }

@@ -293,6 +293,19 @@ ${face('#e9cdb5', '#c026d3', false)}
 <path d="M42 62c4 8 32 8 36 0l-4 20c-8 6-20 6-28 0z" fill="#e040fb" stroke="#f5b8ff" stroke-width="1.5" stroke-linejoin="round"/>
 <path d="M96 40l12 40" stroke="#f5b8ff" stroke-width="4" stroke-linecap="round"/><path d="M104 36l10 36" stroke="#e040fb" stroke-width="3" stroke-linecap="round"/>`);
 
+const seraphHealer = doc('聖翼天使',
+  grad('seraph-healer-bg', '#fde68a', '#7c5cc4') + grad('seraph-healer-robe', '#ffffff', '#e9d5ff') + grad('seraph-healer-wing', '#ffffff', '#bfdbfe') + grad('seraph-healer-hair', '#fef3c7', '#f2c14e'),
+  `<rect width="120" height="120" fill="url(#seraph-healer-bg)"/>
+<circle cx="60" cy="50" r="44" fill="#fff" opacity="0.2"/>
+<path d="M58 80C40 76 12 60 4 24c18 4 34 14 48 30zM62 80c18-4 46-20 54-56-18 4-34 14-48 30z" fill="url(#seraph-healer-wing)" stroke="#93c5fd" stroke-width="2" stroke-linejoin="round"/>
+<path d="M14 36l22 20M106 36L84 56M10 50l26 16M110 50L84 66" stroke="#93c5fd" stroke-width="1.5" fill="none"/>
+<path d="M18 120c0-26 16-40 42-40s42 14 42 40z" fill="url(#seraph-healer-robe)"/>
+<path d="M44 84l16 14 16-14" stroke="#d9a21f" stroke-width="4.5" fill="none" stroke-linejoin="round"/>
+<path d="M60 96l-4 6 4 6 4-6z" fill="#f2c14e" stroke="#b45309" stroke-width="1.5"/>
+${face('#ffe3cf', '#2f6fb5', true)}
+<path d="M36 52c-4-26 8-32 24-32s28 6 24 32c-4-10-12-16-24-16s-20 6-24 16z" fill="url(#seraph-healer-hair)"/>
+<ellipse cx="60" cy="12" rx="17" ry="5" fill="none" stroke="url(#seraph-healer-hair)" stroke-width="3.5"/>`);
+
 export const HERO_ART = {
   'shield-knight': shieldKnight,
   'flame-swordsman': flameSwordsman,
@@ -312,4 +325,5 @@ export const HERO_ART = {
   'moon-mystic': moonMystic,
   'curse-breaker': curseBreaker,
   'void-walker': voidWalker,
+  'seraph-healer': seraphHealer,
 };

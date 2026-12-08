@@ -205,6 +205,56 @@ const frostWisp = doc('寒霜冰靈',
 <circle cx="50" cy="56" r="2.2" fill="#0c4a6e"/><circle cx="70" cy="56" r="2.2" fill="#0c4a6e"/>
 <path d="M22 44l10 6-6 10zM98 44l-10 6 6 10z" fill="#7dd3fc" opacity="0.8"/>`);
 
+const templeWarden = doc('神殿守衛石像',
+  grad('temple-warden-bg', '#3b6fa8', '#0e1f3a') + grad('temple-warden-stone', '#e2e8f0', '#7a8aa0') + grad('temple-warden-gold', '#ffe08a', '#d9a21f'),
+  `<rect width="120" height="120" fill="url(#temple-warden-bg)"/>
+<path d="M0 30c20-14 34 8 54-4s44-6 66 4" stroke="#e0f2fe" stroke-width="7" opacity="0.2" fill="none"/>
+<path d="M8 120l6-36 20-14h52l20 14 6 36z" fill="url(#temple-warden-stone)" stroke="#334155" stroke-width="3" stroke-linejoin="round"/>
+<path d="M90 8l8 6-4 54-8-4z" fill="url(#temple-warden-gold)" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M82 62h26l-4 8H86z" fill="url(#temple-warden-gold)" stroke="#334155" stroke-width="2"/>
+<path d="M38 24l10-10h24l10 10 4 28-6 22-10 8H46l-10-8-6-22z" fill="url(#temple-warden-stone)" stroke="#334155" stroke-width="3" stroke-linejoin="round"/>
+<path d="M38 24h44l-4 10H42z" fill="url(#temple-warden-gold)" stroke="#334155" stroke-width="2"/>
+<path d="M42 46h14l-2 8H44zM64 46h14l-2 8H66z" fill="#7dd3fc" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M50 70h20M60 62v14" stroke="#334155" stroke-width="2.5" fill="none"/>
+<path d="M16 96h24M80 96h24" stroke="url(#temple-warden-gold)" stroke-width="4"/>`);
+
+const stormHawkKnight = doc('風暴鷹騎士',
+  grad('storm-hawk-knight-bg', '#1d4ed8', '#0b1230') + grad('storm-hawk-knight-armor', '#cbd5e1', '#475569') + grad('storm-hawk-knight-wing', '#f8fafc', '#60a5fa'),
+  `<rect width="120" height="120" fill="url(#storm-hawk-knight-bg)"/>
+<path d="M4 40c20 0 36 8 50 22l-6 14C34 66 18 56 4 40zM116 40c-20 0-36 8-50 22l6 14c14-10 30-20 44-36z" fill="url(#storm-hawk-knight-wing)" stroke="#1e3a8a" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M10 44l32 18M110 44L78 62" stroke="#3b82f6" stroke-width="2" fill="none"/>
+<path d="M22 120c0-28 14-42 38-42s38 14 38 42z" fill="url(#storm-hawk-knight-armor)" stroke="#1e293b" stroke-width="3"/>
+<path d="M42 84l18 16 18-16" stroke="#fbbf24" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<path d="M40 54c0-22 8-34 20-34s20 12 20 34l-6 14H46z" fill="url(#storm-hawk-knight-armor)" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+<path d="M60 8l-8 14h16zM44 38l-10-8 2 14zM76 38l10-8-2 14z" fill="#fbbf24" stroke="#92400e" stroke-width="2" stroke-linejoin="round"/>
+<path d="M46 48h28v8H46z" fill="#0b1230" stroke="#60a5fa" stroke-width="2"/>
+<path d="M52 52h6M62 52h6" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/>`);
+
+const stormHawk = doc('風暴小鷹',
+  grad('storm-hawk-bg', '#1e40af', '#0b1230') + grad('storm-hawk-body', '#e0f2fe', '#3b82f6'),
+  `<rect width="120" height="120" fill="url(#storm-hawk-bg)"/>
+<path d="M6 34c24 2 40 14 54 36C74 48 90 36 114 34c-6 26-30 40-54 48C36 74 12 60 6 34z" fill="url(#storm-hawk-body)" stroke="#e0f2fe" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M60 44l-12 22 12 30 12-30z" fill="#bfdbfe" stroke="#1e3a8a" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M54 50l6 10 6-10-6 4z" fill="#f59e0b" stroke="#92400e" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="54" cy="46" r="3" fill="#0b1230"/><circle cx="66" cy="46" r="3" fill="#0b1230"/>
+<path d="M30 56l10 4M90 56l-10 4" stroke="#1e3a8a" stroke-width="2.5" fill="none"/>`);
+
+const fallenAngel = doc('墮落天使',
+  grad('fallen-angel-bg', '#5b1a6e', '#0a0212') + grad('fallen-angel-wing', '#3b0f4f', '#0d0314') + grad('fallen-angel-halo', '#fff7ae', '#f59e0b') + grad('fallen-angel-robe', '#f5f3ff', '#7e4aa8'),
+  `<rect width="120" height="120" fill="url(#fallen-angel-bg)"/>
+<circle cx="60" cy="52" r="42" fill="#c026d3" opacity="0.12"/>
+<path d="M58 84C38 80 8 62 2 20c18 6 34 16 48 34zM62 84c20-4 50-22 56-64-18 6-34 16-48 34z" fill="url(#fallen-angel-wing)" stroke="#d946ef" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M12 36l26 22M108 36L82 58M8 52l30 16M112 52L82 68" stroke="#a21caf" stroke-width="1.8" fill="none"/>
+<path d="M18 120c0-26 16-40 42-40s42 14 42 40z" fill="url(#fallen-angel-robe)" stroke="#a21caf" stroke-width="2"/>
+<path d="M42 84l18 16 18-16" stroke="#d946ef" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<rect x="53" y="66" width="14" height="16" rx="5" fill="#d8c4e8"/>
+<circle cx="60" cy="50" r="22" fill="#e6d4f0"/>
+<path d="M46 52l8 2M74 52l-8 2" stroke="#1a0620" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="51" cy="56" rx="3.4" ry="2.4" fill="#f0abfc"/><ellipse cx="69" cy="56" rx="3.4" ry="2.4" fill="#f0abfc"/>
+<path d="M55 64q5 3 10 0" stroke="#5b1a6e" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M36 52c-4-28 8-34 24-34s28 6 24 34c-4-12-12-18-24-18s-20 6-24 18z" fill="#1a0620" stroke="#a21caf" stroke-width="2"/>
+<ellipse cx="62" cy="12" rx="17" ry="5" fill="none" stroke="url(#fallen-angel-halo)" stroke-width="3.5" stroke-dasharray="14 5" transform="rotate(-8 62 12)"/>`);
+
 export const ENEMY_ART = {
   'stone-golem': stoneGolem,
   'spore-king': sporeKing,
@@ -220,5 +270,9 @@ export const ENEMY_ART = {
   'abyss-gargoyle': abyssGargoyle,
   'abyss-assassin': abyssAssassin,
   'void-mage': voidMage,
+  'temple-warden': templeWarden,
+  'storm-hawk-knight': stormHawkKnight,
+  'storm-hawk': stormHawk,
+  'fallen-angel': fallenAngel,
   'frost-wisp': frostWisp,
 };
