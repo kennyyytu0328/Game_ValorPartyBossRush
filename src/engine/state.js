@@ -1,5 +1,7 @@
 import { ROLE_ROW } from '../data/vocab.js';
+import { DEFAULT_FORMATION_ID } from '../data/formations.js';
 import { BOSS_ID } from './constants.js';
+import { newSegment } from './formation.js';
 
 function baseUnit(fields) {
   return {
@@ -62,7 +64,7 @@ function emptyHeroStat() {
   };
 }
 
-function initialLog(heroList) {
+function initialLog(heroList, formationId) {
   const heroStats = {};
   for (const h of heroList) heroStats[h.id] = emptyHeroStat();
   return {
@@ -71,10 +73,13 @@ function initialLog(heroList) {
     statusExpiries: {},
     statusRecords: [],
     heroStats,
+    formation: [newSegment(formationId, 0)],
   };
 }
 
-export function createBattle({ seed, heroes, boss }) {
+export function createBattle({
+  seed, heroes, boss, formationId = DEFAULT_FORMATION_ID,
+}) {
   const heroUnits = heroes.map(createHero);
   return {
     time: 0,
@@ -88,7 +93,9 @@ export function createBattle({ seed, heroes, boss }) {
       cast: null, shield: null, enrageStacks: 0,
     },
     comboPrep: null,
-    log: initialLog(heroUnits),
+    log: initialLog(heroUnits, formationId),
+    formationId,
+    formationSwitched: false,
     outcome: null,
   };
 }

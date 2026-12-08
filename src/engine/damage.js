@@ -1,6 +1,7 @@
 import { BOSS_ID, ENRAGE_STEP } from './constants.js';
 import { absorbWithBossShield } from './boss-shield.js';
 import { attackMultipliers, mitigationBonus, rollCrit } from './passives.js';
+import { formationMods, recordDelta, recordFormation } from './formation.js';
 import { closeAllStatusRecords } from './status-log.js';
 import { statusValue } from './statuses.js';
 import { findUnit } from './targeting.js';
@@ -77,7 +78,10 @@ export function applyDamage(state, spec) {
 export function applyHeal(state, { sourceId, targetId, amount }) {
   const target = findUnit(state, targetId);
   if (!target || !target.alive) return [];
-  const healed = Math.min(amount, target.maxHp - target.hp);
+  const room = target.maxHp - target.hp;
+  const received = target.side === 'hero' ? Math.round(amount * formationMods(state).healingTaken) : amount;
+  const healed = Math.min(received, room);
+  if (target.side === 'hero') recordDelta(state, healed, Math.min(amount, room), 'healingBonus', 'healingLost');
   if (healed <= 0) return [];
   target.hp += healed;
   if (target.side === 'hero') {
@@ -137,17 +141,43 @@ function outgoing(work, source, target) {
   return { mults, crit: roll.crit };
 }
 
+function isHeroDealer(work, source, sourceIdOverride) {
+  if (source) return source.kind === 'hero';
+  return sourceIdOverride !== null && work.heroes.some((h) => h.id === sourceIdOverride);
+}
+
+// 套用陣形倍率並記帳:傷害類差額都以同樣的四捨五入與免疫規則算出
+function formationDamage(work, { dealerIsHero, target, params, immune }) {
+  const mods = formationMods(work);
+  const plain = computeDamage(params);
+  const withMult = (mult, base) => (mult === 1 ? base : computeDamage({ ...params, multipliers: [...params.multipliers, mult] }));
+  const dealt = withMult(dealerIsHero ? mods.damageDealt : 1, plain);
+  const taken = target.side === 'hero' && mods.damageTaken !== 1
+    ? computeDamage({ ...params, multipliers: [...params.multipliers, dealerIsHero ? mods.damageDealt : 1, mods.damageTaken] })
+    : dealt;
+  if (!immune) {
+    recordDelta(work, dealt, plain, 'damageBonus', 'damageLost');
+    if (dealt > taken) recordFormation(work, 'damageBlocked', dealt - taken);
+  }
+  return taken;
+}
+
 // 完整的傷害結算:各層倍率相乘、最後四捨五入一次。source 可省略(持續傷害)
 export function dealDamage(work, { source = null, target, atk, power, damageType, cause, multipliers = [], sourceIdOverride = null }) {
   if (!target.alive) return { events: [], amount: 0 };
   const out = outgoing(work, source, target);
-  const amount = computeDamage({
-    atk: atk ?? source.atk,
-    power,
-    mitigation: effectiveMitigation(target, damageType),
-    multipliers: [...multipliers, vulnerableMultiplier(target, damageType), ...out.mults],
-  });
   const immune = isImmune(target, damageType);
+  const amount = formationDamage(work, {
+    dealerIsHero: isHeroDealer(work, source, sourceIdOverride),
+    target,
+    immune,
+    params: {
+      atk: atk ?? source.atk,
+      power,
+      mitigation: effectiveMitigation(target, damageType),
+      multipliers: [...multipliers, vulnerableMultiplier(target, damageType), ...out.mults],
+    },
+  });
   const dealt = immune ? 0 : amount;
   const events = applyDamage(work, {
     sourceId: source?.id ?? sourceIdOverride ?? undefined, targetId: target.id, amount: dealt, damageType, cause, crit: out.crit, immune,
