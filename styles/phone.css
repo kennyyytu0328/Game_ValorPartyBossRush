@@ -1,0 +1,12 @@
+/* Phone landscape layout (height ≤ 520px). Tablets and laptops never match these rules.
+   Every screen fits the viewport; at most one box per screen scrolls on its own. */
+
+/* --- shell --- */
+@media (max-height: 520px) {
+  html,
+  body,
+  #app {
+    height: 100dvh;
+    overflow: hidden;
+  }
+}

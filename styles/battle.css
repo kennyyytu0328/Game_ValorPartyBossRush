@@ -881,7 +881,7 @@
   }
 
   .bar-text {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .bar.shield-bar {
@@ -912,11 +912,11 @@
 
   .cast-badge {
     padding: 1px 6px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .battle.is-3d .cast-hint {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   /* narrow cast bar (40% wide): the name stays on one line, the pills' label gives its room back */
@@ -947,7 +947,7 @@
   }
 
   .battle.is-3d .row-group::before {
-    font-size: 9px;
+    font-size: 12px;
     padding: 0 4px;
   }
 
@@ -966,7 +966,7 @@
   }
 
   .battle.is-3d .hero-card .unit-name {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .battle.is-3d .hero-card .bar {
@@ -974,21 +974,21 @@
   }
 
   .battle.is-3d .hero-card .bar-text {
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .battle.is-3d .hero-card .target-mark {
     top: -10px;
     right: 2px;
     padding: 0 4px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .battle.is-3d .hero-card .status-chip {
     height: 13px;
     min-width: 13px;
     line-height: 13px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .coach-text {
@@ -1010,7 +1010,7 @@
   }
 
   .skill-owner {
-    font-size: 10px;
+    font-size: 12px;
     margin-bottom: 1px;
   }
 
@@ -1027,13 +1027,13 @@
   }
 
   .battle.is-3d .sk-name {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .sk-note,
   .skill-btn:disabled .sk-note {
     min-height: 11px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .float {
@@ -1125,8 +1125,8 @@
 }
 
 @media (max-height: 520px) {
-  .coop-ping-btn { padding: 2px 7px; font-size: 11px; }
-  .skill-owner-tag { font-size: 10px; padding: 0 4px; }
+  .coop-ping-btn { padding: 2px 7px; font-size: 12px; }
+  .skill-owner-tag { font-size: 12px; padding: 0 4px; }
 }
 
 /* Combo Ultimate Bar & Dual-Hero Cut-in */
@@ -1295,6 +1295,6 @@
   .b-combos { padding: 1px 4px; gap: 5px; }
   .combo-btn { padding: 3px 10px 3px 6px; gap: 6px; }
   .combo-pics .portrait { width: 22px; height: 22px; }
-  .combo-title { font-size: 11px; }
-  .combo-note { font-size: 9px; }
+  .combo-title { font-size: 12px; }
+  .combo-note { font-size: 12px; }
 }

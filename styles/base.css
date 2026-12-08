@@ -180,16 +180,16 @@ button:disabled {
 /* Compact phone landscape auto-fit (does not affect tablets or laptops) */
 @media (max-height: 520px) {
   :root {
-    --font-size-sm: 11px;
-    --font-size-md: 13px;
-    --font-size-lg: 16px;
-    --font-size-xl: 22px;
+    --font-size-sm: 12px;
+    --font-size-md: 14px;
+    --font-size-lg: 18px;
+    --font-size-xl: 24px;
     --space-1: 2px;
     --space-2: 4px;
     --space-3: 8px;
     --space-4: 12px;
     --space-5: 16px;
-    --touch-min: 34px;
+    --touch-min: 44px;
     --portrait-size: 52px;
     --portrait-size-lg: 104px;
   }

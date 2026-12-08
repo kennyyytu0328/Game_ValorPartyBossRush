@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const STYLESHEETS = [
-  'styles/base.css', 'styles/screens.css', 'styles/battle.css', 'styles/battle-fx.css', 'styles/battle-impacts.css', 'styles/themes.css',
+  'styles/base.css', 'styles/screens.css', 'styles/battle.css', 'styles/battle-fx.css', 'styles/battle-impacts.css', 'styles/themes.css', 'styles/phone.css',
 ];
 const ENTRY = 'src/main.js';
 const DEFAULT_OUT = 'dist/valor-party.html';

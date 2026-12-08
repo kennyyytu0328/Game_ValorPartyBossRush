@@ -36,6 +36,7 @@ describe('單檔打包', () => {
     expect(linked).toEqual(STYLESHEETS);
     expect(STYLESHEETS).toContain('styles/battle-fx.css');
     expect(STYLESHEETS).toContain('styles/battle-impacts.css');
+    expect(STYLESHEETS.at(-1)).toBe('styles/phone.css');
   });
   it('單檔內含特效樣式', () => { expect(html).toContain('shake-heavy'); });
 });
