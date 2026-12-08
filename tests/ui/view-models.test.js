@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mapNodes, partyScreenModel, assistOptions, skillRows, upgradeRecommendations, star3Breakdown } from '../../src/ui/view-models.js';
+import { mapNodes, partyScreenModel, assistOptions, skillRows, upgradeRecommendations, star3Breakdown, formationUnlockLines } from '../../src/ui/view-models.js';
 import { createNewSave } from '../../src/save/schema.js';
 import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
@@ -205,5 +205,16 @@ describe('star3Breakdown:封印類的星', () => {
   it('只列這顆星指定的狀態;沒有紀錄回傳 null', () => {
     expect(star3Breakdown(won([{ ...seal({ outcome: 'expired' }), kind: 'slow' }]), voidMage)).toBeNull();
     expect(star3Breakdown({ outcome: 'win', log: {} }, voidMage)).toBeNull();
+  });
+});
+
+describe('formationUnlockLines', () => {
+  it('列出陣形名稱;第一次解鎖加上提示', () => {
+    expect(formationUnlockLines({ unlocks: { formations: ['assault', 'renewal'] }, firstFormationUnlock: true }))
+      .toEqual(['新陣形:突擊陣、回春陣', '出戰前可以選擇陣形了!']);
+    expect(formationUnlockLines({ unlocks: { formations: ['renewal'] }, firstFormationUnlock: false })).toEqual(['新陣形:回春陣']);
+  });
+  it('沒有新陣形時回傳空陣列', () => {
+    expect(formationUnlockLines({ unlocks: { formations: [] }, firstFormationUnlock: false })).toEqual([]);
   });
 });

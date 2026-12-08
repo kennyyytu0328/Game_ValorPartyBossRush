@@ -42,6 +42,11 @@ describe('validateBoss', () => {
     ['有讀條卻沒有 hint', (b) => { b.abilities[1].hint = ''; }],
     ['summon 指向不存在的小怪', (b) => { b.abilities[0].effects[0].unitId = 'dragon'; }],
     ['unlockHero 不存在', (b) => { b.rewards.unlockHero = 'nobody'; }],
+    ['unlockFormations 含 balanced', (b) => { b.rewards.unlockFormations = ['balanced']; }],
+    ['unlockFormations 含不存在的陣形', (b) => { b.rewards.unlockFormations = ['nope']; }],
+    ['unlockFormations 含繼承名稱', (b) => { b.rewards.unlockFormations = ['toString']; }],
+    ['unlockFormations 不是陣列', (b) => { b.rewards.unlockFormations = 'assault'; }],
+    ['unlockFormations 有重複', (b) => { b.rewards.unlockFormations = ['assault', 'assault']; }],
     ['star3 指向不存在的招式', (b) => { b.star3.abilityId = 'nope'; }],
     ['mitigatedOrHealed 指向不接受補血的招式', (b) => { b.star3.outcome = 'mitigatedOrHealed'; }],
     ['mitigatedOrHealed 指向沒有讀條的招式', (b) => {
@@ -149,5 +154,12 @@ describe('第四章魔王', () => {
     expect(back.length).toBeGreaterThan(0);
     expect(ambush).not.toBeNull();
     expect(ambush.amount).toBeLessThan(weakest.maxHp - 1);
+  });
+});
+
+describe('validateBoss 的陣形獎勵', () => {
+  it('合法的 unlockFormations 通過', () => {
+    const boss = valid(); boss.rewards.unlockFormations = ['assault', 'renewal'];
+    expect(validateBoss(boss, heroIds)).toEqual([]);
   });
 });

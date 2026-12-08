@@ -3,6 +3,7 @@ import {
   SKILL_COUNT, UPGRADE_COUNT, SMALL_SKILL_COOLDOWN, ULTIMATE_COOLDOWN, SKILL_DESC_MAX_LENGTH,
   ABILITY_TARGETS, CAST_TIME_RANGE, STAR3_TYPES, STAR3_OUTCOMES,
 } from './vocab.js';
+import { FORMATION_BY_ID, DEFAULT_FORMATION_ID } from './formations.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isPositive = (v) => isNum(v) && v > 0;
@@ -262,6 +263,18 @@ function validateRewards(rewards, heroIds) {
   if (rewards.unlockHero !== undefined) {
     need(errors, heroIds.includes(rewards.unlockHero), `unlockHero 不存在: ${rewards.unlockHero}`);
   }
+  if (rewards.unlockFormations !== undefined) errors.push(...validateUnlockFormations(rewards.unlockFormations));
+  return errors;
+}
+
+function validateUnlockFormations(ids) {
+  if (!Array.isArray(ids)) return ['unlockFormations 必須是陣列'];
+  const errors = [];
+  for (const id of ids) {
+    need(errors, typeof id === 'string' && id !== DEFAULT_FORMATION_ID && FORMATION_BY_ID[id] !== undefined,
+      `unlockFormations 不合法: ${String(id)}`);
+  }
+  need(errors, new Set(ids).size === ids.length, 'unlockFormations 有重複');
   return errors;
 }
 

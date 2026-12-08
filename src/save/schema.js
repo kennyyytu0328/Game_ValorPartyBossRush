@@ -3,6 +3,7 @@ import { BOSSES } from '../data/bosses.js';
 import { CHAPTER_LEVEL_CAPS, SKILL_MAX_LEVEL } from '../data/progression.js';
 import { xpToNext } from '../game/progression.js';
 import { PARTY_SIZE } from '../game/party.js';
+import { FORMATION_BY_ID, DEFAULT_FORMATION_ID } from '../data/formations.js';
 
 export const SAVE_VERSION = 1;
 const START_LEVEL = 1;
@@ -40,6 +41,8 @@ export function createNewSave(now) {
     bosses: Object.fromEntries(BOSSES.map((boss) => [boss.id, newBossRecord()])),
     features: { skillUpgrade: false },
     lastParty: null,
+    unlockedFormations: [],
+    lastFormation: DEFAULT_FORMATION_ID,
     settings: { speed: DEFAULT_SPEED, autoCast: false, sound: DEFAULT_SOUND, strongFx: DEFAULT_STRONG_FX },
   };
 }
@@ -103,6 +106,16 @@ function sanitizeParty(raw, heroIds) {
   return known && new Set(raw).size === PARTY_SIZE ? [...raw] : null;
 }
 
+function sanitizeUnlockedFormations(raw) {
+  if (!Array.isArray(raw)) return [];
+  const known = raw.filter((id) => typeof id === 'string' && id !== DEFAULT_FORMATION_ID && FORMATION_BY_ID[id] !== undefined);
+  return [...new Set(known)];
+}
+
+function sanitizeLastFormation(raw, unlocked) {
+  return typeof raw === 'string' && unlocked.includes(raw) ? raw : DEFAULT_FORMATION_ID;
+}
+
 function sanitizeSettings(raw, base) {
   const speed = field(raw, 'speed');
   const sound = field(raw, 'sound');
@@ -121,6 +134,7 @@ export function sanitizeSave(raw, now) {
   const base = createNewSave(now);
   const maxLevel = Math.max(...CHAPTER_LEVEL_CAPS);
   const teamLevel = clampInt(field(raw, 'teamLevel'), START_LEVEL, maxLevel, base.teamLevel);
+  const unlockedFormations = sanitizeUnlockedFormations(field(raw, 'unlockedFormations'));
   const save = {
     version: SAVE_VERSION,
     createdAt: timeOr(field(raw, 'createdAt'), now),
@@ -134,6 +148,8 @@ export function sanitizeSave(raw, now) {
     bosses: sanitizeRecords(field(raw, 'bosses'), base.bosses, sanitizeBoss),
     features: { skillUpgrade: boolOr(field(field(raw, 'features'), 'skillUpgrade'), base.features.skillUpgrade) },
     lastParty: sanitizeParty(field(raw, 'lastParty'), Object.keys(base.heroes)),
+    unlockedFormations,
+    lastFormation: sanitizeLastFormation(field(raw, 'lastFormation'), unlockedFormations),
     settings: sanitizeSettings(field(raw, 'settings'), base.settings),
   };
   return { ok: true, save };

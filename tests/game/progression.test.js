@@ -106,3 +106,38 @@ describe('upgradeSkill', () => {
     expect(prog.upgradeSkill(maxed, 'shield-knight', 0)).toEqual({ ok: false, reason: 'maxLevel' });
   });
 });
+
+describe('陣形解鎖', () => {
+  const withRewards = (unlockFormations) => ({ ...golem, rewards: { ...golem.rewards, unlockFormations } });
+  it('formationsUnlocked 依 unlockedFormations 是否為空', () => {
+    expect(prog.formationsUnlocked(createNewSave(0))).toBe(false);
+    expect(prog.formationsUnlocked({ ...createNewSave(0), unlockedFormations: ['assault'] })).toBe(true);
+    expect(prog.formationsUnlocked(null)).toBe(false);
+  });
+  it('首次通關加入陣形,且摘要標示第一次解鎖', () => {
+    const { save, summary } = apply(createNewSave(0), withRewards(['assault', 'renewal']), win('stone-golem'));
+    expect(save.unlockedFormations).toEqual(['assault', 'renewal']);
+    expect(summary.unlocks.formations).toEqual(['assault', 'renewal']);
+    expect(summary.firstFormationUnlock).toBe(true);
+  });
+  it('已有陣形時只加新的,不重複,也不算第一次', () => {
+    const start = { ...createNewSave(0), unlockedFormations: ['assault'] };
+    const { save, summary } = apply(start, withRewards(['assault', 'renewal']), win('stone-golem'));
+    expect(save.unlockedFormations).toEqual(['assault', 'renewal']);
+    expect(summary.unlocks.formations).toEqual(['renewal']);
+    expect(summary.firstFormationUnlock).toBe(false);
+  });
+  it('重複通關或失敗都不再解鎖', () => {
+    const boss = withRewards(['assault']);
+    const first = apply(createNewSave(0), boss, win('stone-golem')).save;
+    expect(apply(first, boss, win('stone-golem')).summary.unlocks.formations).toEqual([]);
+    const lost = apply(createNewSave(0), boss, lose('stone-golem'));
+    expect(lost.save.unlockedFormations).toEqual([]);
+    expect(lost.summary.unlocks.formations).toEqual([]);
+  });
+  it('沒有 unlockFormations 的魔王不影響存檔', () => {
+    const { save, summary } = apply(createNewSave(0), golem, win('stone-golem'));
+    expect(save.unlockedFormations).toEqual([]);
+    expect(summary.unlocks.formations).toEqual([]);
+  });
+});

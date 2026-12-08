@@ -88,3 +88,36 @@ describe('sanitizeSave', () => {
     expect(Object.keys(save.heroes)).toHaveLength(18);
   });
 });
+
+describe('陣形存檔欄位', () => {
+  const withForm = (extra) => clean({ ...fresh(), ...extra }).save;
+  it('新存檔預設:未解鎖、均衡', () => {
+    expect(fresh()).toMatchObject({ unlockedFormations: [], lastFormation: 'balanced' });
+  });
+  it('舊存檔(18 位英雄、12 隻魔王、沒有陣形欄位)可讀,陣形鎖住', () => {
+    const old = fresh();
+    delete old.unlockedFormations; delete old.lastFormation;
+    const { save } = clean(old);
+    expect(Object.keys(save.heroes)).toHaveLength(18);
+    expect(Object.keys(save.bosses)).toHaveLength(12);
+    expect(save.unlockedFormations).toEqual([]);
+    expect(save.lastFormation).toBe('balanced');
+  });
+  it('保留已知陣形、去重、排除 balanced 與未知 id', () => {
+    const save = withForm({ unlockedFormations: ['assault', 'assault', 'balanced', 'nope', 7, null, '__proto__', 'toString', 'renewal'] });
+    expect(save.unlockedFormations).toEqual(['assault', 'renewal']);
+  });
+  it.each([[undefined], [null], ['assault'], [{ 0: 'assault' }], [42]])('unlockedFormations 為 %j 時退回空陣列', (bad) => {
+    expect(withForm({ unlockedFormations: bad, lastFormation: 'renewal' })).toMatchObject({ unlockedFormations: [], lastFormation: 'balanced' });
+  });
+  it('lastFormation 已解鎖時保留', () => {
+    expect(withForm({ unlockedFormations: ['renewal'], lastFormation: 'renewal' }).lastFormation).toBe('renewal');
+  });
+  it.each([['renewal', []], ['nope', ['renewal']], ['__proto__', ['renewal']], ['toString', ['renewal']], [5, ['renewal']], ['assault', ['renewal']]])(
+    'lastFormation %j 搭配 %j 時退回 balanced', (last, unlocked) => {
+      expect(withForm({ unlockedFormations: unlocked, lastFormation: last }).lastFormation).toBe('balanced');
+    });
+  it('lastFormation 為 balanced 一律通過', () => {
+    expect(withForm({ lastFormation: 'balanced' }).lastFormation).toBe('balanced');
+  });
+});

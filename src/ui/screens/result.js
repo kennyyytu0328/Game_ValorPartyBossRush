@@ -9,7 +9,7 @@ import { assistsOffered } from '../../game/progression.js';
 import { clear, h } from '../dom.js';
 import { formationSection } from '../formation-view.js';
 import { portrait } from '../portrait.js';
-import { star3Breakdown } from '../view-models.js';
+import { formationUnlockLines, star3Breakdown } from '../view-models.js';
 
 const STAR_SLOTS = [0, 1, 2];
 const SECOND_STAR_TEXT = '沒有英雄倒下';
@@ -65,7 +65,8 @@ function unlockBlocks(summary) {
   const features = summary.unlockedFeatures
     .filter((name) => FEATURE_TEXT[name])
     .map((name) => h('p', { class: 'reward-line feature-line', text: FEATURE_TEXT[name] }));
-  return [...heroes, ...features];
+  const formations = formationUnlockLines(summary).map((text) => h('p', { class: 'reward-line feature-line', text }));
+  return [...heroes, ...features, ...formations];
 }
 
 function winBody(params, boss, save) {

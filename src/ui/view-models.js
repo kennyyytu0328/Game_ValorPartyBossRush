@@ -1,5 +1,6 @@
 // Pure view-models for the map, party, and hero screens. No DOM, no mutation.
 import { BOSSES } from '../data/bosses.js';
+import { FORMATION_BY_ID } from '../data/formations.js';
 import { HEROES, HERO_BY_ID } from '../data/heroes.js';
 import { RESPONSE_LABEL, ROLE_LABEL } from '../data/vocab.js';
 import { SKILL_MAX_LEVEL, SKILL_UPGRADE_COST } from '../data/progression.js';
@@ -239,4 +240,16 @@ export function star3Breakdown(result, bossDef) {
     text: `第 ${i + 1} 次(${Math.round(use.time)} 秒)${interruptStar ? '' : whoText(use.targetIds)}:${useText(use, accepted)}`,
   }));
   return { title: `${ability?.name ?? ''}紀錄`, lines };
+}
+
+const FORMATION_FIRST_UNLOCK_HINT = '出戰前可以選擇陣形了!';
+
+// 結算畫面的陣形解鎖文字(每項一行)
+export function formationUnlockLines(summary) {
+  const ids = summary?.unlocks?.formations ?? [];
+  if (ids.length === 0) return [];
+  const names = ids.map((id) => FORMATION_BY_ID[id]?.name ?? id);
+  const lines = [`新陣形:${names.join('、')}`];
+  if (summary.firstFormationUnlock) lines.push(FORMATION_FIRST_UNLOCK_HINT);
+  return lines;
 }
