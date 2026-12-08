@@ -185,9 +185,9 @@
     margin-top: auto;
   }
   .roster-combo-tag { font-size: var(--font-size-sm); }
-}
 
-/* Very short phones: drop the 3D strip so the roster keeps its room. */
-@media (max-height: 370px) {
-  .party .party-3d-stage { display: none; }
+  /* Very short phones: drop the 3D strip so the roster keeps its room. */
+  @media (max-height: 370px) {
+    .party .party-3d-stage { display: none; }
+  }
 }
