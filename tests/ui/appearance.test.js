@@ -286,9 +286,19 @@ describe('chapter 3 arenas', () => {
 describe('chapter 4 arenas', () => {
   const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
 
-  it.each(CHAPTER_4)('%s has a void pond on the recipe path', (id) => {
-    const { kind, shape } = BOSS_LOOK[id].liquid;
-    expect([kind, shape]).toEqual(['void', 'pond']);
+  it.each(CHAPTER_4)('%s has a star pool on the recipe path', (id) => {
+    const { kind, shape, style } = BOSS_LOOK[id].liquid;
+    expect([kind, shape, style]).toEqual(['starPool', 'pond', 'starPool']);
+  });
+
+  it.each(CHAPTER_4)('%s floats obsidian shards', (id) => {
+    expect(kindsOf(id)).toContain('shards');
+  });
+
+  it('the star pool is speckled with more stars than the default dark pool', () => {
+    const recipe = SCENE_RECIPES['void-mage'];
+    expect(liquidPalette(recipe, 'starPool').sparkle).toBe(true);
+    expect(liquidPalette(recipe, 'starPool').sparkleCount).toBeGreaterThan(liquidPalette(recipe).sparkleCount);
   });
 
   it.each(CHAPTER_4)('%s has at least four prop kinds', (id) => {

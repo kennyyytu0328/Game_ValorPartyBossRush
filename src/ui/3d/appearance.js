@@ -16,7 +16,8 @@ export const PROP_KEEP_OUT = 6.0;
 const POOL_EMISSIVE = 0.9;
 const POOL_FLOW = 0.05;
 const DIM_POOL_EMISSIVE = 0.5; // the two lesser voids glow less: a bright pool over a dark floor reads as a flat sheet
-const VOID_POOL = { shape: 'pond', at: [9.0, -7.4], emissiveIntensity: POOL_EMISSIVE, flowSpeed: POOL_FLOW };
+const STAR_STYLE = { style: 'starPool' };
+const VOID_POOL = { shape: 'pond', ...STAR_STYLE, at: [9.0, -7.4], emissiveIntensity: POOL_EMISSIVE, flowSpeed: POOL_FLOW };
 // Fresh arrays per call so no two bosses share a mutable spot list.
 const voidLanternSpots = () => [[-6.0, -3.8], [6.0, -3.8], [-6.8, 3.0], [6.8, 3.0], [-4.2, -7.2], [4.2, -7.2]];
 
@@ -302,8 +303,8 @@ const wyrmProps = () => [
 // Dark voids of stage 4-1 and 4-2 (the mage's is above). Spots are [x, z, scale]; ruins add [rotation, kind], shards
 // [height], banners [x, z, rotation], braziers and lanterns [x, z]. Solid props stand at least 5.2 clear of the pool.
 // The gargoyle's bastion is ruined stone and ember light; the assassin's alley is broken pillars, crystal and shards.
-const GARGOYLE_POOL = { shape: 'pond', at: [-10.2, -5.6], emissiveIntensity: DIM_POOL_EMISSIVE, flowSpeed: POOL_FLOW };
-const ASSASSIN_POOL = { shape: 'pond', at: [10.6, -3.4], emissiveIntensity: DIM_POOL_EMISSIVE, flowSpeed: POOL_FLOW };
+const GARGOYLE_POOL = { shape: 'pond', ...STAR_STYLE, at: [-10.2, -5.6], emissiveIntensity: DIM_POOL_EMISSIVE, flowSpeed: POOL_FLOW };
+const ASSASSIN_POOL = { shape: 'pond', ...STAR_STYLE, at: [10.6, -3.4], emissiveIntensity: DIM_POOL_EMISSIVE, flowSpeed: POOL_FLOW };
 
 const gargoyleProps = () => [
   { kind: 'backdrop', shape: 'pillars' },
@@ -325,6 +326,13 @@ const gargoyleProps = () => [
     kind: 'stalagmites',
     spots: [[-6.0, -9.8, 1.2], [2.6, -10.2, 1.2], [11.4, -3.8, 1.1], [-11.6, 0.8, 1.0], [10.0, 4.4, 1.0]],
     color: 'dominant',
+  },
+  {
+    kind: 'shards',
+    spots: [
+      [6.8, -3.0, 0.9, 3.2], [-3.2, -9.0, 0.8, 2.8], [10.6, 2.4, 1.0, 3.4], [-6.4, 2.2, 0.8, 3.0],
+      [5.2, -9.4, 0.8, 2.8], [-12.2, 2.0, 1.0, 4.0],
+    ],
   },
   { kind: 'braziers', spots: [[6.0, -4.0], [-6.4, -1.6], [6.6, 3.4], [-6.6, 3.4]] },
   { kind: 'banners', spots: [[-5.0, -8.2, 0.4], [4.0, -9.2, 0.2], [8.2, -6.6, -0.5], [-8.6, 2.8, 1.1]] },
@@ -376,9 +384,9 @@ export const BOSS_LOOK = {
   'frost-yeti': bossRecord('frost-yeti', false, PROJ_FROST, liquid('ice', YETI_POOL), yetiProps()),
   'ice-lich': bossRecord('ice-lich', true, PROJ_FROST, liquid('ice', LICH_POOL), lichProps()),
   'frost-wyrm': bossRecord('frost-wyrm', true, PROJ_FROST, liquid('ice', WYRM_POOL), wyrmProps()),
-  'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_VOID, liquid('void', GARGOYLE_POOL), gargoyleProps()),
-  'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_VOID, liquid('void', ASSASSIN_POOL), assassinProps()),
-  'void-mage': bossRecord('void-mage', true, PROJ_VOID, liquid('void', VOID_POOL), voidMageProps()),
+  'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_VOID, liquid('starPool', GARGOYLE_POOL), gargoyleProps()),
+  'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_VOID, liquid('starPool', ASSASSIN_POOL), assassinProps()),
+  'void-mage': bossRecord('void-mage', true, PROJ_VOID, liquid('starPool', VOID_POOL), voidMageProps()),
 };
 
 export const MINION_LOOK = {

@@ -12,11 +12,12 @@ const LIQUID_PALETTES = {
 export const LIQUID_KINDS = Object.freeze(Object.keys(LIQUID_PALETTES));
 
 const SPARKLE_COUNT = 46;
+const STAR_POOL_SPARKLE_COUNT = 150; // a night pool thick with mirrored stars
 
 // Tiny bright points, like stars mirrored in a night pool.
-function paintSparkles(ctx, rand, size, colour) {
+function paintSparkles(ctx, rand, size, colour, count) {
   ctx.fillStyle = colour;
-  for (let i = 0; i < SPARKLE_COUNT; i += 1) {
+  for (let i = 0; i < count; i += 1) {
     ctx.globalAlpha = 0.45 + rand() * 0.5;
     ctx.beginPath();
     ctx.arc(rand() * size, rand() * size, 0.8 + rand() * 1.6, 0, TAU);
@@ -38,20 +39,26 @@ const MOLTEN_SHADE = 0.7;
 const MOLTEN_LIGHT = 0.45;
 const FROZEN_SHADE = 0.3;
 const FROZEN_LIGHT = 0.7;
+const STAR_SHADE = 0.8;
+const STAR_LIGHT = 0.85;
 
 // How a recipe scene's liquid is drawn and lit, named by a liquid row's `style` (absent means 'default'). 'lava' is
 // glowing molten rock: opaque, matte, a warm highlight instead of a white one, no sparkles, and a hotter shore.
 // 'ice' is a frozen pool: glossy and nearly opaque, glinting even in daylight, with a pale frosted rim.
+// 'starPool' is the void's pool: deep and dark, dense with bright specks that glow through the emissive map.
 // `shade` / `light` of null means the tone decides (TONE_SHADES); `sparkle` of null means dark scenes sparkle.
 export const LIQUID_STYLES = Object.freeze({
   default: Object.freeze({
-    shade: null, light: null, sparkle: null, roughness: 0.18, metalness: 0.25, opacity: 0.92, shoreGlow: 0.25, scorched: false, frosted: false,
+    shade: null, light: null, sparkle: null, sparkleCount: SPARKLE_COUNT, roughness: 0.18, metalness: 0.25, opacity: 0.92, shoreGlow: 0.25, scorched: false, frosted: false,
   }),
   lava: Object.freeze({
-    shade: MOLTEN_SHADE, light: MOLTEN_LIGHT, sparkle: false, roughness: 0.55, metalness: 0, opacity: 1, shoreGlow: 0.6, scorched: true, frosted: false,
+    shade: MOLTEN_SHADE, light: MOLTEN_LIGHT, sparkle: false, sparkleCount: 0, roughness: 0.55, metalness: 0, opacity: 1, shoreGlow: 0.6, scorched: true, frosted: false,
   }),
   ice: Object.freeze({
-    shade: FROZEN_SHADE, light: FROZEN_LIGHT, sparkle: true, roughness: 0.1, metalness: 0.2, opacity: 0.97, shoreGlow: 0, scorched: false, frosted: true,
+    shade: FROZEN_SHADE, light: FROZEN_LIGHT, sparkle: true, sparkleCount: SPARKLE_COUNT, roughness: 0.1, metalness: 0.2, opacity: 0.97, shoreGlow: 0, scorched: false, frosted: true,
+  }),
+  starPool: Object.freeze({
+    shade: STAR_SHADE, light: STAR_LIGHT, sparkle: true, sparkleCount: STAR_POOL_SPARKLE_COUNT, roughness: 0.15, metalness: 0.25, opacity: 0.94, shoreGlow: 0.25, scorched: false, frosted: false,
   }),
 });
 
@@ -72,6 +79,7 @@ export function liquidPalette(recipe, styleName = 'default') {
     mid: css(recipe.liquidColor),
     hi: css(mixHex(recipe.liquidColor, WHITE, style.light ?? tone.light)),
     sparkle: style.sparkle ?? recipe.tone === 'dark',
+    sparkleCount: style.sparkleCount,
   };
 }
 
@@ -99,7 +107,7 @@ function paintLiquid(palette, seed) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
-  if (palette.sparkle) paintSparkles(ctx, rand, size, palette.hi);
+  if (palette.sparkle) paintSparkles(ctx, rand, size, palette.hi, palette.sparkleCount);
   return finishTexture(canvas, { repeat: true, rx: 3, ry: 1 });
 }
 
