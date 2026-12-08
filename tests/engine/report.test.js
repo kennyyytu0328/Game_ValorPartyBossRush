@@ -80,3 +80,39 @@ describe('engine/result combat report & MVP awards', () => {
     expect(report.combos[0].damageShare).toBeCloseTo(0.3, 3);
   });
 });
+
+describe('summarize formation report', () => {
+  const phaseBoss = {
+    id: 'ph', name: 'P', hp: 400, attack: 1, attackInterval: 5, abilities: [], phases: [1, 0.5], enrage: null,
+  };
+  it('exposes segments with end times, bossPhase and phase2Time', () => {
+    const save = createNewSave(1000);
+    const partyIds = HEROES.filter((h) => save.heroes[h.id]?.unlocked).slice(0, PARTY_SIZE).map((h) => h.id);
+    let state = createBattle(buildBattleConfig({ save, bossId: 'stone-golem', partyIds, inspireStacks: 0, seed: 5 }));
+    state = step(state, TICK, []).state;
+    const early = summarize(state);
+    expect(early.bossPhase).toBe(1);
+    expect(early.phase2Time).toBeNull();
+    expect(early.formation).toHaveLength(1);
+    expect(early.formation[0].to).toBe(state.time);
+    expect(early.formation[0].from).toBe(0);
+    const forced = { ...state, boss: { ...state.boss, phase: 2 }, log: { ...state.log, phaseTimes: { 2: 12.5 }, formation: [{ ...state.log.formation[0] }, { ...state.log.formation[0], from: 13 }] } };
+    const res = summarize(forced);
+    expect(res.bossPhase).toBe(2);
+    expect(res.phase2Time).toBe(12.5);
+    expect(res.formation.map((s) => s.to)).toEqual([13, state.time]);
+  });
+  it('records the phase time in the log when the boss transforms', () => {
+    const save = createNewSave(1000);
+    const partyIds = HEROES.filter((h) => save.heroes[h.id]?.unlocked).slice(0, PARTY_SIZE).map((h) => h.id);
+    const cfg = buildBattleConfig({ save, bossId: 'stone-golem', partyIds, inspireStacks: 0, seed: 5 });
+    let state = createBattle({ ...cfg, boss: { ...cfg.boss, phases: [1, 0.99999] } });
+    state = { ...state, enemies: state.enemies.map((e) => (e.id === 'boss' ? { ...e, hp: Math.floor(e.maxHp * 0.5) } : e)) };
+    const out = step(state, TICK, []);
+    state = out.state;
+    const event = out.events.find((e) => e.type === 'phase');
+    expect(state.boss.phase).toBe(2);
+    expect(state.log.phaseTimes[2]).toBe(event.time);
+    expect(summarize(state).phase2Time).toBe(event.time);
+  });
+});

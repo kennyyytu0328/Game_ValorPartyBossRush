@@ -9,6 +9,9 @@ const MINION_ADVICE = '小怪留在場上太久了。點小怪集火,再用範�
 
 const CLEANSE_NEED = 'cleanse';
 
+const PHASE_TWO = 2;
+const FORMATION_ADVICE = '魔王變身後打得很痛,守一點的陣形會不會撐得住?';
+
 const FALLBACK = '差一點點!再試一次,或先去升級技能。';
 
 // 隊伍順序在前的英雄、小招在前,找出能應對該類別的技能
@@ -96,7 +99,7 @@ function healDeathAdvice(ability, partyDefs) {
   return `這隻王的【${ability.name}】需要${label}。換一隻會${label}的英雄上場吧!`;
 }
 
-export function getFailureAdvice(result, bossDef, partyDefs) {
+function baseAdvice(result, bossDef, partyDefs) {
   const party = partyDefs ?? [];
   const safe = result ?? {};
   if (mostlyMinionDeaths(safe)) return MINION_ADVICE;
@@ -110,4 +113,16 @@ export function getFailureAdvice(result, bossDef, partyDefs) {
   if (healAbility) return healDeathAdvice(healAbility, party);
   if (lacksHealing(safe, party)) return '隊伍的補血不夠。帶一隻會治療的英雄試試看!';
   return FALLBACK;
+}
+
+// 變身之後才有人倒下:提示方向,但不點名任何陣形
+function diedAfterTransform(result, bossDef) {
+  const since = result?.phase2Time;
+  if (!bossDef?.phases || !(result?.bossPhase >= PHASE_TWO) || typeof since !== 'number') return false;
+  return (result.log?.deaths ?? []).some((d) => d.time > since);
+}
+
+export function getFailureAdvice(result, bossDef, partyDefs, { formationsUnlocked = false } = {}) {
+  const base = baseAdvice(result, bossDef, partyDefs);
+  return formationsUnlocked && diedAfterTransform(result, bossDef) ? `${base} ${FORMATION_ADVICE}` : base;
 }

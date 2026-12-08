@@ -1,0 +1,53 @@
+// Formation report: what the chosen formation(s) actually did during the fight.
+import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
+import { h } from './dom.js';
+
+const SEGMENT_LABELS = ['變身前', '變身後'];
+const TWO_SEGMENTS = 2;
+
+// 帳上欄位 → 一行文字(依顯示順序)
+const LEDGER_LINES = [
+  ['damageBlocked', (n) => `擋下 ${n} 傷害`],
+  ['damageBonus', (n) => `多打出 ${n} 傷害`],
+  ['damageLost', (n) => `少打了 ${n} 傷害`],
+  ['healingBonus', (n) => `多回了 ${n} 血`],
+  ['healingLost', (n) => `少回了 ${n} 血`],
+];
+const ATTACKS_FIELD = 'attacksLost';
+
+const fmt = (n) => n.toLocaleString('en-US');
+
+function segmentLines(seg) {
+  const lines = LEDGER_LINES
+    .filter(([field]) => Math.round(seg[field] ?? 0) > 0)
+    .map(([field, copy]) => copy(fmt(Math.round(seg[field]))));
+  const attacks = Math.round(seg[ATTACKS_FIELD] ?? 0);
+  if (attacks > 0) lines.push(`少打了 ${fmt(attacks)} 次普攻`);
+  return lines;
+}
+
+// 全是均衡就回傳空陣列(不顯示這一節)
+export function formationReportLines(segments) {
+  const list = segments ?? [];
+  if (list.every((seg) => seg.formationId === DEFAULT_FORMATION_ID)) return [];
+  const labelled = list.length === TWO_SEGMENTS;
+  return list.map((seg, i) => ({
+    formationId: seg.formationId,
+    name: FORMATION_BY_ID[seg.formationId]?.name ?? seg.formationId,
+    label: labelled ? SEGMENT_LABELS[i] : null,
+    lines: segmentLines(seg),
+  }));
+}
+
+// 戰後報告的「陣形」一節;沒有東西可報時回傳 null
+export function formationSection(segments) {
+  const rows = formationReportLines(segments);
+  if (rows.length === 0) return null;
+  return h('section', { class: 'formation-report' },
+    h('h2', { class: 'formation-report-title', text: '陣形' }),
+    ...rows.map((row) => h('div', { class: 'formation-report-row' },
+      h('p', { class: 'formation-report-name', text: row.label ? `${row.label}:${row.name}` : row.name }),
+      row.lines.length > 0
+        ? h('ul', {}, ...row.lines.map((line) => h('li', { text: line })))
+        : h('p', { class: 'formation-report-none dim', text: '沒有明顯的影響' }))));
+}

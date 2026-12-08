@@ -103,6 +103,9 @@ function createCoachControl(setSlow) {
   };
 }
 
+// 陣形解鎖後(存檔的 unlockedFormations 非空)失敗建議才會提示陣形方向
+const hasFormations = (save) => (save?.unlockedFormations?.length ?? 0) > 0;
+
 function finishBattle(app, boss, state, coopMode = null) {
   const result = summarize(state);
   const stars = evaluateStars(result, boss);
@@ -116,7 +119,7 @@ function finishBattle(app, boss, state, coopMode = null) {
     app.coop.hostSendBattleEnd({ snap: serializeState(state), result, stars, bossId: boss.id });
   }
   const advice = result.outcome === 'win' ? null
-    : getFailureAdvice(result, boss, result.partyIds.map((id) => HERO_BY_ID[id]));
+    : getFailureAdvice(result, boss, result.partyIds.map((id) => HERO_BY_ID[id]), { formationsUnlocked: hasFormations(app.state.save) });
   app.navigate('result', {
     bossId: boss.id, result, stars, summary, advice, coopMode,
   });

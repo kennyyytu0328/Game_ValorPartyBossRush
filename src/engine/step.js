@@ -59,6 +59,7 @@ function copyLog(log) {
     statusRecords: (log.statusRecords ?? []).map((r) => ({ ...r })),
     heroStats,
     formation: (log.formation ?? []).map((seg) => ({ ...seg })),
+    phaseTimes: { ...(log.phaseTimes ?? {}) },
   };
 }
 

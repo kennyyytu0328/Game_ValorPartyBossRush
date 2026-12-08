@@ -139,6 +139,14 @@ export function buildBattleReport(partyIds, duration, heroStats = {}, aliveMap =
   };
 }
 
+const PHASE_TWO = 2;
+
+// 每段陣形的結束時間 = 下一段的開始;最後一段到戰鬥結束
+function formationSegments(state) {
+  const segments = state.log.formation ?? [];
+  return segments.map((seg, i) => ({ ...seg, to: segments[i + 1]?.from ?? state.time }));
+}
+
 export function summarize(state) {
   const partyIds = state.heroes.map((h) => h.id);
   const aliveMap = Object.fromEntries(state.heroes.map((h) => [h.id, h.alive]));
@@ -149,6 +157,9 @@ export function summarize(state) {
     heroesDowned: state.heroes.filter((h) => !h.alive).length,
     partyIds,
     log: state.log,
+    formation: formationSegments(state),
+    bossPhase: state.boss.phase,
+    phase2Time: state.log.phaseTimes?.[PHASE_TWO] ?? null,
     report: buildBattleReport(partyIds, state.time, state.log.heroStats, aliveMap, state.log.comboUses),
   };
 }

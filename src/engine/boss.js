@@ -44,6 +44,7 @@ function tickPhase(work) {
   const events = [];
   while (work.boss.phase < phases.length && ratio < phases[work.boss.phase]) {
     work.boss.phase += 1;
+    work.log.phaseTimes = { ...work.log.phaseTimes, [work.boss.phase]: work.time };
     events.push({ type: 'phase', time: work.time, phase: work.boss.phase });
   }
   return events;

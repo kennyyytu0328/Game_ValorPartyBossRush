@@ -74,6 +74,7 @@ function initialLog(heroList, formationId) {
     statusRecords: [],
     heroStats,
     formation: [newSegment(formationId, 0)],
+    phaseTimes: {},
   };
 }
 

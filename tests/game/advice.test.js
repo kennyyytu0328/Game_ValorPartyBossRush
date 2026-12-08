@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { getFailureAdvice } from '../../src/game/advice.js';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
+import { FORMATIONS } from '../../src/data/formations.js';
 
 const log = (over = {}) => ({ abilityUses: [], deaths: [], minHeroHpRatio: 0, minionSeconds: 0, bossShieldsExpired: 0, bossShieldsBroken: 0, healingDone: 0, ...over });
 const result = (over) => ({ bossId: 'x', outcome: 'lose', duration: 60, heroesDowned: 5, partyIds: [], log: log(over) });
@@ -51,5 +52,25 @@ describe('getFailureAdvice', () => {
   it('沒人應對的讀條招式優先於封印建議', () => {
     const text = getFailureAdvice(result({ statusExpiries: { seal: 2 }, abilityUses: [cry(10, 'hit')], deaths: [death(40, 'attack')] }), chief, defs('shadow-blade'));
     expect(text).toContain('【狂暴戰吼】');
+  });
+});
+
+describe('getFailureAdvice formation line', () => {
+  const LINE = '魔王變身後打得很痛,守一點的陣形會不會撐得住?';
+  const phased = { ...BOSS_BY_ID['goblin-chief'], phases: [1, 0.5] };
+  const late = (over = {}) => ({ ...result({ deaths: [death(50, 'attack')], ...over }), bossPhase: 2, phase2Time: 40 });
+  const opts = { formationsUnlocked: true };
+
+  it('appears only when unlocked, boss has phases, phase 2 reached and a death came after it', () => {
+    expect(getFailureAdvice(late(), phased, defs('shield-knight'), opts)).toContain(LINE);
+    expect(getFailureAdvice(late(), phased, defs('shield-knight'))).not.toContain(LINE);
+    expect(getFailureAdvice(late(), chief, defs('shield-knight'), opts)).not.toContain(LINE);
+    expect(getFailureAdvice({ ...late(), bossPhase: 1 }, phased, defs('shield-knight'), opts)).not.toContain(LINE);
+    expect(getFailureAdvice(late({ deaths: [death(20, 'attack')] }), phased, defs('shield-knight'), opts)).not.toContain(LINE);
+    expect(getFailureAdvice({ ...late(), phase2Time: null }, phased, defs('shield-knight'), opts)).not.toContain(LINE);
+  });
+  it('never names a formation', () => {
+    const text = getFailureAdvice(late(), phased, defs('shield-knight'), opts);
+    for (const f of FORMATIONS) expect(text).not.toContain(f.name);
   });
 });

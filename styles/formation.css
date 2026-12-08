@@ -1,0 +1,13 @@
+/* Result-screen formation section */
+.formation-report {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.15));
+  border-radius: 8px;
+  text-align: left;
+}
+.formation-report-title { margin: 0 0 6px; font-size: 1rem; }
+.formation-report-row + .formation-report-row { margin-top: 8px; }
+.formation-report-name { margin: 0 0 2px; font-weight: 700; }
+.formation-report ul { margin: 0; padding-left: 1.2em; }
+.formation-report-none { margin: 0; }

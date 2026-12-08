@@ -7,6 +7,7 @@ import { ROLE_LABEL } from '../../data/vocab.js';
 import { buildBattleReport } from '../../engine/result.js';
 import { assistsOffered } from '../../game/progression.js';
 import { clear, h } from '../dom.js';
+import { formationSection } from '../formation-view.js';
 import { portrait } from '../portrait.js';
 import { star3Breakdown } from '../view-models.js';
 
@@ -77,6 +78,7 @@ function winBody(params, boss, save) {
     summary
       ? h('div', { class: 'result-rewards' }, ...rewardLines(summary, save), ...unlockBlocks(summary))
       : h('div', { class: 'result-rewards' }, h('p', { class: 'reward-line', text: '👥 組隊討伐成功！太神啦！' })),
+    formationSection(params.result?.formation),
     chapterClear ? h('p', { class: 'chapter-clear', text: chapterClearMessage(boss.chapter) }) : null,
   ];
 }
@@ -88,6 +90,7 @@ function loseBody(params, save) {
     params.summary
       ? h('div', { class: 'result-rewards' }, h('p', { class: 'reward-line', text: `經驗 +${params.summary.xpGained}` }))
       : h('div', { class: 'result-rewards' }, h('p', { class: 'reward-line', text: '調整陣容或分工再挑戰一次！' })),
+    formationSection(params.result?.formation),
     params.advice ? h('p', { class: 'advice', text: params.advice }) : null,
     save && assistsOffered(lossStreak) ? h('p', { class: 'assist-hint', text: ASSIST_HINT }) : null,
   ];
