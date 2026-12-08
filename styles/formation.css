@@ -11,3 +11,36 @@
 .formation-report-name { margin: 0 0 2px; font-weight: 700; }
 .formation-report ul { margin: 0; padding-left: 1.2em; }
 .formation-report-none { margin: 0; }
+
+/* Formation picker (party screen, co-op lobby) */
+.formation-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: stretch;
+  margin-bottom: var(--space-3);
+}
+.formation-picker-title { flex: 1 0 100%; font-weight: 700; }
+.formation-option {
+  display: flex;
+  flex: 1 1 140px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+.formation-option.active { border-color: var(--color-accent, #ffb23e); }
+.formation-option-desc { font-size: var(--font-size-sm); font-weight: 400; }
+.formation-readout { flex-direction: column; gap: 2px; }
+
+/* Battle HUD: current formation, tucked into the corner of the boss row */
+.b-boss { position: relative; }
+.formation-tag {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: var(--font-size-sm);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.formation-tag.is-off { display: none; }

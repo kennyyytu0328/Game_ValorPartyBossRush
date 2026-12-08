@@ -1,6 +1,7 @@
 // WebRTC Co-op session manager built on PeerJS (Host-Authoritative star topology).
 // Runs purely in the browser (works on GitHub Pages; auto-uses LAN direct ICE on same Wi-Fi).
 import { COMBO_BY_ID } from '../data/combos.js';
+import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
 import { Peer } from './vendor/peerjs.js';
 import {
   PLAYER_COLORS,
@@ -210,7 +211,9 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     });
   }
 
-  function hostRoom({ name, bossId, partyIds, teamLevel = 1, attempt = 0 }) {
+  function hostRoom({
+    name, bossId, partyIds, teamLevel = 1, formationId = DEFAULT_FORMATION_ID, attempt = 0,
+  }) {
     leave(true);
     role = 'host';
     status = 'connecting';
@@ -254,6 +257,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
         assignments,
         status: 'lobby',
         hostTeamLevel: teamLevel,
+        formationId: FORMATION_BY_ID[formationId] ? formationId : DEFAULT_FORMATION_ID,
       };
       emit({ type: 'roomUpdate', state: snapshot() });
     });
@@ -268,7 +272,9 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
 
     p.on('error', (err) => {
       if (err?.type === 'unavailable-id' && attempt < 3) {
-        hostRoom({ name: myName, bossId, partyIds, teamLevel, attempt: attempt + 1 });
+        hostRoom({
+          name: myName, bossId, partyIds, teamLevel, formationId, attempt: attempt + 1,
+        });
         return;
       }
       clearTimer();
@@ -405,6 +411,12 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     hostSetBoss(bossId) {
       if (role !== 'host' || !room) return;
       room.bossId = bossId;
+      syncRoomToAll();
+    },
+
+    hostSetFormation(formationId) {
+      if (role !== 'host' || !room || !FORMATION_BY_ID[formationId]) return;
+      room.formationId = formationId;
       syncRoomToAll();
     },
 

@@ -2,6 +2,7 @@ import { HEROES, HERO_BY_ID } from '../data/heroes.js';
 import { BOSS_BY_ID } from '../data/bosses.js';
 import { ROLES, ROLE_ROW, ROLE_TARGET_PRIORITY } from '../data/vocab.js';
 import { GROWTH_PER_LEVEL, INSPIRE_PER_STACK } from '../data/progression.js';
+import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
 
 export const PARTY_SIZE = 5;
 
@@ -58,7 +59,16 @@ export function orderParty(partyIds) {
   return [...sorted, ...unknown];
 }
 
-export function buildBattleConfig({ save, bossId, partyIds, inspireStacks, seed }) {
+// 只接受均衡,或這個存檔已解鎖且確實存在的陣形;其餘一律當均衡
+export function resolveFormationId(save, formationId) {
+  if (typeof formationId !== 'string' || !FORMATION_BY_ID[formationId]) return DEFAULT_FORMATION_ID;
+  const owned = Array.isArray(save?.unlockedFormations) && save.unlockedFormations.includes(formationId);
+  return formationId === DEFAULT_FORMATION_ID || owned ? formationId : DEFAULT_FORMATION_ID;
+}
+
+export function buildBattleConfig({
+  save, bossId, partyIds, inspireStacks, seed, formationId = DEFAULT_FORMATION_ID,
+}) {
   const inspire = 1 + INSPIRE_PER_STACK * inspireStacks;
   const heroes = orderParty(partyIds).map((id) => {
     const def = HERO_BY_ID[id];
@@ -70,5 +80,7 @@ export function buildBattleConfig({ save, bossId, partyIds, inspireStacks, seed 
       skillLevels: [...save.heroes[id].skillLevels],
     };
   });
-  return { seed, heroes, boss: BOSS_BY_ID[bossId] };
+  return {
+    seed, heroes, boss: BOSS_BY_ID[bossId], formationId: resolveFormationId(save, formationId),
+  };
 }

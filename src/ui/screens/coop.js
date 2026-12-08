@@ -3,11 +3,12 @@ import { BOSSES, BOSS_BY_ID } from '../../data/bosses.js';
 import { activeCombosForParty, combosForHero } from '../../data/combos.js';
 import { HEROES, HERO_BY_ID } from '../../data/heroes.js';
 import { RESPONSE_LABEL, ROLE_LABEL, ROLE_ROW } from '../../data/vocab.js';
-import { PARTY_SIZE, usableLastParty } from '../../game/party.js';
+import { PARTY_SIZE, resolveFormationId, usableLastParty } from '../../game/party.js';
 import { isBossUnlocked } from '../../game/progression.js';
 import { createNewSave } from '../../save/schema.js';
 import { normalizeRoomCode } from '../../net/protocol.js';
 import { clear, h } from '../dom.js';
+import { formationPicker, formationReadout } from '../formation-view.js';
 import { portrait } from '../portrait.js';
 
 const NAME_STORAGE_KEY = 'vpbr_coop_name';
@@ -191,6 +192,7 @@ export function render(app, params = {}) {
       bossId: defaultBoss.id,
       partyIds,
       teamLevel: save.teamLevel,
+      formationId: resolveFormationId(save, save.lastFormation),
     });
   }
 
@@ -327,6 +329,17 @@ export function render(app, params = {}) {
       renderHeroTip(inspectedHeroId));
   }
 
+  // 房主用自己的存檔選陣形;房客只看房主的選擇(唯讀)
+  function renderFormation(st, hostSave) {
+    const { room, isHost } = st;
+    if (!isHost) return formationReadout(room.formationId);
+    return formationPicker({
+      save: hostSave,
+      selectedId: resolveFormationId(hostSave, room.formationId),
+      onSelect: (id) => coop.hostSetFormation(id),
+    });
+  }
+
   function renderHeroSlots(st, hostSave) {
     const { room, myId, isHost } = st;
     const playersById = new Map(room.players.map((p) => [p.id, p]));
@@ -410,6 +423,7 @@ export function render(app, params = {}) {
       app.navigate('battle', {
         bossId: room.bossId,
         partyIds: [...room.partyIds],
+        formationId: room.formationId,
         coopMode: 'host',
       });
     };
@@ -439,6 +453,7 @@ export function render(app, params = {}) {
         h('span', { class: 'dim', text: `線上隊友（${room.players.length}/5）：` }),
         ...playerChips),
       renderBossPicker(st, hostSave),
+      renderFormation(st, hostSave),
       renderHeroSlots(st, hostSave),
       footer);
   }

@@ -67,6 +67,8 @@ export function serializeState(state) {
     boss: bossRest,
     comboPrep: state.comboPrep ? { ...state.comboPrep } : null,
     log: state.log,
+    formationId: state.formationId,
+    formationSwitched: state.formationSwitched,
     outcome: state.outcome,
   };
 }
@@ -89,6 +91,8 @@ export function hydrateState(snap) {
     boss: { ...snap.boss, def: bossDef },
     comboPrep: snap.comboPrep ? { ...snap.comboPrep } : null,
     log: snap.log,
+    formationId: snap.formationId,
+    formationSwitched: snap.formationSwitched,
     outcome: snap.outcome,
   };
 }

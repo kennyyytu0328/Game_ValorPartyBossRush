@@ -380,6 +380,13 @@ function createRemoteLoop(app, getPaused) {
   };
 }
 
+// 記住這次選的陣形(只記房主/單人;房客的存檔不變)
+function rememberFormation(app, formationId) {
+  const save = app.state.save;
+  if (!save || app.state.slot === null || save.lastFormation === formationId) return;
+  app.updateSave((current) => ({ ...current, lastFormation: formationId }));
+}
+
 function createContext(app, boss, params) {
   const coopMode = params.coopMode ?? null;
   const save = app.state.save;
@@ -388,8 +395,9 @@ function createContext(app, boss, params) {
   const initial = coopMode === 'guest'
     ? hydrateState(params.initialSnap)
     : createBattle(buildBattleConfig({
-      save, bossId: boss.id, partyIds: params.partyIds, inspireStacks, seed: Math.floor(Date.now()),
+      save, bossId: boss.id, partyIds: params.partyIds, inspireStacks, seed: Math.floor(Date.now()), formationId: params.formationId,
     }));
+  if (coopMode !== 'guest') rememberFormation(app, initial.formationId);
   const ctx = {
     app, boss, save, coopMode, endTimer: null, view: null, loop: null, screenEl: null, stage: null,
     strong: resolveStrongFx(save?.settings?.strongFx ?? 'auto', prefersReducedMotion()),

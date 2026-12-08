@@ -3,8 +3,11 @@ import { activeCombosForParty, combosForHero } from '../../data/combos.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
 import { ROLES, ROLE_LABEL, ROLE_SHORT, RESPONSE_LABEL } from '../../data/vocab.js';
 import { INSPIRE_PER_STACK } from '../../data/progression.js';
-import { PARTY_SIZE, orderParty, usableLastParty } from '../../game/party.js';
+import {
+  PARTY_SIZE, orderParty, resolveFormationId, usableLastParty,
+} from '../../game/party.js';
 import { clear, h } from '../dom.js';
+import { formationPicker } from '../formation-view.js';
 import { portrait } from '../portrait.js';
 import { assistOptions, bossNameUnlocking, partyScreenModel } from '../view-models.js';
 import { createPartyShowcase } from '../3d/showcase.js';
@@ -130,6 +133,11 @@ function sidePanel(boss, model, state, assist, draw, start) {
     roleTipBox(state.lastClicked),
     state.hint ? h('p', { class: 'warn', text: state.hint }) : null,
     missing.length > 0 ? h('p', { class: 'warn', text: `這隊沒有人會${missing.join('、')},確定要這樣上場嗎?` }) : null,
+    formationPicker({
+      save: state.save,
+      selectedId: state.formationId,
+      onSelect: (id) => { state.formationId = id; draw(); },
+    }),
     assistPanel(assist, state, draw),
     model.canStart ? null : h('p', { class: 'dim', text: model.startBlockedText }),
     h('button', { class: 'btn btn-primary start-btn', text: '出發', disabled: !model.canStart, onClick: start }));
@@ -138,7 +146,15 @@ function sidePanel(boss, model, state, assist, draw, start) {
 export function render(app, params) {
   const boss = BOSS_BY_ID[params.bossId];
   const save = app.state.save;
-  const state = { selected: usableLastParty(save) ?? [], useInspire: true, useCoach: true, hint: '', lastClicked: null };
+  const state = {
+    save,
+    selected: usableLastParty(save) ?? [],
+    formationId: resolveFormationId(save, save.lastFormation),
+    useInspire: true,
+    useCoach: true,
+    hint: '',
+    lastClicked: null,
+  };
   const assist = assistOptions(save, params.bossId);
   const body = h('div', { class: 'party-body' });
 
@@ -157,6 +173,7 @@ export function render(app, params) {
   const start = () => app.navigate('battle', {
     bossId: boss.id,
     partyIds: [...state.selected],
+    formationId: state.formationId,
     useInspire: assist.offered && state.useInspire,
     useCoach: assist.offered && state.useCoach,
   });

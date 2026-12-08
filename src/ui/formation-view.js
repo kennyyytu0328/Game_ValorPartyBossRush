@@ -1,5 +1,6 @@
 // Formation report: what the chosen formation(s) actually did during the fight.
-import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
+import { DEFAULT_FORMATION_ID, FORMATIONS, FORMATION_BY_ID } from '../data/formations.js';
+import { formationsUnlocked } from '../game/progression.js';
 import { h } from './dom.js';
 
 const SEGMENT_LABELS = ['變身前', '變身後'];
@@ -50,4 +51,37 @@ export function formationSection(segments) {
       row.lines.length > 0
         ? h('ul', {}, ...row.lines.map((line) => h('li', { text: line })))
         : h('p', { class: 'formation-report-none dim', text: '沒有明顯的影響' }))));
+}
+
+// 戰前選陣形:沒解鎖任何陣形就整列不出現。readOnly 給房客看房主的選擇
+export function formationPicker({
+  save, selectedId, onSelect, readOnly = false,
+}) {
+  if (!formationsUnlocked(save)) return null;
+  const owned = new Set(save.unlockedFormations);
+  const options = FORMATIONS.filter((f) => f.id === DEFAULT_FORMATION_ID || owned.has(f.id));
+  return h('div', { class: 'formation-picker', attrs: { role: 'group', 'aria-label': '陣形' } },
+    h('span', { class: 'formation-picker-title', text: '陣形' }),
+    ...options.map((f) => h('button', {
+      class: `btn formation-option${f.id === selectedId ? ' active' : ''}`,
+      attrs: { 'aria-pressed': f.id === selectedId, 'data-formation': f.id },
+      disabled: readOnly,
+      onClick: readOnly ? undefined : () => onSelect(f.id),
+    }, h('strong', { text: f.name }), h('span', { class: 'formation-option-desc dim', text: f.desc }))));
+}
+
+// 房客大廳:只讀的房主陣形;網路來的 id 先對照表,不認得或是均衡就不顯示
+export function formationReadout(formationId) {
+  const def = typeof formationId === 'string' ? FORMATION_BY_ID[formationId] : null;
+  if (!def || def.id === DEFAULT_FORMATION_ID) return null;
+  return h('div', { class: 'formation-picker formation-readout' },
+    h('span', { class: 'formation-picker-title', text: '陣形(房主選擇)' }),
+    h('strong', { text: def.name }),
+    h('span', { class: 'formation-option-desc dim', text: def.desc }));
+}
+
+// 戰鬥 HUD 的小標籤文字;均衡或不認得的 id 回傳空字串
+export function formationLabelText(formationId) {
+  const def = typeof formationId === 'string' ? FORMATION_BY_ID[formationId] : null;
+  return def && def.id !== DEFAULT_FORMATION_ID ? def.name : '';
 }

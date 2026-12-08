@@ -204,6 +204,13 @@
     margin-top: auto;
   }
   .roster-combo-tag { font-size: var(--font-size-sm); }
+  .formation-option-desc,
+  .formation-tag { font-size: var(--font-size-md); }
+  .formation-option {
+    flex: 1 1 100px;
+    min-height: var(--touch-min);
+    padding: var(--space-1) var(--space-2);
+  }
 
   /* Very short phones: drop the 3D strip so the roster keeps its room. */
   @media (max-height: 370px) {

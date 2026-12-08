@@ -7,6 +7,7 @@ import { displayedBossTarget, getFocus } from '../../engine/targeting.js';
 import { canPlayerControlHero, comboControlForPlayer } from '../../net/protocol.js';
 import { clear, h } from '../dom.js';
 import { floatAnchor, floatFloor } from './float-anchor.js';
+import { formationLabelText } from '../formation-view.js';
 import { portrait } from '../portrait.js';
 
 const PERCENT = 100;
@@ -198,6 +199,7 @@ function paintStatuses(cache, key, row, unit) {
 // ---- Builders: each returns its element and records the nodes to patch on `v` ----
 function buildTop(v, { onPause, onSpeed }) {
   v.topName = h('strong', { class: 'boss-name' });
+  v.formationTag = h('span', { class: 'formation-tag is-off' });
   v.bossHp = makeBar('hp-bar boss-hp');
   v.bossShield = makeBar('shield-bar boss-shield is-off');
   v.pauseBtn = h('button', { class: 'btn ctl-btn', text: '暫停', onClick: () => onPause() });
@@ -206,7 +208,7 @@ function buildTop(v, { onPause, onSpeed }) {
     onClick: () => onSpeed(v.speedNow === SPEEDS[0] ? SPEEDS[1] : SPEEDS[0]),
   });
   v.topBar = h('div', { class: 'b-top' }, v.pauseBtn, v.speedBtn,
-    h('div', { class: 'b-boss' }, v.topName, h('div', { class: 'b-bars' }, v.bossHp.el, v.bossShield.el)));
+    h('div', { class: 'b-boss' }, v.topName, v.formationTag, h('div', { class: 'b-bars' }, v.bossHp.el, v.bossShield.el)));
   return v.topBar;
 }
 
@@ -288,6 +290,15 @@ function patchUnit(cache, view, unit, focusId, coachId = null) {
   if (shield) setBar(cache, `shv:${id}`, view.shield, shield.hp, unit.maxHp, `${Math.ceil(shield.hp)}`);
   paintStatuses(cache, `st:${id}`, view.statuses, unit);
   setClass(cache, `cls:${id}`, view.el, unitClass(unit, unit.side === 'enemy' && focusId === id, coachId === id));
+}
+
+function updateFormationTag(v, state) {
+  const text = formationLabelText(state.formationId);
+  const sig = `fm|${text}`;
+  if (v.cache.get('formation') === sig) return;
+  v.cache.set('formation', sig);
+  v.formationTag.textContent = text ? `陣形:${text}` : '';
+  v.formationTag.classList.toggle('is-off', !text);
 }
 
 function updateBossBar(v, state, focusId) {
@@ -583,6 +594,7 @@ export function createBattleView(handlers) {
     const focusId = extras.focusId ?? getFocus(state).id;
     const prompt = extras.coachPrompt;
     updateBossBar(v, state, focusId);
+    updateFormationTag(v, state);
     updateEnemies(v, state, focusId, handlers.onFocus, prompt?.kind === 'focus' ? prompt.enemyId : null, extras.scene3d);
     updateCast(v, state, extras.banner);
     updateHeroes(v, state, extras, displayedBossTarget(state)?.id ?? null);

@@ -24,7 +24,7 @@ export const TOUCH_MIN_PX = 44;
 
 // Buttons a thumb must hit: both sides at least TOUCH_MIN_PX.
 export const TOUCH_SELECTORS = [
-  '.ctl-btn', '.help-dot', '.skill-btn', '.combo-btn', '.start-btn', '.home-play-btn', '.chapter-tab', '.result-actions .btn',
+  '.ctl-btn', '.help-dot', '.skill-btn', '.combo-btn', '.start-btn', '.home-play-btn', '.chapter-tab', '.result-actions .btn', '.formation-option',
 ];
 
 // Floating battle text that must not sit under another element.

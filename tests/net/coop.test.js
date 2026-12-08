@@ -49,6 +49,22 @@ describe('net/protocol', () => {
     expect(hydrated.heroes.length).toBe(5);
   });
 
+  it('round-trips formationId, formationSwitched and the formation ledger', () => {
+    const state = makeSampleBattle('goblin-chief');
+    state.formationId = 'assault';
+    state.formationSwitched = true;
+    state.log.formation = [
+      { formationId: 'assault', from: 0, to: 30, damageBonus: 5 },
+      { formationId: 'renewal', from: 30, to: 60, healingBonus: 9 },
+    ];
+    state.log.phaseTimes = { 2: 30 };
+    const hydrated = hydrateState(JSON.parse(JSON.stringify(serializeState(state))));
+    expect(hydrated.formationId).toBe('assault');
+    expect(hydrated.formationSwitched).toBe(true);
+    expect(hydrated.log.formation).toEqual(state.log.formation);
+    expect(hydrated.log.phaseTimes).toEqual({ 2: 30 });
+  });
+
   it('keeps the seal status and statusExpiries through a JSON round trip', () => {
     const state = makeSampleBattle('void-mage');
     state.heroes[0].statuses.push({ kind: 'seal', value: 0, remaining: 5, cleansable: true });
@@ -366,6 +382,33 @@ describe('net/coop session', () => {
     expect(host.getState().room.players.length).toBe(1);
     expect(host.getState().room.assignments.cleric).toBeNull();
 
+    host.leave();
+  });
+  it('the host formation rides on room sync; unknown ids are ignored; guests cannot set it', async () => {
+    const MockPeer = createMockPeerNetwork();
+    const host = createCoopSession({ PeerClass: MockPeer });
+    const guest = createCoopSession({ PeerClass: MockPeer });
+    const partyIds = ['guardian', 'cleric', 'ranger', 'mage', 'assassin'];
+    host.hostRoom({ name: '房主', bossId: 'stone-golem', partyIds, teamLevel: 3, formationId: 'iron-wall' });
+    await flush();
+    expect(host.getState().room.formationId).toBe('iron-wall');
+    guest.joinRoom({ code: host.getState().room.code, name: '隊友' });
+    await flush();
+    expect(guest.getState().room.formationId).toBe('iron-wall');
+
+    host.hostSetFormation('assault');
+    await flush();
+    expect(guest.getState().room.formationId).toBe('assault');
+
+    host.hostSetFormation('toString');
+    host.hostSetFormation('nope');
+    await flush();
+    expect(host.getState().room.formationId).toBe('assault');
+
+    guest.hostSetFormation?.('renewal');
+    await flush();
+    expect(host.getState().room.formationId).toBe('assault');
+    expect(guest.getState().room.formationId).toBe('assault');
     host.leave();
   });
 });

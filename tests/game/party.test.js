@@ -50,3 +50,26 @@ describe('其他', () => {
     expect(boosted.heroes[0].atk).toBe(Math.round(base.heroes[0].atk * factor));
   });
 });
+
+describe('buildBattleConfig formationId', () => {
+  const base = { bossId: 'goblin-chief', partyIds: starters, inspireStacks: 0, seed: 1 };
+  const withFormations = (ids) => ({ ...save(), unlockedFormations: ids });
+
+  it('defaults to balanced', () => {
+    expect(party.buildBattleConfig({ save: save(), ...base }).formationId).toBe('balanced');
+  });
+  it('passes an unlocked formation through', () => {
+    const cfg = party.buildBattleConfig({ save: withFormations(['assault']), ...base, formationId: 'assault' });
+    expect(cfg.formationId).toBe('assault');
+  });
+  it('falls back to balanced for locked, unknown or inherited ids', () => {
+    for (const formationId of ['assault', 'nope', 'toString', '__proto__', 5, null]) {
+      const cfg = party.buildBattleConfig({ save: withFormations(['iron-wall']), ...base, formationId });
+      expect(cfg.formationId).toBe('balanced');
+    }
+  });
+  it('an id in the save list that no longer exists still falls back', () => {
+    const cfg = party.buildBattleConfig({ save: withFormations(['ghost']), ...base, formationId: 'ghost' });
+    expect(cfg.formationId).toBe('balanced');
+  });
+});

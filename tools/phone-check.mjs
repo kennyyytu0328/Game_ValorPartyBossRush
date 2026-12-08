@@ -55,7 +55,7 @@ function screenStates() {
   // Later in the fight the combo button is up: star-mage + frost-queen are a combo pair.
   states.push({ screen: 'battle', label: 'battle-combo', mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: COMBO_PARTY } }, settle: BATTLE_LATE_MS });
   // Phone only: the boss cast bar and the Skill Hints prompt, both forced on with their longest texts.
-  states.push({ screen: 'battle', label: 'battle-prompts', phoneOnly: true, forcePrompts: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party } }, settle: BATTLE_SETTLE_MS });
+  states.push({ screen: 'battle', label: 'battle-prompts', phoneOnly: true, forcePrompts: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party, formationId: 'iron-wall' } }, settle: BATTLE_SETTLE_MS });
   states.push({ screen: 'result', mount: { screen: 'result', losingBattle: { bossId: lastBoss.id, partyIds: party } } });
   return states.map((s) => ({ label: s.screen, settle: SETTLE_MS, ...s }));
 }
@@ -66,6 +66,7 @@ async function seedSlot(page, party) {
     const save = createNewSave(Date.now());
     for (const id of Object.keys(save.heroes)) save.heroes[id].unlocked = true;
     for (const id of Object.keys(save.bosses)) save.bosses[id] = { cleared: true, stars: [true, true, false], lossStreak: 0, attempts: 1 };
+    save.unlockedFormations = ['iron-wall', 'assault'];
     save.teamLevel = 20;
     save.lastParty = party;
     localStorage.setItem(key, JSON.stringify(save));
