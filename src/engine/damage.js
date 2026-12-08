@@ -1,7 +1,7 @@
 import { BOSS_ID, ENRAGE_STEP } from './constants.js';
 import { absorbWithBossShield } from './boss-shield.js';
 import { attackMultipliers, mitigationBonus, rollCrit } from './passives.js';
-import { formationMods, recordDelta, recordFormation } from './formation.js';
+import { NEUTRAL, formationMods, recordDelta, recordFormation } from './formation.js';
 import { closeAllStatusRecords } from './status-log.js';
 import { statusValue } from './statuses.js';
 import { findUnit } from './targeting.js';
@@ -150,10 +150,10 @@ function isHeroDealer(work, source, sourceIdOverride) {
 function formationDamage(work, { dealerIsHero, target, params, immune }) {
   const mods = formationMods(work);
   const plain = computeDamage(params);
-  const withMult = (mult, base) => (mult === 1 ? base : computeDamage({ ...params, multipliers: [...params.multipliers, mult] }));
-  const dealt = withMult(dealerIsHero ? mods.damageDealt : 1, plain);
-  const taken = target.side === 'hero' && mods.damageTaken !== 1
-    ? computeDamage({ ...params, multipliers: [...params.multipliers, dealerIsHero ? mods.damageDealt : 1, mods.damageTaken] })
+  const withMult = (mult, base) => (mult === NEUTRAL ? base : computeDamage({ ...params, multipliers: [...params.multipliers, mult] }));
+  const dealt = withMult(dealerIsHero ? mods.damageDealt : NEUTRAL, plain);
+  const taken = target.side === 'hero' && mods.damageTaken !== NEUTRAL
+    ? computeDamage({ ...params, multipliers: [...params.multipliers, dealerIsHero ? mods.damageDealt : NEUTRAL, mods.damageTaken] })
     : dealt;
   if (!immune) {
     recordDelta(work, dealt, plain, 'damageBonus', 'damageLost');

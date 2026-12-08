@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FORMATION_BY_ID, FORMATIONS } from '../../src/data/formations.js';
 import { createBattle } from '../../src/engine/state.js';
 import { applyHeal } from '../../src/engine/damage.js';
+import { canSwitchFormation } from '../../src/engine/formation.js';
 import { step } from '../../src/engine/step.js';
 import { bossDef, heroDef, run } from '../fixtures.js';
 
@@ -112,5 +113,100 @@ describe('formation engine layer', () => {
     expect(wall.state.log.formation[0].damageBlocked).toBe(damageTo(base.events, 'hero') - damageTo(wall.events, 'hero'));
     const assault = run(build({ formationId: 'assault', hero: tank }), 20);
     expect(assault.state.log.formation[0].damageBonus).toBe(damageTo(assault.events, 'boss') - damageTo(base.events, 'boss'));
+  });
+
+  it('ledger matches a same-seed balanced run with small heals', () => {
+    const TANK_HP = 100000;
+    const HURT_HP = 40000;
+    const healer = heroDef({
+      base: { hp: TANK_HP },
+      skills: [{ ...heroDef().skills[0], target: 'self', effects: [{ type: 'heal', percentMaxHp: 0.01 }] }, heroDef().skills[1]],
+    });
+    const at = { 1: [cast('hero', 0)], 9: [cast('hero', 0)], 17: [cast('hero', 0)] };
+    const go = (formationId) => {
+      const state = build({ formationId, hero: healer });
+      state.heroes[0].hp = HURT_HP;
+      return run(state, 20, at);
+    };
+    const healTotal = (events) => events.filter((e) => e.type === 'heal').reduce((sum, e) => sum + e.amount, 0);
+    const base = go('balanced');
+    const renewal = go('renewal');
+    const segment = renewal.state.log.formation[0];
+    expect(healTotal(base.events)).toBeGreaterThan(0);
+    expect(segment.healingBonus).toBe(healTotal(renewal.events) - healTotal(base.events));
+    expect(segment.damageLost).toBe(damageTo(base.events, 'boss', 'hero') - damageTo(renewal.events, 'boss', 'hero'));
+    expect(segment.damageLost).toBeGreaterThan(0);
+  });
+});
+
+const PHASE_RATIOS = [1, 0.5];
+const SET_ASSAULT = { type: 'setFormation', formationId: 'assault' };
+
+function phasedBattle(phases = PHASE_RATIOS) {
+  const boss = bossDef({ phases });
+  return build({ boss });
+}
+
+function inPhase2(state) {
+  const hurt = { ...state, enemies: state.enemies.map((e) => (e.id === 'boss' ? { ...e, hp: Math.floor(e.maxHp * 0.4) } : e)) };
+  const first = step(hurt, 0.1, []);
+  expect(first.state.boss.phase).toBe(2);
+  return first.state;
+}
+
+const changed = (events) => events.filter((e) => e.type === 'formationChanged');
+
+describe('setFormation command', () => {
+  const expectIgnored = (before, command) => {
+    const { state, events } = step(before, 0.1, [command]);
+    expect(changed(events)).toEqual([]);
+    expect(state.formationId).toBe(before.formationId);
+    expect(state.formationSwitched).toBe(before.formationSwitched);
+    expect(state.log.formation).toEqual(before.log.formation);
+  };
+
+  it('switch is refused before phase 2', () => {
+    const state = phasedBattle();
+    expect(canSwitchFormation(state)).toBe(false);
+    expectIgnored(state, SET_ASSAULT);
+  });
+
+  it('switch is refused on a boss without phases', () => {
+    const state = build();
+    expect(canSwitchFormation(state)).toBe(false);
+    expectIgnored(state, SET_ASSAULT);
+  });
+
+  it('switch is refused twice', () => {
+    const state = inPhase2(phasedBattle());
+    expect(canSwitchFormation(state)).toBe(true);
+    const once = step(state, 0.1, [SET_ASSAULT]).state;
+    expect(once.formationSwitched).toBe(true);
+    expectIgnored(once, { type: 'setFormation', formationId: 'renewal' });
+  });
+
+  it('unknown formation id is ignored', () => {
+    const state = inPhase2(phasedBattle());
+    expectIgnored(state, { type: 'setFormation', formationId: 'nope' });
+    expectIgnored(state, { type: 'setFormation' });
+  });
+
+  it('choosing the current formation uses the switch without splitting the ledger', () => {
+    const state = inPhase2(phasedBattle());
+    const { state: next, events } = step(state, 0.1, [{ type: 'setFormation', formationId: 'balanced' }]);
+    expect(changed(events)).toHaveLength(1);
+    expect(next.formationSwitched).toBe(true);
+    expect(next.log.formation).toHaveLength(1);
+  });
+
+  it('switch after phase 2 opens a new segment from that time and applies from the next tick', () => {
+    const state = inPhase2(phasedBattle());
+    const { state: next, events } = step(state, 0.1, [SET_ASSAULT]);
+    expect(changed(events)).toEqual([{ type: 'formationChanged', time: state.time, formationId: 'assault' }]);
+    expect(next.formationId).toBe('assault');
+    expect(next.formationSwitched).toBe(true);
+    expect(next.log.formation).toHaveLength(2);
+    expect(next.log.formation[1]).toMatchObject({ formationId: 'assault', from: state.time });
+    expect(next.log.formation[0].formationId).toBe('balanced');
   });
 });

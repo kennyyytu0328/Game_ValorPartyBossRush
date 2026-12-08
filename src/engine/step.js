@@ -5,7 +5,7 @@ import { tickBoss } from './boss.js';
 import { trackCleanseReadiness } from './status-log.js';
 import { tickBossShield } from './boss-shield.js';
 import { dealDamage } from './damage.js';
-import { formationMods, recordFormation } from './formation.js';
+import { applySetFormation, formationMods, recordFormation } from './formation.js';
 import { attackSpeed, onHeroAttack } from './passives.js';
 import {
   cancelComboPrep, castCombo, castSkill, prepCombo, tickComboPrep, tickCooldowns,
@@ -86,6 +86,7 @@ function applyCommands(work, commands, events) {
     if (command?.type === 'cast') events.push(...castSkill(work, command));
     if (command?.type === 'combo') events.push(...castCombo(work, command));
     if (command?.type === 'comboPrep') events.push(...prepCombo(work, command));
+    if (command?.type === 'setFormation') events.push(...applySetFormation(work, command.formationId));
     if (command?.type === 'comboCancel') events.push(...cancelComboPrep(work, command.comboId));
   }
 }

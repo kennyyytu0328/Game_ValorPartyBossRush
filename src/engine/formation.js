@@ -1,6 +1,6 @@
 import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
 
-const NEUTRAL = 1;
+export const NEUTRAL = 1;
 
 export function newSegment(formationId, from) {
   return {
@@ -31,4 +31,20 @@ export function recordDelta(work, withFormation, without, gainField, lossField) 
   const diff = withFormation - without;
   if (diff > 0) recordFormation(work, gainField, diff);
   else if (diff < 0) recordFormation(work, lossField, -diff);
+}
+
+// 魔王變身(階段 2 以後)才能換陣形,且整場只能換一次
+export function canSwitchFormation(state) {
+  return Boolean(state.boss.def.phases) && state.boss.phase >= 2 && !state.formationSwitched;
+}
+
+// 套用 setFormation 指令;不合規則就忽略。選目前的陣形也算用掉換陣機會,但帳不分段。
+export function applySetFormation(work, formationId) {
+  if (!FORMATION_BY_ID[formationId] || !canSwitchFormation(work)) return [];
+  work.formationSwitched = true;
+  if (formationId !== work.formationId) {
+    work.formationId = formationId;
+    work.log.formation = [...work.log.formation, newSegment(formationId, work.time)];
+  }
+  return [{ type: 'formationChanged', time: work.time, formationId }];
 }
