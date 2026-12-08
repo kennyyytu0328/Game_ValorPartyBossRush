@@ -48,3 +48,22 @@ export function addSceneLights(target, recipe, { shadowMapSize = 1024, shadowExt
 
   return { sun, rim, hemi };
 }
+
+// A recipe may carry `phase<N>` lighting overrides: { key?: {color, intensity}, fill?: {sky, ground, intensity},
+// rim?: {color, intensity} }. Returns the override for that phase, or null when the recipe has none.
+export function phaseLightingOverrides(recipe, phase) {
+  return recipe?.[`phase${phase}`] ?? null;
+}
+
+// Pushes the overridden values onto the lights from addSceneLights; anything not named stays as it was.
+export function applyLightingOverrides({ sun, rim, hemi }, overrides) {
+  if (!overrides) return;
+  const { key, fill, rim: rimOverride } = overrides;
+  if (key?.color !== undefined) sun.color.setHex(key.color);
+  if (key?.intensity !== undefined) sun.intensity = key.intensity;
+  if (fill?.sky !== undefined) hemi.color.setHex(fill.sky);
+  if (fill?.ground !== undefined) hemi.groundColor.setHex(fill.ground);
+  if (fill?.intensity !== undefined) hemi.intensity = fill.intensity;
+  if (rimOverride?.color !== undefined) rim.color.setHex(rimOverride.color);
+  if (rimOverride?.intensity !== undefined) rim.intensity = rimOverride.intensity;
+}

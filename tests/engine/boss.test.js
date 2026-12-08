@@ -268,3 +268,72 @@ describe('封印紀錄(log.statusRecords)', () => {
     expect(recordsOf([tank()])[0].time).toBeCloseTo(4, 0);
   });
 });
+
+describe('階段強化 phaseStats', () => {
+  const PHASE_ATK_MULT = 1.2;
+  const PHASE_INTERVAL = 1.9;
+  const BIG_HIT = 120;
+  const ambush = ability({ id: 'ambush', trigger: { type: 'interval', every: 15, first: 5 }, target: 'allHeroes' });
+  const rage = ability({ id: 'rage', phase: 2, castTime: 0, trigger: { type: 'interval', every: 15, first: 3 }, effects: [{ type: 'status', kind: 'haste', value: 0.1, duration: 99 }] });
+  const phased = () => boss([ambush, rage], {
+    phases: [1, 0.5],
+    base: { attackInterval: 999, atk: 100 },
+    phaseStats: { 2: { atkMult: PHASE_ATK_MULT, attackInterval: PHASE_INTERVAL } },
+  });
+  const striker = () => hero('n', { effects: [{ type: 'damage', power: BIG_HIT }] }, { base: { attackInterval: 999 } });
+
+  it('跨過 50% 時攻擊力與攻擊間隔更新一次,攻擊計時保留,第一階段計時凍結,第二階段招式觸發', () => {
+    const start = battle({ heroes: [tank(), striker()], boss: phased() });
+    const mid = run(start, 3.0);
+    const frozenTimer = mid.state.boss.timers.ambush;
+    const crossed = run(mid.state, 0.2, { 3.1: [cast('n')] });
+    const phaseEvents = crossed.events.filter((e) => e.type === 'phase');
+    expect(phaseEvents).toHaveLength(1);
+    const unit = crossed.state.enemies[0];
+    expect(unit.atk).toBe(Math.round(100 * PHASE_ATK_MULT));
+    expect(unit.attackInterval).toBe(PHASE_INTERVAL);
+    expect(unit.attackTimer).toBeGreaterThan(900);
+    const later = run(crossed.state, 4);
+    expect(later.state.enemies[0].atk).toBe(Math.round(100 * PHASE_ATK_MULT));
+    expect(later.state.boss.timers.ambush).toBe(crossed.state.boss.timers.ambush);
+    expect(crossed.state.boss.timers.ambush).toBeLessThan(frozenTimer + 1e-6);
+    expect(later.state.log.abilityUses.map((u) => u.abilityId)).toContain('rage');
+  });
+
+  it('沒有 phaseStats 的階段不改數值', () => {
+    const plain = boss([ambush, rage], { phases: [1, 0.5], base: { attackInterval: 999, atk: 100 } });
+    const { state } = run(battle({ heroes: [tank(), striker()], boss: plain }), 4, { 3.1: [cast('n')] });
+    expect(state.boss.phase).toBe(2);
+    expect(state.enemies[0].atk).toBe(100);
+    expect(state.enemies[0].attackInterval).toBe(999);
+  });
+
+  it('第一階段讀條中轉階段、被點名的英雄在讀條中倒下:讀條照常結算,只記活著的目標被打', () => {
+    const doomed = hero('d', {}, { role: 'mage', base: { hp: 400, attackInterval: 999 } });
+    const start = battle({ heroes: [tank(), doomed, striker()], boss: phased() });
+    const casting = run(start, 5.5);
+    expect(casting.state.boss.cast).toMatchObject({ abilityId: 'ambush' });
+    expect(casting.state.boss.cast.targetIds).toContain('d');
+    const crossed = run(casting.state, 0.2, { 5.6: [cast('n')] });
+    expect(crossed.state.boss.phase).toBe(2);
+    expect(crossed.state.boss.cast).not.toBeNull();
+    const killed = { ...crossed.state, heroes: crossed.state.heroes.map((h) => (h.id === 'd' ? { ...h, hp: 0, alive: false } : h)) };
+    const end = run(killed, 3);
+    expect(end.state.boss.cast).toBeNull();
+    const use = end.state.log.abilityUses.find((u) => u.abilityId === 'ambush');
+    expect(use).toMatchObject({ outcome: 'hit' });
+    expect(use.targetIds).toContain('d');
+    expect(end.state.heroes.find((h) => h.id === 't').hp).toBeLessThan(1000);
+  });
+});
+
+describe('star-3 immune 的傷害類型範圍', () => {
+  const support = (statusExtra) => hero('p', { target: 'allAllies', effects: [{ type: 'status', kind: 'immune', duration: 5, ...statusExtra }] }, { role: 'support', base: { attackInterval: 999 } });
+  const useWith = (statusExtra) => run(battle({ heroes: [tank(), support(statusExtra)], boss: boss([ability()]) }), 8.5, { 6: [cast('p')] }).state.log.abilityUses[0];
+  it('只對魔法無敵的英雄擋不住物理招式:記為 hit', () => {
+    expect(useWith({ damageType: 'magic' })).toMatchObject({ outcome: 'hit' });
+  });
+  it('對物理無敵的英雄擋得住物理招式', () => {
+    expect(useWith({ damageType: 'physical' })).toMatchObject({ outcome: 'mitigated', via: 'immune' });
+  });
+});

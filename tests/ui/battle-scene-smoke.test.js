@@ -84,6 +84,8 @@ describe('battle scene smoke (no WebGL)', () => {
     expect(() => battle.syncState(state, { focusId: 'boss', bossTargetId: state.heroes[0].id })).not.toThrow();
     expect(unitRoots(scene)).toHaveLength(1 + HERO_IDS.length + 1);
 
+    expect(() => battle.setPhase(2)).not.toThrow();
+
     const drawn = renderedScenes.length;
     expect(() => runFrame()).not.toThrow();
     expect(renderedScenes).toHaveLength(drawn + 1);

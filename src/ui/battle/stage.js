@@ -19,6 +19,7 @@ const SHARD_COUNT = 6;
 const VIGNETTE_BASE = 0.25;
 const VIGNETTE_RANGE = 0.6;
 const OPACITY_STEPS = 100;
+const PHASE_BANNER_MS = 3200;
 
 const zoneOf = (viewEl, name) => viewEl.querySelector(`[data-fx="${name}"]`);
 
@@ -142,6 +143,14 @@ export function createStage({ viewEl, audio, loop, strong, scene3d = null, now =
     return cue.kind !== 'ultimate' || Boolean(HERO_BY_ID[cue.heroId]);
   };
 
+  // The boss transformed: change the 3D scene's look and show its hint. Not tied to formations or pause.
+  function announcePhase(cue) {
+    scene3d?.setPhase(cue.phase);
+    if (!cue.hint) return;
+    const banner = h('div', { class: 'phase-banner', attrs: { role: 'status' } }, h('span', { class: 'phase-banner-text', text: cue.hint }));
+    flashNode(zoneOf(viewEl, 'arena'), banner, PHASE_BANNER_MS);
+  }
+
   function present(cues, state) {
     const ctx = {
       strong,
@@ -149,6 +158,10 @@ export function createStage({ viewEl, audio, loop, strong, scene3d = null, now =
       abilityDef: (id) => state.boss.def.abilities.find((a) => a.id === id),
     };
     for (const cue of cues) {
+      if (cue.kind === 'phase') {
+        announcePhase(cue);
+        continue;
+      }
       if (!isPlayable(cue, state)) continue;
       if (cue.kind === 'combo') announceCombo(cue.comboId);
       execute(planCue(cue, ctx), cue);

@@ -182,7 +182,7 @@ function whoText(targetIds = []) {
 
 function missText(use, healCounts) {
   if (use.outcome === 'healed' || use.miss === 'healNotCounted') return '補血不算,要用護盾或減傷';
-  if (use.miss === 'expired') return '護盾或減傷在打到前就消失了,要在讀條時再開';
+  if (use.miss === 'expired') return '護盾、減傷或無敵在打到前就消失了,要在讀條時再開';
   if (use.miss === 'otherTarget') {
     const names = (use.otherIds ?? []).map(heroName).join('、');
     return `${healCounts ? '護盾、減傷或補血' : '護盾或減傷'}給了${names},沒給到被盯上的人`;

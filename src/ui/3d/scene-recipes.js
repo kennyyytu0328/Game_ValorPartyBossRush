@@ -5,11 +5,17 @@
 
 const freezeKey = (key) => Object.freeze({ ...key, ...(key.position ? { position: Object.freeze([...key.position]) } : {}) });
 
+// Optional `phase2` lighting overrides (see phaseLightingOverrides in lighting.js): each part is frozen too.
+const freezeLightOverrides = (overrides) => Object.freeze(Object.fromEntries(
+  Object.entries(overrides).map(([part, value]) => [part, Object.freeze({ ...value })]),
+));
+
 const freezeRecipe = (recipe) => Object.freeze({
   ...recipe,
   key: freezeKey(recipe.key),
   fill: Object.freeze(recipe.fill),
   rim: Object.freeze(recipe.rim),
+  ...(recipe.phase2 ? { phase2: freezeLightOverrides(recipe.phase2) } : {}),
 });
 
 export const SCENE_RECIPES = Object.freeze({

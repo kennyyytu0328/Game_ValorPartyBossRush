@@ -220,6 +220,29 @@ function validatePhases(def, abilities) {
   return errors;
 }
 
+const isPhaseKey = (key, count) => /^\d+$/.test(key) && Number(key) >= 2 && Number(key) <= count;
+
+function phaseKeyErrors(label, table, count) {
+  if (table === undefined) return [];
+  if (!table || typeof table !== 'object' || Array.isArray(table)) return [`${label} 必須是物件`];
+  return Object.keys(table)
+    .filter((key) => !isPhaseKey(key, count))
+    .map((key) => `${label} 的階段 ${key} 必須介於 2 與階段數 ${count}`);
+}
+
+function validatePhaseExtras(def) {
+  const count = Array.isArray(def.phases) ? def.phases.length : 1;
+  const errors = [...phaseKeyErrors('phaseStats', def.phaseStats, count), ...phaseKeyErrors('phaseHints', def.phaseHints, count)];
+  for (const [key, stats] of Object.entries(def.phaseStats ?? {})) {
+    need(errors, isNum(stats?.atkMult) && stats.atkMult > 0, `phaseStats[${key}].atkMult 必須大於 0`);
+    need(errors, isNum(stats?.attackInterval) && stats.attackInterval > 0, `phaseStats[${key}].attackInterval 必須大於 0`);
+  }
+  for (const [key, hint] of Object.entries(def.phaseHints ?? {})) {
+    need(errors, isNonEmptyString(hint), `phaseHints[${key}] 不可為空`);
+  }
+  return errors;
+}
+
 function validateMinions(minions) {
   if (!minions || typeof minions !== 'object') return ['缺少 minions'];
   const errors = [];
@@ -311,7 +334,7 @@ export function validateBoss(def, heroIds) {
   need(errors, abilities.length > 0, '魔王至少要有一個招式');
   const minionIds = Object.keys(def.minions ?? {});
   abilities.forEach((a) => errors.push(...validateAbility(a, minionIds)));
-  errors.push(...validatePhases(def, abilities), ...validateMinions(def.minions), ...validateStar3(def.star3, abilities),
+  errors.push(...validatePhases(def, abilities), ...validatePhaseExtras(def), ...validateMinions(def.minions), ...validateStar3(def.star3, abilities),
     ...validateRewards(def.rewards, heroIds));
   return errors;
 }

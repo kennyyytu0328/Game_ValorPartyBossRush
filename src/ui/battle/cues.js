@@ -60,6 +60,8 @@ export function createCueTracker() {
         main.push(event.interrupted
           ? { kind: 'interrupted', abilityId: event.abilityId }
           : landingCue(event, state, castTargets));
+      } else if (event.type === 'phase') {
+        main.push({ kind: 'phase', phase: event.phase, hint: state.boss?.def?.phaseHints?.[event.phase] ?? null });
       } else if (event.type === 'abilityUsed') {
         main.push({ kind: 'instant', abilityId: event.abilityId });
       }

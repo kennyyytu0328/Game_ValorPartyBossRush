@@ -23,7 +23,7 @@ import { PROP_BUILDERS } from './props/index.js';
 import { buildLiquidShape } from './props/water.js';
 import { makeGroundRing, markerStyleFor, styleMarker } from './markers.js';
 import { applyBattleBackground } from './sky.js';
-import { addSceneLights } from './lighting.js';
+import { addSceneLights, applyLightingOverrides, phaseLightingOverrides } from './lighting.js';
 import { sceneRecipe } from './scene-recipes.js';
 import { buildProps, makeGroundDisc, stepProps } from './scenery-parts.js';
 import { FLOOR_Y } from './constants.js';
@@ -72,12 +72,12 @@ function addOuterFloor(root, material) {
 
 function buildSetting(scene, root, bossId, recipe, liquid) {
   applyBattleBackground(scene, recipe);
-  addSceneLights(root, recipe, { heroFill: true });
+  const lights = addSceneLights(root, recipe, { heroFill: true });
   root.add(makeGroundDisc(bossId));
   addOuterFloor(root, new MeshStandardMaterial({ map: createOuterFloorTexture(bossId, recipe), roughness: 1 }));
   const water = buildLiquidShape(liquid, recipe);
   root.add(water.group);
-  return { ringColor: recipe.ringColor, particleColor: recipe.particleColor, liquidTex: water.tex };
+  return { ringColor: recipe.ringColor, particleColor: recipe.particleColor, liquidTex: water.tex, lights };
 }
 
 // ---------------------------------------------------------------- shared update
@@ -95,7 +95,7 @@ function updateParticles(ambient, dt, time) {
 }
 
 // The object the battle scene drives: spell flashes, threat colour and the per-frame animation.
-function buildController({ root, spellLight, runeRing, runeRingMat, setting, liquid, anim, particles }) {
+function buildController({ root, recipe, spellLight, runeRing, runeRingMat, setting, liquid, anim, particles }) {
   let spellFlash = 0;
   return {
     root,
@@ -103,6 +103,9 @@ function buildController({ root, spellLight, runeRing, runeRingMat, setting, liq
       spellLight.color.setHex(colorHex);
       spellLight.intensity = intensity;
       spellFlash = intensity;
+    },
+    setPhase(phase) {
+      applyLightingOverrides(setting.lights, phaseLightingOverrides(recipe, phase));
     },
     setThreat(progress) {
       if (progress === null) {
@@ -152,7 +155,7 @@ export function buildArenaEnvironment(scene, bossId) {
 
   const particles = buildAmbientParticles(setting.particleColor, PARTICLE_COUNT);
   root.add(particles.points);
-  return buildController({ root, spellLight, runeRing, runeRingMat, setting, liquid, anim, particles });
+  return buildController({ root, recipe, spellLight, runeRing, runeRingMat, setting, liquid, anim, particles });
 }
 
 export { PROP_BUILDERS };

@@ -1,6 +1,7 @@
 import {
-  BOSS_ID, ENRAGE_INTERVAL, ENRAGE_START, TIMER_EPSILON,
+  BOSS_ID, DEFAULT_DAMAGE_TYPE, ENRAGE_INTERVAL, ENRAGE_START, TIMER_EPSILON,
 } from './constants.js';
+import { isImmune } from './damage.js';
 import { applyEffects } from './effects.js';
 import { hasStatus } from './statuses.js';
 import { findUnit, resolveAbilityTargets } from './targeting.js';
@@ -35,6 +36,15 @@ function isActive(work, ability) {
   return !work.boss.def.phases || (ability.phase ?? 1) === work.boss.phase;
 }
 
+// 進入階段 n 時套用 phaseStats[n]:atk 依基礎攻擊力重算(不疊加),攻擊間隔換新,攻擊計時保留
+function applyPhaseStats(work, phase) {
+  const stats = work.boss.def.phaseStats?.[phase];
+  if (!stats) return;
+  const boss = findUnit(work, BOSS_ID);
+  boss.atk = Math.round(work.boss.def.base.atk * stats.atkMult);
+  boss.attackInterval = stats.attackInterval;
+}
+
 // phases[0] 是階段 1 的起點(100%);血量比例低於 phases[n](n ≥ 1)時進入階段 n + 1,階段只增不減
 function tickPhase(work) {
   const { phases } = work.boss.def;
@@ -45,6 +55,7 @@ function tickPhase(work) {
   while (work.boss.phase < phases.length && ratio < phases[work.boss.phase]) {
     work.boss.phase += 1;
     work.log.phaseTimes = { ...work.log.phaseTimes, [work.boss.phase]: work.time };
+    applyPhaseStats(work, work.boss.phase);
     events.push({ type: 'phase', time: work.time, phase: work.boss.phase });
   }
   return events;
@@ -71,18 +82,25 @@ function tickTimers(work, dt) {
   work.boss.timers = timers;
 }
 
-const isImmune = (t) => hasStatus(t, 'immune');
-const isCovered = (t) => (t.shield !== null && t.shield.hp > 0) || hasStatus(t, 'mitigate') || isImmune(t);
+// 招式每個傷害效果的傷害類型(與 effects.js 相同:效果指定 > 魔王本身 > 預設)
+function damageTypesOf(work, ability) {
+  const own = findUnit(work, BOSS_ID).damageType ?? DEFAULT_DAMAGE_TYPE;
+  return (ability?.effects ?? []).filter((e) => e.type === 'damage').map((e) => e.damageType ?? own);
+}
+
+// 無敵要擋得住招式的每一種傷害類型,與傷害結算的無敵判定一致(限定類型的無敵不算擋住其他類型)
+const immuneTo = (t, types) => types.length > 0 && types.every((type) => isImmune(t, type));
+const isCovered = (t, types) => (t.shield !== null && t.shield.hp > 0) || hasStatus(t, 'mitigate') || immuneTo(t, types);
 
 // 全員無敵才記 immune;混合情況維持原本的 shield / mitigate 判斷
-function mitigatedVia(targets) {
-  if (targets.every(isImmune)) return 'immune';
+function mitigatedVia(targets, types) {
+  if (targets.every((t) => immuneTo(t, types))) return 'immune';
   return targets.every((t) => t.shield?.hp > 0) ? 'shield' : 'mitigate';
 }
 
-function isMitigated(effects, targets) {
+function isMitigated(effects, targets, types) {
   if (!effects.some((e) => e.type === 'damage') || targets.length === 0) return false;
-  return targets.every(isCovered);
+  return targets.every((t) => isCovered(t, types));
 }
 
 // 招式接受補血應對,且讀條中每個活著的目標都被技能補過
@@ -94,9 +112,9 @@ function isHealed(ability, targets, healedIds) {
 // 結算紀錄:接住的寫 via(shield / mitigate / immune / heal);沒接住的寫 miss —
 // expired:護盾或減傷在打到前消失;healNotCounted:補到了但這招不吃補血;
 // otherTarget:讀條中的護盾、減傷或補血只給到別人,otherIds 記下給了誰
-function missOf(ability, targets, cast) {
+function missOf(ability, targets, cast, types) {
   const covered = cast.coveredIds ?? [];
-  if (targets.some((t) => !isCovered(t) && covered.includes(t.id))) return { miss: 'expired' };
+  if (targets.some((t) => !isCovered(t, types) && covered.includes(t.id))) return { miss: 'expired' };
   const healed = cast.healedIds ?? [];
   if (!ability.responds?.includes('heal') && targets.some((t) => healed.includes(t.id))) return { miss: 'healNotCounted' };
   const otherIds = cast.otherIds ?? [];
@@ -105,12 +123,13 @@ function missOf(ability, targets, cast) {
 
 // targetIds 記讀條點名的全部目標(含讀條中倒下的),結算判定只看還活著的
 function abilityUse(work, ability, targetIds, targets, cast) {
+  const types = damageTypesOf(work, ability);
   const base = { abilityId: ability.id, time: work.time, targetIds: [...targetIds] };
-  if (isMitigated(ability.effects, targets)) {
-    return { ...base, outcome: 'mitigated', via: mitigatedVia(targets) };
+  if (isMitigated(ability.effects, targets, types)) {
+    return { ...base, outcome: 'mitigated', via: mitigatedVia(targets, types) };
   }
   if (isHealed(ability, targets, cast.healedIds ?? [])) return { ...base, outcome: 'healed', via: 'heal' };
-  return { ...base, outcome: 'hit', ...missOf(ability, targets, cast) };
+  return { ...base, outcome: 'hit', ...missOf(ability, targets, cast, types) };
 }
 
 // 結算招式:略過已倒下的目標,寫入 log.abilityUses
@@ -141,9 +160,10 @@ function startAbility(work, ability) {
 // 讀條倒數;歸零時結算
 function tickCast(work, dt) {
   const { cast } = work.boss;
+  const types = damageTypesOf(work, work.boss.def.abilities.find((a) => a.id === cast.abilityId));
   const covered = cast.targetIds.filter((id) => {
     const unit = findUnit(work, id);
-    return unit?.alive && isCovered(unit);
+    return unit?.alive && isCovered(unit, types);
   });
   cast.coveredIds = [...new Set([...(cast.coveredIds ?? []), ...covered])];
   cast.remaining -= dt;

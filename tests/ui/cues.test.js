@@ -68,4 +68,11 @@ describe('createCueTracker', () => {
     const landing = createCueTracker().read(result.events, result.state).find((c) => c.kind === 'landing');
     expect(landing).toEqual({ kind: 'landing', abilityId: 'smash', outcome: 'hit', damaging: true, targetIds: ['hero'] });
   });
+  it('phase 事件產生 phase cue,附上該階段的提示;沒有提示時 hint 為 null', () => {
+    const withHint = { ...state(), boss: { def: { abilities: [], phaseHints: { 2: '它變快了' } } } };
+    expect(createCueTracker().read([{ type: 'phase', time: 5, phase: 2 }], withHint))
+      .toEqual([{ kind: 'phase', phase: 2, hint: '它變快了' }]);
+    expect(createCueTracker().read([{ type: 'phase', time: 5, phase: 2 }], state()))
+      .toEqual([{ kind: 'phase', phase: 2, hint: null }]);
+  });
 });

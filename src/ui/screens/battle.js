@@ -291,7 +291,11 @@ function maybeShowSummonCard(ctx, events) {
 function presentStage(ctx, state, events) {
   const { cast } = state.boss;
   // Always read: the tracker must remember cast targets even on a frame we do not play.
-  const cues = ctx.tracker.read(events, state);
+  const all = ctx.tracker.read(events, state);
+  // The transform banner and the scene change show right away, even while the formation prompt has the loop paused.
+  const cues = all.filter((c) => c.kind !== 'phase');
+  const phaseCues = all.filter((c) => c.kind === 'phase');
+  if (phaseCues.length > 0) ctx.stage.present(phaseCues, state);
   // Paused (e.g. the summon notice card just opened): stay silent so no sound outlives halt(),
   // but keep the cues and play them on the next un-paused frame.
   if (ctx.loop.isPaused()) {

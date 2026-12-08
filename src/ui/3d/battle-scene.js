@@ -68,6 +68,7 @@ function createNoopScene() {
     playInterrupt() {},
     shake() {},
     setThreat() {},
+    setPhase() {},
     pulseUltimate() {},
     setPaused() {},
     projectUnit() { return null; },
@@ -415,6 +416,14 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
     env.setThreat(progress);
   }
 
+  // The boss transformed: apply the recipe's phase lighting and let the boss model change its look.
+  function setPhase(phase) {
+    if (disposed) return;
+    env.setPhase(phase);
+    const boss = [...units.values()].find((u) => u.kind === 'boss');
+    boss?.rig.root.userData.setPhase?.(phase);
+  }
+
   function playBlock(unitId) {
     if (disposed) return;
     const u = units.get(unitId);
@@ -527,6 +536,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
     playInterrupt,
     shake,
     setThreat,
+    setPhase,
     pulseUltimate,
     setPaused(isPaused) { paused = Boolean(isPaused); },
     projectUnit,

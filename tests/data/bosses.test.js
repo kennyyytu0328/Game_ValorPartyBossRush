@@ -163,3 +163,22 @@ describe('validateBoss 的陣形獎勵', () => {
     expect(validateBoss(boss, heroIds)).toEqual([]);
   });
 });
+
+describe('validateBoss 的 phaseStats 與 phaseHints', () => {
+  const twoPhase = () => ({ ...valid(), phases: [1, 0.5], phaseStats: { 2: { atkMult: 1.2, attackInterval: 1.9 } }, phaseHints: { 2: '魔王變強了' } });
+  it('合格的兩階段魔王沒有錯誤', () => {
+    expect(validateBoss(twoPhase(), heroIds)).toEqual([]);
+  });
+  it.each([
+    ['phaseStats 的階段超過階段數', (b) => { b.phaseStats = { 3: { atkMult: 1.2, attackInterval: 1.9 } }; }],
+    ['phaseStats 指向階段 1', (b) => { b.phaseStats = { 1: { atkMult: 1.2, attackInterval: 1.9 } }; }],
+    ['atkMult 不是正數', (b) => { b.phaseStats[2].atkMult = 0; }],
+    ['attackInterval 不是正數', (b) => { b.phaseStats[2].attackInterval = -1; }],
+    ['phaseHints 的階段超過階段數', (b) => { b.phaseHints = { 3: '提示' }; }],
+    ['phaseHints 是空字串', (b) => { b.phaseHints = { 2: '' }; }],
+    ['沒有 phases 卻有 phaseStats', (b) => { delete b.phases; }],
+  ])('%s 時回報錯誤', (_label, mutate) => {
+    const boss = twoPhase(); mutate(boss);
+    expect(validateBoss(boss, heroIds)).not.toEqual([]);
+  });
+});

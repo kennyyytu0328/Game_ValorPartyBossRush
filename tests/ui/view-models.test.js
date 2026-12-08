@@ -141,7 +141,7 @@ describe('star3Breakdown', () => {
   });
   it('沒接住時說明原因', () => {
     const text = (over) => star3Breakdown(won([ambush({ outcome: 'hit', ...over })]), assassin).lines[0].text;
-    expect(text({ miss: 'expired' })).toBe('第 1 次(13 秒)星輝詩人:被打中,護盾或減傷在打到前就消失了,要在讀條時再開');
+    expect(text({ miss: 'expired' })).toBe('第 1 次(13 秒)星輝詩人:被打中,護盾、減傷或無敵在打到前就消失了,要在讀條時再開');
     expect(text({ miss: 'otherTarget', otherIds: ['thunder-valkyrie'] })).toBe('第 1 次(13 秒)星輝詩人:被打中,護盾、減傷或補血給了雷霆女武神,沒給到被盯上的人');
     expect(text({})).toBe('第 1 次(13 秒)星輝詩人:被打中,讀條時沒有對被盯上的人用護盾、減傷或補血');
   });

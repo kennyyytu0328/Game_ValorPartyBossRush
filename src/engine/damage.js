@@ -117,7 +117,7 @@ function vulnerableMultiplier(target, damageType) {
   return 1 + best;
 }
 
-function isImmune(target, damageType) {
+export function isImmune(target, damageType) {
   return target.statuses.some((s) => s.kind === 'immune' && (!s.damageType || s.damageType === damageType));
 }
 
