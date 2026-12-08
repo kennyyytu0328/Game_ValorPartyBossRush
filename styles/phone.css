@@ -137,3 +137,18 @@
   .map .node-level { grid-area: level; justify-self: end; }
   .map .chapter-locked { flex: none; padding: 4px 8px; }
 }
+
+/* --- boss info: boss on the left, the info blocks scroll on the right --- */
+@media (max-height: 520px) {
+  .boss-info .info-grid {
+    flex: 1;
+    min-height: 0;
+  }
+  .boss-info .info-side { min-height: 0; }
+  .boss-info .info-main {
+    min-height: 0;
+    overflow-y: auto;
+    gap: var(--space-2);
+  }
+  .boss-info .info-block { padding: var(--space-2) var(--space-3); }
+}
