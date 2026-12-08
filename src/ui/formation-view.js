@@ -53,13 +53,19 @@ export function formationSection(segments) {
         : h('p', { class: 'formation-report-none dim', text: '沒有明顯的影響' }))));
 }
 
+// 均衡加上這個存檔已解鎖的陣形(依表上順序);沒解鎖任何陣形就是空陣列
+export function availableFormations(save) {
+  if (!formationsUnlocked(save)) return [];
+  const owned = new Set(save.unlockedFormations);
+  return FORMATIONS.filter((f) => f.id === DEFAULT_FORMATION_ID || owned.has(f.id));
+}
+
 // 戰前選陣形:沒解鎖任何陣形就整列不出現。readOnly 給房客看房主的選擇
 export function formationPicker({
   save, selectedId, onSelect, readOnly = false,
 }) {
-  if (!formationsUnlocked(save)) return null;
-  const owned = new Set(save.unlockedFormations);
-  const options = FORMATIONS.filter((f) => f.id === DEFAULT_FORMATION_ID || owned.has(f.id));
+  const options = availableFormations(save);
+  if (options.length === 0) return null;
   return h('div', { class: 'formation-picker', attrs: { role: 'group', 'aria-label': '陣形' } },
     h('span', { class: 'formation-picker-title', text: '陣形' }),
     ...options.map((f) => h('button', {
@@ -70,10 +76,10 @@ export function formationPicker({
     }, h('strong', { text: f.name }), h('span', { class: 'formation-option-desc dim', text: f.desc }))));
 }
 
-// 房客大廳:只讀的房主陣形;網路來的 id 先對照表,不認得或是均衡就不顯示
+// 房客大廳:只讀的房主陣形(含均衡);網路來的 id 先對照表,不認得或房主沒有陣形(null)就不顯示
 export function formationReadout(formationId) {
   const def = typeof formationId === 'string' ? FORMATION_BY_ID[formationId] : null;
-  if (!def || def.id === DEFAULT_FORMATION_ID) return null;
+  if (!def) return null;
   return h('div', { class: 'formation-picker formation-readout' },
     h('span', { class: 'formation-picker-title', text: '陣形(房主選擇)' }),
     h('strong', { text: def.name }),

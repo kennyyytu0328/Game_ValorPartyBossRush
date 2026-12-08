@@ -384,11 +384,12 @@ describe('net/coop session', () => {
 
     host.leave();
   });
-  it('the host formation rides on room sync; unknown ids are ignored; guests cannot set it', async () => {
+  it('the host formation rides on room sync; unknown or un-owned ids are ignored; guests cannot set it', async () => {
     const MockPeer = createMockPeerNetwork();
     const host = createCoopSession({ PeerClass: MockPeer });
     const guest = createCoopSession({ PeerClass: MockPeer });
     const partyIds = ['guardian', 'cleric', 'ranger', 'mage', 'assassin'];
+    const save = { unlockedFormations: ['iron-wall', 'assault'] };
     host.hostRoom({ name: '房主', bossId: 'stone-golem', partyIds, teamLevel: 3, formationId: 'iron-wall' });
     await flush();
     expect(host.getState().room.formationId).toBe('iron-wall');
@@ -396,19 +397,56 @@ describe('net/coop session', () => {
     await flush();
     expect(guest.getState().room.formationId).toBe('iron-wall');
 
-    host.hostSetFormation('assault');
+    host.hostSetFormation('assault', save);
     await flush();
     expect(guest.getState().room.formationId).toBe('assault');
 
-    host.hostSetFormation('toString');
-    host.hostSetFormation('nope');
+    host.hostSetFormation('toString', save);
+    host.hostSetFormation('nope', save);
     await flush();
     expect(host.getState().room.formationId).toBe('assault');
 
-    guest.hostSetFormation?.('renewal');
+    // an id the host's save does not own resolves like the battle does: to balanced
+    host.hostSetFormation('renewal', save);
+    await flush();
+    expect(host.getState().room.formationId).toBe('balanced');
+    expect(guest.getState().room.formationId).toBe('balanced');
+
+    host.hostSetFormation('assault', save);
+    guest.hostSetFormation?.('renewal', { unlockedFormations: ['renewal'] });
     await flush();
     expect(host.getState().room.formationId).toBe('assault');
     expect(guest.getState().room.formationId).toBe('assault');
+    host.leave();
+  });
+
+  it('a host without formations has room.formationId null, and picking one cannot change that', async () => {
+    const MockPeer = createMockPeerNetwork();
+    const host = createCoopSession({ PeerClass: MockPeer });
+    host.hostRoom({
+      name: '房主', bossId: 'stone-golem', partyIds: ['guardian', 'cleric', 'ranger', 'mage', 'assassin'], teamLevel: 1, formationId: null,
+    });
+    await flush();
+    expect(host.getState().room.formationId).toBeNull();
+    host.hostSetFormation('assault', { unlockedFormations: ['assault'] });
+    expect(host.getState().room.formationId).toBeNull();
+    host.leave();
+  });
+
+  it('a guest-sent setFormation battleCmd is dropped on the host and never reaches the engine', async () => {
+    const MockPeer = createMockPeerNetwork();
+    const host = createCoopSession({ PeerClass: MockPeer });
+    const guest = createCoopSession({ PeerClass: MockPeer });
+    host.hostRoom({ name: '房主', bossId: 'stone-golem', partyIds: ['guardian', 'cleric', 'ranger', 'mage', 'assassin'], teamLevel: 1 });
+    await flush();
+    guest.joinRoom({ code: host.getState().room.code, name: '隊友' });
+    await flush();
+    const received = [];
+    host.subscribe((ev) => { if (ev.type === 'remoteCmd') received.push(ev.cmd); });
+    guest.sendBattleCmd({ type: 'setFormation', formationId: 'assault' });
+    guest.sendBattleCmd({ type: 'cast', heroId: 'cleric', skillIndex: 0 });
+    await flush();
+    expect(received).toEqual([{ type: 'cast', heroId: 'cleric', skillIndex: 0 }]);
     host.leave();
   });
 });

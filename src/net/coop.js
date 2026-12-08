@@ -2,6 +2,7 @@
 // Runs purely in the browser (works on GitHub Pages; auto-uses LAN direct ICE on same Wi-Fi).
 import { COMBO_BY_ID } from '../data/combos.js';
 import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
+import { resolveFormationId } from '../game/party.js';
 import { Peer } from './vendor/peerjs.js';
 import {
   PLAYER_COLORS,
@@ -14,6 +15,8 @@ import {
 } from './protocol.js';
 
 const MAX_PLAYERS = 5;
+// Engine commands only the host's own UI may issue; a guest sending one is dropped.
+const HOST_ONLY_CMD = 'setFormation';
 const CONNECT_TIMEOUT_MS = 12000;
 const PEER_OPTIONS = {
   config: {
@@ -167,6 +170,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
 
     if (msg.type === 'battleCmd' && msg.cmd) {
       const { cmd } = msg;
+      if (cmd.type === HOST_ONLY_CMD) return;
       if (cmd.type === 'cast') {
         if (!canPlayerControlHero(room.assignments, pid, cmd.heroId, false)) return;
       } else if (cmd.type === 'combo' || cmd.type === 'comboPrep' || cmd.type === 'comboCancel') {
@@ -257,7 +261,8 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
         assignments,
         status: 'lobby',
         hostTeamLevel: teamLevel,
-        formationId: FORMATION_BY_ID[formationId] ? formationId : DEFAULT_FORMATION_ID,
+        // null = the host has no formations to offer (guests then show no readout at all)
+        formationId: formationId === null || FORMATION_BY_ID[formationId] ? formationId : DEFAULT_FORMATION_ID,
       };
       emit({ type: 'roomUpdate', state: snapshot() });
     });
@@ -414,9 +419,10 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
       syncRoomToAll();
     },
 
-    hostSetFormation(formationId) {
-      if (role !== 'host' || !room || !FORMATION_BY_ID[formationId]) return;
-      room.formationId = formationId;
+    // Resolved against the host's save, exactly as the battle will: an id the save does not own becomes balanced.
+    hostSetFormation(formationId, save) {
+      if (role !== 'host' || !room || room.formationId === null || !FORMATION_BY_ID[formationId]) return;
+      room.formationId = resolveFormationId(save, formationId);
       syncRoomToAll();
     },
 

@@ -19,6 +19,7 @@ import { evaluateStars } from '../../game/stars.js';
 import { h } from '../dom.js';
 import { createBattleView } from '../battle/render.js';
 import { playEvents } from '../battle/fx.js';
+import { maybeShowFormationPrompt, syncGuestWaitCard } from '../battle/formation-prompt.js';
 import { SUMMON_CARD_TEXT, showNoticeCard, showTutorial } from '../battle/tutorial.js';
 import {
   COACH_SLOW_FACTOR, COACH_SLOW_MAX_MS, MAX_FRAME_MS, createBattleLoop,
@@ -233,7 +234,7 @@ function makeInputHandlers(ctx, refresh) {
       refresh();
     },
     togglePause() {
-      if (ui.ended || ctx.coopMode === 'guest') return;
+      if (ui.ended || ctx.coopMode === 'guest' || ui.formationModal) return;
       if (ctx.loop.isPaused()) {
         ui.lastTick = null;
         ctx.loop.resume();
@@ -278,9 +279,12 @@ function maybeShowSummonCard(ctx, events) {
   ui.summonCardShown = true;
   loop.pause();
   ctx.stage.halt();
+  ui.noticeOpen = true;
   showNoticeCard(ctx.screenEl, SUMMON_CARD_TEXT, () => {
+    ui.noticeOpen = false;
     ui.lastTick = null;
-    loop.resume();
+    // the formation prompt can open in the same frame; it resumes the loop itself
+    if (!ui.formationModal) loop.resume();
   });
 }
 
@@ -330,6 +334,7 @@ function makeHandlers(ctx) {
       const used = events.filter((e) => e.type === 'abilityUsed').pop();
       if (used) ui.banner = { name: used.name, hint: used.hint, responds: used.responds, until: state.time + BANNER_SECONDS };
       maybeShowSummonCard(ctx, events);
+      maybeShowFormationPrompt(ctx, events, refresh);
       ui.prompt = coachOn ? getCoachPrompt(state) : null;
       ctx.coach.update(ui.prompt, frameMs);
       pruneQueues(ui, state);
@@ -408,7 +413,7 @@ function createContext(app, boss, params) {
     ui: {
       state: initial, banner: null, prompt: null, queued: new Set(), pendingFocus: null,
       speed: coopMode === 'guest' ? (params.initialSpeed ?? 1) : (save?.settings?.speed ?? 1),
-      ended: false, lastTick: null, summonCardShown: false,
+      ended: false, lastTick: null, summonCardShown: false, noticeOpen: false, formationModal: null, formationPromptShown: false,
     },
   };
   ctx.coach = createCoachControl((factor) => ctx.loop.setSlowFactor(factor));
@@ -503,11 +508,14 @@ export function render(app, params) {
         ctx.ui.speed = ev.speed;
         const nextState = hydrateState(ev.snap);
         if (nextState) on.onUpdate(nextState, ev.events);
+        syncGuestWaitCard(ctx, { paused: ev.paused, events: ev.events });
       } else if (ev.type === 'battleControl') {
         remotePaused = ev.paused;
         ctx.ui.speed = ev.speed;
+        syncGuestWaitCard(ctx, { paused: ev.paused });
         on.refresh();
       } else if (ev.type === 'battleEnd') {
+        syncGuestWaitCard(ctx, { close: true });
         ctx.ui.ended = true;
         ctx.endTimer = setTimeout(() => {
           app.navigate('result', {
@@ -520,8 +528,10 @@ export function render(app, params) {
           });
         }, RESULT_DELAY_MS);
       } else if (ev.type === 'returnToLobby') {
+        syncGuestWaitCard(ctx, { close: true });
         app.navigate('coop');
       } else if (ev.type === 'disconnected') {
+        syncGuestWaitCard(ctx, { close: true });
         app.toast(ev.text);
         app.navigate('coop');
       }

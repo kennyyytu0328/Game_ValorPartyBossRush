@@ -4,7 +4,7 @@ import { activeCombosForParty, combosForHero } from '../../data/combos.js';
 import { HEROES, HERO_BY_ID } from '../../data/heroes.js';
 import { RESPONSE_LABEL, ROLE_LABEL, ROLE_ROW } from '../../data/vocab.js';
 import { PARTY_SIZE, resolveFormationId, usableLastParty } from '../../game/party.js';
-import { isBossUnlocked } from '../../game/progression.js';
+import { formationsUnlocked, isBossUnlocked } from '../../game/progression.js';
 import { createNewSave } from '../../save/schema.js';
 import { normalizeRoomCode } from '../../net/protocol.js';
 import { clear, h } from '../dom.js';
@@ -192,7 +192,7 @@ export function render(app, params = {}) {
       bossId: defaultBoss.id,
       partyIds,
       teamLevel: save.teamLevel,
-      formationId: resolveFormationId(save, save.lastFormation),
+      formationId: formationsUnlocked(save) ? resolveFormationId(save, save.lastFormation) : null,
     });
   }
 
@@ -336,7 +336,7 @@ export function render(app, params = {}) {
     return formationPicker({
       save: hostSave,
       selectedId: resolveFormationId(hostSave, room.formationId),
-      onSelect: (id) => coop.hostSetFormation(id),
+      onSelect: (id) => coop.hostSetFormation(id, hostSave),
     });
   }
 

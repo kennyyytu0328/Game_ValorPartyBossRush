@@ -105,8 +105,11 @@ describe('formationReadout (guest view)', () => {
   it('shows the host formation name and desc', () => {
     expect(formationReadout('iron-wall').textContent).toContain('鐵壁陣');
   });
-  it('is null for balanced, unknown, inherited or non-string ids', () => {
-    for (const id of ['balanced', 'nope', 'toString', '__proto__', undefined, 7, null]) {
+  it('shows balanced too, so a guest can tell it from "no formations"', () => {
+    expect(formationReadout('balanced').textContent).toContain('均衡');
+  });
+  it('is null when the host offers none (null) or the id is unknown, inherited or not a string', () => {
+    for (const id of ['nope', 'toString', '__proto__', undefined, 7, null]) {
       expect(formationReadout(id)).toBeNull();
     }
   });

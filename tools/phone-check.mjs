@@ -56,6 +56,8 @@ function screenStates() {
   states.push({ screen: 'battle', label: 'battle-combo', mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: COMBO_PARTY } }, settle: BATTLE_LATE_MS });
   // Phone only: the boss cast bar and the Skill Hints prompt, both forced on with their longest texts.
   states.push({ screen: 'battle', label: 'battle-prompts', phoneOnly: true, forcePrompts: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party, formationId: 'iron-wall' } }, settle: BATTLE_SETTLE_MS });
+  // Phone only: the phase-2 formation prompt opened over a running battle with all four formations on offer.
+  states.push({ screen: 'battle', label: 'battle-formation-prompt', phoneOnly: true, formationPrompt: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party } }, settle: BATTLE_SETTLE_MS });
   states.push({ screen: 'result', mount: { screen: 'result', losingBattle: { bossId: lastBoss.id, partyIds: party } } });
   return states.map((s) => ({ label: s.screen, settle: SETTLE_MS, ...s }));
 }
@@ -111,6 +113,13 @@ async function mountInPage({ slot, screen, params, fakeLobby, losingBattle }) {
   const { summary } = applyBattleResult(app.state.save, boss, result, stars, Date.now());
   const advice = getFailureAdvice(result, boss, result.partyIds.map((id) => HERO_BY_ID[id]));
   app.navigate('result', { bossId: boss.id, result, stars, summary, advice, coopMode: null });
+}
+
+// Runs in the page: the same card battle.js opens when the boss transforms, with every formation on offer.
+async function openFormationPrompt() {
+  const { showFormationPrompt } = await import('./src/ui/battle/formation-prompt.js');
+  const { FORMATIONS } = await import('./src/data/formations.js');
+  showFormationPrompt(document.querySelector('.battle-screen'), { options: FORMATIONS, currentId: FORMATIONS[0].id, onPick: () => {} });
 }
 
 // Runs in the page: layout measurements for findViolations.
@@ -224,6 +233,7 @@ async function openState(page, base, state) {
   await page.evaluate(mountInPage, { slot: SLOT, ...state.mount });
   if (state.click) await page.click(state.click);
   await page.waitForTimeout(state.settle);
+  if (state.formationPrompt) await page.evaluate(openFormationPrompt);
 }
 
 async function runView(browser, view, opts, mobile) {

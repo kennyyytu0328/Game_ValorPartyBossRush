@@ -11,6 +11,7 @@ class FakeNode {
     this.disabled = false;
     this.style = {};
     this.ownText = '';
+    this.removed = false;
   }
 
   set textContent(value) { this.children = []; this.ownText = String(value); }
@@ -24,6 +25,8 @@ class FakeNode {
   addEventListener(type, fn) { this.listeners[type] = fn; }
 
   click() { this.listeners.click?.(); }
+
+  remove() { this.removed = true; }
 
   all(predicate, out = []) {
     for (const child of this.children) {
