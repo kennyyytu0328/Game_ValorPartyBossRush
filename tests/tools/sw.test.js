@@ -51,12 +51,8 @@ describe('swVersion', () => {
 
 describe('sw.js', () => {
   it('repo 裡的 sw.js 是最新產物', async () => {
-    const committed = readFileSync(join(ROOT, 'sw.js'), 'utf8').replace(/
-/g, '
-'); // git may check out CRLF on Windows
-    expect(committed, 'sw.js 過期:請執行 npm run sw').toBe((await buildSw(ROOT)).replace(/
-/g, '
-'));
+    const committed = readFileSync(join(ROOT, 'sw.js'), 'utf8').replace(/\r\n/g, '\n'); // git may check out CRLF on Windows
+    expect(committed, 'sw.js 過期:請執行 npm run sw').toBe((await buildSw(ROOT)).replace(/\r\n/g, '\n'));
   });
 });
 
