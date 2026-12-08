@@ -1,0 +1,105 @@
+// Rules for the phone layout checker (tools/phone-check.mjs). Pure data and functions, no browser.
+
+export const PHONE_VIEWS = [
+  { name: 'a52s', width: 915, height: 412, required: true },
+  { name: 'a52s-zoom', width: 853, height: 384, required: true },
+  { name: 'iphone-14', width: 844, height: 390, required: true },
+  { name: 'iphone-se', width: 667, height: 375, required: true },
+  { name: 'small-android', width: 740, height: 360, required: false },
+];
+
+export const DESKTOP_VIEWS = [
+  { name: 'laptop', width: 1366, height: 768, required: true },
+  { name: 'tablet', width: 1024, height: 768, required: true },
+  { name: 'h685', width: 1366, height: 685, required: true },
+  { name: 'h640', width: 1366, height: 640, required: true },
+  { name: 'h595', width: 1366, height: 595, required: true },
+  { name: 'h548', width: 1366, height: 548, required: true },
+];
+
+export const MIN_TEXT_PX = 14;
+export const MIN_SMALL_TEXT_PX = 12;
+const RECT_TOLERANCE_PX = 1;
+
+// Tags, badges and bar numbers may use the small floor.
+export const SMALL_TEXT_SELECTORS = [
+  '.sk-badges', '.sk-badges *', '.sk-note', '.bar-text', '.cast-badge', '.cast-secs',
+  '.role-short', '.pick-mark', '.roster-combo-tag', '.roster-combo-tag *', '.showcase-badge',
+  '.node-stars', '.node-stage', '.home-badge', '.rec-pill', '.lock-text', '.combo-note',
+];
+
+// Names that must never be cut off.
+export const NAME_SELECTORS = [
+  '.sk-name', '.boss-name', '.node-name', '.hero-tab-name', '.combo-title', '.cast-name',
+];
+
+// `primary`: buttons that must stay inside the viewport on that screen.
+export const SCREENS = [
+  { id: 'home', primary: ['.home-play-btn', '.home-coop-btn'] },
+  { id: 'saves', primary: ['.home-slots-head .btn'] },
+  { id: 'heroes', primary: ['.heroes .screen-head .btn'] },
+  { id: 'settings', primary: ['.settings .screen-head .btn'] },
+  { id: 'coop', primary: ['.coop-screen .screen-head .btn', '.coop-start-btn'] },
+  { id: 'map', primary: ['.map-bar .btn', '.chapter-tab', '.node-card'] },
+  { id: 'info', primary: ['.boss-info .screen-head .btn'] },
+  { id: 'party', primary: ['.party .screen-head .btn', '.start-btn'] },
+  { id: 'battle', primary: ['.ctl-btn', '.skill-btn'] },
+  { id: 'result', primary: ['.result-actions .btn'] },
+];
+
+function violation(m, view, kind, detail) {
+  return { screen: m.screen, view: view.name, kind, detail };
+}
+
+function inViewport(rect, page) {
+  return rect.top >= 0 && rect.left >= 0 && rect.bottom <= page.vh && rect.right <= page.vw;
+}
+
+export function findViolations(m, view) {
+  const { page } = m;
+  const out = [];
+  if (page.scrollWidth > page.vw || page.scrollHeight > page.vh) {
+    out.push(violation(m, view, 'page-overflow',
+      `page ${page.scrollWidth}×${page.scrollHeight} > viewport ${page.vw}×${page.vh}`));
+  }
+  for (const el of m.wideElements) {
+    if (el.scrollWidth > el.clientWidth) {
+      out.push(violation(m, view, 'h-scroll', `${el.selector} ${el.scrollWidth} > ${el.clientWidth}`));
+    }
+  }
+  for (const t of m.texts) {
+    const floor = t.small ? MIN_SMALL_TEXT_PX : MIN_TEXT_PX;
+    if (t.fontSize < floor) out.push(violation(m, view, 'font', `${t.selector} ${t.fontSize}px < ${floor}px`));
+  }
+  for (const n of m.names) {
+    if (n.scrollWidth > n.clientWidth) {
+      out.push(violation(m, view, 'truncated', `${n.selector} ${n.scrollWidth} > ${n.clientWidth}`));
+    }
+  }
+  for (const p of m.primaries) {
+    if (!p.rect || !inViewport(p.rect, page)) {
+      out.push(violation(m, view, 'primary-offscreen',
+        p.rect ? `${p.selector} bottom ${Math.round(p.rect.bottom)} right ${Math.round(p.rect.right)}` : `${p.selector} missing`));
+    }
+  }
+  return out;
+}
+
+export function longestNameParty(heroes) {
+  return [...heroes]
+    .sort((a, b) => [...b.name].length - [...a.name].length || a.id.localeCompare(b.id))
+    .slice(0, 5)
+    .map((h) => h.id);
+}
+
+const RECT_KEYS = ['x', 'y', 'w', 'h'];
+
+export function diffRects(before, after) {
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort();
+  return keys.filter((key) => {
+    const a = before[key];
+    const b = after[key];
+    if (!a || !b) return true;
+    return RECT_KEYS.some((k) => Math.abs(a[k] - b[k]) > RECT_TOLERANCE_PX);
+  });
+}
