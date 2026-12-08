@@ -47,6 +47,7 @@ Up to **5 players** can team up in real time directly on GitHub Pages — no bac
 - Low-frustration design: losing still gives experience, and the result screen explains what went wrong. After 3 losses in a row to the same boss you can turn on Inspire (鼓舞) and Skill Hints (技能提醒).
 - Settings (設定) let you change the sound volume, turn off strong effects (screen shake, flashes, ultimate cut-ins), and have attack skills cast automatically.
 - 3 save slots, with a save code for moving progress between devices.
+- Installable on phones (Add to Home screen): a landscape phone layout with no page scrolling, and solo play works offline once the game has been opened.
 
 The characters, bosses, 3D textures and sounds are all original and generated in code (procedural 3D textures, inline SVG portraits, Web Audio SFX & dynamic battle BGM).
 
