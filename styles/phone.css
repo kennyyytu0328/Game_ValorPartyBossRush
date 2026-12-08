@@ -10,3 +10,85 @@
     overflow: hidden;
   }
 }
+
+/* --- screen frame: head stays put, the screen body fills the rest --- */
+@media (max-height: 520px) {
+  .screen-host { height: 100%; }
+  .screen:is(.heroes, .settings, .coop-screen, .result, .map, .boss-info, .party) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  .screen:is(.heroes, .settings, .coop-screen, .boss-info, .party) > .screen-head {
+    flex: none;
+    margin-bottom: var(--space-2);
+  }
+}
+
+/* --- heroes: hero list and hero detail each scroll inside their own column --- */
+@media (max-height: 520px) {
+  .heroes-grid {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+  .hero-list { max-height: none; min-height: 0; }
+  .hero-detail { min-height: 0; overflow-y: auto; }
+  .drag-hint { font-size: var(--font-size-md); }
+}
+
+/* --- settings: the two panel columns scroll as one box --- */
+@media (max-height: 520px) {
+  .settings .panel-grid {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+/* --- co-op: the lobby scrolls, the start bar stays pinned to the bottom --- */
+@media (max-height: 520px) {
+  .coop-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .coop-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+  }
+  .coop-boss-brief,
+  .coop-combo-hint { font-size: var(--font-size-md); }
+}
+
+/* --- result: summary card and combat report each fit their column --- */
+@media (max-height: 520px) {
+  .result.has-report {
+    align-items: stretch;
+    padding-top: 0;
+  }
+  .result-layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
+  .result.has-report .result-actions {
+    position: sticky;
+    bottom: 0;
+    margin-top: auto;
+    padding-top: var(--space-2);
+    background: var(--card-b);
+  }
+  .result.has-report .result-card,
+  .report-panel {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .result.has-report .star-cond,
+  .result.has-report .star3-log li,
+  .report-sub,
+  .report-totals { font-size: var(--font-size-md); }
+  .award-badge { font-size: var(--font-size-sm); }
+}

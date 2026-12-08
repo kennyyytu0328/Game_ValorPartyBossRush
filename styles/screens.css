@@ -939,11 +939,11 @@
   }
   .home-badge { margin-bottom: 2px; padding: 1px 8px; font-size: 12px; }
   .game-title, .home-title { font-size: 24px; margin-bottom: 2px; }
-  .home-tagline { font-size: 12px; }
+  .home-tagline { font-size: 14px; }
   .home-actions { gap: 8px; }
   .home-play-btn { min-width: 160px; padding: 6px 18px; font-size: 15px; }
-  .home-sub-btn { min-width: 106px; font-size: 12px; }
-  .home-save-hint { margin-top: 4px; font-size: 12px; }
+  .home-sub-btn { min-width: 106px; font-size: 14px; }
+  .home-save-hint { margin-top: 4px; font-size: 14px; }
   .slot-row { gap: 10px; }
   .slot-card { min-height: 165px; padding: 10px; }
 
@@ -977,7 +977,7 @@
   .heroes-grid { grid-template-columns: 175px 1fr; gap: 10px; }
   .hero-list { max-height: calc(100dvh - 140px); gap: 4px; }
   .turntable-3d-box { width: 110px; height: 110px; }
-  .role-desc { font-size: 12px; margin: 3px 0; }
+  .role-desc { font-size: 14px; margin: 3px 0; }
   .skill-card { padding: 8px; gap: 4px; }
 }
 

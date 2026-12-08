@@ -26,6 +26,7 @@ export const SMALL_TEXT_SELECTORS = [
   '.sk-badges', '.sk-badges *', '.sk-note', '.bar-text', '.cast-badge', '.cast-secs',
   '.role-short', '.pick-mark', '.roster-combo-tag', '.roster-combo-tag *', '.showcase-badge',
   '.node-stars', '.node-stage', '.home-badge', '.rec-pill', '.lock-text', '.combo-note',
+  '.role-tag', '.skill-tag', '.stat-label', '.award-badge', '.report-role', '.coop-owner-pill', '.coop-hero-role',
 ];
 
 // Names that must never be cut off.
@@ -77,9 +78,9 @@ export function findViolations(m, view) {
     }
   }
   for (const p of m.primaries) {
-    if (!p.rect || !inViewport(p.rect, page)) {
-      out.push(violation(m, view, 'primary-offscreen',
-        p.rect ? `${p.selector} bottom ${Math.round(p.rect.bottom)} right ${Math.round(p.rect.right)}` : `${p.selector} missing`));
+    if (!p.rect || p.clipped || !inViewport(p.rect, page)) {
+      const where = p.clipped ? 'clipped by a scroll box' : `bottom ${Math.round(p.rect?.bottom)} right ${Math.round(p.rect?.right)}`;
+      out.push(violation(m, view, 'primary-offscreen', p.rect ? `${p.selector} ${where}` : `${p.selector} missing`));
     }
   }
   return out;

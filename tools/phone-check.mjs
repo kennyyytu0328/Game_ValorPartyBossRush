@@ -1,5 +1,5 @@
 // Phone layout checker: opens every screen at phone sizes and reports layout violations.
-// Usage: npm run phone-check -- [--views phone|desktop] [--base URL] [--dump file.json] [--compare before.json] [--shots dir]
+// Usage: npm run phone-check -- [--views phone|desktop] [--screens home,map,...] [--base URL] [--dump file.json] [--compare before.json] [--shots dir]
 // Needs the dev server (npm run dev) and a local Chrome.
 import { chromium } from 'playwright';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -21,7 +21,7 @@ const PHONE_DPR = 2.625;
 const DESKTOP_IGNORE = ['.unit', '.fx-layer', '.bar-fill', '.bar-text', '.cast-box', '.coach-text', '.banner-box', '.overlay-host', 'canvas'];
 
 function parseArgs(argv) {
-  const opts = { views: 'phone', base: 'http://127.0.0.1:5173/', dump: null, compare: null, shots: null };
+  const opts = { views: 'phone', base: 'http://127.0.0.1:5173/', dump: null, compare: null, shots: null, screens: null };
   for (let i = 0; i < argv.length; i += 1) {
     const key = argv[i].replace(/^--/, '');
     if (key in opts) { opts[key] = argv[i + 1]; i += 1; }
@@ -103,6 +103,8 @@ async function mountInPage({ slot, screen, params, fakeLobby, losingBattle }) {
 // Runs in the page: layout measurements for findViolations.
 function measureInPage({ smallSel, nameSel, primarySel, screen }) {
   const d = document.scrollingElement;
+  // #app hides overflow on phones, so clipped content shows up as #app scroll size, not page scroll size.
+  const app = document.getElementById('app');
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
@@ -126,10 +128,18 @@ function measureInPage({ smallSel, nameSel, primarySel, screen }) {
     if (!els.length) return [{ selector: s, rect: null }];
     return els.map((el) => {
       const r = el.getBoundingClientRect();
-      return { selector: `${s} "${el.textContent.replace(/\s+/g, " ").trim().slice(0, 8)}"`, rect: { top: r.top, left: r.left, bottom: r.bottom, right: r.right } };
+      // Clipped when any ancestor that hides or scrolls overflow cuts off part of the button.
+      let clipped = false;
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        const cs = getComputedStyle(a);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const c = a.getBoundingClientRect();
+        if (r.top < c.top - 1 || r.bottom > c.bottom + 1 || r.left < c.left - 1 || r.right > c.right + 1) { clipped = true; break; }
+      }
+      return { selector: `${s} "${el.textContent.replace(/\s+/g, " ").trim().slice(0, 8)}"`, rect: { top: r.top, left: r.left, bottom: r.bottom, right: r.right }, clipped };
     });
   });
-  return { screen, page: { scrollWidth: d.scrollWidth, scrollHeight: d.scrollHeight, vw: innerWidth, vh: innerHeight }, wideElements, texts, names, primaries };
+  return { screen, page: { scrollWidth: Math.max(d.scrollWidth, app.scrollWidth), scrollHeight: Math.max(d.scrollHeight, app.scrollHeight), vw: innerWidth, vh: innerHeight }, wideElements, texts, names, primaries };
 }
 
 // Runs in the page: rect of every visible element, keyed by its DOM path.
@@ -167,7 +177,8 @@ async function runView(browser, view, opts, mobile) {
   await seedSlot(page, longestNameParty(HEROES));
   const violations = [];
   const rects = {};
-  for (const state of screenStates()) {
+  const only = opts.screens ? opts.screens.split(',') : null;
+  for (const state of screenStates().filter((s) => !only || only.includes(s.screen))) {
     await openState(page, opts.base, state);
     if (opts.shots) await page.screenshot({ path: join(opts.shots, `${view.name}-${state.label}.png`) });
     if (mobile) {

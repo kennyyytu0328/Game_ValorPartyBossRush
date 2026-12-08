@@ -62,6 +62,11 @@ describe('手機版面檢查規則', () => {
     expect(kinds(findViolations(missing, VIEW))).toEqual(['primary-offscreen']);
   });
 
+  it('主要按鈕被捲動區塊切掉一部分也算 primary-offscreen', () => {
+    const clipped = measurement({ primaries: [{ selector: '.go', rect: { top: 300, left: 10, bottom: 350, right: 200 }, clipped: true }] });
+    expect(kinds(findViolations(clipped, VIEW))).toEqual(['primary-offscreen']);
+  });
+
   it('違規帶有畫面與尺寸名稱', () => {
     const [v] = findViolations(measurement({ names: [{ selector: '.n', scrollWidth: 9, clientWidth: 8 }] }), VIEW);
     expect(v.screen).toBe('map');
