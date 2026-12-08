@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { HEROES } from '../../src/data/heroes.js';
 import {
-  PHONE_VIEWS, DESKTOP_VIEWS, SCREENS, findViolations, longestNameParty, diffRects,
+  PHONE_VIEWS, DESKTOP_VIEWS, SCREENS, findViolations, longestNameParty, diffRects, TOUCH_MIN_PX,
 } from '../../tools/phone-check-rules.mjs';
 
 const VIEW = { name: 'a52s', width: 915, height: 412, required: true };
@@ -65,6 +65,26 @@ describe('手機版面檢查規則', () => {
   it('主要按鈕被捲動區塊切掉一部分也算 primary-offscreen', () => {
     const clipped = measurement({ primaries: [{ selector: '.go', rect: { top: 300, left: 10, bottom: 350, right: 200 }, clipped: true }] });
     expect(kinds(findViolations(clipped, VIEW))).toEqual(['primary-offscreen']);
+  });
+
+  it('按鈕任一邊小於 44px 算 touch', () => {
+    expect(TOUCH_MIN_PX).toBe(44);
+    const m = measurement({ touch: [{ selector: '.ctl-btn', w: 48, h: 29 }, { selector: '.skill-btn', w: 59, h: 51 }] });
+    expect(findViolations(m, VIEW)).toEqual([
+      { screen: 'map', view: 'a52s', kind: 'touch', detail: '.ctl-btn 48×29 < 44px' },
+    ]);
+  });
+
+  it('文字被別的元素蓋住算 covered', () => {
+    const m = measurement({ covered: [{ selector: '.coach-text', by: 'div.b-skills' }] });
+    expect(kinds(findViolations(m, VIEW))).toEqual(['covered']);
+  });
+
+  it('兩段文字互相重疊算 overlap', () => {
+    const m = measurement({ overlaps: [{ a: '.cast-hint', b: '.cast-secs', px: 12 }] });
+    expect(findViolations(m, VIEW)).toEqual([
+      { screen: 'map', view: 'a52s', kind: 'overlap', detail: '.cast-hint overlaps .cast-secs by 12px' },
+    ]);
   });
 
   it('違規帶有畫面與尺寸名稱', () => {

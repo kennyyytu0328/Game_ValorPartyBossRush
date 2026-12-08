@@ -20,6 +20,18 @@ export const DESKTOP_VIEWS = [
 export const MIN_TEXT_PX = 14;
 export const MIN_SMALL_TEXT_PX = 12;
 const RECT_TOLERANCE_PX = 1;
+export const TOUCH_MIN_PX = 44;
+
+// Buttons a thumb must hit: both sides at least TOUCH_MIN_PX.
+export const TOUCH_SELECTORS = [
+  '.ctl-btn', '.help-dot', '.skill-btn', '.combo-btn', '.start-btn', '.home-play-btn', '.chapter-tab', '.result-actions .btn',
+];
+
+// Floating battle text that must not sit under another element.
+export const UNCOVERED_SELECTORS = ['.coach-text:not(.is-off)', '.cast-box:not(.is-off) .cast-hint', '.cast-box:not(.is-off) .cast-secs'];
+
+// Text pairs that must not overlap each other.
+export const OVERLAP_PAIRS = [['.cast-hint', '.cast-secs'], ['.cast-name', '.cast-secs'], ['.b-top', '.cast-box']];
 
 // Tags, badges and bar numbers may use the small floor.
 export const SMALL_TEXT_SELECTORS = [
@@ -83,6 +95,15 @@ export function findViolations(m, view) {
       const where = p.clipped ? 'clipped by a scroll box' : `bottom ${Math.round(p.rect?.bottom)} right ${Math.round(p.rect?.right)}`;
       out.push(violation(m, view, 'primary-offscreen', p.rect ? `${p.selector} ${where}` : `${p.selector} missing`));
     }
+  }
+  for (const t of m.touch ?? []) {
+    if (Math.min(t.w, t.h) < TOUCH_MIN_PX) {
+      out.push(violation(m, view, 'touch', `${t.selector} ${Math.round(t.w)}×${Math.round(t.h)} < ${TOUCH_MIN_PX}px`));
+    }
+  }
+  for (const c of m.covered ?? []) out.push(violation(m, view, 'covered', `${c.selector} under ${c.by}`));
+  for (const o of m.overlaps ?? []) {
+    if (o.px > RECT_TOLERANCE_PX) out.push(violation(m, view, 'overlap', `${o.a} overlaps ${o.b} by ${Math.round(o.px)}px`));
   }
   return out;
 }

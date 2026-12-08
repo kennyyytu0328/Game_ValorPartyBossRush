@@ -1,7 +1,9 @@
 // Builds sw.js at the repo root from tools/sw-template.js with the precache list and a version.
 // Run: npm run sw
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
+import { promisify } from 'node:util';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,19 +14,21 @@ const DIRS = [
   { dir: 'src', keep: (name) => name.endsWith('.js') },
 ];
 
-async function walk(rootDir, dir, keep) {
-  const entries = await readdir(join(rootDir, dir), { withFileTypes: true });
-  const nested = await Promise.all(entries.map((e) => {
-    const rel = `${dir}/${e.name}`;
-    if (e.isDirectory()) return walk(rootDir, rel, keep);
-    return keep(e.name) ? [rel] : [];
-  }));
-  return nested.flat();
+// Only files git tracks: GitHub Pages serves the repo, so an untracked local file would 404 there and make
+// cache.addAll (all or nothing) fail for every player. New files need `git add` before `npm run sw`.
+async function trackedFiles(rootDir) {
+  const { stdout } = await promisify(execFile)('git', ['ls-files', '-z', '--', ...DIRS.map((d) => d.dir)], { cwd: rootDir });
+  return stdout.split('\0').filter(Boolean);
 }
 
 export async function listPrecache(rootDir) {
-  const found = await Promise.all(DIRS.map(({ dir, keep }) => walk(rootDir, dir, keep)));
-  return [...ROOT_FILES, ...found.flat()].sort();
+  const tracked = await trackedFiles(rootDir);
+  const found = tracked.filter((path) => {
+    const [dir] = path.split('/');
+    const rule = DIRS.find((d) => d.dir === dir);
+    return rule && rule.keep(path.slice(path.lastIndexOf('/') + 1));
+  });
+  return [...ROOT_FILES, ...found].sort();
 }
 
 export function swVersion(paths) {

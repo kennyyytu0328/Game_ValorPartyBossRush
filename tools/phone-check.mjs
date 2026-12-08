@@ -9,7 +9,7 @@ import { HEROES } from '../src/data/heroes.js';
 import { playableChapters } from '../src/data/chapters.js';
 import {
   PHONE_VIEWS, DESKTOP_VIEWS, SCREENS, SMALL_TEXT_SELECTORS, NAME_SELECTORS,
-  findViolations, longestNameParty, diffRects,
+  TOUCH_SELECTORS, UNCOVERED_SELECTORS, OVERLAP_PAIRS, findViolations, longestNameParty, diffRects,
 } from './phone-check-rules.mjs';
 
 const SLOT = 3;
@@ -19,6 +19,12 @@ const BATTLE_SETTLE_MS = 3000;
 const BATTLE_LATE_MS = 9000;
 const COMBO_PARTY = ['glacier-paladin', 'thunder-valkyrie', 'star-mage', 'frost-queen', 'starlight-bard'];
 const PHONE_DPR = 2.625;
+// Worst-case floating battle text, written into the HUD right before measuring (the render loop owns it otherwise).
+// Longest boss cast hint in src/data/bosses.js, and the coach prompt for the longest hero + skill name (src/game/coach.js).
+const FORCED_PROMPTS = {
+  castName: '召喚號角', castBadge: '⚡ 可打斷', castHint: '小哥布林來了!點牠們集火,再放範圍技能', castSecs: '2.8 秒',
+  castPills: [['skb-interrupt', '斷'], ['skb-aoe', '群']], coach: '現在按雷霆女武神的【雷鳴重擊】!',
+};
 // Moving parts that change between runs; left out of desktop rect snapshots.
 const DESKTOP_IGNORE = ['.unit', '.fx-layer', '.bar-fill', '.bar-text', '.cast-box', '.coach-text', '.banner-box', '.overlay-host', 'canvas'];
 
@@ -48,6 +54,8 @@ function screenStates() {
   states.push({ screen: 'battle', mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party } }, settle: BATTLE_SETTLE_MS });
   // Later in the fight the combo button is up: star-mage + frost-queen are a combo pair.
   states.push({ screen: 'battle', label: 'battle-combo', mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: COMBO_PARTY } }, settle: BATTLE_LATE_MS });
+  // Phone only: the boss cast bar and the Skill Hints prompt, both forced on with their longest texts.
+  states.push({ screen: 'battle', label: 'battle-prompts', phoneOnly: true, forcePrompts: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party } }, settle: BATTLE_SETTLE_MS });
   states.push({ screen: 'result', mount: { screen: 'result', losingBattle: { bossId: lastBoss.id, partyIds: party } } });
   return states.map((s) => ({ label: s.screen, settle: SETTLE_MS, ...s }));
 }
@@ -105,8 +113,22 @@ async function mountInPage({ slot, screen, params, fakeLobby, losingBattle }) {
 }
 
 // Runs in the page: layout measurements for findViolations.
-function measureInPage({ smallSel, nameSel, primarySel, screen }) {
+function measureInPage({ smallSel, nameSel, primarySel, touchSel, uncoveredSel, overlapPairs, forced, screen }) {
   const d = document.scrollingElement;
+  if (forced) {
+    const box = document.querySelector('.cast-box');
+    box.classList.remove('is-off');
+    box.querySelector('.cast-name').textContent = forced.castName;
+    box.querySelector('.cast-badge').textContent = forced.castBadge;
+    box.querySelector('.cast-hint').textContent = forced.castHint;
+    box.querySelector('.cast-secs').textContent = forced.castSecs;
+    const acts = box.querySelector('.cast-actions');
+    acts.replaceChildren(Object.assign(document.createElement('span'), { className: 'cast-act-label', textContent: '快按' }),
+      ...forced.castPills.map(([cls, text]) => Object.assign(document.createElement('span'), { className: `cast-act-pill ${cls}`, textContent: text })));
+    const coach = document.querySelector('.coach-text');
+    coach.classList.remove('is-off');
+    coach.textContent = forced.coach;
+  }
   // #app hides overflow on phones, so clipped content shows up as #app scroll size, not page scroll size.
   const app = document.getElementById('app');
   const visible = (el) => {
@@ -143,7 +165,41 @@ function measureInPage({ smallSel, nameSel, primarySel, screen }) {
       return { selector: `${s} "${el.textContent.replace(/\s+/g, " ").trim().slice(0, 8)}"`, rect: { top: r.top, left: r.left, bottom: r.bottom, right: r.right }, clipped };
     });
   });
-  return { screen, page: { scrollWidth: Math.max(d.scrollWidth, app.scrollWidth), scrollHeight: Math.max(d.scrollHeight, app.scrollHeight), vw: innerWidth, vh: innerHeight }, wideElements, texts, names, primaries };
+  const touch = [...document.querySelectorAll(touchSel)].filter(visible).map((el) => {
+    const r = el.getBoundingClientRect();
+    return { selector: `${sel(el)} "${el.textContent.replace(/\s+/g, ' ').trim().slice(0, 8)}"`, w: r.width, h: r.height };
+  });
+  const cross = (a, b) => ({
+    w: Math.min(a.right, b.right) - Math.max(a.left, b.left),
+    h: Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top),
+  });
+  // Blocks that are painted solid over the arena; floating text must stay clear of them.
+  const blockers = [...document.querySelectorAll('.b-top, .b-skills, .hero-card, .combo-btn')].filter(visible);
+  const covered = [...document.querySelectorAll(uncoveredSel)].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).display !== 'none';
+  }).flatMap((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = blockers.find((b) => !b.contains(el) && !el.contains(b) && Math.min(cross(r, b.getBoundingClientRect()).w, cross(r, b.getBoundingClientRect()).h) > 1);
+    return hit ? [{ selector: sel(el), by: sel(hit) }] : [];
+  });
+  const overlaps = overlapPairs.flatMap(([a, b]) => {
+    const ea = [...document.querySelectorAll(a)].find((el) => visible(el));
+    const eb = ea && (ea.closest('.cast-box, .banner-box')?.querySelector(b) ?? document.querySelector(b));
+    if (!ea || !eb || !visible(eb)) return [];
+    // Text can spill out of its own box (nowrap), so measure the text itself, not the element.
+    const inkRect = (el) => {
+      if (!el.firstElementChild && el.textContent.trim()) {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect();
+      }
+      return el.getBoundingClientRect();
+    };
+    const c = cross(inkRect(ea), inkRect(eb));
+    return c.w > 0 && c.h > 0 ? [{ a, b, px: Math.min(c.w, c.h) }] : [];
+  });
+  return { screen, page: { scrollWidth: Math.max(d.scrollWidth, app.scrollWidth), scrollHeight: Math.max(d.scrollHeight, app.scrollHeight), vw: innerWidth, vh: innerHeight }, wideElements, texts, names, primaries, touch, covered, overlaps };
 }
 
 // Runs in the page: rect of every visible element, keyed by its DOM path.
@@ -182,15 +238,19 @@ async function runView(browser, view, opts, mobile) {
   const violations = [];
   const rects = {};
   const only = opts.screens ? opts.screens.split(',') : null;
-  for (const state of screenStates().filter((s) => !only || only.includes(s.screen))) {
+  for (const state of screenStates().filter((s) => (!only || only.includes(s.screen)) && (mobile || !s.phoneOnly))) {
     await openState(page, opts.base, state);
     if (opts.shots) await page.screenshot({ path: join(opts.shots, `${view.name}-${state.label}.png`) });
     if (mobile) {
       const spec = SCREENS.find((s) => s.id === state.screen);
       const m = await page.evaluate(measureInPage, {
         smallSel: SMALL_TEXT_SELECTORS.join(','), nameSel: NAME_SELECTORS.join(','), primarySel: spec.primary, screen: state.label,
+        touchSel: TOUCH_SELECTORS.join(','), uncoveredSel: UNCOVERED_SELECTORS.join(','), overlapPairs: OVERLAP_PAIRS,
+        forced: state.forcePrompts ? FORCED_PROMPTS : null,
       });
       violations.push(...findViolations(m, view));
+      // The forced prompts are only in the DOM after measuring; shoot again so the picture shows them.
+      if (opts.shots && state.forcePrompts) await page.screenshot({ path: join(opts.shots, `${view.name}-${state.label}.png`) });
     } else {
       rects[state.label] = await page.evaluate(rectsInPage, DESKTOP_IGNORE);
     }

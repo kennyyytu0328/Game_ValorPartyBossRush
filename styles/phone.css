@@ -103,11 +103,30 @@
   .map .chapter-tabs,
   .map .node-row,
   .map .map-header-slot { flex: none; }
+  /* 44px tap area around the same 26px dot; the negative margin keeps the map bar's layout */
   .help-dot {
-    width: 26px;
-    height: 26px;
+    position: relative;
+    isolation: isolate; /* keeps the ::before dot above the panel */
+    width: var(--touch-min);
+    height: var(--touch-min);
+    margin: -9px;
+    border: 0;
+    background: none;
     font-size: var(--font-size-md);
   }
+  .help-dot::before {
+    content: "";
+    position: absolute;
+    inset: 9px;
+    z-index: -1;
+    border-radius: 50%;
+    border: 1.5px solid var(--color-accent);
+    background: rgba(255, 200, 61, 0.14);
+  }
+  .help-dot:hover,
+  .help-dot.active { background: none; }
+  .help-dot:hover::before,
+  .help-dot.active::before { background: var(--color-accent); }
   .xp-text,
   .chapter-locked { font-size: var(--font-size-md); }
 }
@@ -222,4 +241,26 @@
   .combo-note,
   .battle.is-3d .cast-hint,
   .coach-text { font-size: var(--font-size-md); }
+}
+
+/* --- battle HUD on phones: thumb-sized controls, cast bar below the top bar, hints above the taller skill bar --- */
+@media (max-height: 520px) {
+  .ctl-btn,
+  .combo-btn { min-height: var(--touch-min); }
+  .battle.is-3d .b-cast {
+    top: 66px; /* under the top bar, which is taller with 44px buttons */
+    height: 76px; /* title row, a two-line hint and the track (the cast and banner boxes fill this box) */
+  }
+  .battle.is-3d .cast-text { flex: 1 1 auto; }
+  .battle.is-3d .cast-hint { white-space: normal; }
+  /* no free row between the hero cards and the skill bar on phones: the hint floats top right, across from the cast bar */
+  .battle.is-3d .coach-text {
+    top: 66px;
+    right: 6px;
+    bottom: auto;
+    left: auto;
+    width: 38%;
+    height: auto;
+    font-size: var(--font-size-md);
+  }
 }

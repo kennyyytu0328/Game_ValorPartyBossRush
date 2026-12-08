@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
-import { resolve, join, relative } from 'node:path';
+import { readFileSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
+import { resolve, join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { listPrecache, swVersion, buildSw } from '../../tools/build-sw.mjs';
 
 const ROOT = resolve('.');
@@ -24,14 +25,26 @@ describe('預快取清單', () => {
     expect(bad).toEqual([]);
   });
 
-  it('src、styles、assets 的實際檔案一個不漏', async () => {
+  it('src、styles、assets 中 git 追蹤的檔案一個不漏', async () => {
     const list = new Set(await listPrecache(ROOT));
+    const tracked = new Set(execFileSync('git', ['ls-files', '--', 'src', 'styles', 'assets'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean));
     const expected = [
       ...walk('src', (n) => n.endsWith('.js')),
       ...walk('styles', (n) => n.endsWith('.css')),
       ...walk('assets', () => true),
-    ];
+    ].filter((p) => tracked.has(p));
+    expect(expected.length).toBeGreaterThan(100);
     expect(expected.filter((p) => !list.has(p))).toEqual([]);
+  });
+
+  it('不含 git 沒有追蹤的檔案(GitHub Pages 上不存在,會讓整個預快取失敗)', async () => {
+    const probe = join(ROOT, 'assets', 'untracked-probe.tmp');
+    writeFileSync(probe, 'x');
+    try {
+      expect(await listPrecache(ROOT)).not.toContain('assets/untracked-probe.tmp');
+    } finally {
+      rmSync(probe, { force: true });
+    }
   });
 
   it('清單已排序', async () => {
