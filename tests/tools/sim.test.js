@@ -77,6 +77,7 @@ const OLD_HERO_PARTIES = {
   'abyss-assassin': ['glacier-paladin', 'shield-knight', 'thunder-valkyrie', 'storm-duelist', 'starlight-bard'],
   'void-mage': ['glacier-paladin', 'thunder-valkyrie', 'storm-duelist', 'aurora-oracle', 'starlight-bard'],
 };
+const GARGOYLE_SECOND_PARTY = ['glacier-paladin', 'forest-guardian', 'star-mage', 'aurora-oracle', 'starlight-bard'];
 const CURSE_BREAKER_ONLY = ['shield-knight', 'thunder-valkyrie', 'storm-duelist', 'curse-breaker', 'starlight-bard'];
 
 describe('第四章配隊', () => {
@@ -84,6 +85,12 @@ describe('第四章配隊', () => {
     expect(partyIds.filter((id) => NEW_HERO_IDS.includes(id))).toEqual([]);
     expect(partyCoverage(partyIds, BOSS_BY_ID[bossId]).missingRequired).toEqual([]);
     expect(simAt(bossId, partyIds).winRate).toBeGreaterThanOrEqual(WIN_FLOOR);
+  });
+  it('深淵石像鬼有兩種不同隊伍都能三星', () => {
+    const partyIds = [DEFAULT_PARTIES['abyss-gargoyle'], GARGOYLE_SECOND_PARTY];
+    expect(partyIds.flat().filter((id) => NEW_HERO_IDS.includes(id))).toEqual([]);
+    expect(new Set(partyIds.map((p) => [...p].sort().join())).size).toBe(2);
+    for (const party of partyIds) expect(simAt('abyss-gargoyle', party).threeStarRate).toBeGreaterThanOrEqual(WIN_FLOOR);
   });
   it('深淵暗殺者有兩種不同隊伍都能三星', () => {
     const partyIds = [DEFAULT_PARTIES['abyss-assassin'], OLD_HERO_PARTIES['abyss-assassin']];

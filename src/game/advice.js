@@ -20,7 +20,6 @@ function findResponder(partyDefs, need) {
   return null;
 }
 
-// 最後一筆死亡之前(含同一時刻)沒被應對的讀條招式:取 hit 最多者,同數取 abilities 順序在前
 // 隊友被封印(自然解封)時的建議;招式名取自這隻王的封印招式,隊上沒人能解除就建議換人
 function sealAdvice(bossDef, partyDefs) {
   const name = (bossDef?.abilities ?? []).find((a) => a.target === SEAL_TARGET)?.name ?? '封印';
@@ -29,6 +28,7 @@ function sealAdvice(bossDef, partyDefs) {
   return `這隻王的【${name}】需要${label}。換一隻會${label}的英雄上場吧!`;
 }
 
+// 最後一筆死亡之前(含同一時刻)沒被應對的讀條招式:取 hit 最多者,同數取 abilities 順序在前
 function worstUnansweredAbility(result, bossDef) {
   const { deaths = [], abilityUses = [] } = result.log ?? {};
   const cutoff = deaths.length > 0 ? deaths[deaths.length - 1].time : Infinity;

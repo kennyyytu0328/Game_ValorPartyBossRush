@@ -35,7 +35,7 @@ describe('displayedBossTarget', () => {
     const state = battleOn('abyss-assassin');
     expect(displayedBossTarget(state)).toBe(getBossTarget(state));
   });
-  it('is exactly getBossTarget for a chapter 3 currentTarget cast', () => {
+  it('is exactly getBossTarget for a currentTarget cast (chapter 1 boss)', () => {
     const state = battleOn('stone-golem');
     startCast(state, 'earth-smash', [state.heroes[2].id]);
     expect(displayedBossTarget(state)).toBe(getBossTarget(state));
