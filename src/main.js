@@ -1,6 +1,7 @@
 import { createStorage } from './save/storage.js';
 import { createApp } from './ui/app.js';
 import { createAudio } from './ui/audio/engine.js';
+import { registerServiceWorker } from './pwa/register.js';
 
 const audio = createAudio();
 const unlockAudio = () => audio.unlock();
@@ -14,3 +15,4 @@ if (joinCode) {
 } else {
   app.navigate('menu');
 }
+registerServiceWorker();

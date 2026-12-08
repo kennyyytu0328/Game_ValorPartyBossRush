@@ -8,7 +8,7 @@ const PORT = 5173;
 const HOST = process.argv.includes('--host') ? '0.0.0.0' : '127.0.0.1';
 
 // Only these top-level entries are served; everything else (.git, docs, tests, ...) is 404.
-const SERVED_ENTRIES = ['index.html', 'manifest.webmanifest', 'assets', 'styles', 'src'];
+const SERVED_ENTRIES = ['index.html', 'manifest.webmanifest', 'sw.js', 'assets', 'styles', 'src'];
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',

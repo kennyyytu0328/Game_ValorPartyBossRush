@@ -10,7 +10,8 @@
     "bundle": "node tools/bundle.mjs",
     "sim": "node tools/balance-sim.mjs",
     "phone-check": "node tools/phone-check.mjs",
-    "icons": "node tools/build-icons.mjs"
+    "icons": "node tools/build-icons.mjs",
+    "sw": "node tools/build-sw.mjs"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^5.1.2",
