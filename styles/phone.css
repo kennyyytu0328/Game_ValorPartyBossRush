@@ -92,3 +92,48 @@
   .report-totals { font-size: var(--font-size-md); }
   .award-badge { font-size: var(--font-size-sm); }
 }
+
+/* --- map: the 3D map strip takes whatever height is left over --- */
+@media (max-height: 520px) {
+  .map-3d-stage {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 56px;
+  }
+  .map .chapter-tabs,
+  .map .node-row,
+  .map .map-header-slot { flex: none; }
+  .help-dot {
+    width: 26px;
+    height: 26px;
+    font-size: var(--font-size-md);
+  }
+  .xp-text,
+  .chapter-locked { font-size: var(--font-size-md); }
+}
+
+/* --- map: boss cards put the text beside the portrait --- */
+@media (max-height: 520px) {
+  .map .node-row { margin-bottom: 6px; }
+  .map .node-card {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    grid-template-areas:
+      "pic stage stars"
+      "pic name name"
+      "pic status level";
+    align-items: center;
+    justify-items: start;
+    column-gap: 8px;
+    row-gap: 2px;
+    padding: 6px 10px;
+    text-align: left;
+  }
+  .map .node-card > .portrait { grid-area: pic; }
+  .map .node-stage { grid-area: stage; }
+  .map .node-stars { grid-area: stars; justify-self: end; }
+  .map .node-name { grid-area: name; }
+  .map .node-status { grid-area: status; }
+  .map .node-level { grid-area: level; justify-self: end; }
+  .map .chapter-locked { flex: none; padding: 4px 8px; }
+}
