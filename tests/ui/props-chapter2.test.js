@@ -121,7 +121,7 @@ describe('basalt rocks', () => {
 describe('lava liquid style', () => {
   const POND = { kind: 'lava', shape: 'pond', at: [-9, -7], emissiveIntensity: 1.1, flowSpeed: 0.1 };
 
-  it('knows the default and lava styles', () => {
+  it('knows the default, ice, lava and star pool styles', () => {
     expect(Object.keys(LIQUID_STYLES).sort()).toEqual(['default', 'ice', 'lava', 'starPool']);
   });
 
@@ -170,5 +170,30 @@ describe('basalt mineral veins', () => {
   it('uses secondaryA when it is cool and the accent when only that is', () => {
     expect(veinColour(lava)).toBe(lava.secondaryA);
     expect(veinColour(sceneRecipe('magma-dragon'))).toBe(sceneRecipe('magma-dragon').accent);
+  });
+});
+
+describe('obsidian shards', () => {
+  const void4 = sceneRecipe('void-mage');
+  const SHARDS = { spots: [[-6, -3, 0.9, 3.2], [7, -2, 0.8, 2.8], [-10, 1, 1.0, 3.6]] };
+  const shardMesh = (params) => meshesOf(build('shards', params, void4))[0];
+  const glow = (mesh) => luminanceOf(mesh.material.emissive.getHex()) * mesh.material.emissiveIntensity;
+
+  it('are darker than crystal shards: lower vertex luminance and less glow', () => {
+    const crystal = shardMesh(SHARDS);
+    const obsidian = shardMesh({ ...SHARDS, style: 'obsidian' });
+    expect(meanLuminance(obsidian)).toBeLessThan(meanLuminance(crystal));
+    expect(glow(obsidian)).toBeLessThan(glow(crystal));
+    expect(obsidian.material.roughness).toBeLessThan(crystal.material.roughness);
+  });
+
+  it('still float and bob', () => {
+    const anim = freshAnim();
+    PROP_BUILDERS.shards(new Group(), { ...SHARDS, style: 'obsidian' }, anim, void4);
+    expect(anim.floaters).toHaveLength(1);
+  });
+
+  it('an unknown shard style throws', () => {
+    expect(() => build('shards', { ...SHARDS, style: 'nope' }, void4)).toThrow('missing appearance: shard style nope');
   });
 });

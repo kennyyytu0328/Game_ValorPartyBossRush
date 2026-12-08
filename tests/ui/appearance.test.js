@@ -295,6 +295,12 @@ describe('chapter 4 arenas', () => {
     expect(kindsOf(id)).toContain('shards');
   });
 
+  it.each(CHAPTER_4)('%s shard rows are obsidian', (id) => {
+    const rows = BOSS_LOOK[id].props.filter((p) => p.kind === 'shards');
+    expect(rows.length).toBeGreaterThan(0);
+    rows.forEach((row) => expect(row.style, id).toBe('obsidian'));
+  });
+
   it('the star pool is speckled with more stars than the default dark pool', () => {
     const recipe = SCENE_RECIPES['void-mage'];
     expect(liquidPalette(recipe, 'starPool').sparkle).toBe(true);

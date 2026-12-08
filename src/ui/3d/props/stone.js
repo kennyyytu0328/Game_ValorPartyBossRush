@@ -224,19 +224,49 @@ export function addCrystals(root, params, _anim, recipe) {
 const SHARD_HEIGHT = 2.6;
 const SHARD_BOB = 0.2;
 
+// A shard row's `style` (absent means glowing crystal shards). 'obsidian' is black volcanic glass: the scene's dominant
+// colour pushed almost to black, glossy, with only a faint rim glow from the scene's secondaryB.
+const OBSIDIAN_DARKEN = 0.82;
+const OBSIDIAN_RIM_GLOW = 0.1;
+const CRYSTAL_SHARD_GLOW = 0.4;
+const SHARD_STYLES = Object.freeze({
+  obsidian: Object.freeze({
+    hues: (recipe) => [mixHex(recipe.dominant, BLACK, OBSIDIAN_DARKEN)],
+    tint: 0.08,
+    roughness: 0.12,
+    metalness: 0.4,
+    glow: (recipe) => ({ emissive: recipe.secondaryB, emissiveIntensity: OBSIDIAN_RIM_GLOW }),
+  }),
+});
+const CRYSTAL_SHARDS = Object.freeze({
+  hues: crystalHues,
+  tint: 0.25,
+  roughness: 0.3,
+  metalness: 0.1,
+  glow: (recipe) => ({ emissive: mixHex(recipe.dominant, WHITE, 0.25), emissiveIntensity: CRYSTAL_SHARD_GLOW }),
+});
+
+function shardStyleOf(name) {
+  if (name === undefined) return CRYSTAL_SHARDS;
+  const style = SHARD_STYLES[name];
+  if (!style) throw new Error(`missing appearance: shard style ${name}`);
+  return style;
+}
+
 export function addShards(root, params, anim, recipe) {
-  const hues = crystalHues(recipe);
+  const style = shardStyleOf(params.style);
+  const hues = style.hues(recipe);
   const { geometry, phase } = cachedBuild(recipe, keyOf('shards', params), () => {
     const rand = propRand('shards', params);
     const parts = params.spots.map(([x, z, scale, height = SHARD_HEIGHT], i) => ({
       geo: new OctahedronGeometry(1, 0),
       x, y: height, z, sx: 0.3 * scale, sy: scale, sz: 0.3 * scale,
       rx: vary(rand, 0.5), ry: rand() * TAU, rz: vary(rand, 0.5),
-      color: mixHex(hues[i % hues.length], WHITE, rand() * 0.25),
+      color: mixHex(hues[i % hues.length], WHITE, rand() * style.tint),
     }));
     return { geometry: mergeParts(parts), phase: rand() * TAU };
   });
-  const shards = mergedMesh(geometry, { roughness: 0.3, metalness: 0.1, emissive: mixHex(recipe.dominant, WHITE, 0.25), emissiveIntensity: 0.4 });
+  const shards = mergedMesh(geometry, { roughness: style.roughness, metalness: style.metalness, ...style.glow(recipe) });
   root.add(shards);
   anim.floaters.push({ object: shards, baseY: 0, phase, bob: SHARD_BOB });
 }
