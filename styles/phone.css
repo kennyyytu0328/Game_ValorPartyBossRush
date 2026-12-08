@@ -191,3 +191,35 @@
     .party .party-3d-stage { display: none; }
   }
 }
+
+/* --- battle: full skill names with the tags in a row under them; the 3D arena gives up the height --- */
+@media (max-height: 520px) {
+  .battle.is-3d .b-skills { gap: 6px; }
+  .battle.is-3d .skill-pair { gap: 4px; }
+  .battle.is-3d .skill-btn {
+    padding: 2px 3px;
+    gap: 1px;
+  }
+  .battle.is-3d .sk-name {
+    order: 0;
+    font-size: var(--font-size-md);
+  }
+  .battle .sk-badges {
+    position: static;
+    order: 1;
+  }
+  .battle .sk-note { order: 2; }
+  .battle .sk-badge {
+    padding: 0 3px;
+    font-size: var(--font-size-sm);
+  }
+  .skill-owner,
+  .ctl-btn,
+  .boss-name,
+  .battle.is-3d .hero-card .unit-name,
+  .enemy .unit-name,
+  .combo-title,
+  .combo-note,
+  .battle.is-3d .cast-hint,
+  .coach-text { font-size: var(--font-size-md); }
+}

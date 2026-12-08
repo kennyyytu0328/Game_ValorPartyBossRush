@@ -16,6 +16,8 @@ const SLOT = 3;
 const SLOT_KEY = `vpbr.save.${SLOT}`;
 const SETTLE_MS = 1500;
 const BATTLE_SETTLE_MS = 3000;
+const BATTLE_LATE_MS = 9000;
+const COMBO_PARTY = ['glacier-paladin', 'thunder-valkyrie', 'star-mage', 'frost-queen', 'starlight-bard'];
 const PHONE_DPR = 2.625;
 // Moving parts that change between runs; left out of desktop rect snapshots.
 const DESKTOP_IGNORE = ['.unit', '.fx-layer', '.bar-fill', '.bar-text', '.cast-box', '.coach-text', '.banner-box', '.overlay-host', 'canvas'];
@@ -44,6 +46,8 @@ function screenStates() {
   for (const b of BOSSES) states.push({ screen: 'info', label: `info-${b.id}`, mount: { screen: 'bossInfo', params: { bossId: b.id } } });
   states.push({ screen: 'party', mount: { screen: 'party', params: { bossId: lastBoss.id } } });
   states.push({ screen: 'battle', mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party } }, settle: BATTLE_SETTLE_MS });
+  // Later in the fight the combo button is up: star-mage + frost-queen are a combo pair.
+  states.push({ screen: 'battle', label: 'battle-combo', mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: COMBO_PARTY } }, settle: BATTLE_LATE_MS });
   states.push({ screen: 'result', mount: { screen: 'result', losingBattle: { bossId: lastBoss.id, partyIds: party } } });
   return states.map((s) => ({ label: s.screen, settle: SETTLE_MS, ...s }));
 }
