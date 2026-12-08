@@ -5,7 +5,7 @@ import { tickBoss } from './boss.js';
 import { trackCleanseReadiness } from './status-log.js';
 import { tickBossShield } from './boss-shield.js';
 import { dealDamage } from './damage.js';
-import { applySetFormation, formationMods, recordFormation } from './formation.js';
+import { NEUTRAL, applySetFormation, formationMods, recordFormation } from './formation.js';
 import { attackSpeed, onHeroAttack } from './passives.js';
 import {
   cancelComboPrep, castCombo, castSkill, prepCombo, tickComboPrep, tickCooldowns,
@@ -93,13 +93,13 @@ function applyCommands(work, commands, events) {
 
 function tickAutoAttack(work, unit, dt, events, pickTarget) {
   if (!unit.alive) return;
-  const formationSpeed = unit.kind === 'hero' ? formationMods(work).attackSpeed : 1;
+  const formationSpeed = unit.kind === 'hero' ? formationMods(work).attackSpeed : NEUTRAL;
   unit.attackTimer -= dt * attackSpeed(unit) * formationSpeed;
   if (unit.attackTimer > TIMER_EPSILON) return;
   unit.attackTimer += unit.attackInterval;
   const target = pickTarget(work);
   if (!target) return;
-  if (formationSpeed < 1) recordFormation(work, 'attacksLost', 1 / formationSpeed - 1);
+  if (formationSpeed < NEUTRAL) recordFormation(work, 'attacksLost', 1 / formationSpeed - 1);
   const result = dealDamage(work, {
     source: unit, target, power: AUTO_ATTACK_POWER, damageType: unit.damageType,
     cause: unit.kind === 'minion' ? 'minion' : 'attack',

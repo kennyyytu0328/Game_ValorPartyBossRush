@@ -189,6 +189,7 @@ describe('setFormation command', () => {
     const state = inPhase2(phasedBattle());
     expectIgnored(state, { type: 'setFormation', formationId: 'nope' });
     expectIgnored(state, { type: 'setFormation' });
+    for (const name of ['toString', '__proto__', 'constructor']) expectIgnored(state, { type: 'setFormation', formationId: name });
   });
 
   it('choosing the current formation uses the switch without splitting the ledger', () => {
@@ -208,5 +209,8 @@ describe('setFormation command', () => {
     expect(next.log.formation).toHaveLength(2);
     expect(next.log.formation[1]).toMatchObject({ formationId: 'assault', from: state.time });
     expect(next.log.formation[0].formationId).toBe('balanced');
+    const later = run(next, 5);
+    expect(later.state.log.formation[1].damageBonus).toBeGreaterThan(0);
+    expect(later.state.log.formation[0].damageBonus).toBe(0);
   });
 });

@@ -12,6 +12,7 @@ export const FORMATIONS = [
   },
 ];
 
-export const FORMATION_BY_ID = Object.fromEntries(FORMATIONS.map((f) => [f.id, f]));
+// 無原型物件:'toString'、'__proto__' 這類繼承名稱查不到
+export const FORMATION_BY_ID = Object.assign(Object.create(null), Object.fromEntries(FORMATIONS.map((f) => [f.id, f])));
 
 export const DEFAULT_FORMATION_ID = 'balanced';
