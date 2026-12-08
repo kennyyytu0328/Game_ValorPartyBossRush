@@ -71,7 +71,14 @@ function tickTimers(work, dt) {
   work.boss.timers = timers;
 }
 
-const isCovered = (t) => (t.shield !== null && t.shield.hp > 0) || hasStatus(t, 'mitigate');
+const isImmune = (t) => hasStatus(t, 'immune');
+const isCovered = (t) => (t.shield !== null && t.shield.hp > 0) || hasStatus(t, 'mitigate') || isImmune(t);
+
+// 全員無敵才記 immune;混合情況維持原本的 shield / mitigate 判斷
+function mitigatedVia(targets) {
+  if (targets.every(isImmune)) return 'immune';
+  return targets.every((t) => t.shield?.hp > 0) ? 'shield' : 'mitigate';
+}
 
 function isMitigated(effects, targets) {
   if (!effects.some((e) => e.type === 'damage') || targets.length === 0) return false;
@@ -84,7 +91,7 @@ function isHealed(ability, targets, healedIds) {
   return targets.every((t) => healedIds.includes(t.id));
 }
 
-// 結算紀錄:接住的寫 via(shield / mitigate / heal);沒接住的寫 miss —
+// 結算紀錄:接住的寫 via(shield / mitigate / immune / heal);沒接住的寫 miss —
 // expired:護盾或減傷在打到前消失;healNotCounted:補到了但這招不吃補血;
 // otherTarget:讀條中的護盾、減傷或補血只給到別人,otherIds 記下給了誰
 function missOf(ability, targets, cast) {
@@ -100,7 +107,7 @@ function missOf(ability, targets, cast) {
 function abilityUse(work, ability, targetIds, targets, cast) {
   const base = { abilityId: ability.id, time: work.time, targetIds: [...targetIds] };
   if (isMitigated(ability.effects, targets)) {
-    return { ...base, outcome: 'mitigated', via: targets.every((t) => t.shield?.hp > 0) ? 'shield' : 'mitigate' };
+    return { ...base, outcome: 'mitigated', via: mitigatedVia(targets) };
   }
   if (isHealed(ability, targets, cast.healedIds ?? [])) return { ...base, outcome: 'healed', via: 'heal' };
   return { ...base, outcome: 'hit', ...missOf(ability, targets, cast) };

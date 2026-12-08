@@ -65,6 +65,14 @@ describe('讀條招式', () => {
       expect(useOf(ability(), support([{ type: 'status', kind: 'mitigate', value: 0.3, duration: 5 }]), 6).via).toBe('mitigate');
       expect(useOf(healable, support([{ type: 'heal', percentMaxHp: 0.2 }]), 6).via).toBe('heal');
     });
+    it('目標有無敵(immune)時記為 mitigated,via 為 immune', () => {
+      const use = useOf(ability(), support([{ type: 'status', kind: 'immune', duration: 5 }]), 6);
+      expect(use).toMatchObject({ outcome: 'mitigated', via: 'immune' });
+    });
+    it('無敵在打到前消失:miss 記為 expired', () => {
+      const use = useOf(ability(), support([{ type: 'status', kind: 'immune', duration: 1 }]), 6);
+      expect(use).toMatchObject({ outcome: 'hit', miss: 'expired' });
+    });
     it('讀條中有護盾、打到前就消失:miss 記為 expired', () => {
       const use = useOf(ability(), support([{ type: 'shield', percentMaxHp: 0.2, duration: 1 }]), 6);
       expect(use).toMatchObject({ outcome: 'hit', miss: 'expired' });

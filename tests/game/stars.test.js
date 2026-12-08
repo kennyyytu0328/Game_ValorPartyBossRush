@@ -23,6 +23,12 @@ describe('evaluateStars', () => {
     expect(evaluateStars(result({ log: log({ abilityUses: [use('healed'), use('hit')] }) }), either)[2]).toBe(false);
     expect(evaluateStars(result({ log: log({ abilityUses: [use('healed')] }) }), countered)[2]).toBe(false);
   });
+  it('無敵擋住(mitigated, via immune)兩種 outcome 都算擋住', () => {
+    const either = { star3: { ...countered.star3, outcome: 'mitigatedOrHealed' } };
+    const uses = [{ abilityId: 'smash', time: 1, outcome: 'mitigated', via: 'immune' }];
+    expect(evaluateStars(result({ log: log({ abilityUses: uses }) }), countered)[2]).toBe(true);
+    expect(evaluateStars(result({ log: log({ abilityUses: uses }) }), either)[2]).toBe(true);
+  });
   it('其他招式的結果不影響第三顆', () => {
     const uses = [{ abilityId: 'other', time: 1, outcome: 'hit' }];
     expect(evaluateStars(result({ log: log({ abilityUses: uses }) }), countered)[2]).toBe(true);
