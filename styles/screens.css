@@ -970,7 +970,7 @@
   .party-slots { gap: 4px; margin-bottom: 6px; }
   .party-slot { min-height: 58px; font-size: 12px; }
   .party-slot .portrait { width: 30px; height: 30px; }
-  .party-role-tip { padding: 5px 8px; font-size: 12px; }
+  .party-role-tip { padding: 5px 8px; font-size: 14px; }
 
   .upgrade-guide { padding: 6px 8px; margin-bottom: 8px; }
   .guide-pick-btn { min-height: 28px; padding: 2px 8px; font-size: 12px; }

@@ -27,6 +27,7 @@ export const SMALL_TEXT_SELECTORS = [
   '.role-short', '.pick-mark', '.roster-combo-tag', '.roster-combo-tag *', '.showcase-badge',
   '.node-stars', '.node-stage', '.home-badge', '.rec-pill', '.lock-text', '.combo-note',
   '.role-tag', '.skill-tag', '.stat-label', '.award-badge', '.report-role', '.coop-owner-pill', '.coop-hero-role',
+  '.dist-chip', '.party-slot', '.party-slot *',
 ];
 
 // Names that must never be cut off.

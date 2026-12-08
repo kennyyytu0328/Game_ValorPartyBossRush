@@ -152,3 +152,42 @@
   }
   .boss-info .info-block { padding: var(--space-2) var(--space-3); }
 }
+
+/* --- team select: short 3D strip; roster scrolls on the left, party panel on the right keeps 出發 pinned --- */
+@media (max-height: 520px) {
+  .party .party-3d-stage {
+    flex: none;
+    height: 72px;
+    margin-bottom: 6px;
+  }
+  .party .party-body {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+    grid-template-columns: 1fr 300px;
+  }
+  .party .roster-grid {
+    min-height: 0;
+    overflow-y: auto;
+    align-content: start;
+    grid-auto-rows: max-content;
+  }
+  .party .party-side {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .party .start-btn {
+    position: sticky;
+    bottom: 0;
+    flex: none;
+    margin-top: auto;
+  }
+  .roster-combo-tag { font-size: var(--font-size-sm); }
+}
+
+/* Very short phones: drop the 3D strip so the roster keeps its room. */
+@media (max-height: 370px) {
+  .party .party-3d-stage { display: none; }
+}
