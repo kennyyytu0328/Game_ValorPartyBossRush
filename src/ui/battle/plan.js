@@ -5,6 +5,9 @@ import { CUTIN_MS, HIT_STOP_MS, abilityFx, ultimateFx } from './impact-table.js'
 
 export const BLOCKED_TEXT = '擋住了!';
 
+// 全隊必殺打中:浪潮畫面、專屬音效、重震
+const NUKE_FX = { visual: 'boss-wave', zone: 'heroes', sound: 'nukeCrash', shake: 'heavy' };
+
 const PULSE_SLOW_MS = 600;
 const PULSE_SPEEDUP_MS = 350;
 const PULSE_RATE_GAIN = 0.6;
@@ -39,6 +42,8 @@ function rawPlan(cue, ctx) {
       return fxPlan(ultimateFx(ctx.heroDef(cue.heroId)), cue.heroId, cue.hitIds);
     case 'landing':
       return landingPlan(cue, ctx);
+    case 'nukeWarning':
+      return { sound: 'nukeWarning', shake: 'light' };
     case 'interrupted':
       return { sound: 'bossInterrupt', shatter: true };
     case 'instant':
@@ -56,7 +61,8 @@ function landingPlan(cue, ctx) {
   if (cue.damaging && cue.outcome === 'mitigated') {
     return { sound: 'bossBlock', shake: 'light', callout: BLOCKED_TEXT, sparks: cue.targetIds };
   }
-  const fx = abilityFx(ctx.abilityDef(cue.abilityId));
+  const def = ctx.abilityDef(cue.abilityId);
+  const fx = def?.nuke ? NUKE_FX : abilityFx(def);
   if (cue.damaging) {
     return fxPlan(fx, null, cue.targetIds, { holdMs: HIT_STOP_MS, flash: true });
   }

@@ -1,0 +1,44 @@
+/* 全隊必殺(巨浪)的讀條:深海藍的讀條條,外框一圈往外擴的水波 */
+.cast-box.is-nuke {
+  border-color: #38bdf8;
+  background: linear-gradient(180deg, #0b3a5c, #061c33);
+}
+
+.cast-box.is-nuke::after {
+  background-color: rgba(56, 189, 248, 0.26);
+}
+
+.cast-box.is-nuke .cast-fill {
+  background-color: #38bdf8;
+  background-image: linear-gradient(90deg, #0ea5e9, #7dd3fc);
+}
+
+.cast-box.is-nuke::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 3px solid rgba(125, 211, 252, 0.8);
+  border-radius: 14px;
+  pointer-events: none;
+  animation: nuke-ripple 0.9s ease-out infinite;
+}
+
+@keyframes nuke-ripple {
+  from { transform: scale(0.96); opacity: 0.9; }
+  to { transform: scale(1.06); opacity: 0; }
+}
+
+/* 手機上框很窄:水波貼近一點,不蓋到旁邊的 HUD */
+@media (max-width: 560px) {
+  .cast-box.is-nuke::before {
+    inset: -3px;
+    border-width: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cast-box.is-nuke::before {
+    animation: none;
+    opacity: 0.6;
+  }
+}

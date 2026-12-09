@@ -76,3 +76,14 @@ describe('createCueTracker', () => {
       .toEqual([{ kind: 'phase', phase: 2, hint: null }]);
   });
 });
+
+describe('全隊必殺的 cue', () => {
+  it('nuke 讀條開始時給 nukeWarning', () => {
+    const cues = createCueTracker().read([{ type: 'castStart', time: 1, abilityId: 'wave', nuke: true, targetIds: ['h1'] }], state());
+    expect(cues).toContainEqual({ kind: 'nukeWarning', abilityId: 'wave' });
+  });
+  it('一般讀條沒有 nukeWarning', () => {
+    const cues = createCueTracker().read([{ type: 'castStart', time: 1, abilityId: 'cry', targetIds: ['h1'] }], state());
+    expect(cues.some((c) => c.kind === 'nukeWarning')).toBe(false);
+  });
+});

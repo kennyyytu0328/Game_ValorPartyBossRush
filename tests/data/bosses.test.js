@@ -253,3 +253,27 @@ describe('第五章魔王', () => {
     expect(Math.min(...levels)).toBeGreaterThan(BOSS_BY_ID['void-mage'].recommendedLevel);
   });
 });
+
+describe('validateBoss 的全隊必殺 nuke', () => {
+  const nukeBoss = (over = {}) => ({
+    ...valid(),
+    abilities: [...valid().abilities, {
+      id: 'wave', name: '巨浪', hint: '巨浪要來了!', trigger: { type: 'interval', every: 24, first: 15 },
+      castTime: 3, interruptible: false, target: 'allHeroes', responds: ['mitigate', 'heal'], nuke: true,
+      effects: [{ type: 'damage', power: 3 }], ...over,
+    }],
+  });
+  it('合格的全隊必殺沒有錯誤', () => { expect(validateBoss(nukeBoss(), heroIds)).toEqual([]); });
+  it.each([
+    ['可以打斷', { interruptible: true }],
+    ['只打一個人', { target: 'currentTarget' }],
+    ['沒有讀條', { castTime: 0 }],
+    ['讀條太長', { castTime: 4 }],
+    ['讀條太短', { castTime: 2 }],
+    ['沒有傷害', { effects: [{ type: 'status', kind: 'slow', value: 0.2, duration: 3 }] }],
+    ['不能用減傷應對', { responds: ['heal'] }],
+    ['nuke 不是 true', { nuke: 'yes' }],
+  ])('%s 時回報錯誤', (_label, over) => {
+    expect(validateBoss(nukeBoss(over), heroIds)).not.toEqual([]);
+  });
+});

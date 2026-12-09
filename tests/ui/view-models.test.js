@@ -139,6 +139,10 @@ describe('star3Breakdown', () => {
     const lines = star3Breakdown(won([ambush({ outcome: 'mitigated', via: 'immune' })]), assassin).lines;
     expect(lines).toEqual([{ ok: true, text: '第 1 次(13 秒)星輝詩人:無敵擋住' }]);
   });
+  it('守護擋住顯示可讀的接住方式', () => {
+    const lines = star3Breakdown(won([ambush({ outcome: 'mitigated', via: 'guard' })]), assassin).lines;
+    expect(lines).toEqual([{ ok: true, text: '第 1 次(13 秒)星輝詩人:守護擋住' }]);
+  });
   it('沒接住時說明原因', () => {
     const text = (over) => star3Breakdown(won([ambush({ outcome: 'hit', ...over })]), assassin).lines[0].text;
     expect(text({ miss: 'expired' })).toBe('第 1 次(13 秒)星輝詩人:被打中,護盾、減傷或無敵在打到前就消失了,要在讀條時再開');

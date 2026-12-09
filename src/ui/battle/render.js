@@ -382,11 +382,17 @@ function updateCastBox(v, cast, ability) {
   }
 }
 
+// 讀條框的 class:沒讀條關閉;全隊必殺加 is-nuke(換色 + 邊緣水波)
+export function castBoxClass(ability) {
+  if (!ability) return 'cast-box is-off';
+  return ability.nuke ? 'cast-box is-nuke' : 'cast-box';
+}
+
 function updateCast(v, state, banner) {
   const { cache } = v;
   const { cast, def } = state.boss;
   const ability = cast ? def.abilities.find((a) => a.id === cast.abilityId) : null;
-  setClass(cache, 'castbox', v.castBox.el, ability ? 'cast-box' : 'cast-box is-off');
+  setClass(cache, 'castbox', v.castBox.el, castBoxClass(ability));
   if (ability) updateCastBox(v, cast, ability);
   const show = Boolean(banner) && !ability;
   setClass(cache, 'banner', v.bannerBox.el, show ? 'banner-box' : 'banner-box is-off');

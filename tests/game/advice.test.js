@@ -82,3 +82,35 @@ describe('getFailureAdvice formation line', () => {
     for (const f of FORMATIONS) expect(text).not.toContain(f.name);
   });
 });
+
+describe('getFailureAdvice 全隊必殺', () => {
+  const NUKE_LINE = '巨浪來的時候,全隊有一起防守嗎?';
+  const nukeBoss = {
+    ...chief,
+    abilities: [{ id: 'wave', name: '巨浪', castTime: 3, interruptible: false, target: 'allHeroes', responds: ['mitigate', 'heal'], nuke: true, effects: [{ type: 'damage', power: 3 }] }],
+  };
+  const wave = (time, outcome) => ({ abilityId: 'wave', time, outcome });
+  it('兩人以上倒在巨浪下時,只指方向、不點名技能', () => {
+    const text = getFailureAdvice(result({ abilityUses: [wave(15, 'hit')], deaths: [death(15, 'wave'), death(15, 'wave')] }), nukeBoss, defs('shield-knight', 'dawn-priest'));
+    expect(text).toBe(NUKE_LINE);
+    for (const id of ['shield-knight', 'dawn-priest']) for (const s of HERO_BY_ID[id].skills) expect(text).not.toContain(s.name);
+  });
+  it('死亡要在巨浪打中後 1 秒內才算', () => {
+    const text = getFailureAdvice(result({ abilityUses: [wave(15, 'hit')], deaths: [death(17, 'attack'), death(18, 'attack')] }), nukeBoss, defs('shield-knight'));
+    expect(text).not.toBe(NUKE_LINE);
+  });
+  it('其他沒應對的讀條招式排在巨浪建議前面', () => {
+    const both = { ...nukeBoss, abilities: [...chief.abilities, ...nukeBoss.abilities] };
+    const text = getFailureAdvice(result({ abilityUses: [cry(10, 'hit'), wave(15, 'hit')], deaths: [death(15, 'wave'), death(15.5, 'wave')] }), both, defs('shield-knight', 'dawn-priest'));
+    expect(text).toContain('戰吼');
+  });
+  it('只倒一人時不給巨浪建議', () => {
+    const text = getFailureAdvice(result({ abilityUses: [wave(15, 'hit')], deaths: [death(15, 'wave'), death(40, 'attack')] }), nukeBoss, defs('shield-knight'));
+    expect(text).not.toBe(NUKE_LINE);
+  });
+  it('一般的全體招式不給巨浪建議', () => {
+    const plain = { ...nukeBoss, abilities: [{ ...nukeBoss.abilities[0], nuke: undefined }] };
+    const text = getFailureAdvice(result({ abilityUses: [wave(15, 'hit')], deaths: [death(15, 'wave'), death(15, 'wave')] }), plain, defs('shield-knight'));
+    expect(text).not.toBe(NUKE_LINE);
+  });
+});

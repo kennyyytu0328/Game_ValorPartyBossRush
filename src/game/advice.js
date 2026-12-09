@@ -38,7 +38,7 @@ function worstUnansweredAbility(result, bossDef) {
   const cutoff = deaths.length > 0 ? deaths[deaths.length - 1].time : Infinity;
   let best = null;
   for (const ability of bossDef?.abilities ?? []) {
-    if (!(ability.castTime > 0) || !HIT_MEANS_UNANSWERED.includes(ability.responds?.[0])) continue;
+    if (!(ability.castTime > 0) || ability.nuke === true || !HIT_MEANS_UNANSWERED.includes(ability.responds?.[0])) continue;
     const hits = abilityUses.filter((u) => u.abilityId === ability.id && u.outcome === 'hit' && u.time <= cutoff);
     if (hits.length > 0 && (best === null || hits.length > best.count)) {
       best = { ability, count: hits.length, firstTime: Math.min(...hits.map((u) => u.time)) };
@@ -100,12 +100,26 @@ function healDeathAdvice(ability, partyDefs) {
   return `這隻王的【${ability.name}】需要${label}。換一隻會${label}的英雄上場吧!`;
 }
 
+// 全隊必殺:只指方向(全隊一起防守),不點名技能或連攜
+export const NUKE_ADVICE = '巨浪來的時候,全隊有一起防守嗎?';
+const NUKE_DEATHS_FOR_ADVICE = 2;
+const NUKE_DEATH_WINDOW = 1;
+
+// 全隊必殺打中(hit)後 1 秒內倒下的人數
+function nukeDeaths(result, bossDef) {
+  const nukeIds = new Set((bossDef?.abilities ?? []).filter((a) => a.nuke === true).map((a) => a.id));
+  const hits = (result.log?.abilityUses ?? []).filter((u) => nukeIds.has(u.abilityId) && u.outcome === 'hit');
+  const soonAfter = (d) => hits.some((u) => d.time >= u.time && d.time - u.time <= NUKE_DEATH_WINDOW);
+  return (result.log?.deaths ?? []).filter(soonAfter).length;
+}
+
 function baseAdvice(result, bossDef, partyDefs) {
   const party = partyDefs ?? [];
   const safe = result ?? {};
   if (mostlyMinionDeaths(safe)) return MINION_ADVICE;
   const found = worstUnansweredAbility(safe, bossDef);
   if (found) return abilityAdvice(found, party);
+  if (nukeDeaths(safe, bossDef) >= NUKE_DEATHS_FOR_ADVICE) return NUKE_ADVICE;
   const log = safe.log ?? {};
   if (log.statusExpiries?.seal > 0) return sealAdvice(bossDef, party);
   if (log.bossShieldsExpired > 0) return '魔王的護盾沒有及時打破。護盾出現時把大招一起放出來!';

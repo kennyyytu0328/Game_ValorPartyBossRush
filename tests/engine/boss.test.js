@@ -365,3 +365,26 @@ describe('star-3 immune 的傷害類型範圍', () => {
     expect(useWith({ damageType: 'physical' })).toMatchObject({ outcome: 'mitigated', via: 'immune' });
   });
 });
+
+describe('全隊必殺與守護', () => {
+  const wave = ability({ id: 'wave', target: 'allHeroes', nuke: true, responds: ['mitigate'], effects: [{ type: 'damage', power: 1 }] });
+  it('讀條開始的事件帶 nuke 標記', () => {
+    const { events } = run(battle({ heroes: [tank()], boss: boss([wave]) }), 5.1);
+    expect(events.find((e) => e.type === 'castStart')).toMatchObject({ abilityId: 'wave', nuke: true });
+  });
+  it('只有守護的目標也算擋住,via 記 guard', () => {
+    const guarded = heroDef({ id: 'a', role: 'mage', base: { attackInterval: 999 } });
+    const start = battle({ heroes: [tank(), guarded], boss: boss([wave]) });
+    const mid = run(start, 5.5).state;
+    const t = mid.heroes[0];
+    t.statuses = [...t.statuses, { kind: 'mitigate', value: 0.2, remaining: 9, cleansable: false, sourceId: 't', sourceAtk: 0, tickTimer: 1 }];
+    const a = mid.heroes[1];
+    a.statuses = [...a.statuses, { kind: 'guard', value: 0.3, remaining: 9, guardianId: 't', cleansable: false, sourceId: 't', sourceAtk: 0, tickTimer: 1 }];
+    const { state } = run(mid, 3);
+    expect(state.log.abilityUses[0]).toMatchObject({ abilityId: 'wave', outcome: 'mitigated' });
+    const onlyGuard = run(battle({ heroes: [guarded, tank()], boss: boss([wave]) }), 5.5).state;
+    onlyGuard.heroes.forEach((h) => { h.statuses = [...h.statuses, { kind: 'guard', value: 0.3, remaining: 9, guardianId: h.id === 'a' ? 't' : 'a', cleansable: false, sourceId: 'x', sourceAtk: 0, tickTimer: 1 }]; });
+    const after = run(onlyGuard, 3).state;
+    expect(after.log.abilityUses[0]).toMatchObject({ outcome: 'mitigated', via: 'guard' });
+  });
+});

@@ -93,12 +93,16 @@ function damageTypesOf(work, ability) {
 
 // 無敵要擋得住招式的每一種傷害類型,與傷害結算的無敵判定一致(限定類型的無敵不算擋住其他類型)
 const immuneTo = (t, types) => types.length > 0 && types.every((type) => isImmune(t, type));
-const isCovered = (t, types) => (t.shield !== null && t.shield.hp > 0) || hasStatus(t, 'mitigate') || immuneTo(t, types);
+const hasShield = (t) => t.shield !== null && t.shield.hp > 0;
+// 守護也算有防守:被守護的隊友有一部分傷害由坦克承擔
+const isCovered = (t, types) => hasShield(t) || hasStatus(t, 'mitigate') || hasStatus(t, 'guard') || immuneTo(t, types);
+const guardOnly = (t) => hasStatus(t, 'guard') && !hasShield(t) && !hasStatus(t, 'mitigate');
 
-// 全員無敵才記 immune;混合情況維持原本的 shield / mitigate 判斷
+// 全員無敵才記 immune;全員只靠守護記 guard;混合情況維持原本的 shield / mitigate 判斷
 function mitigatedVia(targets, types) {
   if (targets.every((t) => immuneTo(t, types))) return 'immune';
-  return targets.every((t) => t.shield?.hp > 0) ? 'shield' : 'mitigate';
+  if (targets.every(guardOnly)) return 'guard';
+  return targets.every(hasShield) ? 'shield' : 'mitigate';
 }
 
 function isMitigated(effects, targets, types) {
@@ -156,7 +160,7 @@ function startAbility(work, ability) {
   work.boss.cast = { abilityId: ability.id, remaining: ability.castTime, total: ability.castTime, targetIds, healedIds: [], otherIds: [], coveredIds: [] };
   return [{
     type: 'castStart', time: work.time, abilityId: ability.id, name, hint, total: ability.castTime,
-    interruptible: ability.interruptible, responds, targetIds,
+    interruptible: ability.interruptible, responds, targetIds, ...(ability.nuke ? { nuke: true } : {}),
   }];
 }
 

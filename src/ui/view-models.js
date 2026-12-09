@@ -166,7 +166,7 @@ export function upgradeRecommendations(save) {
   };
 }
 
-const VIA_TEXT = { shield: '護盾擋住', mitigate: '減傷擋住', immune: '無敵擋住', heal: '補血接住' };
+const VIA_TEXT = { shield: '護盾擋住', mitigate: '減傷擋住', immune: '無敵擋住', guard: '守護擋住', heal: '補血接住' };
 const INTERRUPTED_TEXT = '打斷了';
 const NOT_INTERRUPTED_TEXT = '沒有打斷';
 const TEAM_TEXT = '全隊';

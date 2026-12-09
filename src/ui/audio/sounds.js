@@ -87,6 +87,8 @@ export const SOUNDS = {
     tone('sawtooth', 196, 196, 0, 0.45, 0.45, { unison: 2, detune: 10, filter: 'lowpass', cutoff: [500, 2200], q: 1.5, attack: 0.05 }),
     tone('sawtooth', 294, 294, 0.4, 0.7, 0.5, { unison: 2, detune: 10, filter: 'lowpass', cutoff: [600, 2600], q: 1.5, attack: 0.06, release: 0.3 }),
   ], 0.45),
+  nukeWarning: big([tone('sine', 70, 55, 0, 1.1, 0.7), noise('lowpass', 400, 900, 0, 1.0, 0.45), tone('triangle', 220, 330, 0.2, 0.8, 0.25)], 0.45),
+  nukeCrash: big([tone('sine', 90, 30, 0, 0.9, 0.95), noise('lowpass', 2200, 200, 0, 0.8, 0.8), noise('bandpass', 900, 300, 0.1, 0.7, 0.5)], 0.5),
   windup: { layers: [tone('sine', 90, 70, 0, 0.12, 0.35)] },
 
   // 輔助與互動回饋

@@ -211,8 +211,21 @@ function validateAbility(ability, minionIds) {
   need(errors, Array.isArray(ability.responds) && ability.responds.every((r) => RESPONSE_CLASSES.includes(r)),
     'responds 含不認得的類別');
   errors.push(...validateAbilityTrigger(ability.trigger), ...validateCastTime(ability),
-    ...validateAbilityEffects(ability, minionIds));
+    ...validateAbilityEffects(ability, minionIds), ...nukeErrors(ability));
   return errors.map((m) => `${ability.id}: ${m}`);
+}
+
+// 全隊必殺:不可打斷、有讀條、打全隊、有傷害、能用減傷應對
+function nukeErrors(ability) {
+  if (ability.nuke === undefined) return [];
+  if (ability.nuke !== true) return ['nuke 只能是 true'];
+  const errors = [];
+  need(errors, ability.interruptible === false, '全隊必殺不可打斷');
+  need(errors, isPositive(ability.castTime), '全隊必殺必須有讀條');
+  need(errors, ability.target === 'allHeroes', '全隊必殺必須打全隊');
+  need(errors, (ability.effects ?? []).some((e) => e?.type === 'damage'), '全隊必殺必須有傷害');
+  need(errors, ability.responds?.includes('mitigate'), '全隊必殺必須能用減傷應對');
+  return errors;
 }
 
 function validatePhases(def, abilities) {

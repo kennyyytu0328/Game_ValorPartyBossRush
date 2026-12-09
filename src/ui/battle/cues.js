@@ -52,6 +52,7 @@ export function createCueTracker() {
     for (const event of events) {
       if (event.type === 'castStart') {
         castTargets.set(event.abilityId, event.targetIds ?? []);
+        if (event.nuke) main.push({ kind: 'nukeWarning', abilityId: event.abilityId });
       } else if (event.type === 'comboUsed') {
         main.push(comboCue(event, events));
       } else if (event.type === 'skillUsed' && event.skillIndex === ULTIMATE_INDEX) {

@@ -74,3 +74,15 @@ describe('windupPulse', () => {
     expect(windupPulse(-1)).toEqual(windupPulse(0));
   });
 });
+
+describe('全隊必殺的演出', () => {
+  const nukeCtx = (strong) => ({ ...ctx(strong), abilityDef: () => ({ id: 'wave', nuke: true, target: 'allHeroes', effects: [{ type: 'damage', power: 3 }] }) });
+  it('預警:專屬音效與輕震', () => {
+    expect(planCue({ kind: 'nukeWarning', abilityId: 'wave' }, nukeCtx(true))).toMatchObject({ sound: 'nukeWarning', shake: 'light' });
+  });
+  it('打中:重震、浪潮畫面、專屬音效', () => {
+    const p = planCue({ kind: 'landing', abilityId: 'wave', outcome: 'hit', damaging: true, targetIds: ['h1'] }, nukeCtx(true));
+    expect(p).toMatchObject({ sound: 'nukeCrash', shake: 'heavy' });
+    expect(p.visual.name).toBe('boss-wave');
+  });
+});
