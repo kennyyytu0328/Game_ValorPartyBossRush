@@ -122,7 +122,7 @@ describe('createSequencer', () => {
     expect(Math.min(...added)).toBeGreaterThanOrEqual(300);
     expect(added.length).toBeLessThanOrEqual(2);
   });
-  it('pause 停止排程並保留位置,resume 接著播', () => {
+  it('pause 停止排程,在小節線暫停時 resume 接著下一小節播', () => {
     const t = setup();
     const track = makeTrack({ bars: [{ lead: everyStep(0) }, { lead: everyStep(12) }] });
     t.seq.play(track, 'ch');
@@ -152,6 +152,25 @@ describe('createSequencer', () => {
     const sustainedAfter = t.audio.schedule.mock.calls.slice(count).filter((c) => c[1].sustained);
     expect(sustainedAfter).toHaveLength(1);
     expect(sustainedAfter[0][1].at).toBeCloseTo(20.05, 6);
+  });
+  it('短暫停後恢復,小節還沒播完時不重觸發持續音', () => {
+    const t = setup();
+    const track = makeTrack({
+      layers: { lead: { instrument: 'pluck', gain: 1, tier: 'base' }, pad: { instrument: 'pad', gain: 1, tier: 'base' } },
+      bars: [{ lead: everyStep(0), pad: [{ step: 0, semi: 7, len: 16 }] }],
+    });
+    t.seq.play(track, 'ch');
+    t.ticksTo(0.6);
+    t.seq.pause();
+    t.seq.resume();
+    t.seq.pause();
+    const count = t.audio.schedule.mock.calls.length;
+    t.setTime(1.1);
+    t.seq.resume();
+    t.ticksTo(1.5);
+    const sustainedAfter = t.audio.schedule.mock.calls.slice(count).filter((c) => c[1].sustained);
+    expect(sustainedAfter).toHaveLength(0);
+    expect(t.audio.schedule.mock.calls.length).toBeGreaterThan(count);
   });
   it('預排時間至少 0.25 秒,手機主執行緒卡一下也不掉音', () => {
     const t = setup();
