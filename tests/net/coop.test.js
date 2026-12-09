@@ -443,16 +443,34 @@ describe('net/coop session', () => {
     host.leave();
   });
 
-  it('a host without formations has room.formationId null, and picking one cannot change that', async () => {
+  it('a host who unlocks formations after the room was created can then pick one, and the guest sees it', async () => {
+    const MockPeer = createMockPeerNetwork();
+    const host = createCoopSession({ PeerClass: MockPeer });
+    const guest = createCoopSession({ PeerClass: MockPeer });
+    host.hostRoom({
+      name: '房主', bossId: 'stone-golem', partyIds: ['guardian', 'cleric', 'ranger', 'mage', 'assassin'], teamLevel: 1, formationId: null,
+    });
+    await flush();
+    guest.joinRoom({ code: host.getState().room.code, name: '隊友' });
+    await flush();
+    expect(host.getState().room.formationId).toBeNull();
+    // the host's save gains formations mid-room (won 5-1 and came back to the lobby)
+    host.hostSetFormation('assault', { unlockedFormations: ['assault'] });
+    await flush();
+    expect(host.getState().room.formationId).toBe('assault');
+    expect(guest.getState().room.formationId).toBe('assault');
+    host.leave();
+  });
+
+  it('a host picking a formation the save does not own while the room is still null resolves to balanced', async () => {
     const MockPeer = createMockPeerNetwork();
     const host = createCoopSession({ PeerClass: MockPeer });
     host.hostRoom({
       name: '房主', bossId: 'stone-golem', partyIds: ['guardian', 'cleric', 'ranger', 'mage', 'assassin'], teamLevel: 1, formationId: null,
     });
     await flush();
-    expect(host.getState().room.formationId).toBeNull();
-    host.hostSetFormation('assault', { unlockedFormations: ['assault'] });
-    expect(host.getState().room.formationId).toBeNull();
+    host.hostSetFormation('assault', { unlockedFormations: [] });
+    expect(host.getState().room.formationId).toBe('balanced');
     host.leave();
   });
 
@@ -467,9 +485,11 @@ describe('net/coop session', () => {
     const received = [];
     host.subscribe((ev) => { if (ev.type === 'remoteCmd') received.push(ev.cmd); });
     guest.sendBattleCmd({ type: 'setFormation', formationId: 'assault' });
+    guest.sendBattleCmd({ type: 'bogus', x: 1 });
+    guest.sendBattleCmd({ type: 'focus', heroId: 'cleric' });
     guest.sendBattleCmd({ type: 'cast', heroId: 'cleric', skillIndex: 0 });
     await flush();
-    expect(received).toEqual([{ type: 'cast', heroId: 'cleric', skillIndex: 0 }]);
+    expect(received.map((c) => c.type)).toEqual(['focus', 'cast']);
     host.leave();
   });
 });

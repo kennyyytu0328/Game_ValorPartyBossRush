@@ -3,6 +3,7 @@ import { BOSSES, BOSS_BY_ID } from '../../data/bosses.js';
 import { activeCombosForParty, combosForHero } from '../../data/combos.js';
 import { HEROES, HERO_BY_ID } from '../../data/heroes.js';
 import { RESPONSE_LABEL, ROLE_LABEL, ROLE_ROW } from '../../data/vocab.js';
+import { DEFAULT_FORMATION_ID } from '../../data/formations.js';
 import { PARTY_SIZE, resolveFormationId, usableLastParty } from '../../game/party.js';
 import { formationsUnlocked, isBossUnlocked } from '../../game/progression.js';
 import { createNewSave } from '../../save/schema.js';
@@ -458,9 +459,19 @@ export function render(app, params = {}) {
       footer);
   }
 
+  // A room made before any unlock has no formation; once the host's save has some, start it at balanced.
+  function promoteFormation(st) {
+    if (st.status !== 'connected' || !st.isHost || !st.room || st.room.formationId !== null) return false;
+    const hostSave = ensureHostSave(app);
+    if (!formationsUnlocked(hostSave)) return false;
+    coop.hostSetFormation(DEFAULT_FORMATION_ID, hostSave);
+    return true;
+  }
+
   function draw() {
     clear(content);
     const st = coop.getState();
+    if (promoteFormation(st)) return; // the sync it triggers redraws
     if (st.status === 'connecting') {
       content.append(renderConnecting(st));
     } else if (st.status === 'connected' && st.room) {

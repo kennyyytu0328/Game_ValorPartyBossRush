@@ -15,8 +15,8 @@ import {
 } from './protocol.js';
 
 const MAX_PLAYERS = 5;
-// Engine commands only the host's own UI may issue; a guest sending one is dropped.
-const HOST_ONLY_CMD = 'setFormation';
+// The only engine commands a guest may send; anything else (setFormation, unknown types) is dropped.
+const GUEST_CMD_TYPES = new Set(['cast', 'combo', 'comboPrep', 'comboCancel', 'focus']);
 const CONNECT_TIMEOUT_MS = 12000;
 const PEER_OPTIONS = {
   config: {
@@ -170,7 +170,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
 
     if (msg.type === 'battleCmd' && msg.cmd) {
       const { cmd } = msg;
-      if (cmd.type === HOST_ONLY_CMD) return;
+      if (!GUEST_CMD_TYPES.has(cmd.type)) return;
       if (cmd.type === 'cast') {
         if (!canPlayerControlHero(room.assignments, pid, cmd.heroId, false)) return;
       } else if (cmd.type === 'combo' || cmd.type === 'comboPrep' || cmd.type === 'comboCancel') {
@@ -421,7 +421,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
 
     // Resolved against the host's save, exactly as the battle will: an id the save does not own becomes balanced.
     hostSetFormation(formationId, save) {
-      if (role !== 'host' || !room || room.formationId === null || !FORMATION_BY_ID[formationId]) return;
+      if (role !== 'host' || !room || !FORMATION_BY_ID[formationId]) return;
       room.formationId = resolveFormationId(save, formationId);
       syncRoomToAll();
     },
