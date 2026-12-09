@@ -1,6 +1,6 @@
 // Pure view-models for the map, party, and hero screens. No DOM, no mutation.
 import { BOSSES } from '../data/bosses.js';
-import { COMBO_BY_ID } from '../data/combos.js';
+import { COMBO_BY_ID, activeCombosForParty, combosForHero, isComboUnlocked } from '../data/combos.js';
 import { FORMATION_BY_ID } from '../data/formations.js';
 import { HEROES, HERO_BY_ID } from '../data/heroes.js';
 import { RESPONSE_LABEL, ROLE_LABEL } from '../data/vocab.js';
@@ -247,6 +247,35 @@ export function star3Breakdown(result, bossDef) {
 const FORMATION_FIRST_UNLOCK_HINT = '出戰前可以選擇陣形了!';
 
 // 結算畫面的陣形解鎖文字(每項一行)
+const COMBO_ACTIVE_TITLE = '✨ 連攜絕招已啟動！';
+const COMBO_LOCKED_TITLE = '🔒 連攜絕招還沒開放';
+
+function comboItem(combo, unlockedIds) {
+  if (!isComboUnlocked(combo, unlockedIds)) {
+    return { locked: true, text: `🔒 ${combo.name}:打贏${bossNameUnlocking('unlockCombos', combo.id)}後開放` };
+  }
+  const names = combo.heroes.map((id) => HERO_BY_ID[id]?.name ?? id).join(' ＋ ');
+  return { locked: false, text: `【${combo.name}】(${names})：${combo.desc}` };
+}
+
+// 組隊畫面「已啟動的連攜」:湊齊但鎖住的守護連攜顯示在哪裡解鎖。沒有湊齊任何連攜時回傳 null
+export function activeComboModel(partyIds, unlockedIds = []) {
+  const items = activeCombosForParty(partyIds).map((c) => comboItem(c, unlockedIds));
+  if (items.length === 0) return null;
+  return { title: items.some((i) => !i.locked) ? COMBO_ACTIVE_TITLE : COMBO_LOCKED_TITLE, items };
+}
+
+// 名單上的連攜標籤:只算已解鎖的連攜;只有鎖住的連攜時顯示鎖頭
+export function rosterComboTagModel(heroId, selected, unlockedIds = []) {
+  const combos = combosForHero(heroId);
+  if (combos.length === 0) return null;
+  const open = combos.filter((c) => isComboUnlocked(c, unlockedIds));
+  if (open.length === 0) return { text: '⚡連攜🔒', cls: 'roster-combo-tag is-locked' };
+  const partnerPicked = open.some((c) => c.heroes.some((id) => id !== heroId && selected.includes(id)));
+  if (partnerPicked && !selected.includes(heroId)) return { text: '⚡可連攜!', cls: 'roster-combo-tag is-pair-ready' };
+  return { text: '⚡連攜', cls: 'roster-combo-tag' };
+}
+
 export function comboUnlockLines(summary) {
   const ids = summary?.unlocks?.combos ?? [];
   if (ids.length === 0) return [];

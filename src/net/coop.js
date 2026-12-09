@@ -215,8 +215,12 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     });
   }
 
+  function cleanComboIds(ids) {
+    return Array.isArray(ids) ? [...new Set(ids.filter((id) => typeof id === 'string'))] : [];
+  }
+
   function hostRoom({
-    name, bossId, partyIds, teamLevel = 1, formationId = DEFAULT_FORMATION_ID, attempt = 0,
+    name, bossId, partyIds, teamLevel = 1, formationId = DEFAULT_FORMATION_ID, unlockedCombos = [], attempt = 0,
   }) {
     leave(true);
     role = 'host';
@@ -263,6 +267,8 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
         hostTeamLevel: teamLevel,
         // null = the host has no formations to offer (guests then show no readout at all)
         formationId: formationId === null || FORMATION_BY_ID[formationId] ? formationId : DEFAULT_FORMATION_ID,
+        // 房主解鎖的守護連攜:大廳顯示用;戰鬥中以房主引擎的狀態為準
+        unlockedCombos: cleanComboIds(unlockedCombos),
       };
       emit({ type: 'roomUpdate', state: snapshot() });
     });
@@ -278,7 +284,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     p.on('error', (err) => {
       if (err?.type === 'unavailable-id' && attempt < 3) {
         hostRoom({
-          name: myName, bossId, partyIds, teamLevel, formationId, attempt: attempt + 1,
+          name: myName, bossId, partyIds, teamLevel, formationId, unlockedCombos, attempt: attempt + 1,
         });
         return;
       }
@@ -423,6 +429,14 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     hostSetFormation(formationId, save) {
       if (role !== 'host' || !room || !FORMATION_BY_ID[formationId]) return;
       room.formationId = resolveFormationId(save, formationId);
+      syncRoomToAll();
+    },
+
+    hostSetUnlockedCombos(ids) {
+      if (role !== 'host' || !room) return;
+      const next = cleanComboIds(ids);
+      if (next.join() === (room.unlockedCombos ?? []).join()) return;
+      room.unlockedCombos = next;
       syncRoomToAll();
     },
 

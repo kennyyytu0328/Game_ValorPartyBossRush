@@ -1,6 +1,6 @@
 // Co-op Multiplayer Lobby screen: Host/Join via WebRTC (PeerJS), pick boss & party, claim heroes.
 import { BOSSES, BOSS_BY_ID } from '../../data/bosses.js';
-import { activeCombosForParty, combosForHero } from '../../data/combos.js';
+import { availableCombos, combosForHero } from '../../data/combos.js';
 import { HEROES, HERO_BY_ID } from '../../data/heroes.js';
 import { RESPONSE_LABEL, ROLE_LABEL, ROLE_ROW } from '../../data/vocab.js';
 import { DEFAULT_FORMATION_ID } from '../../data/formations.js';
@@ -11,6 +11,7 @@ import { normalizeRoomCode } from '../../net/protocol.js';
 import { clear, h } from '../dom.js';
 import { formationPicker, formationReadout } from '../formation-view.js';
 import { portrait } from '../portrait.js';
+import { activeComboModel } from '../view-models.js';
 
 const NAME_STORAGE_KEY = 'vpbr_coop_name';
 const ROW_LABEL = { front: '前排', back: '後排' };
@@ -63,23 +64,21 @@ function renderBossBrief(boss, room) {
 }
 
 function renderComboSummary(room) {
-  const active = activeCombosForParty(room.partyIds);
-  if (active.length === 0) {
+  const unlocked = room.unlockedCombos ?? [];
+  const model = activeComboModel(room.partyIds, unlocked);
+  if (!model) {
     return h('p', {
       class: 'coop-combo-hint',
       text: '💡 連攜小提示：搭配特定輸出搭檔（例如 烈焰劍士＋星辰魔導師、星辰魔導師＋寒冰女皇、暗影刀客＋疾雷雙刃）即可在戰鬥中發動連攜絕招！',
     });
   }
-  const hasTwoHumanCombo = active.some((c) => {
+  const hasTwoHumanCombo = availableCombos(room.partyIds, unlocked).some((c) => {
     const [a, b] = c.heroes.map((id) => room.assignments[id] ?? null);
     return a && b && a !== b;
   });
-  const items = active.map((c) => {
-    const names = c.heroes.map((id) => HERO_BY_ID[id]?.name ?? id).join(' ＋ ');
-    return h('div', { class: 'party-combo-item', text: `【${c.name}】(${names})：${c.desc}` });
-  });
+  const items = model.items.map((item) => h('div', { class: item.locked ? 'party-combo-item is-locked' : 'party-combo-item', text: item.text }));
   return h('div', { class: 'party-combos' },
-    h('span', { class: 'party-combos-title', text: '✨ 連攜絕招已啟動！' }),
+    h('span', { class: 'party-combos-title', text: model.title }),
     ...items,
     hasTwoHumanCombo
       ? h('div', { class: 'coop-combo-partner-note', text: '🤝 雙人聯手：雙方大招轉好時，一人先按「連攜」，隊友接著按就會立刻合體爆發！' })
@@ -194,6 +193,7 @@ export function render(app, params = {}) {
       partyIds,
       teamLevel: save.teamLevel,
       formationId: formationsUnlocked(save) ? resolveFormationId(save, save.lastFormation) : null,
+      unlockedCombos: save.unlockedCombos ?? [],
     });
   }
 
@@ -344,7 +344,7 @@ export function render(app, params = {}) {
   function renderHeroSlots(st, hostSave) {
     const { room, myId, isHost } = st;
     const playersById = new Map(room.players.map((p) => [p.id, p]));
-    const activeCombos = activeCombosForParty(room.partyIds);
+    const activeCombos = availableCombos(room.partyIds, room.unlockedCombos ?? []);
     const activeComboHeroSet = new Set(activeCombos.flatMap((c) => c.heroes));
 
     const cards = room.partyIds.map((heroId) => {
@@ -472,6 +472,8 @@ export function render(app, params = {}) {
     clear(content);
     const st = coop.getState();
     if (promoteFormation(st)) return; // the sync it triggers redraws
+    // 房主打完一場回到大廳時,把新解鎖的守護連攜同步給隊友(沒變就不送)
+    if (st.status === 'connected' && st.isHost && st.room) coop.hostSetUnlockedCombos(ensureHostSave(app).unlockedCombos ?? []);
     if (st.status === 'connecting') {
       content.append(renderConnecting(st));
     } else if (st.status === 'connected' && st.room) {

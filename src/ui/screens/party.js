@@ -1,5 +1,5 @@
 import { BOSS_BY_ID } from '../../data/bosses.js';
-import { activeCombosForParty, combosForHero } from '../../data/combos.js';
+import { combosForHero, isComboUnlocked } from '../../data/combos.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
 import { ROLES, ROLE_LABEL, ROLE_SHORT, RESPONSE_LABEL } from '../../data/vocab.js';
 import { INSPIRE_PER_STACK } from '../../data/progression.js';
@@ -9,30 +9,28 @@ import {
 import { clear, h } from '../dom.js';
 import { formationPicker } from '../formation-view.js';
 import { portrait } from '../portrait.js';
-import { assistOptions, bossNameUnlocking, partyScreenModel } from '../view-models.js';
+import {
+  activeComboModel, assistOptions, bossNameUnlocking, partyScreenModel, rosterComboTagModel,
+} from '../view-models.js';
 import { createPartyShowcase } from '../3d/showcase.js';
 
 const FULL_HINT = '已經選滿 5 隻了,先點一隻取消';
 const PERCENT = 100;
 
-function rosterComboTag(heroId, selected) {
-  const combos = combosForHero(heroId);
-  if (combos.length === 0) return null;
-  const partnerPicked = combos.some((c) => c.heroes.some((id) => id !== heroId && selected.includes(id)));
-  const isPicked = selected.includes(heroId);
-  if (partnerPicked && !isPicked) {
-    return h('span', { class: 'roster-combo-tag is-pair-ready', text: '⚡可連攜!' });
-  }
-  return h('span', { class: 'roster-combo-tag', text: '⚡連攜' });
+const unlockedOf = (save) => save?.unlockedCombos ?? [];
+
+function rosterComboTag(heroId, selected, unlockedIds) {
+  const tag = rosterComboTagModel(heroId, selected, unlockedIds);
+  return tag ? h('span', { class: tag.cls, text: tag.text }) : null;
 }
 
-function rosterCard(row, selected, onToggle) {
+function rosterCard(row, selected, onToggle, unlockedIds) {
   const body = [
     portrait('hero', row.heroId),
     h('strong', { text: row.name }),
     h('span', { class: `role-tag role-${row.role}`, text: row.roleLabel }),
     h('span', { class: 'role-short', text: ROLE_SHORT[row.role] }),
-    row.unlocked ? rosterComboTag(row.heroId, selected) : null,
+    row.unlocked ? rosterComboTag(row.heroId, selected, unlockedIds) : null,
   ];
   if (!row.unlocked) {
     const boss = bossNameUnlocking('unlockHero', row.heroId);
@@ -88,19 +86,16 @@ function heroTags(hero) {
   return unique.map((r) => RESPONSE_LABEL[r]).filter(Boolean);
 }
 
-function activeCombosBox(selected) {
-  const active = activeCombosForParty(selected);
-  if (active.length === 0) return null;
-  const items = active.map((c) => {
-    const names = c.heroes.map((id) => HERO_BY_ID[id]?.name ?? id).join(' ＋ ');
-    return h('div', { class: 'party-combo-item', text: `【${c.name}】(${names})：${c.desc}` });
-  });
+function activeCombosBox(selected, unlockedIds) {
+  const model = activeComboModel(selected, unlockedIds);
+  if (!model) return null;
+  const items = model.items.map((item) => h('div', { class: item.locked ? 'party-combo-item is-locked' : 'party-combo-item', text: item.text }));
   return h('div', { class: 'party-combos' },
-    h('span', { class: 'party-combos-title', text: '✨ 連攜絕招已啟動！' }),
+    h('span', { class: 'party-combos-title', text: model.title }),
     ...items);
 }
 
-function roleTipBox(lastHeroId) {
+function roleTipBox(lastHeroId, unlockedIds) {
   const hero = HERO_BY_ID[lastHeroId];
   if (!hero) {
     return h('div', { class: 'party-role-tip' },
@@ -113,7 +108,8 @@ function roleTipBox(lastHeroId) {
   const comboLines = combosForHero(hero.id).map((c) => {
     const partnerId = c.heroes.find((id) => id !== hero.id);
     const partnerName = HERO_BY_ID[partnerId]?.name ?? partnerId;
-    return h('p', { class: 'tip-combo', text: `⚡ 連攜「${c.name}」（搭檔：${partnerName}）：${c.desc}` });
+    const lock = isComboUnlocked(c, unlockedIds) ? '' : `（🔒 打贏${bossNameUnlocking('unlockCombos', c.id)}後開放）`;
+    return h('p', { class: 'tip-combo', text: `⚡ 連攜「${c.name}」（搭檔：${partnerName}）：${c.desc}${lock}` });
   });
   return h('div', { class: 'party-role-tip' },
     h('strong', { text: `💡 ${hero.name}（${ROLE_LABEL[hero.role]}）${tagText}` }),
@@ -128,14 +124,14 @@ function sidePanel(boss, model, state, assist, draw, start) {
     h('h2', { text: `出戰隊伍 ${state.selected.length} / ${PARTY_SIZE}` }),
     needsLine(boss),
     slots(model),
-    activeCombosBox(state.selected),
+    activeCombosBox(state.selected, unlockedOf(state.save)),
     distribution(model),
     formationPicker({
       save: state.save,
       selectedId: state.formationId,
       onSelect: (id) => { state.formationId = id; draw(); },
     }),
-    roleTipBox(state.lastClicked),
+    roleTipBox(state.lastClicked, unlockedOf(state.save)),
     state.hint ? h('p', { class: 'warn', text: state.hint }) : null,
     missing.length > 0 ? h('p', { class: 'warn', text: `這隊沒有人會${missing.join('、')},確定要這樣上場嗎?` }) : null,
     assistPanel(assist, state, draw),
@@ -192,7 +188,7 @@ export function render(app, params) {
     const model = partyScreenModel(save, boss, state.selected);
     clear(body);
     body.append(
-      h('div', { class: 'roster-grid' }, ...model.roster.map((row) => rosterCard(row, state.selected, onToggle))),
+      h('div', { class: 'roster-grid' }, ...model.roster.map((row) => rosterCard(row, state.selected, onToggle, unlockedOf(save)))),
       sidePanel(boss, model, state, assist, draw, start));
     showcase.setParty(state.selected);
   }

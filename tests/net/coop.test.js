@@ -528,3 +528,31 @@ describe('co-op 的守護連攜鎖', async () => {
     } finally { remove(); }
   });
 });
+
+describe('co-op 大廳的守護連攜清單', () => {
+  it('房主的解鎖清單跟著房間同步;只收字串;房主可更新', async () => {
+    const MockPeer = createMockPeerNetwork();
+    const host = createCoopSession({ PeerClass: MockPeer });
+    const guest = createCoopSession({ PeerClass: MockPeer });
+    host.hostRoom({ name: '房主', bossId: 'stone-golem', partyIds: ['guardian', 'cleric', 'ranger', 'mage', 'assassin'], teamLevel: 1, unlockedCombos: ['a', 7, null, 'a'] });
+    await flush();
+    expect(host.getState().room.unlockedCombos).toEqual(['a']);
+    guest.joinRoom({ code: host.getState().room.code, name: '隊友' });
+    await flush();
+    expect(guest.getState().room.unlockedCombos).toEqual(['a']);
+    host.hostSetUnlockedCombos(['a', 'b']);
+    await flush();
+    expect(guest.getState().room.unlockedCombos).toEqual(['a', 'b']);
+    guest.hostSetUnlockedCombos(['z']);
+    await flush();
+    expect(host.getState().room.unlockedCombos).toEqual(['a', 'b']);
+    guest.leave(); host.leave();
+  });
+  it('沒給清單時是空陣列', async () => {
+    const host = createCoopSession({ PeerClass: createMockPeerNetwork() });
+    host.hostRoom({ name: '房主', bossId: 'stone-golem', partyIds: ['guardian', 'cleric', 'ranger', 'mage', 'assassin'] });
+    await flush();
+    expect(host.getState().room.unlockedCombos).toEqual([]);
+    host.leave();
+  });
+});

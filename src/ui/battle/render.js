@@ -1,6 +1,6 @@
 // Battle view: the DOM is built once from the first state, then update() patches text, widths and classes in place.
 // All text goes through h() (textContent); there is no innerHTML here.
-import { activeCombosForParty } from '../../data/combos.js';
+import { availableCombos } from '../../data/combos.js';
 import { canCastCombo } from '../../engine/skills.js';
 import { isSealed } from '../../engine/statuses.js';
 import { displayedBossTarget, getFocus } from '../../engine/targeting.js';
@@ -261,7 +261,7 @@ function buildUnits(v, state, { onCast, onFocus, onCombo }) {
     v.skillBar.append(skills.el);
     v.heroViews.set(hero.id, { card, skills });
   }
-  const combos = activeCombosForParty(state.heroes.map((x) => x.id));
+  const combos = battleCombos(state);
   if (combos.length > 0) {
     v.comboBar.classList.remove('is-off');
     for (const combo of combos) {
@@ -380,6 +380,11 @@ function updateCastBox(v, cast, ability) {
     cache.set('castfill', progress);
     castBox.fill.style.transform = `scaleX(${progress})`;
   }
+}
+
+// 戰鬥中有按鈕的連攜:隊伍湊齊且已解鎖(co-op 時是房主的解鎖狀態)
+export function battleCombos(state) {
+  return availableCombos(state.heroes.map((x) => x.id), state.unlockedCombos ?? []);
 }
 
 // 讀條框的 class:沒讀條關閉;全隊必殺加 is-nuke(換色 + 邊緣水波)

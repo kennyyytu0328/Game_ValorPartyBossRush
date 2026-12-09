@@ -1648,6 +1648,16 @@
   box-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
 }
 
+.roster-combo-tag.is-locked {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.4);
+}
+
+.party-combo-item.is-locked {
+  color: #cbd5e1;
+}
+
 .party-combos {
   display: flex;
   flex-direction: column;

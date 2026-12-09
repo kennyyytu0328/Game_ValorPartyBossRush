@@ -1,7 +1,7 @@
 // Result screen: rewards, stars, advice, and WoW Recount-style per-hero combat analytics & MVP awards.
 import { BOSS_BY_ID } from '../../data/bosses.js';
 import { chapterClearMessage } from '../../data/chapters.js';
-import { COMBO_BY_ID, activeCombosForParty } from '../../data/combos.js';
+import { COMBO_BY_ID, activeCombosForParty, availableCombos } from '../../data/combos.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
 import { ROLE_LABEL } from '../../data/vocab.js';
 import { buildBattleReport } from '../../engine/result.js';
@@ -154,7 +154,7 @@ function metricForTab(row, tab) {
 function renderComboReport(app, report, partyIds, coopMode, listEl) {
   const combos = report.combos ?? [];
   if (combos.length === 0) {
-    const available = activeCombosForParty(partyIds);
+    const available = availableCombos(partyIds, app.state.save?.unlockedCombos ?? []);
     const hint = available.length > 0
       ? `本場隊伍有【${available.map((c) => c.name).join('、')}】連攜，但還沒發動過！下次兩位英雄大招都轉好時，記得按上方發光按鈕合體爆發！`
       : '本場沒有觸發連攜絕招。在組隊畫面搭配有「⚡連攜」標記的搭檔就能解鎖合體大招！';
