@@ -1,3 +1,4 @@
+import { GUARD_KIND } from './guard.js';
 import {
   BOSS_FREEZE_AS_SLOW, BOSS_ID, DEFAULT_DAMAGE_TYPE, STAGGER_DURATION,
 } from './constants.js';
@@ -68,6 +69,7 @@ function buildStatus(source, effect) {
   };
   if (effect.damageType) status.damageType = effect.damageType;
   else if (effect.kind === 'dot') status.damageType = source.damageType;
+  if (effect.kind === GUARD_KIND) status.guardianId = source.id;
   return status;
 }
 
@@ -79,7 +81,9 @@ function bossSafeEffect(target, effect) {
 
 function statusEffect(work, source, targets, effect) {
   if (effect.kind === 'mitigate') markCastSupport(work, targets, false);
-  return targets.filter((target) => effect.kind !== 'seal' || target.kind === 'hero').map((target) => {
+  // 封印只上英雄;守護不上施放者自己
+  const eligible = (target) => (effect.kind !== 'seal' || target.kind === 'hero') && (effect.kind !== GUARD_KIND || target.id !== source.id);
+  return targets.filter(eligible).map((target) => {
     const applied = bossSafeEffect(target, effect);
     openStatusRecord(work, target, applied.kind, hasStatus(target, applied.kind));
     addStatus(target, buildStatus(source, applied));

@@ -1,7 +1,7 @@
 import {
   ROLES, GENDERS, DAMAGE_TYPES, RESPONSE_CLASSES, EFFECT_TYPES, STATUS_KINDS, PASSIVE_TYPES, SKILL_TARGETS,
   SKILL_COUNT, UPGRADE_COUNT, SMALL_SKILL_COOLDOWN, ULTIMATE_COOLDOWN, SKILL_DESC_MAX_LENGTH,
-  ABILITY_TARGETS, CAST_TIME_RANGE, STAR3_TYPES, STAR3_OUTCOMES,
+  ABILITY_TARGETS, CAST_TIME_RANGE, STAR3_TYPES, STAR3_OUTCOMES, GUARD_MAX_SHARE,
 } from './vocab.js';
 import { FORMATION_BY_ID, DEFAULT_FORMATION_ID } from './formations.js';
 
@@ -120,6 +120,17 @@ function validateSkill(skill, index) {
     skill.effects.forEach((ef, i) => errors.push(...validateEffect(ef).map((m) => `${label} effects[${i}]: ${m}`)));
   }
   if (isNum(skill.cooldown)) errors.push(...validateUpgrades(skill, label, range));
+  errors.push(...guardErrors(skill, label));
+  return errors;
+}
+
+// 守護只能是全隊技能,分擔比例不超過上限
+function guardErrors(skill, label) {
+  const guards = (skill.effects ?? []).filter((e) => e?.type === 'status' && e.kind === 'guard');
+  if (guards.length === 0) return [];
+  const errors = [];
+  need(errors, skill.target === 'allAllies', `${label} 的守護必須是全隊技能`);
+  need(errors, guards.every((g) => isNum(g.value) && g.value > 0 && g.value <= GUARD_MAX_SHARE), `${label} 的守護比例必須在 0–${GUARD_MAX_SHARE}`);
   return errors;
 }
 

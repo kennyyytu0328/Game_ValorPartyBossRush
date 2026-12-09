@@ -1,3 +1,4 @@
+import { guardSplit } from './guard.js';
 import { BOSS_ID, ENRAGE_STEP } from './constants.js';
 import { absorbWithBossShield } from './boss-shield.js';
 import { attackMultipliers, mitigationBonus, rollCrit } from './passives.js';
@@ -164,8 +165,8 @@ function formationDamageParts(work, { dealerIsHero, target, params, immune }) {
 }
 
 // 完整的傷害結算:各層倍率相乘、最後四捨五入一次。source 可省略(持續傷害)
-export function dealDamage(work, { source = null, target, atk, power, damageType, cause, multipliers = [], sourceIdOverride = null }) {
-  if (!target.alive) return { events: [], amount: 0 };
+function dealOne(work, { source = null, target, atk, power, damageType, cause, multipliers = [], sourceIdOverride = null, redirected = false }) {
+  if (!target.alive) return { events: [], amount: 0, plainAmount: 0 };
   const out = outgoing(work, source, target);
   const immune = isImmune(target, damageType);
   const { taken: amount, plain } = formationDamageParts(work, {
@@ -183,6 +184,21 @@ export function dealDamage(work, { source = null, target, atk, power, damageType
   const events = applyDamage(work, {
     sourceId: source?.id ?? sourceIdOverride ?? undefined, targetId: target.id, amount: dealt, damageType, cause, crit: out.crit, immune,
   });
-  events.push(...reflectedDamage(work, { source, target, dealt, damageType }));
+  if (!redirected) events.push(...reflectedDamage(work, { source, target, dealt, damageType }));
   return { events, amount: dealt, plainAmount: immune ? 0 : plain };
+}
+
+// 被守護的英雄:power 依分擔比例拆成兩份,各自走完整的傷害流程(守護者那份套用守護者自己的減傷、無敵、陣形);
+// 轉過去的那份標記 redirected,不再拆、不反彈。目標無敵時整下都不轉
+export function dealDamage(work, spec) {
+  const { target, damageType } = spec;
+  const split = spec.redirected || !target.alive || isImmune(target, damageType) ? null : guardSplit(work, target);
+  if (!split) return dealOne(work, spec);
+  const own = dealOne(work, { ...spec, power: spec.power * (1 - split.share) });
+  const shared = dealOne(work, { ...spec, target: split.guardian, power: spec.power * split.share, redirected: true });
+  return {
+    events: [...own.events, ...shared.events],
+    amount: own.amount + shared.amount,
+    plainAmount: own.plainAmount + shared.plainAmount,
+  };
 }

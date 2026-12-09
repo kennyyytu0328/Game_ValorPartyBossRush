@@ -27,7 +27,7 @@ export const RESPONSE_LABEL = {
 
 export const EFFECT_TYPES = ['damage', 'heal', 'shield', 'status', 'cleanse', 'interrupt', 'summon', 'bossShield'];
 export const STATUS_KINDS = [
-  'dot', 'regen', 'mitigate', 'slow', 'freeze', 'vulnerable', 'haste', 'atkUp', 'reflect', 'immune', 'stagger', 'seal',
+  'dot', 'regen', 'mitigate', 'slow', 'freeze', 'vulnerable', 'haste', 'atkUp', 'reflect', 'immune', 'stagger', 'seal', 'guard',
 ];
 export const PASSIVE_TYPES = [
   'none', 'lifesteal', 'bonusVsMinions', 'stackingHaste', 'crit', 'healOnAttack', 'lowHpMitigation', 'bonusVsControlled',
@@ -49,3 +49,5 @@ export const SKILL_DESC_MAX_LENGTH = 20;
 export const CAST_TIME_RANGE = { min: 2.5, max: 3 };
 export const STAR3_TYPES = ['allAbilityUsesCountered', 'minHeroHpRatioAtLeast', 'noStatusExpired'];
 export const STAR3_OUTCOMES = ['mitigated', 'interrupted', 'mitigatedOrHealed'];
+// 守護(guard)的分擔比例上限:守護不能變成免費無敵
+export const GUARD_MAX_SHARE = 0.5;
