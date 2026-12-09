@@ -190,13 +190,27 @@ describe('陣形', () => {
     const ironWall = simAverage('storm-hawk-knight', { runs, formation: { start: 'iron-wall' } });
     expect(renewal.winRate - ironWall.winRate).toBeGreaterThanOrEqual(CLEARLY_BETTER - 1e-9);
   }, SIM_TIMEOUT);
-  // 5-3 突擊陣目前領先均衡 0.24,由第 5 項任務(變身後減傷)修正後移除這個暫時排除
-  const PENDING_RETUNE = ['fallen-angel:assault'];
+  // 5-3 突擊陣領先均衡約 0.25:第 5 項任務的「變身後減傷」調不出換陣形的教學效果(見 ledger),等使用者決定做法後移除
+  const PENDING_DECISION = ['fallen-angel:assault'];
   const nonBalanced = CH5.flatMap((bossId) => FORMATION_IDS.filter((id) => id !== 'balanced').map((id) => [bossId, id]))
-    .filter(([bossId, id]) => !PENDING_RETUNE.includes(`${bossId}:${id}`));
+    .filter(([bossId, id]) => !PENDING_DECISION.includes(`${bossId}:${id}`));
   it.each(nonBalanced)('%s %s 不會比均衡好太多(不是必選)', (bossId, id) => {
     const lead = simAverage(bossId, { formation: { start: id } }).winRate - simAverage(bossId, { formation: { start: 'balanced' } }).winRate;
     expect(lead).toBeLessThanOrEqual(MAX_FORMATION_LEAD);
+  }, SIM_TIMEOUT);
+  // 等使用者決定 5-3 換陣形的做法(只調變身後數值做不到,見 ledger)
+  it.skip('5-3 第一階段進攻、變身後換守方或補血型,明顯比任何一種全程不換的陣形好打', () => {
+    const fixed = FORMATION_IDS.map((id) => ({ id, r: simAverage(ANGEL, { formation: { start: id } }) }));
+    const switched = AFTER_TRANSFORM.map((afterTransform) => ({
+      afterTransform, r: simAverage(ANGEL, { formation: { start: 'assault', afterTransform } }),
+    }));
+    const beatsAll = switched.filter(({ r }) => fixed.every((f) => betterThan(r, f.r)));
+    expect(beatsAll.length, JSON.stringify({ fixed, switched })).toBeGreaterThan(0);
+  }, SIM_TIMEOUT);
+  it('5-3 勝場中位數時間在 90–150 秒', () => {
+    const r = simAverage(ANGEL);
+    expect(r.medianWinDuration).toBeGreaterThanOrEqual(90);
+    expect(r.medianWinDuration).toBeLessThanOrEqual(150);
   }, SIM_TIMEOUT);
   it('5-3 第一階段進攻、變身後換守方或補血型,明顯比全程均衡好打,且不比該陣形全程使用差', () => {
     const balanced = simAverage(ANGEL, { formation: { start: 'balanced' } });

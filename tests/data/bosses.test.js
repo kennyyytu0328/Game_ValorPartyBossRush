@@ -170,6 +170,11 @@ describe('validateBoss 的 phaseStats 與 phaseHints', () => {
   it('合格的兩階段魔王沒有錯誤', () => {
     expect(validateBoss(twoPhase(), heroIds)).toEqual([]);
   });
+  it('phaseStats 可以帶 0–0.9 的減傷', () => {
+    const b = twoPhase();
+    b.phaseStats[2].mitigation = { physical: 0.4, magic: 0.9 };
+    expect(validateBoss(b, heroIds)).toEqual([]);
+  });
   it.each([
     ['phaseStats 的階段超過階段數', (b) => { b.phaseStats = { 3: { atkMult: 1.2, attackInterval: 1.9 } }; }],
     ['phaseStats 指向階段 1', (b) => { b.phaseStats = { 1: { atkMult: 1.2, attackInterval: 1.9 } }; }],
@@ -178,6 +183,9 @@ describe('validateBoss 的 phaseStats 與 phaseHints', () => {
     ['phaseHints 的階段超過階段數', (b) => { b.phaseHints = { 3: '提示' }; }],
     ['phaseHints 是空字串', (b) => { b.phaseHints = { 2: '' }; }],
     ['沒有 phases 卻有 phaseStats', (b) => { delete b.phases; }],
+    ['mitigation 超過 0.9', (b) => { b.phaseStats[2].mitigation = { physical: 1.2, magic: 0.2 }; }],
+    ['mitigation 是負數', (b) => { b.phaseStats[2].mitigation = { physical: 0.2, magic: -0.1 }; }],
+    ['mitigation 少一種傷害', (b) => { b.phaseStats[2].mitigation = { physical: 0.2 }; }],
   ])('%s 時回報錯誤', (_label, mutate) => {
     const boss = twoPhase(); mutate(boss);
     expect(validateBoss(boss, heroIds)).not.toEqual([]);

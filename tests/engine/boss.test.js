@@ -300,6 +300,26 @@ describe('階段強化 phaseStats', () => {
     expect(later.state.log.abilityUses.map((u) => u.abilityId)).toContain('rage');
   });
 
+  it('phaseStats.mitigation 在變身時換掉魔王的減傷,變身前維持原值', () => {
+    const tough = boss([ambush, rage], {
+      phases: [1, 0.5],
+      base: { attackInterval: 999, atk: 100 },
+      phaseStats: { 2: { atkMult: 1, attackInterval: 999, mitigation: { physical: 0.4, magic: 0.4 } } },
+    });
+    const start = battle({ heroes: [tank(), striker()], boss: tough });
+    const before = run(start, 3.0).state;
+    expect(before.enemies[0].mitigation).toEqual({ physical: 0, magic: 0 });
+    const after = run(before, 0.2, { 3.1: [cast('n')] }).state;
+    expect(after.boss.phase).toBe(2);
+    expect(after.enemies[0].mitigation).toEqual({ physical: 0.4, magic: 0.4 });
+  });
+
+  it('phaseStats 沒寫 mitigation 時維持原本減傷', () => {
+    const { state } = run(battle({ heroes: [tank(), striker()], boss: phased() }), 4, { 3.1: [cast('n')] });
+    expect(state.boss.phase).toBe(2);
+    expect(state.enemies[0].mitigation).toEqual({ physical: 0, magic: 0 });
+  });
+
   it('沒有 phaseStats 的階段不改數值', () => {
     const plain = boss([ambush, rage], { phases: [1, 0.5], base: { attackInterval: 999, atk: 100 } });
     const { state } = run(battle({ heroes: [tank(), striker()], boss: plain }), 4, { 3.1: [cast('n')] });

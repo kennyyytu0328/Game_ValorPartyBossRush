@@ -36,7 +36,8 @@ function isActive(work, ability) {
   return !work.boss.def.phases || (ability.phase ?? 1) === work.boss.phase;
 }
 
-// 進入階段 n 時套用 phaseStats[n]:atk 依基礎攻擊力重算(不疊加),攻擊間隔換新,攻擊計時保留
+// 進入階段 n 時套用 phaseStats[n]:atk 依基礎攻擊力重算(不疊加),攻擊間隔換新,攻擊計時保留;
+// 有 mitigation 時整組換掉魔王的減傷
 function applyPhaseStats(work, phase) {
   const stats = work.boss.def.phaseStats?.[phase];
   if (!stats) return;
@@ -44,6 +45,7 @@ function applyPhaseStats(work, phase) {
   // 階段 1 的讀條在轉階段後才結算時,用的是階段 2 的 atk
   boss.atk = Math.round(work.boss.def.base.atk * stats.atkMult);
   boss.attackInterval = stats.attackInterval;
+  if (stats.mitigation) boss.mitigation = { physical: stats.mitigation.physical, magic: stats.mitigation.magic };
 }
 
 // phases[0] 是階段 1 的起點(100%);血量比例低於 phases[n](n ≥ 1)時進入階段 n + 1,階段只增不減

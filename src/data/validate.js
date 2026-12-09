@@ -236,11 +236,20 @@ function validatePhaseExtras(def) {
   for (const [key, stats] of Object.entries(def.phaseStats ?? {})) {
     need(errors, isNum(stats?.atkMult) && stats.atkMult > 0, `phaseStats[${key}].atkMult 必須大於 0`);
     need(errors, isNum(stats?.attackInterval) && stats.attackInterval > 0, `phaseStats[${key}].attackInterval 必須大於 0`);
+    if (stats?.mitigation !== undefined) errors.push(...phaseMitigationErrors(key, stats.mitigation));
   }
   for (const [key, hint] of Object.entries(def.phaseHints ?? {})) {
     need(errors, isNonEmptyString(hint), `phaseHints[${key}] 不可為空`);
   }
   return errors;
+}
+
+const PHASE_MITIGATION_MAX = 0.9;
+
+function phaseMitigationErrors(key, mitigation) {
+  const inRange = (v) => isNum(v) && v >= 0 && v <= PHASE_MITIGATION_MAX;
+  const ok = mitigation && DAMAGE_TYPES.every((t) => inRange(mitigation[t]));
+  return ok ? [] : [`phaseStats[${key}].mitigation 每種傷害都要在 0–${PHASE_MITIGATION_MAX}`];
 }
 
 function validateMinions(minions) {
