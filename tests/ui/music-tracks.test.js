@@ -28,7 +28,7 @@ describe('MUSIC_TRACKS', () => {
   it.each(all())('每個音符的實際音色都通過 soundErrors:%s', (_name, track) => {
     for (const n of renderedNotes(track)) expect(soundErrors(INSTRUMENTS[n.instrument].voice(n.freq, n.dur, n.vel))).toEqual([]);
   });
-  it.each([1, 2])('第 %i 章有戰鬥曲', (ch) => { expect(MUSIC_TRACKS.battle[ch]).toBeDefined(); });
+  it.each([1, 2, 3, 4, 5])('第 %i 章有戰鬥曲', (ch) => { expect(MUSIC_TRACKS.battle[ch]).toBeDefined(); });
   it.each(Object.entries(MUSIC_TRACKS.battle))('戰鬥曲至少有一層 intense,而且真的有音:第 %s 章', (_ch, track) => {
     const notes = renderedNotes(track);
     expect(notes.some((n) => n.tier === 'intense')).toBe(true);

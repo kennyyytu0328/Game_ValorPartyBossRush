@@ -20,10 +20,10 @@ import { paintGround, paintGroundBump } from '../../src/ui/3d/textures/ground/in
 import { chromaOf, hueOf, luminanceOf, mixHex } from '../../src/ui/3d/palette.js';
 import { PROJ_STYLE } from '../../src/ui/3d/battle-scene.js';
 import { BOSS_THEME } from '../../src/ui/3d/showcase.js';
-import { CHAPTER_TRACKS } from '../../src/ui/audio/bgm.js';
+import { MUSIC_TRACKS } from '../../src/ui/audio/music/tracks/index.js';
 
 const { PROP_BUILDERS } = environments;
-const TRACK_STEPS = 8;
+const MIN_TRACK_BARS = 32;
 const CHAPTER_2 = ['lava-colossus', 'flame-shaman', 'magma-dragon'];
 const CHAPTER_3 = ['frost-yeti', 'ice-lich', 'frost-wyrm'];
 const CHAPTER_4 = ['abyss-gargoyle', 'abyss-assassin', 'void-mage'];
@@ -78,8 +78,8 @@ describe('the legacy single-hue arena path is gone', () => {
 describe('chapter appearance tables', () => {
   it.each(playableChapters().map((c) => c.id))('chapter %s is fully described', (id) => {
     expect(CHAPTER_LOOK[id]).toBeDefined();
-    expect(CHAPTER_TRACKS[id].bass).toHaveLength(TRACK_STEPS);
-    expect(CHAPTER_TRACKS[id].arp).toHaveLength(TRACK_STEPS);
+    expect(MUSIC_TRACKS.battle[id].bars.length).toBeGreaterThanOrEqual(MIN_TRACK_BARS);
+    expect(MUSIC_TRACKS.ambiences[id]).toBeDefined();
     expect(CHAPTER_BY_ID[id]).toBeDefined();
     expect(chapterScene(id)).not.toBe(HUB_SCENE);
     expect(GROUND_THEMES[CHAPTER_LOOK[id].map.recipe]).toBeDefined();
