@@ -26,6 +26,9 @@ export const BOSS_THEME = {
   'abyss-gargoyle': { floor: 0x3a2060, ring: 0xc084fc },
   'abyss-assassin': { floor: 0x2e1650, ring: 0xe879f9 },
   'void-mage': { floor: 0x1a0b30, ring: 0xd946ef },
+  'temple-warden': { floor: 0x4a4636, ring: 0xf2c94c },
+  'storm-hawk-knight': { floor: 0x2e4a66, ring: 0x7fd4f0 },
+  'fallen-angel': { floor: 0x3a3060, ring: 0xffe28a },
 };
 
 export function bossTheme(bossId) {

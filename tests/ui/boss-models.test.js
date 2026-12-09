@@ -485,6 +485,7 @@ const TODAY_HERO_GEOMETRY = Object.freeze({
   'moon-mystic': 'Box,Capsule,Cone,Cylinder,Octahedron,Sphere',
   'curse-breaker': 'Box,Capsule,Cylinder,Sphere,Torus',
   'void-walker': 'Box,Capsule,Cylinder,Sphere,Torus',
+  'seraph-healer': 'Box,Capsule,Cylinder,Sphere,Torus',
 });
 const HERO_FLASH = 0.85;
 const MEAN_TOLERANCE = 1;
@@ -563,6 +564,36 @@ describe('hero models', () => {
     const before = rig.flashMeshes.map((m) => m.material.color.r);
     dimLockedRig(rig);
     rig.flashMeshes.forEach((m, i) => expect(m.material.color.r).toBeLessThan(before[i]));
+  });
+});
+
+describe('fallen angel phases', () => {
+  const WHITE_WING = 0xffffff;
+  const BLACK_WING = 0x241c34;
+  const wingMeshes = (rig) => rig.flashMeshes.filter((m) => [WHITE_WING, BLACK_WING].includes(m.material.color.getHex()) && m.material.vertexColors);
+  const glowColours = (rig) => glowSprites(rig).map((n) => n.material.color.getHex());
+
+  it('starts white and gold, and setPhase(2) turns the wings black and every glow violet', () => {
+    const rig = build('fallen-angel');
+    const before = glowColours(rig);
+    expect(wingMeshes(rig).filter((m) => m.material.color.getHex() === WHITE_WING).length).toBeGreaterThanOrEqual(2);
+    rig.root.userData.setPhase(2);
+    expect(wingMeshes(rig).filter((m) => m.material.color.getHex() === BLACK_WING)).toHaveLength(2);
+    const after = glowColours(rig);
+    expect(after).toHaveLength(before.length);
+    after.forEach((hex) => expect(hex).toBe(0xb070ff));
+    expect(before.every((hex) => hex !== 0xb070ff)).toBe(true);
+  });
+
+  it('the hit flash restores to the new look, and an unknown phase changes nothing', () => {
+    const rig = build('fallen-angel');
+    rig.root.userData.setPhase(2);
+    const wing = wingMeshes(rig).find((m) => m.material.color.getHex() === BLACK_WING);
+    modelParts.flashRig([wing], HERO_FLASH);
+    modelParts.clearFlash([wing]);
+    expect(wing.material.emissive.getHex()).toBe(0x6a24c8);
+    rig.root.userData.setPhase(9);
+    expect(wing.material.color.getHex()).toBe(BLACK_WING);
   });
 });
 

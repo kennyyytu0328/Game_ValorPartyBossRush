@@ -41,11 +41,15 @@ const FROZEN_SHADE = 0.3;
 const FROZEN_LIGHT = 0.7;
 const STAR_SHADE = 0.8;
 const STAR_LIGHT = 0.85;
+const CLOUD_SHADE = 0.3;
+const CLOUD_LIGHT = 0.45;
+const CLOUD_SPARKLE_COUNT = 8;
 
 // How a recipe scene's liquid is drawn and lit, named by a liquid row's `style` (absent means 'default'). 'lava' is
 // glowing molten rock: opaque, matte, a warm highlight instead of a white one, no sparkles, and a hotter shore.
 // 'ice' is a frozen pool: glossy and nearly opaque, glinting even in daylight, with a pale frosted rim.
 // 'starPool' is the void's pool: deep and dark, dense with bright specks that glow through the emissive map.
+// 'cloudSea' is the sky temple's sea of cloud: pale and soft, almost opaque and matte, with a few glints of light.
 // `shade` / `light` of null means the tone decides (TONE_SHADES); `sparkle` of null means dark scenes sparkle.
 export const LIQUID_STYLES = Object.freeze({
   default: Object.freeze({
@@ -59,6 +63,9 @@ export const LIQUID_STYLES = Object.freeze({
   }),
   starPool: Object.freeze({
     shade: STAR_SHADE, light: STAR_LIGHT, sparkle: true, sparkleCount: STAR_POOL_SPARKLE_COUNT, roughness: 0.15, metalness: 0.25, opacity: 0.94, shoreGlow: 0.25, scorched: false, frosted: false,
+  }),
+  cloudSea: Object.freeze({
+    shade: CLOUD_SHADE, light: CLOUD_LIGHT, sparkle: true, sparkleCount: CLOUD_SPARKLE_COUNT, roughness: 0.7, metalness: 0, opacity: 0.96, shoreGlow: 0.1, scorched: false, frosted: false,
   }),
 });
 

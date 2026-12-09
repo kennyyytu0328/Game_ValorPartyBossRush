@@ -25,6 +25,8 @@ export function createEnemyModel(unit, bossId) {
 
   const look = unit.kind === 'minion' ? minionLook(minionIdOf(unit, bossId)) : bossLook(bossId);
   const built = ENEMY_BUILDERS[look.model](body, flashMeshes, orbitals);
+  // A builder with a second look (a boss that transforms) hands its switch to the scene through the root's userData.
+  if (built.setPhase) root.userData.setPhase = built.setPhase;
   const overlays = attachSharedOverlays(root, built.radius, built.headHeight * 0.85, ROLE_RING.enemy);
 
   return {

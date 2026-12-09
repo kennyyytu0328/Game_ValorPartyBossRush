@@ -93,3 +93,52 @@ describe('battle scene smoke (no WebGL)', () => {
     expect(() => battle.dispose()).not.toThrow();
   });
 });
+
+describe('a scene built after the boss transformed', () => {
+  async function angelBattle(phase) {
+    const { createBattle } = await import('../../src/engine/state.js');
+    const { BOSS_BY_ID } = await import('../../src/data/bosses.js');
+    const { HERO_BY_ID } = await import('../../src/data/heroes.js');
+    const battle = createBattle({
+      seed: 1,
+      boss: BOSS_BY_ID['fallen-angel'],
+      heroes: HERO_IDS.map((id) => ({ def: HERO_BY_ID[id], maxHp: HERO_BY_ID[id].base.hp, atk: HERO_BY_ID[id].base.atk })),
+    });
+    battle.boss.phase = phase;
+    return battle;
+  }
+
+  const bossRoot = (scene) => unitRoots(scene).find((node) => node.userData.setPhase);
+
+  it('shows the boss in its current phase on the first sync, and does not apply it twice', async () => {
+    queuedFrames.length = 0;
+    const container = { prepend() {}, clientWidth: 960, clientHeight: 540 };
+    const battle = createBattleScene({ container, bossId: 'fallen-angel' });
+    runFrame();
+    const scene = renderedScenes.at(-1);
+    const rebuilt = await angelBattle(2);
+    battle.syncState(rebuilt, { focusId: 'boss', bossTargetId: rebuilt.heroes[0].id });
+    const root = bossRoot(scene);
+    const wings = [];
+    root.traverse((n) => { if (n.isMesh && n.material.color.getHex() === 0x241c34) wings.push(n); });
+    expect(wings.length).toBeGreaterThanOrEqual(2);
+    const spy = vi.spyOn(root.userData, 'setPhase');
+    battle.syncState(rebuilt, { focusId: 'boss', bossTargetId: rebuilt.heroes[0].id });
+    expect(spy).not.toHaveBeenCalled();
+    battle.dispose();
+  });
+
+  it('keeps the first look while the boss is still in phase 1', async () => {
+    queuedFrames.length = 0;
+    const container = { prepend() {}, clientWidth: 960, clientHeight: 540 };
+    const battle = createBattleScene({ container, bossId: 'fallen-angel' });
+    runFrame();
+    const scene = renderedScenes.at(-1);
+    const fresh = await angelBattle(1);
+    battle.syncState(fresh, { focusId: 'boss', bossTargetId: fresh.heroes[0].id });
+    const wings = [];
+    bossRoot(scene).traverse((n) => { if (n.isMesh && n.material.color.getHex() === 0x241c34) wings.push(n); });
+    expect(wings).toHaveLength(0);
+    battle.dispose();
+  });
+});

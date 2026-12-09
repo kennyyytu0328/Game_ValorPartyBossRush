@@ -91,8 +91,8 @@ describe('neutral colours', () => {
 describe('scene recipes', () => {
   it('holds every chapter and the hub', () => {
     expect(Object.keys(SCENE_RECIPES).sort()).toEqual([
-      'abyss-assassin', 'abyss-gargoyle', 'flame-shaman', 'frost-wyrm', 'frost-yeti', 'goblin-chief', 'hub', 'ice-lich', 'lava-colossus', 'magma-dragon', 'spore-king',
-      'stone-golem', 'void-mage',
+      'abyss-assassin', 'abyss-gargoyle', 'fallen-angel', 'flame-shaman', 'frost-wyrm', 'frost-yeti', 'goblin-chief', 'hub', 'ice-lich', 'lava-colossus',
+      'magma-dragon', 'spore-king', 'stone-golem', 'storm-hawk-knight', 'temple-warden', 'void-mage',
     ]);
     expect(SCENE_RECIPES['stone-golem'].tone).toBe('bright');
     expect(SCENE_RECIPES['void-mage'].tone).toBe('dark');

@@ -6,6 +6,7 @@ const PROJ_DEFAULT = 0xff7043;
 const PROJ_SPORE = 0x52ffc8;
 const PROJ_FROST = 0x7dd3fc;
 const PROJ_VOID = 0xd946ef;
+const PROJ_SKY = 0xffe28a;
 
 // Placement rules every prop spot obeys: nothing closer to the arena centre than PROP_KEEP_OUT, and nothing
 // in front of the party (z > FRONT_LINE) unless it stands at least FRONT_SIDE_MIN to the side. The camera
@@ -375,6 +376,66 @@ const assassinProps = () => [
   { kind: 'lanterns', spots: [[-6.0, -3.8], [6.4, 1.0], [-6.6, 3.4], [-3.0, -7.4]], color: 'secondaryB' },
 ];
 
+// Sky temples of chapter 5 (tone bright): white marble, broken columns, floating fragments and shafts of light over a
+// sea of cloud. Spots are [x, z, scale]; ruins add [rotation, kind], shards [height], banners [x, z, rotation],
+// lanterns [x, z], shafts [x, z, radius]. Solid props stand at least 5.2 clear of the pond. The warden's court is
+// banners and light shafts, the hawk's gallery crystal and lantern light, the angel's choir all of them.
+const CLOUD_EMISSIVE = 0.15; // a low glow: a bright sea under a bright sky reads as a flat sheet
+const CLOUD_FLOW = 0.03; // slow
+const CLOUD_STYLE = { style: 'cloudSea' };
+const cloudSea = (at) => liquid('cloudSea', { shape: 'pond', ...CLOUD_STYLE, at, emissiveIntensity: CLOUD_EMISSIVE, flowSpeed: CLOUD_FLOW });
+const marbleRocks = (spots) => ({ kind: 'rocks', spots, color: 'dominant', texture: 'stone' });
+const marbleShards = (spots) => ({ kind: 'shards', style: 'marble', spots });
+const goldLanterns = (spots) => ({ kind: 'lanterns', spots, color: 'secondaryB' });
+
+const wardenProps = () => [
+  { kind: 'backdrop', shape: 'pillars' },
+  marbleRocks([[9.4, -5.6, 1.5], [4.8, -9.8, 1.4], [-1.8, -11.0, 1.4], [10.8, 1.6, 1.3], [-10.6, 3.4, 1.2], [9.2, 7.0, 1.0]]),
+  {
+    kind: 'ruins',
+    spots: [
+      [0, -11.8, 1.4, 0, 'arch'], [-4.2, -10.6, 1.2, 0.3, 'pillar'], [7.8, -8.2, 1.2, 0.3, 'pillar'],
+      [11.2, -1.4, 1.1, 0.8, 'pillar'], [-11.4, 1.0, 1.1, 0.4, 'pillar'], [8.8, 6.6, 1.0, 0.5, 'pillar'],
+      [-7.8, 7.8, 1.0, 0.2, 'pillar'],
+    ],
+  },
+  marbleShards([[6.8, -3.2, 0.9, 3.2], [-3.0, -9.0, 0.8, 2.8], [10.4, 2.6, 1.0, 3.4], [-10.8, -0.8, 1.0, 3.6], [3.4, -9.6, 0.8, 3.0], [-9.6, 6.2, 0.8, 2.6]]),
+  { kind: 'shafts', spots: [[6.8, -8.4, 1.5], [-1.0, -10.0, 1.3]] },
+  { kind: 'banners', spots: [[-3.6, -9.6, 0.2], [5.6, -9.4, -0.4], [-8.8, 2.2, 1.1], [8.4, 3.0, -1.1]] },
+];
+
+const hawkProps = () => [
+  { kind: 'backdrop', shape: 'peaks' },
+  marbleRocks([[-9.8, -4.6, 1.5], [-4.6, -9.8, 1.4], [2.4, -10.8, 1.3], [-11.0, 2.4, 1.3], [10.6, 4.6, 1.1], [-8.6, 7.0, 1.0]]),
+  {
+    kind: 'ruins',
+    spots: [
+      [0, -11.6, 1.4, 0, 'arch'], [-7.6, -8.0, 1.2, 0.3, 'pillar'], [-11.4, -0.4, 1.1, 0.8, 'pillar'],
+      [6.4, -9.6, 1.2, 0.4, 'pillar'], [-3.0, -11.2, 1.1, 0.2, 'pillar'], [10.4, 5.8, 1.0, 0.5, 'pillar'],
+    ],
+  },
+  marbleShards([[-6.8, -3.4, 0.9, 3.0], [-2.8, -9.0, 0.8, 2.8], [4.2, -8.8, 0.9, 3.4], [-10.4, 3.8, 1.0, 3.2], [7.2, 3.6, 0.8, 2.6], [-11.8, -3.0, 1.0, 3.8]]),
+  { kind: 'crystals', spots: [[-8.2, -8.6, 1.2], [-11.2, -2.4, 1.2], [0.4, -10.6, 1.1], [6.0, -10.4, 1.1], [-9.2, 5.4, 1.0], [9.4, 6.4, 1.0]] },
+  goldLanterns([[-6.4, -3.8], [6.2, 2.6], [-6.6, 3.4], [-2.4, -8.0]]),
+];
+
+const angelProps = () => [
+  { kind: 'backdrop', shape: 'islands' },
+  marbleRocks([[-9.6, -5.6, 1.4], [-5.0, -9.8, 1.3], [2.0, -11.0, 1.3], [-11.0, 1.8, 1.3], [10.8, 0.0, 1.2], [9.6, 6.4, 1.0]]),
+  {
+    kind: 'ruins',
+    spots: [
+      [-1.2, -11.6, 1.4, 0, 'arch'], [-8.0, -8.0, 1.2, 0.4, 'pillar'], [-11.4, -2.8, 1.1, 0.8, 'pillar'],
+      [-6.4, -10.6, 1.1, 0.3, 'pillar'], [10.6, 3.2, 1.0, 0.5, 'pillar'], [-9.4, 6.4, 1.0, 0.2, 'pillar'],
+    ],
+  },
+  marbleShards([[-6.6, -3.6, 0.9, 3.4], [-2.6, -8.8, 0.8, 3.0], [2.4, -9.0, 0.9, 3.8], [-10.2, 2.8, 1.0, 3.2], [7.4, 2.8, 0.8, 2.8], [10.6, -2.4, 1.0, 3.6], [-12.0, -3.8, 1.0, 4.0]]),
+  { kind: 'crystals', spots: [[-7.4, -9.0, 1.2], [-11.0, -4.6, 1.2], [0.2, -10.8, 1.1], [-8.6, 5.0, 1.0], [9.4, 5.6, 1.0]] },
+  goldLanterns([[-6.4, -3.8], [6.6, 2.6], [-6.6, 3.4], [-3.0, -7.8]]),
+  { kind: 'shafts', spots: [[-5.0, -8.8, 1.5], [2.0, -10.2, 1.3]] },
+  { kind: 'banners', spots: [[-8.6, -1.2, 1.1], [8.0, 2.6, -1.1], [-4.0, -9.6, 0.2]] },
+];
+
 const bossRecord = (model, ranged, projColor, liquidRow, props) => ({ model, ranged, projColor, liquid: liquidRow, props });
 
 export const BOSS_LOOK = {
@@ -390,12 +451,16 @@ export const BOSS_LOOK = {
   'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_VOID, liquid('starPool', GARGOYLE_POOL), gargoyleProps()),
   'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_VOID, liquid('starPool', ASSASSIN_POOL), assassinProps()),
   'void-mage': bossRecord('void-mage', true, PROJ_VOID, liquid('starPool', VOID_POOL), voidMageProps()),
+  'temple-warden': bossRecord('temple-warden', false, PROJ_DEFAULT, cloudSea([-9.6, -6.6]), wardenProps()),
+  'storm-hawk-knight': bossRecord('storm-hawk-knight', false, PROJ_DEFAULT, cloudSea([10.4, -4.2]), hawkProps()),
+  'fallen-angel': bossRecord('fallen-angel', true, PROJ_SKY, cloudSea([8.8, -8.0]), angelProps()),
 };
 
 export const MINION_LOOK = {
   goblin: { model: 'goblin', ranged: false, projColor: PROJ_DEFAULT },
   'ember-imp': { model: 'ember-imp', ranged: true, projColor: PROJ_DEFAULT },
   'frost-wisp': { model: 'frost-wisp', ranged: true, projColor: PROJ_FROST },
+  'storm-hawk': { model: 'storm-hawk', ranged: false, projColor: PROJ_DEFAULT },
 };
 
 // Chapter maps: three pedestals at x -6.2, 0 and 6.2 on the ground of one scene (`recipe` names it: its recipe, painted
@@ -445,6 +510,13 @@ const voidMapProps = () => [
   pathLanterns('secondaryB'),
 ];
 
+const templeMapProps = () => [
+  marbleRocks([[-9.6, -3.4, 1.2], [-3.4, -7.2, 1.0], [3.6, -7.6, 0.95], [10.4, -1.8, 1.15], [-10.6, 3.6, 1.0]]),
+  { kind: 'ruins', spots: [[0, -11.4, 1.4, 0, 'arch'], [-8.0, -6.8, 1.1, 0.4, 'pillar'], [7.8, -7.0, 1.1, 0.2, 'pillar']] },
+  marbleShards([[-6.6, -5.0, 0.9, 3.2], [6.2, -5.6, 0.9, 3.0], [-10.4, 0.6, 1.0, 3.4], [10.6, 3.6, 0.9, 3.0]]),
+  pathLanterns('secondaryB'),
+];
+
 export const CHAPTER_LOOK = {
   1: {
     map: {
@@ -476,6 +548,14 @@ export const CHAPTER_LOOK = {
       skyMotif: 'nebula',
       particleColor: 0xe879f9,
       props: voidMapProps(),
+    },
+  },
+  5: {
+    map: {
+      recipe: 'fallen-angel',
+      skyMotif: 'cloud-sea',
+      particleColor: 0xfff2c0,
+      props: templeMapProps(),
     },
   },
 };

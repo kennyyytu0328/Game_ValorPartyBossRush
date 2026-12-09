@@ -21,12 +21,13 @@ export const ROLE_HEX = Object.freeze({
 export const HUB_SCENE = Object.freeze({ sky: 0x191338, stage: 0x2c2a63, tone: 'dark' });
 
 // `sky` and `stage` colour the showcase platforms and fallback backdrops; `tone` is the chapter's brightness
-// (bright chapters 1 and 3, dark chapters 2 and 4), matching the scene recipes the maps and stages draw from.
+// (bright chapters 1, 3 and 5, dark chapters 2 and 4), matching the scene recipes the maps and stages draw from.
 const CHAPTER_SCENES = Object.freeze({
   1: Object.freeze({ sky: 0x5aa4dc, stage: 0x3f7a3e, tone: 'bright' }),
   2: Object.freeze({ sky: 0x2a0d10, stage: 0x4d2220, tone: 'dark' }),
   3: Object.freeze({ sky: 0x8fb4e4, stage: 0x4a6a8a, tone: 'bright' }),
   4: Object.freeze({ sky: 0x1e0a36, stage: 0x3a1860, tone: 'dark' }),
+  5: Object.freeze({ sky: 0xc8b078, stage: 0x7a6a4a, tone: 'bright' }),
 });
 
 export function chapterScene(chapter) {

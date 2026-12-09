@@ -84,6 +84,26 @@
   --battle-bg-bottom: #090b10;
 }
 
+/* Chapter 5, Sky Temple: warm gold on marble night */
+.screen[data-chapter="5"],
+.chapter-tab[data-chapter="5"] {
+  --color-bg: #12151c;
+  --color-surface: #1c212b;
+  --color-surface-raised: #272e3b;
+  --color-border: #b09a52;
+  --color-text-dim: #e6dcb8;
+  --theme-accent: #f2d27a;
+  --theme-accent-hi: #f8e4a4;
+  --theme-accent-lo: #d9ae3a;
+  --theme-ink: #2a1d00;
+  --theme-rgb: 242, 210, 122;
+  --well-rgb: 9, 11, 16;
+  --card-a: rgba(39, 46, 59, 0.92);
+  --card-b: rgba(18, 21, 28, 0.96);
+  --battle-bg-top: #1c212b;
+  --battle-bg-bottom: #090b10;
+}
+
 /* Page backdrop follows the chapter on screen. Kept as separate rules: a browser without :has() drops only these. */
 body:has(.screen[data-chapter="1"]) {
   --page-top: #2a5248;
@@ -107,6 +127,12 @@ body:has(.screen[data-chapter="4"]) {
   --page-top: #4a3470;
   --page-mid: #211736;
   --page-bottom: #0f0a18;
+}
+
+body:has(.screen[data-chapter="5"]) {
+  --page-top: #6a5a34;
+  --page-mid: #2c2618;
+  --page-bottom: #14100a;
 }
 
 /* Tabs sit on the neutral panel; their chapter border and accent keep the row readable as a legend. */

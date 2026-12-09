@@ -73,4 +73,8 @@ export const HERO_STYLE = {
     armor: 0x3b1a6e, trim: 0xe040fb, cape: 0x180a33, skin: 0xe9cdb5, hair: 0x2a1040,
     weapon: 'storm-blades', ranged: false, projColor: 0xe040fb, hat: 'scarf',
   },
+  'seraph-healer': {
+    armor: 0xfaf4e4, trim: 0xf2c94c, cape: 0xe8d8a8, skin: 0xffe6d2, hair: 0xf6dc8a,
+    weapon: 'sun-staff', ranged: true, projColor: 0xfff0a0, hat: 'halo',
+  },
 };

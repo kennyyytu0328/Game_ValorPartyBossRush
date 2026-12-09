@@ -49,6 +49,7 @@ export const ULTIMATE_FX = {
   'moon-mystic': fx('meteors', 'enemies', 'ultMeteor', 'medium'),
   'curse-breaker': fx('burst', 'target', 'ultGeneric', 'medium'),
   'void-walker': fx('slash', 'target', 'ultSlash', 'medium'),
+  'seraph-healer': fx('dome', 'heroes', 'ultShield', 'none'),
 };
 
 export const ABILITY_FX = {
@@ -75,6 +76,12 @@ export const ABILITY_FX = {
   'shadow-veil': fx('shockwave', 'boss', 'bossRoar', 'light'),
   'void-chant': fx('boss-wave', 'heroes', 'bossBoom', 'heavy'),
   'void-cage': fx('burst', 'target', 'bossRoar', 'light'),
+  'warden-slash': fx('fist', 'target', 'bossBoom', 'heavy-v'),
+  'temple-hymn': fx('boss-wave', 'heroes', 'bossBoom', 'heavy'),
+  'gale-ambush': fx('slash', 'target', 'bossBoom', 'heavy-v'),
+  'call-hawks': fx('none', 'none', 'bossHorn', 'light'),
+  'holy-chant': fx('light-wave', 'heroes', 'bossBoom', 'heavy'),
+  'dark-ambush': fx('slash', 'target', 'bossBoom', 'heavy-v'),
 };
 
 const hasEffect = (def, type) => (def.effects ?? []).some((e) => e.type === type);

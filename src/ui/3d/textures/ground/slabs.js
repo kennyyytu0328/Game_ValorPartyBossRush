@@ -62,6 +62,15 @@ const SLAB_LAYOUTS = Object.freeze({
       { r0: 0.36, r1: 0.43, n: 26, wobble: 0.02, skip: 0.55 },
     ],
   },
+  // Temple marble: wide flagstones in tidy rings, a few missing where the floor has broken away.
+  temple: {
+    rings: [
+      { r0: 0.05, r1: 0.13, n: 8, core: true },
+      { r0: 0.14, r1: 0.22, n: 12, core: true },
+      { r0: 0.275, r1: 0.35, n: 18, wobble: 0.004, skip: 0.1 },
+      { r0: 0.36, r1: 0.43, n: 24, wobble: 0.006, skip: 0.28 },
+    ],
+  },
   void: {
     rings: [
       { r0: 0.04, r1: 0.115, n: 8, core: true },

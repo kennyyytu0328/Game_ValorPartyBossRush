@@ -23,6 +23,9 @@ export const GROUND_THEMES = {
   'abyss-gargoyle': { seed: 1010, slabSeed: 4010, layout: 'void' },
   'abyss-assassin': { seed: 1111, slabSeed: 4111, layout: 'void' },
   'void-mage': { seed: 1212, slabSeed: 4212, layout: 'void' },
+  'temple-warden': { seed: 1313, slabSeed: 4313, layout: 'temple' },
+  'storm-hawk-knight': { seed: 1414, slabSeed: 4414, layout: 'temple' },
+  'fallen-angel': { seed: 1515, slabSeed: 4515, layout: 'temple' },
 };
 
 function groundTheme(id) {

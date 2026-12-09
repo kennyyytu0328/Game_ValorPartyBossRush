@@ -17,7 +17,7 @@ import {
 } from '../../src/ui/3d/textures.js';
 import { buildSlabs } from '../../src/ui/3d/textures/ground/slabs.js';
 import { paintGround, paintGroundBump } from '../../src/ui/3d/textures/ground/index.js';
-import { chromaOf, luminanceOf, mixHex } from '../../src/ui/3d/palette.js';
+import { chromaOf, hueOf, luminanceOf, mixHex } from '../../src/ui/3d/palette.js';
 import { PROJ_STYLE } from '../../src/ui/3d/battle-scene.js';
 import { BOSS_THEME } from '../../src/ui/3d/showcase.js';
 import { CHAPTER_TRACKS } from '../../src/ui/audio/bgm.js';
@@ -27,6 +27,7 @@ const TRACK_STEPS = 8;
 const CHAPTER_2 = ['lava-colossus', 'flame-shaman', 'magma-dragon'];
 const CHAPTER_3 = ['frost-yeti', 'ice-lich', 'frost-wyrm'];
 const CHAPTER_4 = ['abyss-gargoyle', 'abyss-assassin', 'void-mage'];
+const CHAPTER_5 = ['temple-warden', 'storm-hawk-knight', 'fallen-angel'];
 const MINION_IDS = [...new Set(BOSSES.flatMap((b) => Object.keys(b.minions ?? {})))];
 
 describe('boss appearance tables', () => {
@@ -163,7 +164,7 @@ describe('arena prop placement', () => {
     }
   });
 
-  const SCENES = ['stone-golem', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, ...CHAPTER_4];
+  const SCENES = ['stone-golem', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, ...CHAPTER_4, ...CHAPTER_5];
   // A pond reaches about 3 x 1.27 out and its shore 1.25 further; a solid prop must stand clear of both.
   const POND_CLEARANCE = 5.2;
   const GROUND_COVER = ['grass', 'flowers', 'backdrop', 'shafts'];
@@ -179,7 +180,7 @@ describe('arena prop placement', () => {
     else expect(Object.keys(arc).sort()).toEqual(['from', 'radius', 'to']);
   });
 
-  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, 'abyss-gargoyle', 'abyss-assassin'])('%s keeps solid props off its pond and shore', (id) => {
+  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, 'abyss-gargoyle', 'abyss-assassin', ...CHAPTER_5])('%s keeps solid props off its pond and shore', (id) => {
     const { at } = BOSS_LOOK[id].liquid;
     for (const prop of BOSS_LOOK[id].props.filter((p) => !GROUND_COVER.includes(p.kind))) {
       for (const [x, z] of prop.spots) {
@@ -339,6 +340,64 @@ describe('chapter 4 arenas', () => {
   });
 });
 
+describe('chapter 5 arenas', () => {
+  const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
+
+  it.each(CHAPTER_5)('%s has a sea of cloud on the recipe path, slow and low in glow', (id) => {
+    const { kind, shape, style, emissiveIntensity, flowSpeed } = BOSS_LOOK[id].liquid;
+    expect([kind, shape, style]).toEqual(['cloudSea', 'pond', 'cloudSea']);
+    expect(emissiveIntensity, id).toBeLessThanOrEqual(0.2);
+    expect(flowSpeed, id).toBeLessThanOrEqual(0.05);
+  });
+
+  it.each(CHAPTER_5)('%s floats marble fragments among at least four prop kinds', (id) => {
+    expect(new Set(kindsOf(id)).size).toBeGreaterThanOrEqual(4);
+    const rows = BOSS_LOOK[id].props.filter((p) => p.kind === 'shards');
+    expect(rows.length).toBeGreaterThan(0);
+    rows.forEach((row) => expect(row.style, id).toBe('marble'));
+  });
+
+  it('the three scenes have different scenery, backdrops and pond spots', () => {
+    expect(new Set(CHAPTER_5.map((id) => kindsOf(id).sort().join())).size).toBe(3);
+    expect(new Set(CHAPTER_5.map((id) => BOSS_LOOK[id].props.find((p) => p.kind === 'backdrop').shape)).size).toBe(3);
+    expect(new Set(CHAPTER_5.map((id) => BOSS_LOOK[id].liquid.at.join())).size).toBe(3);
+  });
+
+  it('each scene has its own ground seeds', () => {
+    const rows = CHAPTER_5.map((id) => GROUND_THEMES[id]);
+    expect(new Set(rows.map((r) => r.seed)).size).toBe(3);
+    expect(new Set(rows.map((r) => r.slabSeed)).size).toBe(3);
+  });
+
+  it('the cloud sea is soft and sparsely glinting, unlike the star pool', () => {
+    const recipe = SCENE_RECIPES['fallen-angel'];
+    expect(liquidPalette(recipe, 'cloudSea').sparkleCount).toBeLessThan(liquidPalette(recipe, 'starPool').sparkleCount);
+  });
+
+  it('only the fallen angel darkens its light in phase 2, towards violet, and the lights are all named', () => {
+    expect(SCENE_RECIPES['temple-warden'].phase2).toBeUndefined();
+    expect(SCENE_RECIPES['storm-hawk-knight'].phase2).toBeUndefined();
+    const { phase2, key } = SCENE_RECIPES['fallen-angel'];
+    expect(Object.keys(phase2).sort()).toEqual(['fill', 'key', 'rim']);
+    expect(phase2.key.intensity).toBeLessThan(key.intensity);
+    expect(hueOf(phase2.key.color)).toBeGreaterThanOrEqual(240);
+    expect(hueOf(phase2.key.color)).toBeLessThanOrEqual(290);
+  });
+
+  it('the fallen angel result exposes setPhase through userData, the others do not', async () => {
+    const { stubCanvas, unstubCanvas } = await import('./fake-canvas.js');
+    stubCanvas();
+    try {
+      const { createEnemyModel } = await import('../../src/ui/3d/models.js');
+      const build = (id) => createEnemyModel({ id, kind: 'boss' }, id);
+      expect(typeof build('fallen-angel').root.userData.setPhase).toBe('function');
+      expect(build('temple-warden').root.userData.setPhase).toBeUndefined();
+    } finally {
+      unstubCanvas();
+    }
+  });
+});
+
 describe('boss arena textures', () => {
   it.each(Object.keys(BOSS_LOOK))('%s prop textures are kinds that are actually drawn', (id) => {
     for (const prop of BOSS_LOOK[id].props) {
@@ -360,6 +419,7 @@ describe('ground painters', () => {
     CHAPTER_2.forEach((id) => expect(GROUND_THEMES[id].layout, id).toBe('basalt'));
     CHAPTER_3.forEach((id) => expect(GROUND_THEMES[id].layout, id).toBe('snow'));
     CHAPTER_4.forEach((id) => expect(GROUND_THEMES[id].layout, id).toBe('void'));
+    CHAPTER_5.forEach((id) => expect(GROUND_THEMES[id].layout, id).toBe('temple'));
   });
 });
 
@@ -412,7 +472,7 @@ function hexLikePaths(node, path = []) {
 
 describe('recipe scenes take every colour from their recipe', () => {
   it('includes the samples and chapter 1', () => {
-    expect(RECIPE_SCENES).toEqual(expect.arrayContaining(['stone-golem', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, ...CHAPTER_4]));
+    expect(RECIPE_SCENES).toEqual(expect.arrayContaining(['stone-golem', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, ...CHAPTER_4, ...CHAPTER_5]));
   });
 
   it('the guard itself catches a hex hidden in a spot tuple', () => {

@@ -5,17 +5,22 @@
 
 const freezeKey = (key) => Object.freeze({ ...key, ...(key.position ? { position: Object.freeze([...key.position]) } : {}) });
 
-// Optional `phase2` lighting overrides (see phaseLightingOverrides in lighting.js): each part is frozen too.
+// Optional `phase<N>` lighting overrides (see phaseLightingOverrides in lighting.js): each part is frozen too.
+const PHASE_KEY = /^phase\d+$/;
 const freezeLightOverrides = (overrides) => Object.freeze(Object.fromEntries(
   Object.entries(overrides).map(([part, value]) => [part, Object.freeze({ ...value })]),
 ));
+
+const freezePhases = (recipe) => Object.fromEntries(
+  Object.keys(recipe).filter((key) => PHASE_KEY.test(key)).map((key) => [key, freezeLightOverrides(recipe[key])]),
+);
 
 const freezeRecipe = (recipe) => Object.freeze({
   ...recipe,
   key: freezeKey(recipe.key),
   fill: Object.freeze(recipe.fill),
   rim: Object.freeze(recipe.rim),
-  ...(recipe.phase2 ? { phase2: freezeLightOverrides(recipe.phase2) } : {}),
+  ...freezePhases(recipe),
 });
 
 export const SCENE_RECIPES = Object.freeze({
@@ -225,6 +230,63 @@ export const SCENE_RECIPES = Object.freeze({
     particleColor: 0x7fd4ff,
     liquidColor: 0x2f8fd0,
     ringColor: 0xf2b640,
+  }),
+  // Chapter 5: three sky temples (tone bright) on one warm-white marble dominant, gold light and open sky. Each scene
+  // leans on other secondaries: the warden's court pairs sand stone and gold with a sky-blue accent, the hawk's gallery
+  // umber stone and amber with storm blue, the angel's choir rose clay and bright gold with violet. The ring is a deep gold so it reads on pale marble. The angel's scene
+  // darkens towards violet when she falls (phase2).
+  'temple-warden': freezeRecipe({
+    tone: 'bright',
+    dominant: 0xe9e2d2,
+    secondaryA: 0xcfae6c,
+    secondaryB: 0xe3b341,
+    accent: 0x2f7fd0,
+    skyTop: 0x6ab0ee,
+    skyHorizon: 0xf6e8c8,
+    key: { color: 0xfff0cf, intensity: 1.5 },
+    fill: { sky: 0xbcd8ff, ground: 0x9a8a68, intensity: 0.95 },
+    rim: { color: 0xffd870, intensity: 0.8 },
+    fogDensity: 0.01,
+    particleColor: 0xfff2c0,
+    liquidColor: 0xdbe6f4,
+    ringColor: 0xa8741a,
+  }),
+  'storm-hawk-knight': freezeRecipe({
+    tone: 'bright',
+    dominant: 0xdcd8cc,
+    secondaryA: 0xb89560,
+    secondaryB: 0xd98a2b,
+    accent: 0x3358b8,
+    skyTop: 0x5a8ed0,
+    skyHorizon: 0xe0e6ee,
+    key: { color: 0xfff2d8, intensity: 1.4 },
+    fill: { sky: 0xa8c4f0, ground: 0x8a8070, intensity: 0.95 },
+    rim: { color: 0xffc060, intensity: 0.75 },
+    fogDensity: 0.012,
+    particleColor: 0xeaf4ff,
+    liquidColor: 0xc2d2e8,
+    ringColor: 0x8a5a14,
+  }),
+  'fallen-angel': freezeRecipe({
+    tone: 'bright',
+    dominant: 0xf0e6d8,
+    secondaryA: 0xd0a8a0,
+    secondaryB: 0xffcf50,
+    accent: 0x7a5ad8,
+    skyTop: 0x7a9ee0,
+    skyHorizon: 0xfaecd0,
+    key: { color: 0xfff4d6, intensity: 1.6 },
+    fill: { sky: 0xc4d0ff, ground: 0xa09078, intensity: 1.0 },
+    rim: { color: 0xffe28a, intensity: 0.9 },
+    fogDensity: 0.01,
+    particleColor: 0xffefb0,
+    liquidColor: 0xe6e0f6,
+    ringColor: 0x9a6c10,
+    phase2: {
+      key: { color: 0xb59cff, intensity: 0.85 },
+      fill: { sky: 0x7058b8, ground: 0x2c1c4c, intensity: 0.55 },
+      rim: { color: 0xc060ff, intensity: 1.5 },
+    },
   }),
   // Title, roster, party stage and turntable backdrop: arcane indigo with teal and amber glints, a nebula and stars.
   hub: freezeRecipe({

@@ -101,6 +101,23 @@ function aurora(ctx, rand) {
   });
 }
 
+// A bright sky over a sea of cloud: broad white banks low down, a few high wisps and a warm sun glow at the horizon.
+const CLOUD_BANKS = 16;
+const CLOUD_WISPS = 7;
+
+function cloudSea(ctx, rand) {
+  blob(ctx, SKY_SIZE * 0.5, SKY_SIZE * HORIZON_STOP, 240, 'rgba(255,226,150,0.4)');
+  for (let i = 0; i < CLOUD_WISPS; i += 1) {
+    ctx.fillStyle = `rgba(255,255,255,${0.1 + rand() * 0.1})`;
+    ctx.beginPath();
+    ctx.ellipse(rand() * SKY_SIZE, SKY_SIZE * (0.12 + rand() * 0.3), 80 + rand() * 120, 5 + rand() * 8, 0, 0, TAU);
+    ctx.fill();
+  }
+  for (let i = 0; i < CLOUD_BANKS; i += 1) {
+    blob(ctx, rand() * SKY_SIZE, SKY_SIZE * (0.6 + rand() * 0.3), 60 + rand() * 90, 'rgba(255,255,255,0.3)');
+  }
+}
+
 function nebula(ctx, rand) {
   const tints = ['rgba(120,90,255,0.22)', 'rgba(60,190,255,0.18)', 'rgba(255,100,170,0.14)'];
   for (let i = 0; i < 14; i += 1) {
@@ -120,6 +137,7 @@ const MOTIF_PAINTERS = {
   ash,
   aurora,
   nebula,
+  'cloud-sea': cloudSea,
   stars: starfield,
 };
 

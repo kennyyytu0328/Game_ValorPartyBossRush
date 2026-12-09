@@ -229,6 +229,8 @@ const SHARD_BOB = 0.2;
 const OBSIDIAN_DARKEN = 0.82;
 const OBSIDIAN_RIM_GLOW = 0.1;
 const CRYSTAL_SHARD_GLOW = 0.4;
+// 'marble' is a pale stone fragment adrift in the sky temple: the scene's dominant, matte, with a warm gold glow.
+const MARBLE_GLOW = 0.18;
 const SHARD_STYLES = Object.freeze({
   obsidian: Object.freeze({
     hues: (recipe) => [mixHex(recipe.dominant, BLACK, OBSIDIAN_DARKEN)],
@@ -236,6 +238,13 @@ const SHARD_STYLES = Object.freeze({
     roughness: 0.12,
     metalness: 0.4,
     glow: (recipe) => ({ emissive: recipe.secondaryB, emissiveIntensity: OBSIDIAN_RIM_GLOW }),
+  }),
+  marble: Object.freeze({
+    hues: (recipe) => [recipe.dominant, mixHex(recipe.dominant, recipe.secondaryB, 0.25)],
+    tint: 0.05,
+    roughness: 0.7,
+    metalness: 0.05,
+    glow: (recipe) => ({ emissive: recipe.secondaryB, emissiveIntensity: MARBLE_GLOW }),
   }),
 });
 const CRYSTAL_SHARDS = Object.freeze({

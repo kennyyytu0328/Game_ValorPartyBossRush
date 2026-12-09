@@ -37,8 +37,12 @@ describe('phase lighting overrides', () => {
     expect(lights.sun.color.getHex()).toBe(keyColor);
   });
 
-  it('no shipped recipe has a phase2 override yet', () => {
-    expect(Object.values(SCENE_RECIPES).some((r) => r.phase2)).toBe(false);
+  it('only the fallen angel recipe has a phase2 override, and every phase key is frozen', () => {
+    const withPhase = Object.entries(SCENE_RECIPES).filter(([, r]) => Object.keys(r).some((k) => /^phase\d+$/.test(k)));
+    expect(withPhase.map(([id]) => id)).toEqual(['fallen-angel']);
+    const phase2 = SCENE_RECIPES['fallen-angel'].phase2;
+    expect(Object.isFrozen(phase2)).toBe(true);
+    Object.values(phase2).forEach((part) => expect(Object.isFrozen(part)).toBe(true));
   });
 });
 

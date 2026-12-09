@@ -4,7 +4,7 @@ import { ROLES } from '../../src/data/vocab.js';
 import { chapterScene, mixHex, roleBackdrop, luminanceOf, HUB_SCENE, ROLE_HEX } from '../../src/ui/3d/palette.js';
 
 const MAX_BACKDROP_CHANNEL = 0x60;
-const BRIGHT_CHAPTERS = [1, 3];
+const BRIGHT_CHAPTERS = [1, 3, 5];
 const DARK_CHAPTERS = [2, 4];
 const SKY_LUMINANCE = [0.18, 0.55];
 const STAGE_LUMINANCE = [0.08, 0.4];
@@ -28,7 +28,7 @@ describe('3D 場景配色', () => {
     expect(() => chapterScene(undefined)).toThrow('missing appearance');
   });
 
-  it('第 1、3 章是亮場景,第 2、4 章與大廳是暗場景', () => {
+  it('第 1、3、5 章是亮場景,第 2、4 章與大廳是暗場景', () => {
     for (const id of BRIGHT_CHAPTERS) expect(chapterScene(id).tone).toBe('bright');
     for (const id of DARK_CHAPTERS) expect(chapterScene(id).tone).toBe('dark');
     expect(HUB_SCENE.tone).toBe('dark');

@@ -6,7 +6,8 @@ import {
   OctahedronGeometry,
   SphereGeometry,
 } from '../vendor/three-slim.js';
-import { glowSprite, jitter, lathe, membrane, tube, vertexMesh } from '../model-kit.js';
+import { blob, coneAlong, glowSprite, jitter, lathe, membrane, tube, vertexMesh } from '../model-kit.js';
+import { SKY_COLORS, featherFan } from './sky-temple-parts.js';
 
 // ---- goblin minion: a small goblin of the chief's tribe (fur collar, bone tooth, big ears, tusks) -----
 // Four vertex-coloured meshes (body, head, one per arm) keep it far under the minion budget.
@@ -258,4 +259,53 @@ export function buildFrostWisp(body, flashMeshes) {
   const rightArm = buildWispArm(body, flashMeshes, -1);
   const leftArm = buildWispArm(body, flashMeshes, 1);
   return { leftArm, rightArm, headHeight: WISP_HEAD_HEIGHT, radius: WISP_RADIUS };
+}
+
+// ---- storm hawk minion: a small hawk of the knight's flock (hooked beak, fanned tail, feathered wings) -------
+// A body mesh and one per wing keep it far under the minion budget; the wings are its arms, so they flap with the attack.
+
+const HAWK_HEAD_HEIGHT = 1.75;
+const HAWK_RADIUS = 0.8;
+const HAWK_SEED = { body: 71, head: 73, belly: 75 };
+const HAWK_WING = { x: 0.36, y: 1.1, z: -0.05 };
+const HAWK_WING_ROWS = [
+  { count: 5, length: 0.55, width: 0.1, from: 45, to: 110, color: SKY_COLORS.hawk },
+  { count: 6, length: 0.95, width: 0.13, from: 55, to: 122, color: SKY_COLORS.hawkDark, z: -0.05 },
+];
+const HAWK_EYE_GLOW = 1.4;
+
+function hawkBodyParts() {
+  const C = SKY_COLORS;
+  const tail = [-1, 0, 1].map((i) => coneAlong([0, 0.85, -0.35], [i * 0.3, -0.3, -1], 0.6, 0.11, 4, i % 2 ? C.hawkDark : C.hawk));
+  const leg = (side) => ({ geo: tube([[side * 0.16, 0.7, 0.05], [side * 0.18, 0.4, 0.15], [side * 0.18, 0.22, 0.2]], 0.07, { tubular: 6, radial: 5 }), color: C.beak });
+  const talons = [-1, 1].flatMap((side) => [-0.06, 0.06].map((dx) => coneAlong([side * 0.18 + dx, 0.2, 0.22], [dx * 2, -0.3, 1], 0.18, 0.035, 4, C.hawkDark)));
+  return [
+    { geo: blob(0.4, 0.5, { rings: 10, segs: 16, seed: HAWK_SEED.body }), y: 0.98, rx: 0.7, color: C.hawk },
+    { geo: blob(0.26, 0.32, { rings: 8, segs: 12, seed: HAWK_SEED.belly }), y: 0.92, z: 0.2, rx: 0.7, color: C.hawkCream },
+    { geo: blob(0.23, 0.23, { rings: 8, segs: 14, seed: HAWK_SEED.head }), y: 1.4, z: 0.38, color: C.hawk },
+    coneAlong([0, 1.38, 0.55], [0, -0.2, 1], 0.28, 0.1, 5, C.beak),
+    coneAlong([0, 1.37, 0.8], [0, -1, 0.4], 0.14, 0.05, 4, C.goldDeep),
+    ...tail, leg(-1), leg(1), ...talons,
+  ];
+}
+
+function hawkEyeGlow() {
+  return [-1, 1].map((side) => ({ geo: new SphereGeometry(0.045, 6, 5), x: side * 0.12, y: 1.45, z: 0.55, color: SKY_COLORS.glow }));
+}
+
+function buildHawkWingArm(body, flash, side) {
+  const arm = new Group();
+  arm.position.set(side * HAWK_WING.x, HAWK_WING.y, HAWK_WING.z);
+  vertexMesh(arm, featherFan(side, HAWK_WING_ROWS), { baseColor: SKY_COLORS.hawk, flat: true, roughness: 0.75 }, flash).castShadow = false;
+  body.add(arm);
+  return arm;
+}
+
+export function buildStormHawk(body, flashMeshes) {
+  vertexMesh(body, hawkBodyParts(), { baseColor: SKY_COLORS.hawk, flat: true, roughness: 0.8 }, flashMeshes);
+  const eyes = vertexMesh(body, hawkEyeGlow(), { baseColor: SKY_COLORS.glow, emissive: SKY_COLORS.glow, emissiveIntensity: HAWK_EYE_GLOW, roughness: 0.2 }, null);
+  eyes.castShadow = false;
+  const rightArm = buildHawkWingArm(body, flashMeshes, -1);
+  const leftArm = buildHawkWingArm(body, flashMeshes, 1);
+  return { leftArm, rightArm, headHeight: HAWK_HEAD_HEIGHT, radius: HAWK_RADIUS };
 }

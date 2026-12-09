@@ -55,6 +55,7 @@ export const PROJ_STYLE = {
   'dawn-priest': 'orb',
   'starlight-bard': 'orb',
   'aurora-oracle': 'orb',
+  'seraph-healer': 'orb',
 };
 
 function createNoopScene() {
@@ -299,6 +300,7 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
   function syncState(state, { focusId, bossTargetId }) {
     if (disposed) return;
     ensureUnits(state);
+    syncPhase(state);
     const { cast } = state.boss;
     syncCasting(units.values(), cast);
 
@@ -417,11 +419,20 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
   }
 
   // The boss transformed: apply the recipe's phase lighting and let the boss model change its look.
+  let appliedPhase = 1;
   function setPhase(phase) {
     if (disposed) return;
+    appliedPhase = phase;
     env.setPhase(phase);
     const boss = [...units.values()].find((u) => u.kind === 'boss');
     boss?.rig.root.userData.setPhase?.(phase);
+  }
+
+  // A scene built while a battle is already past a transform (a rebuilt scene) shows the boss's current phase, not
+  // the first one; once applied, the same phase is not applied again.
+  function syncPhase(state) {
+    const phase = state.boss.phase ?? 1;
+    if (phase !== appliedPhase) setPhase(phase);
   }
 
   function playBlock(unitId) {

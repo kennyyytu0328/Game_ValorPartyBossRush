@@ -122,7 +122,7 @@ describe('lava liquid style', () => {
   const POND = { kind: 'lava', shape: 'pond', at: [-9, -7], emissiveIntensity: 1.1, flowSpeed: 0.1 };
 
   it('knows the default, ice, lava and star pool styles', () => {
-    expect(Object.keys(LIQUID_STYLES).sort()).toEqual(['default', 'ice', 'lava', 'starPool']);
+    expect(Object.keys(LIQUID_STYLES).sort()).toEqual(['cloudSea', 'default', 'ice', 'lava', 'starPool']);
   });
 
   it('paints glowing molten rock: no sparkles on a dark scene and a warm highlight, not a white one', () => {

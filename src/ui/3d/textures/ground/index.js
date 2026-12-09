@@ -5,6 +5,7 @@ import { paintBasalt } from './basalt.js';
 import { paintCamp } from './camp.js';
 import { paintMeadow } from './meadow.js';
 import { paintSnow } from './snow.js';
+import { paintTemple } from './temple.js';
 import { paintVoid } from './void.js';
 import { paintSlabBump } from './slabs.js';
 
@@ -17,6 +18,7 @@ export const GROUND_PAINTERS = Object.freeze({
   basalt: paintBasalt,
   snow: paintSnow,
   void: paintVoid,
+  temple: paintTemple,
 });
 
 const BUMP_PAINTERS = Object.freeze({
@@ -26,6 +28,7 @@ const BUMP_PAINTERS = Object.freeze({
   basalt: (ctx, size, scene) => paintSlabBump(ctx, size, 'basalt', scene),
   snow: (ctx, size, scene) => paintSlabBump(ctx, size, 'snow', scene),
   void: (ctx, size, scene) => paintSlabBump(ctx, size, 'void', scene),
+  temple: (ctx, size, scene) => paintSlabBump(ctx, size, 'temple', scene),
 });
 
 function registered(table, layout) {
