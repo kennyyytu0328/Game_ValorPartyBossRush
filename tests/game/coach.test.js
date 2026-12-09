@@ -134,3 +134,28 @@ describe('getCoolingResponseSkills', () => {
     expect(getCoolingResponseSkills(s)).not.toContainEqual({ heroId: 'k', skillIndex: 0 });
   });
 });
+
+describe('全隊必殺時的教練', async () => {
+  const { COMBOS } = await import('../../src/data/combos.js');
+  const { HERO_BY_ID } = await import('../../src/data/heroes.js');
+  const wave = { ...smash, id: 'wave', name: '巨浪', target: 'allHeroes', nuke: true, responds: ['mitigate', 'heal'] };
+  const realParty = ['shield-knight', 'dawn-priest', 'tide-warden', 'seraph-healer', 'forest-guardian'].map((id) => HERO_BY_ID[id]);
+  const nukeCasting = (heroes) => run(battle({ heroes, boss: bossDef({ abilities: [wave], base: { attackInterval: 999 } }) }), 1.2).state;
+
+  it('巨浪讀條時,全隊技能排在自己用、補最低血的技能前面', () => {
+    const state = nukeCasting(realParty);
+    const targetOf = ({ heroId, skillIndex }) => state.heroes.find((h) => h.id === heroId).def.skills[skillIndex].target;
+    const order = getResponseSkills(state).map(targetOf);
+    expect(order.length).toBeGreaterThan(2);
+    const lastTeam = order.lastIndexOf('allAllies');
+    const firstOther = order.findIndex((t) => t !== 'allAllies');
+    expect(lastTeam).toBeLessThan(firstOther);
+  });
+  it('教練的提示從不提到連攜', () => {
+    const states = [nukeCasting(realParty), casting(realParty), battle({ heroes: realParty })];
+    for (const state of states) {
+      const text = getCoachPrompt(state)?.text ?? '';
+      for (const c of COMBOS) expect(text).not.toContain(c.name);
+    }
+  });
+});

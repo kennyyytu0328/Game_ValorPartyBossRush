@@ -3,6 +3,7 @@
 // Co-op AI uses both small skills and tactical ultimates so a 1-4 player squad still plays smoothly.
 
 import { isSealed } from '../engine/statuses.js';
+import { activeNuke, holdUltimateForNuke, isTeamSupport, nukePlan } from './coop-ai-nuke.js';
 
 const SMALL_HEAL_BELOW = 0.88;
 const ULTIMATE_HEAL_BELOW = 0.65;
@@ -84,21 +85,25 @@ function shouldCastSkill(state, skill, isUltimate) {
   return true;
 }
 
-function shouldCastSlot(state, hero, slot) {
+function shouldCastSlot(state, hero, slot, aiSet) {
   if (hero.cooldowns[slot] > 0) return false;
   const skill = hero.def.skills[slot];
   if (!skill) return false;
+  // 巨浪讀條中的全隊防守技能由 nukePlan 決定(每波最多兩個)
+  if (activeNuke(state) && isTeamSupport(skill)) return false;
+  if (slot === ULTIMATE_SLOT && holdUltimateForNuke(state, hero, aiSet)) return false;
   return shouldCastSkill(state, skill, slot === ULTIMATE_SLOT);
 }
 
 export function getCoopAiCommands(state, aiHeroIds) {
   const aiSet = aiHeroIds instanceof Set ? aiHeroIds : new Set(aiHeroIds);
-  const commands = [];
+  const plan = activeNuke(state) ? nukePlan(state, aiSet, URGENT_CAST_REMAINING) : { commands: [], used: new Set() };
+  const commands = [...plan.commands];
   for (const hero of state.heroes) {
-    if (!hero.alive || isSealed(hero) || !aiSet.has(hero.id)) continue;
-    if (shouldCastSlot(state, hero, ULTIMATE_SLOT)) {
+    if (!hero.alive || isSealed(hero) || !aiSet.has(hero.id) || plan.used.has(hero.id)) continue;
+    if (shouldCastSlot(state, hero, ULTIMATE_SLOT, aiSet)) {
       commands.push({ type: 'cast', heroId: hero.id, skillIndex: ULTIMATE_SLOT });
-    } else if (shouldCastSlot(state, hero, SMALL_SLOT)) {
+    } else if (shouldCastSlot(state, hero, SMALL_SLOT, aiSet)) {
       commands.push({ type: 'cast', heroId: hero.id, skillIndex: SMALL_SLOT });
     }
   }

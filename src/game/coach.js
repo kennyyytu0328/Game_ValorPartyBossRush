@@ -28,17 +28,23 @@ function reachesTarget(state, hero, skill, targetId) {
   return hero.id === targetId;
 }
 
-// 暗影突襲點名單一後排英雄:只留碰得到他的應對技能(全隊技能排前),避免提示坦克對自己開盾
+const teamFirst = (entries) => {
+  const team = (entry) => (entry.skill.target === TEAM_SKILL_TARGET ? 0 : 1);
+  return [...entries].sort((x, y) => team(x) - team(y));
+};
+
+// 暗影突襲點名單一後排英雄:只留碰得到他的應對技能(全隊技能排前),避免提示坦克對自己開盾。
+// 全隊必殺(巨浪)打全隊:全隊技能排前
 function targetedCastSkills(state, usable) {
   const ability = currentAbility(state);
+  if (ability?.nuke) return teamFirst(usable);
   if (ability?.target !== BACK_ROW_TARGET) return usable;
   const [targetId] = state.boss.cast.targetIds;
   const answers = ability.responds;
   const fits = usable.filter(({ hero, skill }) => (
     !skill.responds.some((r) => answers.includes(r)) || reachesTarget(state, hero, skill, targetId)
   ));
-  const team = (entry) => (entry.skill.target === TEAM_SKILL_TARGET ? 0 : 1);
-  return [...fits].sort((x, y) => team(x) - team(y));
+  return teamFirst(fits);
 }
 
 function conditionNeeds(state) {

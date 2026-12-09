@@ -556,3 +556,59 @@ describe('co-op 大廳的守護連攜清單', () => {
     host.leave();
   });
 });
+
+describe('co-op AI 與全隊必殺', async () => {
+  const { step } = await import('../../src/engine/step.js');
+  const PARTY = ['shield-knight', 'tide-warden', 'dawn-priest', 'seraph-healer', 'forest-guardian'];
+  const unlockAll = (save) => ({ ...save, heroes: Object.fromEntries(Object.entries(save.heroes).map(([id, r]) => [id, { ...r, unlocked: true }])) });
+  function leviathanBattle(unlockedCombos = []) {
+    const save = { ...unlockAll(createNewSave(1000)), unlockedCombos };
+    const state = createBattle(buildBattleConfig({ save, bossId: 'abyss-leviathan', partyIds: PARTY, inspireStacks: 0, seed: 7 }));
+    for (const h of state.heroes) h.cooldowns = [0, 0];
+    return state;
+  }
+  const waveCast = (state, remaining) => { state.boss.cast = { abilityId: 'tidal-wave', remaining, total: 3, targetIds: state.heroes.map((h) => h.id) }; };
+  const teamSupport = (state, cmd) => {
+    if (cmd.type !== 'cast') return false;
+    const skill = state.heroes.find((h) => h.id === cmd.heroId).def.skills[cmd.skillIndex];
+    return skill.target === 'allAllies' && skill.responds.some((r) => r === 'mitigate' || r === 'heal');
+  };
+
+  it('巨浪快打下來時,AI 控制的兩位英雄放出已解鎖的守護連攜', () => {
+    const state = leviathanBattle(['holy-bulwark']);
+    waveCast(state, 1.2);
+    expect(getCoopAiCommands(state, PARTY)).toContainEqual({ type: 'combo', comboId: 'holy-bulwark' });
+  });
+  it('連攜沒解鎖、或搭檔不是 AI 時不放連攜', () => {
+    const locked = leviathanBattle([]);
+    waveCast(locked, 1.2);
+    expect(getCoopAiCommands(locked, PARTY).some((c) => c.type === 'combo')).toBe(false);
+    const human = leviathanBattle(['holy-bulwark']);
+    waveCast(human, 1.2);
+    expect(getCoopAiCommands(human, PARTY.filter((id) => id !== 'dawn-priest')).some((c) => c.type === 'combo')).toBe(false);
+  });
+  it('沒有連攜時,每次巨浪最多放兩個全隊防守技能', () => {
+    const state = leviathanBattle([]);
+    waveCast(state, 2.5);
+    const first = getCoopAiCommands(state, PARTY).filter((c) => teamSupport(state, c));
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.length).toBeLessThanOrEqual(2);
+    // 已經放了兩個(冷卻剛開始),之後的 tick 不再放
+    let after = state;
+    for (const c of first) after = step(after, 0.1, [c]).state;
+    after.boss.cast = { ...state.boss.cast, remaining: 2.2 };
+    after.heroes.forEach((h) => { h.statuses = h.statuses.filter((s) => !['mitigate', 'guard', 'immune'].includes(s.kind)); h.shield = null; });
+    const more = getCoopAiCommands(after, PARTY).filter((c) => teamSupport(after, c));
+    expect(first.length + more.length).toBeLessThanOrEqual(2);
+  });
+  it('下一波巨浪 8 秒內會來時,守護連攜的 AI 英雄先留著大招', () => {
+    const state = leviathanBattle(['holy-bulwark']);
+    state.boss.timers = { ...state.boss.timers, 'tidal-wave': 5 };
+    state.heroes.forEach((h) => { h.hp = Math.round(h.maxHp * 0.3); });
+    const cmds = getCoopAiCommands(state, PARTY);
+    expect(cmds).not.toContainEqual({ type: 'cast', heroId: 'shield-knight', skillIndex: 1 });
+    expect(cmds).not.toContainEqual({ type: 'cast', heroId: 'dawn-priest', skillIndex: 1 });
+    state.boss.timers = { ...state.boss.timers, 'tidal-wave': 20 };
+    expect(getCoopAiCommands(state, PARTY)).toContainEqual({ type: 'cast', heroId: 'dawn-priest', skillIndex: 1 });
+  });
+});
