@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createBattle } from '../../src/engine/state.js';
 import { step } from '../../src/engine/step.js';
 import { TICK } from '../../src/engine/constants.js';
@@ -7,6 +7,9 @@ import { createNewSave } from '../../src/save/schema.js';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import { simulateMany, DEFAULT_PARTIES } from '../../tools/sim/runner.mjs';
 import { POLICIES } from '../../tools/sim/policies.mjs';
+
+// Simulations are CPU-bound; under coverage or a busy machine the 5 s default is not enough.
+vi.setConfig({ testTimeout: 30000 });
 
 const BOSS = BOSS_BY_ID['goblin-chief'];
 const PARTY = DEFAULT_PARTIES['goblin-chief'];
