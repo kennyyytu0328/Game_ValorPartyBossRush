@@ -22,6 +22,7 @@ function fakeDoc() {
 
 function setup({ ctx = createFakeContext(), doc } = {}) {
   const audio = createAudio({ createContext: () => ctx, now: () => 0, sounds: SOUNDS, doc });
+  audio.unlock();
   return { audio, ctx };
 }
 
@@ -133,7 +134,7 @@ describe('分頁隱藏', () => {
   });
   it('沒有音訊裝置時隱藏分頁什麼都不做', () => {
     const doc = fakeDoc();
-    setup({ doc });
+    createAudio({ createContext: () => null, now: () => 0, sounds: SOUNDS, doc }).unlock();
     doc.hidden = true;
     expect(() => doc.fire('visibilitychange')).not.toThrow();
   });
@@ -143,5 +144,19 @@ describe('分頁隱藏', () => {
     expect(doc.has('visibilitychange')).toBe(true);
     audio.dispose();
     expect(doc.has('visibilitychange')).toBe(false);
+  });
+});
+
+describe('第一次手勢之前', () => {
+  it('unlock 前即使音訊裝置已在執行也不出聲、不排音樂', () => {
+    const ctx = createFakeContext({ state: 'running' });
+    const audio = createAudio({ createContext: () => ctx, now: () => 0, sounds: SOUNDS });
+    const channel = audio.createChannel();
+    expect(audio.clock()).toBeNull();
+    expect(audio.play('small')).toBe(false);
+    expect(audio.schedule(NOTE, { at: 0.1, channel })).toBe(false);
+    audio.unlock();
+    expect(audio.clock()).toBe(0);
+    expect(audio.play('small')).toBe(true);
   });
 });

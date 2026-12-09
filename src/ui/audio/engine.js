@@ -60,6 +60,8 @@ export function createAudio({
   let failed = false;
   let resuming = false;
   let hiddenSuspended = false;
+  // 瀏覽器允許自動播放時,音訊裝置可能一建立就在執行;第一次手勢(unlock)之前仍然保持安靜
+  let gestured = false;
 
   function applyVolumes() {
     if (!graph) return;
@@ -91,7 +93,7 @@ export function createAudio({
     return ctx;
   }
 
-  const isLive = () => Boolean(ctx) && (ctx.state === 'running' || resuming);
+  const isLive = () => gestured && Boolean(ctx) && (ctx.state === 'running' || resuming);
   const counts = () => {
     const music = voices.count('music', ctx.currentTime);
     return { music, total: music + voices.count('sfx', ctx.currentTime) };
@@ -115,6 +117,7 @@ export function createAudio({
   }
 
   function unlock() {
+    gestured = true;
     failed = false;
     if (levels.sfx === 0 && levels.music === 0 && !ctx) return;
     if (!ensureContext() || ctx.state === 'running') return;

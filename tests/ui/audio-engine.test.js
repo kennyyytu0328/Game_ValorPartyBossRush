@@ -2,27 +2,30 @@ import { describe, it, expect, vi } from 'vitest';
 import { SILENT_AUDIO, VOLUME_GAIN, createAudio } from '../../src/ui/audio/engine.js';
 import { createFakeContext, graphNodes } from './fake-audio.js';
 
-function setup({ state = 'running', level = 2 } = {}) {
+// gesture: 模擬玩家已經點過畫面(main.js 在第一次點擊時呼叫 unlock)
+function setup({ state = 'running', level = 2, gesture = true } = {}) {
   const ctx = createFakeContext({ state });
   let clock = 0;
   const createContext = vi.fn(() => ctx);
   const audio = createAudio({ createContext, now: () => clock });
   audio.setVolume(level);
+  if (gesture) audio.unlock();
   return { audio, ctx, createContext, advance: (ms) => { clock += ms; } };
 }
 const started = (ctx) => [...ctx.created.oscillators, ...ctx.created.sources].filter((n) => n.start.mock.calls.length > 0);
 
 describe('createAudio', () => {
   it('第一次需要時才建立音訊裝置', () => {
-    const { audio, createContext } = setup();
+    const { audio, createContext } = setup({ gesture: false });
     expect(createContext).not.toHaveBeenCalled();
-    expect(audio.play('bossBoom')).toBe(true);
+    audio.unlock();
     expect(createContext).toHaveBeenCalledTimes(1);
+    expect(audio.play('bossBoom')).toBe(true);
     audio.play('ultFire');
     expect(createContext).toHaveBeenCalledTimes(1);
   });
   it('音量為 0 時不出聲,也不建立任何東西', () => {
-    const { audio, createContext } = setup({ level: 0 });
+    const { audio, createContext } = setup({ level: 0, gesture: false });
     expect(audio.play('bossBoom')).toBe(false);
     expect(createContext).not.toHaveBeenCalled();
   });
@@ -49,7 +52,7 @@ describe('createAudio', () => {
     expect(musicBus.gain.value).toBe(VOLUME_GAIN[3]);
   });
   it('兩個音量都是 0 時不建立音訊裝置;只有音樂大於 0 時 unlock 會建立', () => {
-    const { audio, createContext } = setup({ level: 0 });
+    const { audio, createContext } = setup({ level: 0, gesture: false });
     audio.setMusicVolume(0);
     audio.unlock();
     expect(audio.createChannel()).toBeNull();
@@ -60,7 +63,7 @@ describe('createAudio', () => {
   });
   it('不認得的名稱回 false', () => { expect(setup().audio.play('nope')).toBe(false); });
   it('還沒被允許出聲時不排程,unlock 會要求恢復,恢復期間就能出聲', async () => {
-    const { audio, ctx } = setup({ state: 'suspended' });
+    const { audio, ctx } = setup({ state: 'suspended', gesture: false });
     expect(audio.play('bossBoom')).toBe(false);
     expect(started(ctx)).toHaveLength(0);
     audio.unlock();
@@ -114,6 +117,7 @@ describe('createAudio', () => {
     const base = createFakeContext();
     const plain = createAudio({ createContext: () => base, now: () => 0 });
     plain.setVolume(2);
+    plain.unlock();
     plain.play('preview');
     const first = (o) => o.frequency.setValueAtTime.mock.calls[0][0];
     expect(first(osc)).toBeCloseTo(first(base.created.oscillators[0]) * 2, 5);
@@ -185,9 +189,12 @@ describe('音樂播放', () => {
     channel.dispose();
     expect(gain.disconnect).toHaveBeenCalled();
   });
-  it('clock 在暫停狀態回 null,執行中回音訊時間', () => {
-    const { audio, ctx } = setup({ state: 'suspended' });
-    audio.createChannel();
+  it('clock 在暫停狀態回 null,執行中回音訊時間', async () => {
+    const ctx = createFakeContext({ state: 'suspended', rejectResume: true });
+    const audio = createAudio({ createContext: () => ctx, now: () => 0 });
+    audio.unlock();
+    await ctx.resume.mock.results[0].value.catch(() => {});
+    await Promise.resolve();
     expect(audio.clock()).toBeNull();
     ctx.state = 'running';
     ctx.currentTime = 4;
