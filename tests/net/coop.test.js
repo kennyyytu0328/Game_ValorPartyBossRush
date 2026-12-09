@@ -175,6 +175,15 @@ describe('net/coop-ai', () => {
     expect(getCoopAiCommands(state, ['shield-knight'])).toContainEqual(cast('shield-knight', 0));
   });
 
+  it('holds a mitigate skill while the boss casts an ability that is not a mitigate answer', () => {
+    const state = makeAiBattle('temple-warden');
+    isolateSkill(state, 'shield-knight', 0);
+    withCast(state, 'temple-hymn');
+    expect(getCoopAiCommands(state, ['shield-knight'])).not.toContainEqual(cast('shield-knight', 0));
+    withCast(state, 'warden-slash');
+    expect(getCoopAiCommands(state, ['shield-knight'])).toContainEqual(cast('shield-knight', 0));
+  });
+
   it('holds a team-shield ultimate until a hero is low or the boss casts something dangerous', () => {
     const state = makeAiBattle('stone-golem');
     isolateSkill(state, 'shield-knight', 1);

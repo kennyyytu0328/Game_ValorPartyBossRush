@@ -5,7 +5,7 @@ export const FORMATIONS = [
     id: 'iron-wall', name: '鐵壁陣', desc: '全隊受到的傷害變少,但攻擊變慢', mods: { damageTaken: 0.8, attackSpeed: 0.85 },
   },
   {
-    id: 'assault', name: '突擊陣', desc: '全隊打得更痛,但受到的治療變少', mods: { damageDealt: 1.15, healingTaken: 0.75 },
+    id: 'assault', name: '突擊陣', desc: '全隊打得更痛,但受到的治療變少', mods: { damageDealt: 1.15, healingTaken: 0.85 },
   },
   {
     id: 'renewal', name: '回春陣', desc: '全隊受到的治療變多,但打得比較輕', mods: { healingTaken: 1.3, damageDealt: 0.9 },

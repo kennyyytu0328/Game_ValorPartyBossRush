@@ -7,6 +7,7 @@ import { evaluateStars } from '../../src/game/stars.js';
 import { applyBattleResult } from '../../src/game/progression.js';
 import { createNewSave } from '../../src/save/schema.js';
 import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
+import { FORMATIONS, DEFAULT_FORMATION_ID } from '../../src/data/formations.js';
 import { createPolicy } from './policies.mjs';
 
 export const MAX_SIM_SECONDS = 600;
@@ -26,21 +27,25 @@ export const DEFAULT_PARTIES = {
   'abyss-gargoyle': ['glacier-paladin', 'star-mage', 'frost-queen', 'starlight-bard', 'aurora-oracle'],
   'abyss-assassin': ['shield-knight', 'thunder-valkyrie', 'storm-duelist', 'moon-mystic', 'starlight-bard'],
   'void-mage': ['glacier-paladin', 'thunder-valkyrie', 'storm-duelist', 'curse-breaker', 'starlight-bard'],
+  'temple-warden': ['glacier-paladin', 'thunder-valkyrie', 'storm-duelist', 'shadow-blade', 'starlight-bard'],
+  'storm-hawk-knight': ['glacier-paladin', 'thunder-valkyrie', 'star-mage', 'frost-queen', 'aurora-oracle'],
+  'fallen-angel': ['glacier-paladin', 'thunder-valkyrie', 'storm-duelist', 'curse-breaker', 'starlight-bard'],
 };
 
 function buildSave({ level, partyIds, skillLevels }) {
   const base = createNewSave(SAVE_TIME);
   const heroes = { ...base.heroes };
   for (const id of partyIds) heroes[id] = { unlocked: true, skillLevels: [...skillLevels] };
-  return { ...base, teamLevel: level, heroes };
+  return { ...base, teamLevel: level, heroes, unlockedFormations: FORMATIONS.map((f) => f.id) };
 }
 
 export function simulateBattle({
-  bossId, partyIds, level, skillLevels = [1, 1], inspireStacks = 0, policy, seed,
+  bossId, partyIds, level, skillLevels = [1, 1], inspireStacks = 0, policy, seed, formation = {},
 }) {
   const save = buildSave({ level, partyIds, skillLevels });
-  let state = createBattle(buildBattleConfig({ save, bossId, partyIds, inspireStacks, seed }));
-  const decide = createPolicy({ ...policy, seed });
+  const formationId = formation.start ?? DEFAULT_FORMATION_ID;
+  let state = createBattle(buildBattleConfig({ save, bossId, partyIds, inspireStacks, seed, formationId }));
+  const decide = createPolicy({ ...policy, seed, afterTransform: formation.afterTransform });
   while (state.outcome === null && state.time < MAX_SIM_SECONDS) {
     state = step(state, TICK, decide(state)).state;
   }

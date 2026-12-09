@@ -308,7 +308,7 @@ describe('階段強化 phaseStats', () => {
     expect(state.enemies[0].attackInterval).toBe(999);
   });
 
-  it('第一階段讀條中轉階段、被點名的英雄在讀條中倒下:讀條照常結算,只記活著的目標被打', () => {
+  it('第一階段讀條中轉階段、被點名的英雄在讀條中倒下:讀條照常結算,結果只看活著的目標(全有無敵,記為 mitigated)', () => {
     const doomed = hero('d', {}, { role: 'mage', base: { hp: 400, attackInterval: 999 } });
     const start = battle({ heroes: [tank(), doomed, striker()], boss: phased() });
     const casting = run(start, 5.5);

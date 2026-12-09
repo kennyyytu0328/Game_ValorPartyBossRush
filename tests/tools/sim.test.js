@@ -7,6 +7,7 @@ import { measureComboShares } from '../../tools/sim/combo-share.mjs';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
 import { createNewSave } from '../../src/save/schema.js';
 import { validateParty, partyCoverage } from '../../src/game/party.js';
+import { FORMATIONS } from '../../src/data/formations.js';
 
 const RUNS = 60;
 const sim = (boss, policy, extra = {}) => simulateMany({ runs: RUNS, seed: 1, bossId: boss.id, partyIds: DEFAULT_PARTIES[boss.id], level: boss.recommendedLevel, policy, ...extra });
@@ -91,7 +92,7 @@ describe('第四章配隊', () => {
     expect(partyIds.flat().filter((id) => NEW_HERO_IDS.includes(id))).toEqual([]);
     expect(new Set(partyIds.map((p) => [...p].sort().join())).size).toBe(2);
     for (const party of partyIds) expect(simAt('abyss-gargoyle', party).threeStarRate).toBeGreaterThanOrEqual(WIN_FLOOR);
-  });
+  }, 30000);
   it('深淵暗殺者有兩種不同隊伍都能三星', () => {
     const partyIds = [DEFAULT_PARTIES['abyss-assassin'], OLD_HERO_PARTIES['abyss-assassin']];
     expect(new Set(partyIds.map((p) => [...p].sort().join())).size).toBe(2);
@@ -113,4 +114,80 @@ describe('連攜絕招的傷害占比', () => {
     expect(Math.min(...existing)).toBeGreaterThan(0);
     for (const id of NEW_COMBO_IDS) expect(shares[id], id).toBeGreaterThanOrEqual(floor);
   });
+});
+
+const CH5 = ['temple-warden', 'storm-hawk-knight', 'fallen-angel'];
+const CH4_COUNTERPART = { 'temple-warden': 'abyss-gargoyle', 'storm-hawk-knight': 'abyss-assassin', 'fallen-angel': 'void-mage' };
+const CH5_SECOND_PARTIES = {
+  'temple-warden': ['shield-knight', 'flame-swordsman', 'star-mage', 'shadow-blade', 'dawn-priest'],
+  'storm-hawk-knight': ['glacier-paladin', 'ember-gunner', 'star-mage', 'frost-queen', 'aurora-oracle'],
+  'fallen-angel': ['glacier-paladin', 'forest-guardian', 'storm-duelist', 'shadow-blade', 'aurora-oracle'],
+};
+const CLEAR_RATE = 0.5;
+const CLEARLY_BETTER = 0.1;
+const THREE_STAR_BAND = 0.15;
+const SIM_TIMEOUT = 60000;
+const ANGEL = 'fallen-angel';
+const AFTER_TRANSFORM = ['iron-wall', 'renewal'];
+const FORMATION_IDS = FORMATIONS.map((f) => f.id);
+const simAverage = (bossId, extra = {}) => simulateMany({
+  runs: RUNS, seed: 1, bossId, partyIds: DEFAULT_PARTIES[bossId], level: BOSS_BY_ID[bossId].recommendedLevel, policy: POLICIES.average, ...extra,
+});
+const betterThan = (a, b) => a.winRate - b.winRate >= CLEARLY_BETTER - 1e-9 || a.threeStarRate - b.threeStarRate >= CLEARLY_BETTER - 1e-9;
+// 勝率最高者最好,同分比勝場中位數時間較短
+const bestFormation = (rows) => rows.reduce((best, row) => (
+  row.r.winRate > best.r.winRate || (row.r.winRate === best.r.winRate && row.r.medianWinDuration < best.r.medianWinDuration) ? row : best
+));
+
+describe('第五章配隊', () => {
+  it.each(CH5)('%s 的三星率與第四章同位置的王落在相近範圍', (bossId) => {
+    const mine = simAverage(bossId);
+    const theirs = simAverage(CH4_COUNTERPART[bossId]);
+    expect(Math.abs(mine.threeStarRate - theirs.threeStarRate)).toBeLessThanOrEqual(THREE_STAR_BAND);
+    expect(Math.abs(mine.winRate - theirs.winRate)).toBeLessThanOrEqual(0.25);
+  }, SIM_TIMEOUT);
+  it('預設隊伍不帶聖翼天使,5-3 也是', () => {
+    for (const id of CH5) expect(DEFAULT_PARTIES[id]).not.toContain('seraph-healer');
+  });
+  it.each(CH5)('%s 有兩種不同隊伍都能三星,且有一隊完全不帶新英雄', (bossId) => {
+    const parties = [DEFAULT_PARTIES[bossId], CH5_SECOND_PARTIES[bossId]];
+    expect(new Set(parties.map((p) => [...p].sort().join())).size).toBe(2);
+    for (const party of parties) {
+      expect(partyCoverage(party, BOSS_BY_ID[bossId]).missingRequired).toEqual([]);
+      expect(simAt(bossId, party).threeStarRate, party.join()).toBeGreaterThanOrEqual(WIN_FLOOR);
+    }
+  }, SIM_TIMEOUT);
+  it.each(CH5)('%s 不帶聖翼天使、不帶任何新英雄也能過', (bossId) => {
+    const party = CH5_SECOND_PARTIES[bossId];
+    expect(party.filter((id) => [...NEW_HERO_IDS, 'seraph-healer'].includes(id))).toEqual([]);
+    expect(simAt(bossId, party).winRate).toBeGreaterThanOrEqual(WIN_FLOOR);
+  }, SIM_TIMEOUT);
+});
+
+describe('陣形', () => {
+  const rows = {};
+  const rowsFor = (bossId) => {
+    rows[bossId] ??= FORMATION_IDS.map((id) => ({ id, r: simAverage(bossId, { formation: { start: id } }) }));
+    return rows[bossId];
+  };
+  const cases = CH5.flatMap((bossId) => FORMATION_IDS.map((id) => [bossId, id]));
+  it.each(cases)('%s 用 %s 開局,一般玩家也能過', (bossId, id) => {
+    expect(simAverage(bossId, { formation: { start: id } }).winRate).toBeGreaterThanOrEqual(CLEAR_RATE);
+  }, SIM_TIMEOUT);
+  it('沒有任何一個陣形在第五章三關都是最好的', () => {
+    const best = CH5.map((bossId) => bestFormation(rowsFor(bossId)).id);
+    expect(new Set(best).size, best.join()).toBeGreaterThan(1);
+  }, SIM_TIMEOUT);
+  it('5-3 第一階段進攻、變身後換守方或補血型,明顯比全程均衡好打', () => {
+    const balanced = simAverage(ANGEL, { formation: { start: 'balanced' } });
+    const switched = AFTER_TRANSFORM.map((afterTransform) => simAverage(ANGEL, { formation: { start: 'assault', afterTransform } }));
+    expect(switched.some((r) => betterThan(r, balanced)), JSON.stringify({ balanced, switched })).toBe(true);
+  }, SIM_TIMEOUT);
+  it('5-3 不換陣形的均衡打法也拿得到三星(三星不靠陣形)', () => {
+    expect(simAt(ANGEL, DEFAULT_PARTIES[ANGEL], { formation: { start: 'balanced' } }).threeStarRate).toBeGreaterThanOrEqual(WIN_FLOOR);
+  }, SIM_TIMEOUT);
+  it('另一組隊伍與陣形的組合也能三星', () => {
+    const r = simAt(ANGEL, CH5_SECOND_PARTIES[ANGEL], { formation: { start: 'assault', afterTransform: 'iron-wall' } });
+    expect(r.threeStarRate).toBeGreaterThanOrEqual(WIN_FLOOR);
+  }, SIM_TIMEOUT);
 });

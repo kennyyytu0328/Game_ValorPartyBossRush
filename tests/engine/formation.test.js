@@ -88,8 +88,9 @@ describe('formation engine layer', () => {
     const state = build({ formationId: 'assault' });
     state.heroes[0].hp = 900;
     const healed = applyHeal(state, { sourceId: 'hero', targetId: 'hero', amount: 100 });
-    expect(healed[0].amount).toBe(75);
-    expect(state.log.formation[0].healingLost).toBe(25);
+    const kept = Math.round(100 * FORMATION_BY_ID.assault.mods.healingTaken);
+    expect(healed[0].amount).toBe(kept);
+    expect(state.log.formation[0].healingLost).toBe(100 - kept);
   });
 
   it('overheal is not counted', () => {

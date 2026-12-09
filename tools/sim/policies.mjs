@@ -21,6 +21,7 @@ const lowestHp = (minions) => minions.reduce((low, m) => (m.hp < low.hp ? m : lo
 
 const ULTIMATE_INDEX = 1;
 const COMBO_HOLD_SECONDS = 8;
+const SECOND_PHASE = 2;
 
 // With useCombos, an ultimate is held back while its combo partner's ultimate is about to be ready, so the pair can fire together.
 function isHeldForCombo(state, hero, skillIndex) {
@@ -62,7 +63,7 @@ function createFocusControl({ focusDelay, neverFocus }) {
 
 // 回傳一個有狀態的 (state) → Command[];所有隨機只來自 seed
 export function createPolicy({
-  respondChance, reactionDelay, damageSkillDelay, focusDelay = 0, neverFocus = false, useCombos = false, seed,
+  respondChance, reactionDelay, damageSkillDelay, focusDelay = 0, neverFocus = false, useCombos = false, afterTransform = null, seed,
 }) {
   let rngSeed = seed;
   let lastNeeds = '';
@@ -70,6 +71,7 @@ export function createPolicy({
   const readySince = new Map();
   const focusFor = createFocusControl({ focusDelay, neverFocus });
   let pendingFocus = null;
+  let formationSent = false;
 
   const roll = () => {
     const r = nextRandom(rngSeed);
@@ -117,6 +119,9 @@ export function createPolicy({
     damage(state, casts);
     const focus = pendingFocus ? [pendingFocus] : focusFor(state);
     pendingFocus = null;
-    return [...(useCombos ? comboCommands(state) : []), ...focus, ...casts.values()];
+    const switching = afterTransform && !formationSent && state.boss.phase >= SECOND_PHASE;
+    if (switching) formationSent = true;
+    const formation = switching ? [{ type: 'setFormation', formationId: afterTransform }] : [];
+    return [...formation, ...(useCombos ? comboCommands(state) : []), ...focus, ...casts.values()];
   };
 }

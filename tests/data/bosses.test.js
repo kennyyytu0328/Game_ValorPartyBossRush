@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
 import { HEROES } from '../../src/data/heroes.js';
 import { validateBoss } from '../../src/data/validate.js';
+import { FORMATIONS } from '../../src/data/formations.js';
 import * as P from '../../src/data/progression.js';
 import { step } from '../../src/engine/step.js';
 import { TICK } from '../../src/engine/constants.js';
@@ -185,7 +186,7 @@ describe('validateBoss 的 phaseStats 與 phaseHints', () => {
 
 describe('第五章魔王', () => {
   const CH5 = ['temple-warden', 'storm-hawk-knight', 'fallen-angel'];
-  const FORBIDDEN_TIP_WORDS = ['陣形', '鐵壁', '強襲', '回春', '均衡'];
+  const FORBIDDEN_TIP_WORDS = ['陣形', ...FORMATIONS.map((f) => f.name), ...FORMATIONS.map((f) => f.name.replace(/陣$/, ''))];
   const texts = (b) => [...b.info.tips, ...b.abilities.map((a) => a.hint)];
 
   it('三隻王的階段、章節王與獎勵', () => {
@@ -241,5 +242,6 @@ describe('第五章魔王', () => {
     const levels = CH5.map((id) => BOSS_BY_ID[id].recommendedLevel);
     expect(levels).toEqual([...levels].sort((a, b) => a - b));
     expect(Math.max(...levels)).toBeLessThanOrEqual(P.CHAPTER_LEVEL_CAPS[3]);
+    expect(Math.min(...levels)).toBeGreaterThan(BOSS_BY_ID['void-mage'].recommendedLevel);
   });
 });
