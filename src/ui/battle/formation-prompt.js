@@ -49,6 +49,9 @@ export function showGuestWaitCard(container) {
   return mountCard(container, 'formation-wait', [h('p', { class: 'tutorial-text', text: WAIT_TEXT })]);
 }
 
+// The transform and the last hero's death can land in the same tick: nothing to switch on a finished battle.
+const battleOver = (ui) => (ui.state?.outcome ?? null) !== null;
+
 const hasPhaseTwo = (events) => (events ?? []).some((e) => e.type === 'phase' && e.phase === PHASE_TWO);
 
 function closeModal(ui) {
@@ -63,7 +66,7 @@ function sendHostControl(ctx, paused) {
 // Solo and co-op host: the boss just transformed and a switch is still allowed -> pause and ask once.
 export function maybeShowFormationPrompt(ctx, events, refresh) {
   const { ui } = ctx;
-  if (ctx.coopMode === 'guest' || ui.formationPromptShown || !hasPhaseTwo(events)) return;
+  if (ctx.coopMode === 'guest' || ui.formationPromptShown || battleOver(ui) || !hasPhaseTwo(events)) return;
   const options = availableFormations(ctx.save);
   if (options.length === 0 || !canSwitchFormation(ui.state)) return;
   ui.formationPromptShown = true;
@@ -95,5 +98,5 @@ export function syncGuestWaitCard(ctx, { paused = false, events = [], close = fa
     closeModal(ui);
     return;
   }
-  if (!ui.formationModal && hasPhaseTwo(events)) ui.formationModal = showGuestWaitCard(ctx.screenEl);
+  if (!ui.formationModal && !battleOver(ui) && hasPhaseTwo(events)) ui.formationModal = showGuestWaitCard(ctx.screenEl);
 }

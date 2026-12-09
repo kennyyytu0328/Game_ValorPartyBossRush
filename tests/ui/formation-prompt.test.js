@@ -177,6 +177,15 @@ describe('maybeShowFormationPrompt', () => {
     expect(flat.ctx.loop.pause).not.toHaveBeenCalled();
   });
 
+  it('does not open on a battle that ended in the same tick as the transform', () => {
+    const { ctx, el } = makeCtx();
+    ctx.ui.state = { ...ctx.ui.state, outcome: 'lose' };
+    maybeShowFormationPrompt(ctx, PHASE2, vi.fn());
+    expect(ctx.loop.pause).not.toHaveBeenCalled();
+    expect(ctx.ui.formationPromptShown).toBe(false);
+    expect(el.children).toHaveLength(0);
+  });
+
   it('leaves the loop paused when the summon notice is still open in the same frame', () => {
     const { ctx, el } = makeCtx({ coopMode: 'host' });
     ctx.ui.noticeOpen = true;
@@ -221,6 +230,13 @@ describe('syncGuestWaitCard', () => {
     syncGuestWaitCard(ctx, { paused: true, events: PHASE2 });
     syncGuestWaitCard(ctx, { paused: false });
     expect(layerOf(el).removed).toBe(true);
+  });
+
+  it('does not open the wait card on a finished battle', () => {
+    const { ctx, el } = makeCtx({ coopMode: 'guest' });
+    ctx.ui.state = { ...ctx.ui.state, outcome: 'win' };
+    syncGuestWaitCard(ctx, { paused: true, events: PHASE2 });
+    expect(el.children).toHaveLength(0);
   });
 
   it('never opens two cards for a repeated phase-2 tick', () => {
