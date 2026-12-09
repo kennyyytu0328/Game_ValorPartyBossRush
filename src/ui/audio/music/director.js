@@ -7,6 +7,8 @@ const CROSSFADE_SEC = 1;
 const STINGER_FADE_OUT_SEC = 0.4;
 const STINGER_FADE_IN_SEC = 0.05;
 const MENU_RETURN_FADE_SEC = 2;
+// 樂器在音符名義長度後還有 0.2–0.5 秒的尾音,短曲結束時讓它自然收掉
+const STINGER_TAIL_SEC = 0.6;
 const PAUSE_FADE_SEC = 0.15;
 const RESUME_FADE_SEC = 0.3;
 const DEFAULT_LEVEL = 2;
@@ -95,7 +97,7 @@ export function createMusicDirector({ audio, tracks, createSequencer, instrument
 
   function onStingerEnd(slot) {
     if (current !== slot) return;
-    release(slot);
+    fadeOut(slot, STINGER_TAIL_SEC);
     current = null;
     playMenu(MENU_RETURN_FADE_SEC);
   }

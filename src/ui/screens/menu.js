@@ -4,7 +4,7 @@ import { HEROES } from '../../data/heroes.js';
 import { ROLES } from '../../data/vocab.js';
 import { shouldRemindBackup } from '../../save/code.js';
 import { SLOT_COUNT } from '../../save/storage.js';
-import { slotSummary } from '../app.js';
+import { findLatestSave as findLatest, slotSummary } from '../app.js';
 import { clear, h } from '../dom.js';
 import { createTitleShowcase } from '../3d/showcase.js';
 
@@ -27,19 +27,7 @@ function confirmDelete(app, n) {
   });
 }
 
-function findLatestSave(app) {
-  let latest = null;
-  for (let n = 1; n <= SLOT_COUNT; n += 1) {
-    const loaded = app.storage.loadSlot(n);
-    const summary = slotSummary(loaded);
-    if (summary.kind !== 'save') continue;
-    const updatedAt = loaded.save?.updatedAt ?? 0;
-    if (!latest || updatedAt >= latest.updatedAt) {
-      latest = { slot: n, summary, loaded, updatedAt };
-    }
-  }
-  return latest;
-}
+const findLatestSave = (app) => findLatest(app.storage);
 
 function slotBody(app, n, loaded, summary) {
   if (summary.kind === 'empty') {

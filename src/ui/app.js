@@ -1,5 +1,6 @@
 import { createNewSave } from '../save/schema.js';
 import { createCoopSession } from '../net/coop.js';
+import { SLOT_COUNT } from '../save/storage.js';
 import { clear, h } from './dom.js';
 import { SILENT_AUDIO } from './audio/engine.js';
 import { SILENT_MUSIC } from './audio/music/director.js';
@@ -44,12 +45,32 @@ export function slotSummary(loadResult) {
   };
 }
 
+// 最近玩過的存檔(主選單的「繼續冒險」也用它)
+export function findLatestSave(storage) {
+  let latest = null;
+  for (let n = 1; n <= SLOT_COUNT; n += 1) {
+    const loaded = storage.loadSlot(n);
+    const summary = slotSummary(loaded);
+    if (summary.kind !== 'save') continue;
+    const updatedAt = loaded.save?.updatedAt ?? 0;
+    if (!latest || updatedAt >= latest.updatedAt) latest = { slot: n, summary, loaded, updatedAt };
+  }
+  return latest;
+}
+
 export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO, music = SILENT_MUSIC, coop = createCoopSession() }) {
   const host = h('div', { class: 'screen-host' });
   const overlays = h('div', { class: 'overlay-host' });
   root.append(host, overlays);
 
   const state = { screen: null, params: {}, slot: null, save: null };
+
+  // 標題畫面還沒開檔:先套用最近存檔的音量,把聲音關掉的玩家在標題畫面也保持安靜
+  const latestSettings = findLatestSave(storage)?.loaded.save.settings;
+  if (latestSettings) {
+    audio.setVolume(latestSettings.sound);
+    music.setLevel(latestSettings.music);
+  }
   let dispose = null;
 
   function canOpenWithoutSave(screen, params) {

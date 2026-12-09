@@ -104,6 +104,20 @@ describe('createMusicDirector', () => {
     expect(menu.track.id).toBe('menu');
     expect(t.channels[2].fadeTo).toHaveBeenCalledWith(1, 2);
   });
+  it('短曲自然結束時最後的和弦淡出,不是直接切掉', () => {
+    const t = setup();
+    t.music.enterBattle(1);
+    t.music.playStinger('win');
+    const stingerCh = t.channels[1];
+    const stinger = t.sequencers[1];
+    stinger.playing = false;
+    stinger.onEnd();
+    expect(stingerCh.disposed).toBe(false);
+    expect(stingerCh.fadeTo).toHaveBeenLastCalledWith(0, 0.6);
+    vi.advanceTimersByTime(700);
+    expect(stingerCh.disposed).toBe(true);
+    expect(t.playing().map((s) => s.track.id)).toEqual(['menu']);
+  });
   it('短曲中進戰鬥,直接換戰鬥音樂', () => {
     const t = setup();
     t.music.enterBattle(1);
