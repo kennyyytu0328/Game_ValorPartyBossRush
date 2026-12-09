@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SOUNDS } from '../../src/ui/audio/sounds.js';
+import { soundErrors } from '../../src/ui/audio/voices.js';
 
 const NAMES = ['preview', 'hit', 'hitCrit', 'hurt', 'ultCharge', 'ultShield', 'ultFire', 'ultMeteor', 'ultWind', 'ultSlash',
   'ultBless', 'ultNature', 'ultBlizzard', 'ultGeneric', 'comboReady', 'comboBoom', 'comboSlash', 'bossBoom', 'bossPoison',
@@ -39,6 +40,9 @@ describe('音色表', () => {
     const peak = (name) => Math.max(...SOUNDS[name].layers.map((l) => l.gain));
     expect(peak('bossBoom')).toBeGreaterThan(peak('hit') * 2);
     expect(peak('ultFire')).toBeGreaterThan(peak('hit') * 2);
+  });
+  it.each(Object.entries(SOUNDS))('每個音色都通過 soundErrors:%s', (_name, sound) => {
+    expect(soundErrors(sound)).toEqual([]);
   });
   it('preview 的第一個 layer 是 tone', () => { expect(SOUNDS.preview.layers[0].kind).toBe('tone'); });
   it('ultMeteor 的聲音在畫面消失(0.85 秒)前結束', () => {

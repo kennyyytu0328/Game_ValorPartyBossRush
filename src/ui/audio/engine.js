@@ -1,11 +1,8 @@
 import { SOUNDS } from './sounds.js';
+import { makeNoiseBuffer, startLayers } from './voices.js';
 
 export const VOLUME_GAIN = [0, 0.25, 0.55, 1];
 
-const ATTACK_SEC = 0.005;
-const FLOOR_GAIN = 0.0001;
-const NOISE_SEC = 1.5;
-const TAIL_SEC = 0.02;
 const LIMITER = { threshold: -6, knee: 3, ratio: 20, attack: 0.003, release: 0.15 };
 
 export const SILENT_AUDIO = {
@@ -22,46 +19,6 @@ function defaultCreateContext() {
 }
 
 const defaultNow = () => globalThis.performance.now();
-
-function makeNoiseBuffer(ctx) {
-  const length = Math.floor(ctx.sampleRate * NOISE_SEC);
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
-  return buffer;
-}
-
-function layerEnvelope(ctx, layer, start, out) {
-  const gain = ctx.createGain();
-  const attack = Math.min(ATTACK_SEC, layer.dur / 2);
-  gain.gain.setValueAtTime(FLOOR_GAIN, start);
-  gain.gain.exponentialRampToValueAtTime(layer.gain, start + attack);
-  gain.gain.exponentialRampToValueAtTime(FLOOR_GAIN, start + layer.dur);
-  gain.connect(out);
-  return gain;
-}
-
-function buildTone(ctx, layer, start, rate, out) {
-  const osc = ctx.createOscillator();
-  osc.type = layer.wave;
-  osc.frequency.setValueAtTime(layer.freq[0] * rate, start);
-  osc.frequency.exponentialRampToValueAtTime(layer.freq[1] * rate, start + layer.dur);
-  osc.connect(layerEnvelope(ctx, layer, start, out));
-  return osc;
-}
-
-function buildNoise(ctx, layer, start, rate, out, buffer) {
-  const src = ctx.createBufferSource();
-  src.buffer = buffer;
-  src.loop = true;
-  const filter = ctx.createBiquadFilter();
-  filter.type = layer.filter;
-  filter.frequency.setValueAtTime(layer.cutoff[0] * rate, start);
-  filter.frequency.exponentialRampToValueAtTime(layer.cutoff[1] * rate, start + layer.dur);
-  src.connect(filter);
-  filter.connect(layerEnvelope(ctx, layer, start, out));
-  return src;
-}
 
 export function createAudio({ createContext = defaultCreateContext, now = defaultNow } = {}) {
   let level = 2;
@@ -104,18 +61,11 @@ export function createAudio({ createContext = defaultCreateContext, now = defaul
   }
 
   function schedule(sound, rate) {
-    const base = ctx.currentTime;
     noiseBuffer ??= makeNoiseBuffer(ctx);
-    for (const layer of sound.layers) {
-      const start = base + layer.at;
-      const source = layer.kind === 'tone'
-        ? buildTone(ctx, layer, start, rate, limiter)
-        : buildNoise(ctx, layer, start, rate, limiter, noiseBuffer);
-      const end = start + layer.dur + TAIL_SEC;
+    const sources = startLayers(ctx, sound, { start: ctx.currentTime, rate, out: limiter, noiseBuffer });
+    for (const source of sources) {
       active.add(source);
       source.onended = () => active.delete(source);
-      source.start(start);
-      source.stop(end);
     }
   }
 
