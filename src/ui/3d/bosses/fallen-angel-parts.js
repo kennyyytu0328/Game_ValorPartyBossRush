@@ -81,7 +81,7 @@ export function buildCrystals(body, orbitals, sprites) {
 
 // The function stored as `setPhase`: recolours the named parts (and their glow sprites) to that phase's look. A phase
 // without a look is ignored.
-export function makePhaseSetter({ wingMeshes, robes, trim, hair, orbMaterials, sprites }) {
+export function makePhaseSetter({ wingMeshes, robes, trim, hair, orbMaterials, irises = [], sprites }) {
   const apply = (mesh, look) => setLook(mesh, look);
   const applyOrb = (material, look) => {
     material.color.setHex(look.color);
@@ -96,6 +96,7 @@ export function makePhaseSetter({ wingMeshes, robes, trim, hair, orbMaterials, s
     apply(trim, look.trim);
     apply(hair, look.hair);
     orbMaterials.forEach((material) => applyOrb(material, look.orb));
+    irises.forEach((material) => applyOrb(material, { color: look.glow, emissive: look.glow, intensity: material.emissiveIntensity }));
     sprites.forEach((sprite) => sprite.material.color.setHex(look.glow));
   };
 }

@@ -43,18 +43,21 @@ function hairParts() {
   ];
 }
 
+// Returns the iris materials so the phase-2 look can recolour them with the rest.
 function buildHead(inner, flash, sprites) {
+  const irises = [];
   const head = new Group();
   head.position.set(0, HEAD.y, HEAD.z);
   vertexMesh(head, [{ geo: blob(HEAD.radius, HEAD.radius * 1.12, { rings: 8, segs: 14, seed: SEED.head }), color: 0xffe6d2 }], { baseColor: 0xffe6d2, flat: false, roughness: 0.5 }, flash);
   for (const side of [-1, 1]) {
-    eye(head, { x: side * EYE.x, y: EYE.y, z: EYE.z, radius: EYE.radius, iris: C.glow, glow: 1.2 });
+    irises.push(eye(head, { x: side * EYE.x, y: EYE.y, z: EYE.z, radius: EYE.radius, iris: C.glow, glow: 1.2 }).userData.irisMaterial);
     const halo = hideOnDeath(glowSprite(C.glow, EYE.halo));
     halo.position.set(side * EYE.x, EYE.y, EYE.z + 0.08);
     head.add(halo);
     sprites.push(halo);
   }
   inner.add(head);
+  return irises;
 }
 
 function lookMesh(parent, parts, flash, opts = {}) {
@@ -85,7 +88,7 @@ export function buildFallenAngel(body, flashMeshes, orbitals) {
   const hair = lookMesh(inner, hairParts(), null);
   trim.castShadow = false;
   hair.castShadow = false;
-  buildHead(inner, flashMeshes, sprites);
+  const irises = buildHead(inner, flashMeshes, sprites);
   const glow = hideOnDeath(glowSprite(C.glow, HOVER_GLOW.size));
   glow.position.y = HOVER_GLOW.y;
   inner.add(glow);
@@ -97,7 +100,7 @@ export function buildFallenAngel(body, flashMeshes, orbitals) {
   const crystalMaterial = buildCrystals(body, orbitals, sprites);
   sprites.forEach((sprite) => { sprite.userData.baseSize = sprite.scale.x; });
   const setPhase = makePhaseSetter({
-    wingMeshes: wingParts.map((w) => w.mesh), robes: [robe, right.sleeve, left.sleeve], trim, hair, orbMaterials: [orbMaterial, crystalMaterial], sprites,
+    wingMeshes: wingParts.map((w) => w.mesh), robes: [robe, right.sleeve, left.sleeve], trim, hair, orbMaterials: [orbMaterial, crystalMaterial], irises, sprites,
   });
   setPhase(1);
   return {

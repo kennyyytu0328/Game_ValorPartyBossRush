@@ -585,6 +585,21 @@ describe('fallen angel phases', () => {
     expect(before.every((hex) => hex !== 0xb070ff)).toBe(true);
   });
 
+  it('the eyes turn violet with the rest of the glow, keeping their brightness', () => {
+    const rig = build('fallen-angel');
+    const irises = [];
+    rig.root.traverse((n) => { if (n.userData.irisMaterial) irises.push(n.userData.irisMaterial); });
+    expect(irises).toHaveLength(2);
+    const brightness = irises.map((m) => m.emissiveIntensity);
+    irises.forEach((m) => expect(m.color.getHex()).not.toBe(0xb070ff));
+    rig.root.userData.setPhase(2);
+    irises.forEach((m, i) => {
+      expect(m.color.getHex()).toBe(0xb070ff);
+      expect(m.emissive.getHex()).toBe(0xb070ff);
+      expect(m.emissiveIntensity).toBe(brightness[i]);
+    });
+  });
+
   it('the hit flash restores to the new look, and an unknown phase changes nothing', () => {
     const rig = build('fallen-angel');
     rig.root.userData.setPhase(2);

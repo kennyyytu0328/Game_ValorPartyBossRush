@@ -129,6 +129,7 @@ export function eye(parent, { x, y, z, radius, iris, glow = 0 }) {
   const irisMat = mat(iris, { roughness: 0.4, metalness: 0, emissive: glow > 0 ? iris : 0x000000, emissiveIntensity: glow });
   addDetail(group, ball(radius * IRIS_SCALE), irisMat, 0, 0, radius * IRIS_PUSH);
   addDetail(group, ball(radius * PUPIL_SCALE), mat(EYE_PUPIL, { roughness: 0.3, metalness: 0 }), 0, 0, radius * PUPIL_PUSH);
+  group.userData.irisMaterial = irisMat; // bosses that change look (fallen angel) recolour it
   parent.add(group);
   return group;
 }
