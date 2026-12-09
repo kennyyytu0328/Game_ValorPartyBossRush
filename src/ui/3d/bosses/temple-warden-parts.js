@@ -2,7 +2,7 @@
 // right one holding a greatsword.
 import { BoxGeometry, ConeGeometry, Group, SphereGeometry } from '../vendor/three-slim.js';
 import { blob, coneAlong, tube, vertexMesh } from '../model-kit.js';
-import { SKY_COLORS as C, featherFan, ringPart } from './sky-temple-parts.js';
+import { SKY_COLORS as C, featherWing, ringPart } from './sky-temple-parts.js';
 
 const WING_ROOT = { x: 0.55, y: 3.25, z: -0.5 };
 export const WING = { sweep: 0.55, lean: 0.12 };
@@ -19,12 +19,9 @@ const GUARD_WIDTH = 0.9;
 const BLADE = { length: 2.3, width: 0.2, depth: 0.07, lean: 0.34 };
 
 export function buildWing(body, flash, side) {
-  const wing = new Group();
-  wing.position.set(side * WING_ROOT.x, WING_ROOT.y, WING_ROOT.z);
-  wing.rotation.set(WING.lean, side * WING.sweep, 0);
-  vertexMesh(wing, featherFan(side, WING_ROWS), { baseColor: C.marble, flat: true, roughness: 0.7, metalness: 0.05 }, flash);
-  body.add(wing);
-  return wing;
+  return featherWing(body, flash, side, {
+    root: WING_ROOT, pose: WING, rows: WING_ROWS, material: { baseColor: C.marble, flat: true, roughness: 0.7, metalness: 0.05 },
+  }).wing;
 }
 
 function gauntletParts(side, hand) {

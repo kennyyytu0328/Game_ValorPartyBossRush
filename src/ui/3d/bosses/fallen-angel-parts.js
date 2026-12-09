@@ -4,7 +4,7 @@
 import { Group, SphereGeometry } from '../vendor/three-slim.js';
 import { addDetail, mat } from '../model-parts.js';
 import { blob, glowSprite, orbitRing, tube, vertexMesh } from '../model-kit.js';
-import { SKY_COLORS as C, featherFan, setLook } from './sky-temple-parts.js';
+import { SKY_COLORS as C, featherWing, setLook } from './sky-temple-parts.js';
 
 const WING_ROOT = { x: 0.3, y: 3.15, z: -0.3 };
 export const WING = { sweep: 0.35, lean: 0.1 };
@@ -40,12 +40,9 @@ export const PHASE_LOOK = Object.freeze({
 });
 
 export function buildWing(inner, flash, side) {
-  const wing = new Group();
-  wing.position.set(side * WING_ROOT.x, WING_ROOT.y, WING_ROOT.z);
-  wing.rotation.set(WING.lean, side * WING.sweep, 0);
-  const mesh = vertexMesh(wing, featherFan(side, WING_ROWS), { baseColor: 0xffffff, flat: false, roughness: 0.6, metalness: 0 }, flash);
-  inner.add(wing);
-  return { wing, mesh };
+  return featherWing(inner, flash, side, {
+    root: WING_ROOT, pose: WING, rows: WING_ROWS, material: { baseColor: 0xffffff, flat: false, roughness: 0.6, metalness: 0 },
+  });
 }
 
 // Sleeved arm with a bare hand; the right hand cups the orb (the recolourable glow of a ranged caster).

@@ -642,3 +642,29 @@ describe('builder sources', () => {
     expect(users.sort()).toEqual(Object.keys(RANDOM_ALLOWED).sort());
   });
 });
+
+describe('shared chapter 5 feather wing', () => {
+  beforeAll(stubCanvas);
+  afterAll(unstubCanvas);
+  it('featherWing places one feather mesh at the root with the pose, mirrored by side', async () => {
+    const { Group } = await import('../../src/ui/3d/vendor/three-slim.js');
+    const { featherWing } = await import('../../src/ui/3d/bosses/sky-temple-parts.js');
+    const parent = new Group();
+    const flash = [];
+    const rows = [{ count: 3, length: 1, width: 0.2, from: 40, to: 90, color: 0xffffff }];
+    const { wing, mesh } = featherWing(parent, flash, -1, {
+      root: { x: 0.5, y: 3, z: -0.2 }, pose: { sweep: 0.4, lean: 0.1 }, rows, material: { baseColor: 0xffffff, flat: true, roughness: 0.7, metalness: 0 },
+    });
+    expect(wing.parent).toBe(parent);
+    expect([wing.position.x, wing.position.y, wing.position.z]).toEqual([-0.5, 3, -0.2]);
+    expect([wing.rotation.x, wing.rotation.y]).toEqual([0.1, -0.4]);
+    expect(wing.children).toContain(mesh);
+  });
+  it('the three chapter 5 bosses build wings through featherWing, not their own copy', () => {
+    for (const file of ['temple-warden-parts.js', 'storm-hawk-knight-parts.js', 'fallen-angel-parts.js']) {
+      const src = readFileSync(`src/ui/3d/bosses/${file}`, 'utf8');
+      expect(src, file).toContain('featherWing(');
+      expect(src, file).not.toContain('wing.rotation.set(');
+    }
+  });
+});

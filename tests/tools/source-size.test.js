@@ -36,3 +36,12 @@ describe('原始碼檔案大小', () => {
     expect(tooLong).toEqual([]);
   });
 });
+
+describe('函式長度', () => {
+  it('battle.js 的 render 少於 50 行', () => {
+    const lines = readFileSync(join(SRC, 'ui', 'screens', 'battle.js'), 'utf8').split(/\r?\n/);
+    const start = lines.findIndex((l) => l.startsWith('export function render('));
+    const end = lines.findIndex((l, i) => i > start && l === '}');
+    expect(end - start + 1).toBeLessThan(50);
+  });
+});

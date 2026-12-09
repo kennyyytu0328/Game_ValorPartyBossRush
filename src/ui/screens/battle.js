@@ -448,6 +448,117 @@ function makeHostCommandProvider(ctx) {
   };
 }
 
+function createLoopFor(app, ctx, on, remote) {
+  if (ctx.coopMode === 'guest') return createRemoteLoop(app, () => remote.paused);
+  return createBattleLoop({
+    initialState: ctx.ui.state,
+    getCommands: ctx.coopMode === 'host'
+      ? makeHostCommandProvider(ctx)
+      : (state) => (ctx.save.settings.autoCast ? getAutoCastCommands(state) : []),
+    onUpdate: on.onUpdate,
+    onEnd: on.onEnd,
+  });
+}
+
+function mountStage(app, ctx, boss, on) {
+  const el = h('section', { class: 'screen battle-screen', attrs: { 'data-chapter': boss.chapter } }, ctx.view.el);
+  ctx.screenEl = el;
+  ctx.scene3d = createBattleScene({
+    container: el, bossId: boss.id, onFocus: on.onFocus, strong: ctx.strong,
+  });
+  if (ctx.scene3d.active) ctx.view.el.classList.add('is-3d');
+  ctx.stage = createStage({
+    viewEl: ctx.view.el, audio: app.audio, loop: ctx.loop, strong: ctx.strong, scene3d: ctx.scene3d,
+  });
+  ctx.loop.setSpeed(ctx.ui.speed);
+  return el;
+}
+
+function onHostCoopEvent(ctx, on, ev) {
+  if (ev.type === 'remoteCmd' && ev.cmd) {
+    if (isSealedCast(ctx.ui.state, ev.cmd)) return;
+    ctx.loop.queue(ev.cmd);
+    if (ev.cmd.type === 'cast' && ev.cmd.skillIndex === ULTIMATE_INDEX) {
+      ctx.stage.announceUltimate(ev.cmd.heroId);
+    }
+  } else if (ev.type === 'roomUpdate') {
+    on.refresh();
+  }
+}
+
+function guestBattleEnd(app, ctx, boss, ev) {
+  ctx.ui.ended = true;
+  ctx.endTimer = setTimeout(() => {
+    app.navigate('result', {
+      bossId: ev.bossId ?? boss.id,
+      result: ev.result,
+      stars: ev.stars,
+      summary: null,
+      advice: null,
+      coopMode: 'guest',
+    });
+  }, RESULT_DELAY_MS);
+}
+
+function onGuestCoopEvent(app, ctx, on, remote, ev) {
+  const boss = ctx.boss;
+  if (ev.type === 'battleTick' && ev.snap) {
+    remote.paused = ev.paused;
+    ctx.ui.speed = ev.speed;
+    const nextState = hydrateState(ev.snap);
+    if (nextState) on.onUpdate(nextState, ev.events);
+    syncGuestWaitCard(ctx, { paused: ev.paused, events: ev.events });
+    return;
+  }
+  if (ev.type === 'battleControl') {
+    remote.paused = ev.paused;
+    ctx.ui.speed = ev.speed;
+    syncGuestWaitCard(ctx, { paused: ev.paused });
+    on.refresh();
+    return;
+  }
+  if (!['battleEnd', 'returnToLobby', 'disconnected'].includes(ev.type)) return;
+  syncGuestWaitCard(ctx, { close: true });
+  if (ev.type === 'battleEnd') guestBattleEnd(app, ctx, boss, ev);
+  else {
+    if (ev.type === 'disconnected') app.toast(ev.text);
+    app.navigate('coop');
+  }
+}
+
+function subscribeCoop(app, ctx, on, remote) {
+  if (!ctx.coopMode || !app.coop) return null;
+  return app.coop.subscribe((ev) => {
+    if (ev.type === 'ping') {
+      app.toast(`${ev.from}：${ev.label}`);
+      return;
+    }
+    if (ev.type === 'notice') {
+      app.toast(ev.text);
+      on.refresh();
+      return;
+    }
+    if (ctx.coopMode === 'host') onHostCoopEvent(ctx, on, ev);
+    else onGuestCoopEvent(app, ctx, on, remote, ev);
+  });
+}
+
+function startBattle(app, ctx, boss, el) {
+  const startMusic = () => app.music.enterBattle(boss.chapter);
+  if (ctx.coopMode === 'host') {
+    app.coop.hostStartBattle(serializeState(ctx.ui.state), ctx.ui.speed);
+    ctx.loop.start();
+    startMusic();
+  } else if (ctx.coopMode === 'guest') {
+    startMusic();
+  } else if (boss.id === TUTORIAL_BOSS_ID && ctx.save.bosses[boss.id].attempts === 0) {
+    showTutorial(el, () => { ctx.loop.start(); startMusic(); });
+  } else {
+    ctx.loop.start();
+    startMusic();
+  }
+}
+
 export function render(app, params) {
   const coopMode = params.coopMode ?? null;
   const boss = BOSS_BY_ID[params.bossId];
@@ -462,108 +573,13 @@ export function render(app, params) {
   ctx.view = createBattleView({
     onCast: on.onCast, onCombo: on.onCombo, onFocus: on.onFocus, onPause: on.togglePause, onSpeed: on.onSpeed, onLeave: on.onLeave,
   });
-
-  let remotePaused = false;
-  if (coopMode === 'guest') {
-    ctx.loop = createRemoteLoop(app, () => remotePaused);
-  } else {
-    ctx.loop = createBattleLoop({
-      initialState: ctx.ui.state,
-      getCommands: coopMode === 'host'
-        ? makeHostCommandProvider(ctx)
-        : (state) => (ctx.save.settings.autoCast ? getAutoCastCommands(state) : []),
-      onUpdate: on.onUpdate,
-      onEnd: on.onEnd,
-    });
-  }
-
-  const el = h('section', { class: 'screen battle-screen', attrs: { 'data-chapter': boss.chapter } }, ctx.view.el);
-  ctx.screenEl = el;
-  ctx.scene3d = createBattleScene({
-    container: el, bossId: boss.id, onFocus: on.onFocus, strong: ctx.strong,
-  });
-  if (ctx.scene3d.active) ctx.view.el.classList.add('is-3d');
-  const startMusic = () => app.music.enterBattle(boss.chapter);
-  ctx.stage = createStage({
-    viewEl: ctx.view.el, audio: app.audio, loop: ctx.loop, strong: ctx.strong, scene3d: ctx.scene3d,
-  });
-  ctx.loop.setSpeed(ctx.ui.speed);
+  const remote = { paused: false };
+  ctx.loop = createLoopFor(app, ctx, on, remote);
+  const el = mountStage(app, ctx, boss, on);
   const detach = attachAutoPause(on.autoPause);
-
-  let unsubCoop = null;
-  if (coopMode && app.coop) {
-    unsubCoop = app.coop.subscribe((ev) => {
-      if (ev.type === 'ping') {
-        app.toast(`${ev.from}：${ev.label}`);
-        return;
-      }
-      if (ev.type === 'notice') {
-        app.toast(ev.text);
-        on.refresh();
-        return;
-      }
-      if (coopMode === 'host') {
-        if (ev.type === 'remoteCmd' && ev.cmd) {
-          if (isSealedCast(ctx.ui.state, ev.cmd)) return;
-          ctx.loop.queue(ev.cmd);
-          if (ev.cmd.type === 'cast' && ev.cmd.skillIndex === ULTIMATE_INDEX) {
-            ctx.stage.announceUltimate(ev.cmd.heroId);
-          }
-        } else if (ev.type === 'roomUpdate') {
-          on.refresh();
-        }
-        return;
-      }
-      // Guest events
-      if (ev.type === 'battleTick' && ev.snap) {
-        remotePaused = ev.paused;
-        ctx.ui.speed = ev.speed;
-        const nextState = hydrateState(ev.snap);
-        if (nextState) on.onUpdate(nextState, ev.events);
-        syncGuestWaitCard(ctx, { paused: ev.paused, events: ev.events });
-      } else if (ev.type === 'battleControl') {
-        remotePaused = ev.paused;
-        ctx.ui.speed = ev.speed;
-        syncGuestWaitCard(ctx, { paused: ev.paused });
-        on.refresh();
-      } else if (ev.type === 'battleEnd') {
-        syncGuestWaitCard(ctx, { close: true });
-        ctx.ui.ended = true;
-        ctx.endTimer = setTimeout(() => {
-          app.navigate('result', {
-            bossId: ev.bossId ?? boss.id,
-            result: ev.result,
-            stars: ev.stars,
-            summary: null,
-            advice: null,
-            coopMode: 'guest',
-          });
-        }, RESULT_DELAY_MS);
-      } else if (ev.type === 'returnToLobby') {
-        syncGuestWaitCard(ctx, { close: true });
-        app.navigate('coop');
-      } else if (ev.type === 'disconnected') {
-        syncGuestWaitCard(ctx, { close: true });
-        app.toast(ev.text);
-        app.navigate('coop');
-      }
-    });
-  }
-
+  const unsubCoop = subscribeCoop(app, ctx, on, remote);
   on.refresh();
-
-  if (coopMode === 'host') {
-    app.coop.hostStartBattle(serializeState(ctx.ui.state), ctx.ui.speed);
-    ctx.loop.start();
-    startMusic();
-  } else if (coopMode === 'guest') {
-    startMusic();
-  } else if (boss.id === TUTORIAL_BOSS_ID && ctx.save.bosses[boss.id].attempts === 0) {
-    showTutorial(el, () => { ctx.loop.start(); startMusic(); });
-  } else {
-    ctx.loop.start();
-    startMusic();
-  }
+  startBattle(app, ctx, boss, el);
   return {
     el,
     dispose() {

@@ -1,7 +1,7 @@
 // Shared pieces of the chapter 5 (Sky Temple) models: the palette, flat feathers and wings made of them, and the
 // helpers that recolour a model when a boss transforms.
-import { TorusGeometry } from '../vendor/three-slim.js';
-import { membrane } from '../model-kit.js';
+import { Group, TorusGeometry } from '../vendor/three-slim.js';
+import { membrane, vertexMesh } from '../model-kit.js';
 
 export const SKY_COLORS = {
   marble: 0xe9e2d2, marbleShade: 0xb8b09c, marbleDeep: 0x8a8272,
@@ -31,6 +31,17 @@ export function featherFan(side, rows) {
     const turn = (from + ((to - from) * i) / Math.max(1, count - 1)) * DEGREES;
     return { geo: feather(length, width), x: side * x, y, z: z + i * 0.004, rz: -side * turn, color };
   }));
+}
+
+// One feathered wing on `parent`: a group at `root` (x mirrored by `side`), leaned and swept by `pose`, holding one
+// merged feather mesh built from `rows`. Shared by the three chapter 5 bosses.
+export function featherWing(parent, flash, side, { root, pose, rows, material }) {
+  const wing = new Group();
+  wing.position.set(side * root.x, root.y, root.z);
+  wing.rotation.set(pose.lean, side * pose.sweep, 0);
+  const mesh = vertexMesh(wing, featherFan(side, rows), material, flash);
+  parent.add(wing);
+  return { wing, mesh };
 }
 
 const RING_TUBE = 0.06;

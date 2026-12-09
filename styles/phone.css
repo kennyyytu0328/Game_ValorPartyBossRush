@@ -239,7 +239,7 @@
   }
 
   /* Picker on phones: one row of names, the selected formation's description underneath. */
-  .formation-picker .formation-option-desc { display: none; }
+  .formation-picker:not(.formation-readout) .formation-option-desc { display: none; }
   .formation-picker .formation-picker-note {
     display: block;
     flex: 1 0 100%;

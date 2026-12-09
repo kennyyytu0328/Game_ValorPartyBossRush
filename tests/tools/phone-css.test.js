@@ -52,3 +52,11 @@ describe('手機斷點樣式', () => {
     expect(outside).toBe('');
   });
 });
+
+describe('手機上的陣形說明', () => {
+  it('選陣形時藏說明,但客人的唯讀陣形說明不藏', () => {
+    const block = phoneBlocks(readFileSync(join(STYLES, 'phone.css'), 'utf8')).join('\n');
+    expect(block).toContain('.formation-picker:not(.formation-readout) .formation-option-desc { display: none; }');
+    expect(block).not.toMatch(/\.formation-picker \.formation-option-desc \{ display: none; \}/);
+  });
+});

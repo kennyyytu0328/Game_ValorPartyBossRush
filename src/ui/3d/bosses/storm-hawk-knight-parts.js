@@ -3,7 +3,7 @@
 import { Group, TorusGeometry } from '../vendor/three-slim.js';
 import { blob, coneAlong, eye, glowSprite, jitter, lathe, tube, vertexMesh } from '../model-kit.js';
 import { hideOnDeath } from '../model-parts.js';
-import { SKY_COLORS as C, featherFan } from './sky-temple-parts.js';
+import { SKY_COLORS as C, featherWing } from './sky-temple-parts.js';
 
 const WING_ROOT = { x: 0.85, y: 2.65, z: -0.2 };
 export const WING = { sweep: 0.3, lean: 0.1 };
@@ -53,12 +53,9 @@ export function buildHawkHead(body, flash) {
 }
 
 export function buildHawkWing(body, flash, side) {
-  const wing = new Group();
-  wing.position.set(side * WING_ROOT.x, WING_ROOT.y, WING_ROOT.z);
-  wing.rotation.set(WING.lean, side * WING.sweep, 0);
-  vertexMesh(wing, featherFan(side, WING_ROWS), { baseColor: C.hawk, flat: true, roughness: 0.75, metalness: 0 }, flash);
-  body.add(wing);
-  return wing;
+  return featherWing(body, flash, side, {
+    root: WING_ROOT, pose: WING, rows: WING_ROWS, material: { baseColor: C.hawk, flat: true, roughness: 0.75, metalness: 0 },
+  }).wing;
 }
 
 // Pale ribbons of wind that circle the rider; `idle` turns the group, and the death look hides it.
