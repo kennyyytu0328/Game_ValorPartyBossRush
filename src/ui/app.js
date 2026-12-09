@@ -28,6 +28,10 @@ export const SCREENS = {
   coop: coopScreen,
 };
 
+// 戰鬥與結果畫面自己決定音樂(戰鬥曲 / 勝負短曲),其他畫面都播主選單音樂
+const OWN_MUSIC_SCREENS = ['battle', 'result'];
+export const wantsMenuMusic = (screen) => !OWN_MUSIC_SCREENS.includes(screen);
+
 export function slotSummary(loadResult) {
   if (loadResult.status === 'empty') return { kind: 'empty' };
   if (loadResult.status !== 'ok') return { kind: 'corrupt' };
@@ -61,6 +65,7 @@ export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO,
     clear(host);
     state.screen = target;
     state.params = params;
+    if (wantsMenuMusic(target)) music.enterMenu();
     const view = SCREENS[target].render(app, params);
     dispose = view.dispose ?? null;
     host.append(view.el);

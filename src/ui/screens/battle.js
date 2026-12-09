@@ -26,7 +26,6 @@ import {
 } from '../battle/loop.js';
 import { createStage } from '../battle/stage.js';
 import { createBattleScene } from '../3d/battle-scene.js';
-import { createBattleBgm } from '../audio/bgm.js';
 import { displayedBossTarget, getFocus } from '../../engine/targeting.js';
 import { createCueTracker } from '../battle/cues.js';
 import { ULTIMATE_INDEX } from '../battle/impact-table.js';
@@ -308,14 +307,21 @@ function presentStage(ctx, state, events) {
   ctx.stage.setThreat(cast ? 1 - cast.remaining / cast.total : null);
 }
 
+const INTENSE_HP_RATIO = 0.35;
+
+// 戰鬥音樂跟著畫面狀態:暫停或結束時停,魔王血少或施法時變緊張
+export function syncBattleMusic(music, { paused, ended, state }) {
+  music.setPaused(paused || ended);
+  const bossUnit = state.enemies[0];
+  if (bossUnit) music.setIntense(bossUnit.hp / bossUnit.maxHp < INTENSE_HP_RATIO || Boolean(state.boss.cast));
+}
+
 function makeHandlers(ctx) {
   const { app, boss, ui, coachOn } = ctx;
   const refresh = () => {
     const extras = viewExtras(ctx);
     ctx.view.update(ui.state, extras);
-    ctx.bgm?.setPaused(ctx.loop.isPaused() || ui.ended);
-    const bossUnit = ui.state.enemies[0];
-    if (bossUnit) ctx.bgm?.setIntense(bossUnit.hp / bossUnit.maxHp < 0.35 || Boolean(ui.state.boss.cast));
+    syncBattleMusic(app.music, { paused: ctx.loop.isPaused(), ended: ui.ended, state: ui.state });
     if (ctx.scene3d?.active) {
       ctx.scene3d.setPaused(ctx.loop.isPaused());
       ctx.scene3d.syncState(ui.state, {
@@ -475,7 +481,7 @@ export function render(app, params) {
     container: el, bossId: boss.id, onFocus: on.onFocus, strong: ctx.strong,
   });
   if (ctx.scene3d.active) ctx.view.el.classList.add('is-3d');
-  ctx.bgm = createBattleBgm({ audio: app.audio, chapter: boss.chapter });
+  const startMusic = () => app.music.enterBattle(boss.chapter);
   ctx.stage = createStage({
     viewEl: ctx.view.el, audio: app.audio, loop: ctx.loop, strong: ctx.strong, scene3d: ctx.scene3d,
   });
@@ -547,21 +553,20 @@ export function render(app, params) {
   if (coopMode === 'host') {
     app.coop.hostStartBattle(serializeState(ctx.ui.state), ctx.ui.speed);
     ctx.loop.start();
-    ctx.bgm.start();
+    startMusic();
   } else if (coopMode === 'guest') {
-    ctx.bgm.start();
+    startMusic();
   } else if (boss.id === TUTORIAL_BOSS_ID && ctx.save.bosses[boss.id].attempts === 0) {
-    showTutorial(el, () => { ctx.loop.start(); ctx.bgm.start(); });
+    showTutorial(el, () => { ctx.loop.start(); startMusic(); });
   } else {
     ctx.loop.start();
-    ctx.bgm.start();
+    startMusic();
   }
   return {
     el,
     dispose() {
       unsubCoop?.();
       clearTimeout(ctx.endTimer);
-      ctx.bgm?.dispose();
       ctx.loop.dispose();
       detach();
       ctx.stage.dispose();

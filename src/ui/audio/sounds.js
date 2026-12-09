@@ -84,9 +84,4 @@ export const SOUNDS = {
   shield: { minGapMs: 120, layers: [tone('triangle', 440, 660, 0, 0.14, 0.25), tone('sine', 880, 1320, 0.05, 0.2, 0.2)] },
   shatter: { minGapMs: 150, layers: [noise('highpass', 4200, 8500, 0, 0.22, 0.45), tone('triangle', 1400, 380, 0, 0.24, 0.35)] },
   uiTap: { minGapMs: 50, layers: [tone('sine', 640, 820, 0, 0.05, 0.16)] },
-
-  // 輕量動態戰鬥節奏 BGM 合成音色
-  bgmKick: { layers: [tone('sine', 110, 42, 0, 0.11, 0.12)] },
-  bgmBass: { layers: [tone('triangle', 110, 108, 0, 0.18, 0.08)] },
-  bgmArp: { layers: [tone('sine', 440, 440, 0, 0.14, 0.055)] },
 };

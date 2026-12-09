@@ -277,10 +277,19 @@ function buildCombatReport(app, result, coopMode) {
     listEl);
 }
 
+// 有完整結果就依勝負播短曲(合作的主人與客人都會播),否則回主選單音樂
+export function startResultMusic(music, valid, params) {
+  const outcome = params?.result?.outcome;
+  if (valid && outcome) music.playStinger(outcome);
+  else music.enterMenu();
+}
+
 export function render(app, params) {
   const boss = BOSS_BY_ID[params?.bossId];
   const coopMode = params?.coopMode ?? null;
-  if (!boss || (!params.summary && !coopMode)) {
+  const valid = Boolean(boss && (params.summary || coopMode));
+  startResultMusic(app.music, valid, params);
+  if (!valid) {
     return { el: h('section', { class: 'screen result' }, h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') })) };
   }
   const won = params.result.outcome === 'win';

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { stubDom, unstubDom } from './fake-dom.js';
-import { createApp } from '../../src/ui/app.js';
+import { createApp, wantsMenuMusic } from '../../src/ui/app.js';
+import { startResultMusic } from '../../src/ui/screens/result.js';
+import { syncBattleMusic } from '../../src/ui/screens/battle.js';
 import { createNewSave } from '../../src/save/schema.js';
 
 function fakeMusic() {
@@ -38,5 +40,65 @@ describe('app 與音樂', () => {
     app.openSlot(1, 'settings');
     app.updateSave((save) => ({ ...save, settings: { ...save.settings, music: 3 } }));
     expect(music.setLevel).toHaveBeenLastCalledWith(3);
+  });
+});
+
+describe('換畫面時的音樂', () => {
+  it.each(['menu', 'map', 'party', 'heroes', 'settings', 'bossInfo', 'coop'])('非戰鬥畫面都進主選單音樂:%s', (screen) => {
+    expect(wantsMenuMusic(screen)).toBe(true);
+  });
+  it.each(['battle', 'result'])('%s 自己決定音樂', (screen) => { expect(wantsMenuMusic(screen)).toBe(false); });
+  it('navigate 到主選單與設定時呼叫 enterMenu', () => {
+    const { app, music } = setup();
+    app.navigate('menu');
+    expect(music.enterMenu).toHaveBeenCalledTimes(1);
+    app.openSlot(1, 'settings');
+    expect(music.enterMenu).toHaveBeenCalledTimes(2);
+  });
+  it('沒有存檔時用預設音量播主選單音樂', () => {
+    const { app, music } = setup();
+    app.navigate('menu');
+    expect(music.enterMenu).toHaveBeenCalled();
+    expect(music.setLevel).not.toHaveBeenCalled();
+  });
+});
+
+describe('結果畫面的音樂', () => {
+  const result = (outcome) => ({ outcome });
+  it('結果畫面依勝負播短曲', () => {
+    const music = fakeMusic();
+    startResultMusic(music, true, { result: result('win') });
+    startResultMusic(music, true, { result: result('lose') });
+    expect(music.playStinger.mock.calls).toEqual([['win'], ['lose']]);
+  });
+  it('合作客人結果畫面也有短曲', () => {
+    const music = fakeMusic();
+    startResultMusic(music, true, { coopMode: 'guest', summary: null, result: result('win') });
+    expect(music.playStinger).toHaveBeenCalledWith('win');
+  });
+  it('結果參數不完整時回主選單音樂', () => {
+    const music = fakeMusic();
+    startResultMusic(music, false, {});
+    startResultMusic(music, true, { result: null });
+    expect(music.enterMenu).toHaveBeenCalledTimes(2);
+    expect(music.playStinger).not.toHaveBeenCalled();
+  });
+});
+
+describe('戰鬥畫面的音樂', () => {
+  const boss = (hp, cast = null) => ({ enemies: [{ hp, maxHp: 100 }], boss: { cast } });
+  it('暫停或結束時暫停戰鬥音樂', () => {
+    const music = fakeMusic();
+    syncBattleMusic(music, { paused: true, ended: false, state: boss(100) });
+    syncBattleMusic(music, { paused: false, ended: true, state: boss(100) });
+    syncBattleMusic(music, { paused: false, ended: false, state: boss(100) });
+    expect(music.setPaused.mock.calls).toEqual([[true], [true], [false]]);
+  });
+  it('魔王血少或施法時變緊張', () => {
+    const music = fakeMusic();
+    syncBattleMusic(music, { paused: false, ended: false, state: boss(30) });
+    syncBattleMusic(music, { paused: false, ended: false, state: boss(80, { remaining: 1, total: 2 }) });
+    syncBattleMusic(music, { paused: false, ended: false, state: boss(80) });
+    expect(music.setIntense.mock.calls).toEqual([[true], [true], [false]]);
   });
 });
