@@ -61,6 +61,16 @@ function createFocusControl({ focusDelay, neverFocus }) {
   };
 }
 
+// 魔王進入第 2 階段時,只送出一次 setFormation;沒設定 afterTransform 就什麼都不送
+function createFormationSwitch(afterTransform) {
+  let sent = false;
+  return (state) => {
+    if (!afterTransform || sent || state.boss.phase < SECOND_PHASE) return [];
+    sent = true;
+    return [{ type: 'setFormation', formationId: afterTransform }];
+  };
+}
+
 // 回傳一個有狀態的 (state) → Command[];所有隨機只來自 seed
 export function createPolicy({
   respondChance, reactionDelay, damageSkillDelay, focusDelay = 0, neverFocus = false, useCombos = false, afterTransform = null, seed,
@@ -71,7 +81,7 @@ export function createPolicy({
   const readySince = new Map();
   const focusFor = createFocusControl({ focusDelay, neverFocus });
   let pendingFocus = null;
-  let formationSent = false;
+  const switchFormation = createFormationSwitch(afterTransform);
 
   const roll = () => {
     const r = nextRandom(rngSeed);
@@ -119,9 +129,6 @@ export function createPolicy({
     damage(state, casts);
     const focus = pendingFocus ? [pendingFocus] : focusFor(state);
     pendingFocus = null;
-    const switching = afterTransform && !formationSent && state.boss.phase >= SECOND_PHASE;
-    if (switching) formationSent = true;
-    const formation = switching ? [{ type: 'setFormation', formationId: afterTransform }] : [];
-    return [...formation, ...(useCombos ? comboCommands(state) : []), ...focus, ...casts.values()];
+    return [...switchFormation(state), ...(useCombos ? comboCommands(state) : []), ...focus, ...casts.values()];
   };
 }

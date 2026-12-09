@@ -126,12 +126,17 @@ const CH5_SECOND_PARTIES = {
 const CLEAR_RATE = 0.5;
 const CLEARLY_BETTER = 0.1;
 const THREE_STAR_BAND = 0.15;
+const WIN_RATE_BAND = 0.25;
+const REAL_MARGIN = 0.08;
+const MAX_IRON_WALL_LEAD = 0.2;
+const LONG_RUNS = 200;
+const ATK_SWING = 0.1;
 const SIM_TIMEOUT = 60000;
 const ANGEL = 'fallen-angel';
 const AFTER_TRANSFORM = ['iron-wall', 'renewal'];
 const FORMATION_IDS = FORMATIONS.map((f) => f.id);
-const simAverage = (bossId, extra = {}) => simulateMany({
-  runs: RUNS, seed: 1, bossId, partyIds: DEFAULT_PARTIES[bossId], level: BOSS_BY_ID[bossId].recommendedLevel, policy: POLICIES.average, ...extra,
+const simAverage = (bossId, { runs = RUNS, ...extra } = {}) => simulateMany({
+  runs, seed: 1, bossId, partyIds: DEFAULT_PARTIES[bossId], level: BOSS_BY_ID[bossId].recommendedLevel, policy: POLICIES.average, ...extra,
 });
 const betterThan = (a, b) => a.winRate - b.winRate >= CLEARLY_BETTER - 1e-9 || a.threeStarRate - b.threeStarRate >= CLEARLY_BETTER - 1e-9;
 // 勝率最高者最好,同分比勝場中位數時間較短
@@ -144,7 +149,7 @@ describe('第五章配隊', () => {
     const mine = simAverage(bossId);
     const theirs = simAverage(CH4_COUNTERPART[bossId]);
     expect(Math.abs(mine.threeStarRate - theirs.threeStarRate)).toBeLessThanOrEqual(THREE_STAR_BAND);
-    expect(Math.abs(mine.winRate - theirs.winRate)).toBeLessThanOrEqual(0.25);
+    expect(Math.abs(mine.winRate - theirs.winRate)).toBeLessThanOrEqual(WIN_RATE_BAND);
   }, SIM_TIMEOUT);
   it('預設隊伍不帶聖翼天使,5-3 也是', () => {
     for (const id of CH5) expect(DEFAULT_PARTIES[id]).not.toContain('seraph-healer');
@@ -178,10 +183,37 @@ describe('陣形', () => {
     const best = CH5.map((bossId) => bestFormation(rowsFor(bossId)).id);
     expect(new Set(best).size, best.join()).toBeGreaterThan(1);
   }, SIM_TIMEOUT);
-  it('5-3 第一階段進攻、變身後換守方或補血型,明顯比全程均衡好打', () => {
+  it.each([RUNS, LONG_RUNS])('5-2 回春陣明顯贏過鐵壁陣(差距不是平手),%i 場', (runs) => {
+    const renewal = simAverage('storm-hawk-knight', { runs, formation: { start: 'renewal' } });
+    const ironWall = simAverage('storm-hawk-knight', { runs, formation: { start: 'iron-wall' } });
+    expect(renewal.winRate - ironWall.winRate).toBeGreaterThanOrEqual(REAL_MARGIN);
+  }, SIM_TIMEOUT);
+  it.each(CH5)('%s 鐵壁陣不會比均衡好太多(不是必選)', (bossId) => {
+    const lead = simAverage(bossId, { formation: { start: 'iron-wall' } }).winRate - simAverage(bossId, { formation: { start: 'balanced' } }).winRate;
+    expect(lead).toBeLessThanOrEqual(MAX_IRON_WALL_LEAD);
+  }, SIM_TIMEOUT);
+  it('5-3 第一階段進攻、變身後換守方或補血型,明顯比全程均衡好打,且不比該陣形全程使用差', () => {
     const balanced = simAverage(ANGEL, { formation: { start: 'balanced' } });
-    const switched = AFTER_TRANSFORM.map((afterTransform) => simAverage(ANGEL, { formation: { start: 'assault', afterTransform } }));
-    expect(switched.some((r) => betterThan(r, balanced)), JSON.stringify({ balanced, switched })).toBe(true);
+    const switched = AFTER_TRANSFORM.map((afterTransform) => ({
+      afterTransform, r: simAverage(ANGEL, { formation: { start: 'assault', afterTransform } }),
+    }));
+    expect(switched.some(({ r }) => betterThan(r, balanced)), JSON.stringify({ balanced, switched })).toBe(true);
+    for (const { afterTransform, r } of switched.filter(({ r: row }) => betterThan(row, balanced))) {
+      const fixed = simAverage(ANGEL, { formation: { start: afterTransform } });
+      expect(r.winRate, afterTransform).toBeGreaterThanOrEqual(fixed.winRate);
+    }
+  }, SIM_TIMEOUT);
+  it('5-2 的第三星在魔王攻擊力上下 10% 內,熟練玩家仍然拿得到', () => {
+    const boss = BOSS_BY_ID['storm-hawk-knight'];
+    const original = boss.base.atk;
+    try {
+      for (const swing of [1 - ATK_SWING, 1 + ATK_SWING]) {
+        boss.base.atk = Math.round(original * swing);
+        expect(simAt(boss.id, DEFAULT_PARTIES[boss.id]).threeStarRate, `atk x${swing}`).toBeGreaterThanOrEqual(WIN_FLOOR);
+      }
+    } finally {
+      boss.base.atk = original;
+    }
   }, SIM_TIMEOUT);
   it('5-3 不換陣形的均衡打法也拿得到三星(三星不靠陣形)', () => {
     expect(simAt(ANGEL, DEFAULT_PARTIES[ANGEL], { formation: { start: 'balanced' } }).threeStarRate).toBeGreaterThanOrEqual(WIN_FLOOR);

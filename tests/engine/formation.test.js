@@ -24,7 +24,8 @@ const damageTo = (events, targetId, sourceId) => events
 describe('formation data', () => {
   it('lists the four formations in order', () => {
     expect(FORMATIONS.map((f) => f.id)).toEqual(['balanced', 'iron-wall', 'assault', 'renewal']);
-    expect(FORMATION_BY_ID['iron-wall'].mods.damageTaken).toBe(0.8);
+    expect(FORMATION_BY_ID['iron-wall'].mods.damageTaken).toBeLessThan(1);
+    expect(FORMATION_BY_ID['iron-wall'].mods.attackSpeed).toBeLessThan(1);
   });
 });
 
@@ -43,7 +44,7 @@ describe('formation engine layer', () => {
     const base = run(build({ formationId: 'balanced' }), 10);
     const wall = run(build({ formationId: 'iron-wall' }), 10);
     const hit = wall.events.find((e) => e.type === 'damage' && e.targetId === 'hero');
-    expect(hit.amount).toBe(Math.round(BOSS_BASE * 0.8));
+    expect(hit.amount).toBe(Math.round(BOSS_BASE * FORMATION_BY_ID['iron-wall'].mods.damageTaken));
     expect(attackCount(wall.events, 'hero')).toBeLessThan(attackCount(base.events, 'hero'));
     const s0 = build({ formationId: 'iron-wall' });
     const s1 = build({ formationId: 'balanced' });

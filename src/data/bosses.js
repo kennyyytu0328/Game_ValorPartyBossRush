@@ -495,7 +495,7 @@ export const BOSSES = [
   },
   {
     id: 'storm-hawk-knight', name: '風暴鷹騎士', stage: '5-2', chapter: 5, chapterBoss: false, recommendedLevel: 22,
-    base: { hp: 56000, atk: 560, attackInterval: 2.1, mitigation: { physical: 0.05, magic: 0.25 }, damageType: 'physical' },
+    base: { hp: 60000, atk: 480, attackInterval: 1.8, mitigation: { physical: 0.05, magic: 0.15 }, damageType: 'physical' },
     info: {
       traits: ['風暴鷹騎士會乘著風俯衝,突襲血量最低的後排英雄。', '血量變少時,牠會召喚風暴小鷹助陣。'],
       recommendedRoles: ['tank', 'support', 'mage'],
@@ -511,7 +511,7 @@ export const BOSSES = [
         id: 'gale-ambush', name: '疾風突襲', hint: '突襲最脆弱的後排!開護盾或補血',
         trigger: { type: 'interval', every: 16, first: 10 },
         castTime: 3, interruptible: false, target: 'lowestHpBack',
-        responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 1.4 }],
+        responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 1.7 }],
       },
       {
         id: 'call-hawks', name: '召喚風暴鷹', hint: '風暴小鷹來了!用範圍技能清場',
@@ -521,7 +521,7 @@ export const BOSSES = [
       },
     ],
     minions: {
-      'storm-hawk': { name: '風暴小鷹', hp: 900, atk: 140, attackInterval: 1.9, damageType: 'physical' },
+      'storm-hawk': { name: '風暴小鷹', hp: 900, atk: 120, attackInterval: 1.9, damageType: 'physical' },
     },
     star3: { type: 'minHeroHpRatioAtLeast', threshold: 0.3, label: '沒有英雄的血量低於 30%' },
     rewards: { xp: 1450, skillPoints: 2, unlockFormations: ['renewal'] },
@@ -529,8 +529,8 @@ export const BOSSES = [
   {
     id: 'fallen-angel', name: '墮落天使', stage: '5-3', chapter: 5, chapterBoss: true, recommendedLevel: 24,
     phases: [1, 0.5],
-    base: { hp: 70000, atk: 340, attackInterval: 2.3, mitigation: { physical: 0.1, magic: 0.2 }, damageType: 'magic' },
-    phaseStats: { 2: { atkMult: 1.3, attackInterval: 1.9 } },
+    base: { hp: 64000, atk: 300, attackInterval: 2.3, mitigation: { physical: 0.1, magic: 0.2 }, damageType: 'magic' },
+    phaseStats: { 2: { atkMult: 1.6, attackInterval: 1.9 } },
     phaseHints: { 2: '墮落天使變身了!她的攻擊變得更兇猛!' },
     info: {
       traits: ['天空神殿的終極魔王,會吟唱聖歌重創全隊。', '血量剩一半時,她會墮落變身。'],
@@ -558,7 +558,7 @@ export const BOSSES = [
         phase: 2,
         trigger: { type: 'interval', every: 14, first: 8 },
         castTime: 3, interruptible: false, target: 'lowestHpBack',
-        responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 2.55 }],
+        responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 2.2 }],
       },
     ],
     minions: {},
