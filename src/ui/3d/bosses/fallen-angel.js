@@ -10,8 +10,11 @@ import {
   PHASE_LOOK, buildArm, buildCrystals, buildWing, makePhaseSetter,
 } from './fallen-angel-parts.js';
 
-// Measured top of the model at rest (the wing tips); the rig contract wants it within 0.15.
-const HEAD_HEIGHT = 4.64;
+// The whole model is shrunk a little so the wing tips (its top) stay under the top HUD band, like the chapter 4
+// casters. HEAD_HEIGHT is the measured top at rest after the shrink; the rig contract wants it within 0.15.
+const MODEL_SCALE = 0.93;
+const UNSCALED_TOP = 4.64;
+const HEAD_HEIGHT = UNSCALED_TOP * MODEL_SCALE;
 const RADIUS = 2.4;
 const SEED = { robe: 61, head: 63, hair: 65 };
 
@@ -79,8 +82,15 @@ function makeIdle({ inner, wings, sprites }) {
   };
 }
 
+// Arms hang off `body` (the battle loop rotates them), so they are shrunk and moved in by hand.
+function shrinkArm(arm) {
+  arm.position.multiplyScalar(MODEL_SCALE);
+  arm.scale.setScalar(MODEL_SCALE);
+}
+
 export function buildFallenAngel(body, flashMeshes, orbitals) {
   const inner = new Group();
+  inner.scale.setScalar(MODEL_SCALE);
   body.add(inner);
   const sprites = [];
   const robe = lookMesh(inner, robeParts(), flashMeshes);
@@ -97,6 +107,8 @@ export function buildFallenAngel(body, flashMeshes, orbitals) {
   const orbMaterial = mat(C.glow, { emissive: C.glow, emissiveIntensity: PHASE_LOOK[1].orb.intensity, roughness: 0.2, flat: false });
   const right = buildArm(body, flashMeshes, -1, orbMaterial, sprites);
   const left = buildArm(body, flashMeshes, 1, orbMaterial, sprites);
+  shrinkArm(right.arm);
+  shrinkArm(left.arm);
   const crystalMaterial = buildCrystals(body, orbitals, sprites);
   sprites.forEach((sprite) => { sprite.userData.baseSize = sprite.scale.x; });
   const setPhase = makePhaseSetter({

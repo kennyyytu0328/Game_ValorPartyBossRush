@@ -41,15 +41,20 @@ const FROZEN_SHADE = 0.3;
 const FROZEN_LIGHT = 0.7;
 const STAR_SHADE = 0.8;
 const STAR_LIGHT = 0.85;
-const CLOUD_SHADE = 0.3;
+const CLOUD_SHADE = 0.14;
 const CLOUD_LIGHT = 0.45;
 const CLOUD_SPARKLE_COUNT = 8;
+const BILLOW_COUNT = 22;
+const BILLOW_RADIUS = { min: 44, spread: 60 };
+const BILLOW_ALPHA = { min: 0.35, spread: 0.4 };
+const BILLOW_REPEAT = 1.5;
 
 // How a recipe scene's liquid is drawn and lit, named by a liquid row's `style` (absent means 'default'). 'lava' is
 // glowing molten rock: opaque, matte, a warm highlight instead of a white one, no sparkles, and a hotter shore.
 // 'ice' is a frozen pool: glossy and nearly opaque, glinting even in daylight, with a pale frosted rim.
 // 'starPool' is the void's pool: deep and dark, dense with bright specks that glow through the emissive map.
-// 'cloudSea' is the sky temple's sea of cloud: pale and soft, almost opaque and matte, with a few glints of light.
+// 'cloudSea' is the sky temple's sea of cloud: soft round billows (not flowing ribbons, which read as streaks from
+// battle distance), almost opaque and matte, with a few glints of light. `pattern` absent means 'ribbons'.
 // `shade` / `light` of null means the tone decides (TONE_SHADES); `sparkle` of null means dark scenes sparkle.
 export const LIQUID_STYLES = Object.freeze({
   default: Object.freeze({
@@ -65,7 +70,7 @@ export const LIQUID_STYLES = Object.freeze({
     shade: STAR_SHADE, light: STAR_LIGHT, sparkle: true, sparkleCount: STAR_POOL_SPARKLE_COUNT, roughness: 0.15, metalness: 0.25, opacity: 0.94, shoreGlow: 0.25, scorched: false, frosted: false,
   }),
   cloudSea: Object.freeze({
-    shade: CLOUD_SHADE, light: CLOUD_LIGHT, sparkle: true, sparkleCount: CLOUD_SPARKLE_COUNT, roughness: 0.7, metalness: 0, opacity: 0.96, shoreGlow: 0.1, scorched: false, frosted: false,
+    shade: CLOUD_SHADE, light: CLOUD_LIGHT, sparkle: true, sparkleCount: CLOUD_SPARKLE_COUNT, roughness: 0.7, metalness: 0, opacity: 0.96, shoreGlow: 0.1, scorched: false, frosted: false, pattern: 'billows',
   }),
 });
 
@@ -87,10 +92,40 @@ export function liquidPalette(recipe, styleName = 'default') {
     hi: css(mixHex(recipe.liquidColor, WHITE, style.light ?? tone.light)),
     sparkle: style.sparkle ?? recipe.tone === 'dark',
     sparkleCount: style.sparkleCount,
+    pattern: style.pattern ?? 'ribbons',
   };
 }
 
+// Soft round puffs of highlight over the mid colour, each drawn on all wrap offsets so the tile repeats seamlessly.
+function paintBillows(palette, seed) {
+  const size = LIQUID_SIZE;
+  const { canvas, ctx } = makeCanvas(size);
+  const rand = seededRand(seed);
+  ctx.fillStyle = palette.base;
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < BILLOW_COUNT; i += 1) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = BILLOW_RADIUS.min + rand() * BILLOW_RADIUS.spread;
+    const colour = i % 3 === 0 ? palette.hi : palette.mid;
+    ctx.globalAlpha = BILLOW_ALPHA.min + rand() * BILLOW_ALPHA.spread;
+    for (const dx of [-size, 0, size]) {
+      for (const dy of [-size, 0, size]) {
+        const grad = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+        grad.addColorStop(0, colour);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+  if (palette.sparkle) paintSparkles(ctx, rand, size, palette.hi, palette.sparkleCount);
+  return finishTexture(canvas, { repeat: true, rx: BILLOW_REPEAT, ry: BILLOW_REPEAT });
+}
+
 function paintLiquid(palette, seed) {
+  if (palette.pattern === 'billows') return paintBillows(palette, seed);
   const size = LIQUID_SIZE;
   const { canvas, ctx } = makeCanvas(size);
   const rand = seededRand(seed);

@@ -531,3 +531,20 @@ describe('missing appearance data throws instead of falling back', () => {
     expect(() => paintGroundBump('nope', {}, 1, {})).toThrow('unknown ground layout: nope');
   });
 });
+
+describe('chapter 6 plan task 4 visual fixes', () => {
+  const CH4 = ['abyss-gargoyle', 'abyss-assassin', 'void-mage'];
+  it.each(CH4)('%s: obsidian shards glow and tint from the violet dominant, not the warm secondary', async (id) => {
+    const { SHARD_STYLES } = await import('../../src/ui/3d/props/stone.js');
+    const recipe = SCENE_RECIPES[id];
+    expect(SHARD_STYLES.obsidian.glow(recipe).emissive).toBe(recipe.dominant);
+    const hue = hueOf(SHARD_STYLES.obsidian.hues(recipe)[0]);
+    expect(hue).toBeGreaterThanOrEqual(250);
+    expect(hue).toBeLessThanOrEqual(300);
+  });
+  it('the cloud sea is painted as soft billows, not flowing ribbons', async () => {
+    const { liquidStyle } = await import('../../src/ui/3d/textures/liquid.js');
+    expect(liquidStyle('cloudSea').pattern).toBe('billows');
+    expect(liquidStyle('default').pattern ?? 'ribbons').toBe('ribbons');
+  });
+});

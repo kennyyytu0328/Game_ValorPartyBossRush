@@ -8,7 +8,7 @@ import { TAU } from '../constants.js';
 
 export const HOVER = 1.05;
 // The whole mage is drawn at full size and shrunk by this factor so it clears the top bar on a wide screen.
-export const MODEL_SCALE = 0.87;
+export const MODEL_SCALE = 0.82;
 // Orbit radius of the orbs and the rig's reach, scaled with the model (2.0 at full size). The orbs themselves are not
 // scaled. The tap hitbox is a fixed BOSS_HITBOX in constants.js, not derived from this.
 export const RADIUS = 2.0 * MODEL_SCALE;

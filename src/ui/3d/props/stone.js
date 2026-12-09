@@ -224,20 +224,21 @@ export function addCrystals(root, params, _anim, recipe) {
 const SHARD_HEIGHT = 2.6;
 const SHARD_BOB = 0.2;
 
-// A shard row's `style` (absent means glowing crystal shards). 'obsidian' is black volcanic glass: the scene's dominant
-// colour pushed almost to black, glossy, with only a faint rim glow from the scene's secondaryB.
-const OBSIDIAN_DARKEN = 0.82;
-const OBSIDIAN_RIM_GLOW = 0.1;
+// A shard row's `style` (absent means glowing crystal shards). 'obsidian' is dark volcanic glass: the scene's dominant
+// colour darkened but still violet, glossy, with a faint rim glow of the same dominant. (Glowing from the warm
+// secondaryB and fully metallic, it mirrored the warm key light and read brown-orange against the void.)
+const OBSIDIAN_DARKEN = 0.6;
+const OBSIDIAN_RIM_GLOW = 0.18;
 const CRYSTAL_SHARD_GLOW = 0.4;
 // 'marble' is a pale stone fragment adrift in the sky temple: the scene's dominant, matte, with a warm gold glow.
 const MARBLE_GLOW = 0.18;
-const SHARD_STYLES = Object.freeze({
+export const SHARD_STYLES = Object.freeze({
   obsidian: Object.freeze({
     hues: (recipe) => [mixHex(recipe.dominant, BLACK, OBSIDIAN_DARKEN)],
     tint: 0.08,
-    roughness: 0.12,
-    metalness: 0.4,
-    glow: (recipe) => ({ emissive: recipe.secondaryB, emissiveIntensity: OBSIDIAN_RIM_GLOW }),
+    roughness: 0.2,
+    metalness: 0.15,
+    glow: (recipe) => ({ emissive: recipe.dominant, emissiveIntensity: OBSIDIAN_RIM_GLOW }),
   }),
   marble: Object.freeze({
     hues: (recipe) => [recipe.dominant, mixHex(recipe.dominant, recipe.secondaryB, 0.25)],

@@ -668,3 +668,15 @@ describe('shared chapter 5 feather wing', () => {
     }
   });
 });
+
+// The fallen angel's halo and the void mage's hood reached into the top HUD band; both now stay under the top the
+// chapter 4 gargoyle clears it with (4.27), plus a small margin.
+const HUD_CLEAR_TOP = 4.35;
+describe('tall casters clear the top HUD', () => {
+  beforeAll(stubCanvas);
+  afterAll(unstubCanvas);
+  it.each(['fallen-angel', 'void-mage'])('%s: top stays under the HUD clearance', (id) => {
+    const rig = build(id);
+    expect(meshTop(rig)).toBeLessThanOrEqual(HUD_CLEAR_TOP);
+  });
+});
