@@ -224,6 +224,63 @@ export const COMBOS = [
       },
     ],
   },
+  // 第六章守護連攜:只防守、不打人,要先通關第六章的王才能用(requiresUnlock)
+  {
+    id: 'holy-bulwark',
+    name: '聖光壁壘',
+    desc: '全隊上大護盾、補血,再慢慢回血!',
+    heroes: ['shield-knight', 'dawn-priest'],
+    responds: ['mitigate', 'heal'],
+    colors: ['#facc15', '#fde68a'],
+    fx: { visual: 'dome', zone: 'heroes', sound: 'ultShield', shake: 'none' },
+    requiresUnlock: true,
+    parts: [
+      { heroId: 'shield-knight', target: 'allAllies', effects: [{ type: 'shield', percentMaxHp: 0.3, duration: 6 }] },
+      { heroId: 'dawn-priest', target: 'allAllies', effects: [{ type: 'heal', percentMaxHp: 0.2 }, status('regen', 0.03, 6)] },
+    ],
+  },
+  {
+    id: 'aurora-veil',
+    name: '極光冰幕',
+    desc: '冰幕讓全隊大減傷,還會慢慢回血!',
+    heroes: ['glacier-paladin', 'aurora-oracle'],
+    responds: ['mitigate', 'heal'],
+    colors: ['#7dd3fc', '#c4b5fd'],
+    fx: { visual: 'dome', zone: 'heroes', sound: 'ultShield', shake: 'none' },
+    requiresUnlock: true,
+    parts: [
+      { heroId: 'glacier-paladin', target: 'allAllies', effects: [status('mitigate', 0.45, 6)] },
+      { heroId: 'aurora-oracle', target: 'allAllies', effects: [status('regen', 0.04, 7)] },
+    ],
+  },
+  {
+    id: 'song-of-life',
+    name: '生命之歌',
+    desc: '大補全隊、解除壞狀態,並回血減傷!',
+    heroes: ['forest-guardian', 'starlight-bard'],
+    responds: ['mitigate', 'heal', 'cleanse'],
+    colors: ['#4ade80', '#f9a8d4'],
+    fx: { visual: 'leaf-wave', zone: 'heroes', sound: 'ultNature', shake: 'none' },
+    requiresUnlock: true,
+    parts: [
+      { heroId: 'forest-guardian', target: 'allAllies', effects: [{ type: 'heal', percentMaxHp: 0.3 }, { type: 'cleanse' }] },
+      { heroId: 'starlight-bard', target: 'allAllies', effects: [status('regen', 0.04, 6), status('mitigate', 0.15, 5)] },
+    ],
+  },
+  {
+    id: 'seraph-guard',
+    name: '聖翼守護',
+    desc: '全隊短暫無敵,之後還有薄護盾!',
+    heroes: ['seraph-healer', 'shield-knight'],
+    responds: ['mitigate'],
+    colors: ['#fef3c7', '#facc15'],
+    fx: { visual: 'light-wave', zone: 'heroes', sound: 'ultBless', shake: 'none' },
+    requiresUnlock: true,
+    parts: [
+      { heroId: 'seraph-healer', target: 'allAllies', effects: [status('immune', 0, 2.5)] },
+      { heroId: 'shield-knight', target: 'allAllies', effects: [{ type: 'shield', percentMaxHp: 0.15, duration: 8 }] },
+    ],
+  },
 ];
 
 export const COMBO_BY_ID = Object.fromEntries(COMBOS.map((c) => [c.id, c]));

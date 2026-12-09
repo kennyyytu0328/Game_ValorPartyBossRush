@@ -347,6 +347,7 @@ export function validateCombo(combo) {
   need(errors, combo.requiresUnlock === true, `${combo.id}: requiresUnlock 只能是 true`);
   const effects = (combo.parts ?? []).flatMap((p) => p.effects ?? []);
   need(errors, effects.length > 0 && effects.every(isDefenseEffect), `${combo.id}: 守護連攜只能有防守類效果`);
+  need(errors, typeof combo.desc === 'string' && combo.desc.length <= SKILL_DESC_MAX_LENGTH, `${combo.id}: desc 必須在 ${SKILL_DESC_MAX_LENGTH} 字以內`);
   return errors;
 }
 

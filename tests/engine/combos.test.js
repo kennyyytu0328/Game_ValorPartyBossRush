@@ -37,7 +37,7 @@ describe('combos data & helpers', () => {
 
   it('finds active combos for a party and combos for a hero', () => {
     const active = activeCombosForParty(['shield-knight', 'flame-swordsman', 'star-mage', 'dawn-priest', 'gale-ranger']);
-    expect(active.map((c) => c.id)).toEqual(['flame-meteor']);
+    expect(active.map((c) => c.id)).toEqual(['flame-meteor', 'holy-bulwark']);
     expect(combosForHero('star-mage').map((c) => c.id)).toEqual(['flame-meteor', 'frost-meteor']);
   });
 });
@@ -122,7 +122,7 @@ describe('chapter 4 combos', () => {
   const bossHp = (s) => s.enemies[0].hp;
 
   it('adds three new combos with valid heroes, and each is found for a party holding its pair', () => {
-    expect(COMBOS).toHaveLength(8);
+    expect(COMBOS).toHaveLength(12);
     expect(COMBOS.map((c) => c.id)).toEqual(expect.arrayContaining(NEW_IDS));
     for (const id of NEW_IDS) {
       const combo = COMBO_BY_ID[id];
@@ -233,5 +233,64 @@ describe('需解鎖的守護連攜', () => {
     const back = hydrateState(serializeState(battleWith([FIXTURE_COMBO_ID])));
     expect(back.unlockedCombos).toEqual([FIXTURE_COMBO_ID]);
     expect(canCastCombo(back, FIXTURE_COMBO_ID)).toBe(true);
+  });
+});
+
+describe('第六章守護連攜', () => {
+  const DEFENSE = {
+    'holy-bulwark': ['shield-knight', 'dawn-priest'],
+    'aurora-veil': ['glacier-paladin', 'aurora-oracle'],
+    'song-of-life': ['forest-guardian', 'starlight-bard'],
+    'seraph-guard': ['seraph-healer', 'shield-knight'],
+  };
+  const ids = Object.keys(DEFENSE);
+  const wave = {
+    id: 'wave', name: '巨浪', hint: '巨浪要來了!', trigger: { type: 'interval', every: 99, first: 1 },
+    castTime: 3, interruptible: false, target: 'allHeroes', responds: ['mitigate', 'heal'], nuke: true,
+    effects: [{ type: 'damage', power: 2 }],
+  };
+  const nukeBoss = { ...BOSS_BY_ID['stone-golem'], abilities: [wave], base: { ...BOSS_BY_ID['stone-golem'].base, attackInterval: 999 } };
+  const battleFor = (heroIds, bossDef = BOSS_BY_ID['stone-golem']) => createBattle({
+    seed: 3, boss: bossDef, unlockedCombos: ids,
+    heroes: heroIds.map((id) => ({ def: HERO_BY_ID[id], maxHp: HERO_BY_ID[id].base.hp, atk: HERO_BY_ID[id].base.atk, skillLevels: [1, 1] })),
+  });
+  const advance = (state, seconds, commands = []) => {
+    let cur = step(state, 0.1, commands).state;
+    for (let t = 0.1; t < seconds - 1e-9; t += 0.1) cur = step(cur, 0.1, []).state;
+    return cur;
+  };
+
+  it('四個守護連攜都在,都需要解鎖、沒有傷害、描述 20 字以內', () => {
+    for (const id of ids) {
+      const c = COMBO_BY_ID[id];
+      expect(c, id).toBeTruthy();
+      expect(c.heroes).toEqual(DEFENSE[id]);
+      expect(c.requiresUnlock).toBe(true);
+      expect(c.responds).toContain('mitigate');
+      expect(c.desc.length).toBeLessThanOrEqual(20);
+      expect(c.parts.flatMap((p) => p.effects).some((e) => e.type === 'damage')).toBe(false);
+    }
+  });
+  it('聖翼守護的護盾比無敵撐得久', () => {
+    const effects = COMBO_BY_ID['seraph-guard'].parts.flatMap((p) => p.effects);
+    const immune = effects.find((e) => e.type === 'status' && e.kind === 'immune');
+    const shield = effects.find((e) => e.type === 'shield');
+    expect(shield.duration).toBeGreaterThan(immune.duration);
+  });
+  it.each(ids)('%s 在巨浪讀條時施放,巨浪記為擋住', (id) => {
+    const casting = advance(battleFor(DEFENSE[id], nukeBoss), 1.5);
+    expect(casting.boss.cast?.abilityId).toBe('wave');
+    const after = advance(casting, 3, [{ type: 'combo', comboId: id }]);
+    expect(after.log.abilityUses[0]).toMatchObject({ abilityId: 'wave', outcome: 'mitigated' });
+  });
+  it.each([['封印', (h) => { h.statuses = [...h.statuses, { kind: 'seal', value: 0, remaining: 8, cleansable: true, sourceId: 'boss', sourceAtk: 0, tickTimer: 1 }]; }],
+    ['倒下', (h) => { h.alive = false; h.hp = 0; }]])('準備中搭檔%s:準備取消,兩邊大招冷卻都沒動', (_label, hurt) => {
+    const id = 'holy-bulwark';
+    const prepped = step(battleFor(DEFENSE[id]), 0.1, [{ type: 'comboPrep', comboId: id, heroId: 'shield-knight', playerId: 'p1' }]).state;
+    expect(prepped.comboPrep?.comboId).toBe(id);
+    hurt(prepped.heroes.find((h) => h.id === 'dawn-priest'));
+    const after = step(prepped, 0.1, [{ type: 'combo', comboId: id }]).state;
+    expect(after.comboPrep).toBeNull();
+    expect(after.heroes.map((h) => h.cooldowns[1])).toEqual([0, 0]);
   });
 });
