@@ -11,8 +11,8 @@ const FLOOR_GAIN = 0.0001;
 const NOISE_SEC = 1.5;
 const TAIL_SEC = 0.02;
 
-export function makeNoiseBuffer(ctx) {
-  const length = Math.floor(ctx.sampleRate * NOISE_SEC);
+export function makeNoiseBuffer(ctx, seconds = NOISE_SEC) {
+  const length = Math.floor(ctx.sampleRate * seconds);
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
@@ -104,6 +104,8 @@ function buildLayer(ctx, layer, start, opts) {
   }
   return toneSources(ctx, layer, start, rate, input);
 }
+
+export const soundLength = (def) => Math.max(...def.layers.map((l) => l.at + l.dur)) + TAIL_SEC;
 
 export function startLayers(ctx, def, opts) {
   const all = [];

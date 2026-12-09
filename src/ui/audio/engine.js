@@ -1,10 +1,19 @@
 import { SOUNDS } from './sounds.js';
 import { buildGraph } from './graph.js';
-import { makeNoiseBuffer, startLayers } from './voices.js';
+import { makeNoiseBuffer, soundLength, startLayers } from './voices.js';
 import { createChannel as buildChannel, createSendPair } from './channels.js';
+import { createVoiceTracker } from './live-voices.js';
+import { startAmbienceLoop } from './loops.js';
 
 export const VOLUME_GAIN = [0, 0.25, 0.55, 1];
 const DEFAULT_LEVEL = 2;
+const DUCK_GAIN = 0.5;
+const DUCK_ATTACK_SEC = 0.04;
+const DUCK_RELEASE_SEC = 0.6;
+const TIME_CONSTANTS_TO_SETTLE = 3;
+const MUSIC_VOICE_LIMIT = 48;
+const TOTAL_VOICE_LIMIT = 80;
+const LOOP_NOISE_SEC = 4.3;
 
 export const SILENT_AUDIO = {
   setVolume() {},
@@ -26,29 +35,31 @@ function defaultCreateContext() {
 
 const defaultNow = () => globalThis.performance.now();
 const validLevel = (n) => Number.isInteger(n) && n >= 0 && n < VOLUME_GAIN.length;
+const rawLength = (def) => Math.max(...def.layers.map((l) => l.at + l.dur));
 
-function stopSources(sources) {
-  for (const source of sources) {
-    try {
-      source.stop();
-    } catch {
-      // 已經停下來的來源再 stop 會丟例外,忽略
-    }
+function guarded(fn) {
+  try {
+    const result = fn();
+    Promise.resolve(result).catch(() => {});
+  } catch {
+    // 瀏覽器拒絕暫停或恢復時維持現狀
   }
-  sources.clear();
 }
 
-export function createAudio({ createContext = defaultCreateContext, now = defaultNow } = {}) {
+export function createAudio({
+  createContext = defaultCreateContext, now = defaultNow, sounds = SOUNDS, doc = globalThis.document,
+} = {}) {
   const levels = { sfx: DEFAULT_LEVEL, music: DEFAULT_LEVEL };
+  const voices = createVoiceTracker();
+  const loops = new Set();
+  const lastPlayed = new Map();
   let ctx = null;
   let graph = null;
   let sends = null;
-  let noiseBuffer = null;
+  let noise = null;
   let failed = false;
   let resuming = false;
-  const lastPlayed = new Map();
-  const sfxActive = new Set();
-  const musicActive = new Set();
+  let hiddenSuspended = false;
 
   function applyVolumes() {
     if (!graph) return;
@@ -69,6 +80,7 @@ export function createAudio({ createContext = defaultCreateContext, now = defaul
       }
       graph = buildGraph(created);
       sends = { sfx: createSendPair(created, graph), music: createSendPair(created, graph) };
+      noise = { short: makeNoiseBuffer(created), loop: makeNoiseBuffer(created, LOOP_NOISE_SEC) };
       ctx = created;
       applyVolumes();
     } catch {
@@ -80,31 +92,18 @@ export function createAudio({ createContext = defaultCreateContext, now = defaul
   }
 
   const isLive = () => Boolean(ctx) && (ctx.state === 'running' || resuming);
+  const counts = () => {
+    const music = voices.count('music', ctx.currentTime);
+    return { music, total: music + voices.count('sfx', ctx.currentTime) };
+  };
 
-  function track(set, sources) {
-    for (const source of sources) {
-      set.add(source);
-      source.onended = () => set.delete(source);
-    }
-  }
-
-  function setVolume(next) {
+  function setLevel(bus, next) {
     if (!validLevel(next)) return;
-    levels.sfx = next;
+    levels[bus] = next;
     applyVolumes();
   }
 
-  function setMusicVolume(next) {
-    if (!validLevel(next)) return;
-    levels.music = next;
-    applyVolumes();
-  }
-
-  function unlock() {
-    failed = false;
-    if (levels.sfx === 0 && levels.music === 0 && !ctx) return;
-    if (!ensureContext()) return;
-    if (ctx.state === 'running') return;
+  function resume() {
     resuming = true;
     const settle = () => { resuming = false; };
     try {
@@ -115,18 +114,40 @@ export function createAudio({ createContext = defaultCreateContext, now = defaul
     }
   }
 
+  function unlock() {
+    failed = false;
+    if (levels.sfx === 0 && levels.music === 0 && !ctx) return;
+    if (!ensureContext() || ctx.state === 'running') return;
+    if (doc?.hidden) return;
+    resume();
+  }
+
+  function duckMusic(sound) {
+    const t = ctx.currentTime;
+    const gain = graph.duck.gain;
+    gain.cancelScheduledValues(t);
+    gain.setTargetAtTime(DUCK_GAIN, t, DUCK_ATTACK_SEC / TIME_CONSTANTS_TO_SETTLE);
+    gain.setTargetAtTime(1, t + rawLength(sound), DUCK_RELEASE_SEC / TIME_CONSTANTS_TO_SETTLE);
+  }
+
+  function startSfx(sound, rate) {
+    const start = ctx.currentTime;
+    const opts = { start, rate, out: graph.sfxBus, noiseBuffer: noise.short, ...sends.sfx.inputs };
+    voices.add(startLayers(ctx, sound, opts), start + soundLength(sound), 'sfx');
+    if (sound.duck) duckMusic(sound);
+  }
+
   function play(name, { rate = 1, jitter = 0 } = {}) {
-    const sound = SOUNDS[name];
+    const sound = sounds[name];
     if (!sound || levels.sfx === 0) return false;
     if (!ensureContext() || !isLive()) return false;
     const at = now();
     const last = lastPlayed.get(name);
     if (sound.minGapMs && last !== undefined && at - last < sound.minGapMs) return false;
+    if (counts().total >= TOTAL_VOICE_LIMIT) return false;
     const finalRate = jitter > 0 ? rate * (1 + (Math.random() * 2 - 1) * jitter) : rate;
     try {
-      noiseBuffer ??= makeNoiseBuffer(ctx);
-      const opts = { start: ctx.currentTime, rate: finalRate, out: graph.sfxBus, noiseBuffer, ...sends.sfx.inputs };
-      track(sfxActive, startLayers(ctx, sound, opts));
+      startSfx(sound, finalRate);
     } catch {
       return false;
     }
@@ -141,36 +162,66 @@ export function createAudio({ createContext = defaultCreateContext, now = defaul
     return buildChannel(ctx, graph.musicBus, sends.music.inputs);
   }
 
-  function schedule(def, { at, rate = 1, channel } = {}) {
+  function schedule(def, { at, rate = 1, channel, sustained = false } = {}) {
     if (!channel || levels.music === 0 || !isLive()) return false;
+    if (!sustained) {
+      const { music, total } = counts();
+      if (music >= MUSIC_VOICE_LIMIT || total >= TOTAL_VOICE_LIMIT) return false;
+    }
     try {
-      noiseBuffer ??= makeNoiseBuffer(ctx);
-      track(musicActive, startLayers(ctx, def, { start: at, rate, noiseBuffer, ...channel.outputs }));
+      const sources = startLayers(ctx, def, { start: at, rate, noiseBuffer: noise.short, ...channel.outputs });
+      voices.add(sources, at + soundLength(def), sustained ? 'sustained' : 'music');
     } catch {
       return false;
     }
     return true;
   }
 
-  function dispose() {
-    stopSources(sfxActive);
-    stopSources(musicActive);
-    if (ctx) {
-      try {
-        ctx.close();
-      } catch {
-        // 關閉失敗不影響後續
-      }
+  function startLoop(ambience, channel) {
+    if (!channel || levels.music === 0 || !ctx) return null;
+    try {
+      const loop = startAmbienceLoop(ctx, ambience, channel.outputs.out, noise.loop);
+      loops.add(loop);
+      return {
+        stop(fadeSec) {
+          loops.delete(loop);
+          loop.stop(fadeSec);
+        },
+      };
+    } catch {
+      return null;
     }
+  }
+
+  function onVisibility() {
+    if (!ctx) return;
+    if (doc.hidden) {
+      if (ctx.state !== 'running') return;
+      hiddenSuspended = true;
+      guarded(() => ctx.suspend());
+    } else if (hiddenSuspended) {
+      hiddenSuspended = false;
+      resume();
+    }
+  }
+  doc?.addEventListener?.('visibilitychange', onVisibility);
+
+  function dispose() {
+    doc?.removeEventListener?.('visibilitychange', onVisibility);
+    voices.stop(['sfx', 'music', 'sustained']);
+    for (const loop of loops) loop.stop(0);
+    loops.clear();
+    if (ctx) guarded(() => ctx.close());
     ctx = null;
     graph = null;
-    noiseBuffer = null;
+    noise = null;
   }
 
   return {
-    setVolume, setMusicVolume, unlock, play, clock, createChannel, schedule,
-    startLoop: () => null,
-    stopAll: () => stopSources(sfxActive),
+    setVolume: (n) => setLevel('sfx', n),
+    setMusicVolume: (n) => setLevel('music', n),
+    unlock, play, clock, createChannel, schedule, startLoop,
+    stopAll: () => voices.stop(['sfx']),
     dispose,
   };
 }
