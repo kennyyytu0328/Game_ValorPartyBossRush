@@ -260,3 +260,52 @@ describe('模擬器', () => {
     expect(BOSS_BY_ID['goblin-chief']).toEqual(before);
   }, SIM_TIMEOUT);
 });
+
+const CH6 = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
+const CH5_COUNTERPART = { 'coral-crab': 'temple-warden', 'abyss-siren': 'storm-hawk-knight', 'abyss-leviathan': 'fallen-angel' };
+const LEVIATHAN = 'abyss-leviathan';
+const DEFENSE_COMBO_IDS = COMBOS.filter((c) => c.requiresUnlock).map((c) => c.id);
+const ONE_SUPPORT = ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'storm-duelist', 'shadow-blade'];
+const DEFENSE_HEAVY = ['shield-knight', 'dawn-priest', 'glacier-paladin', 'aurora-oracle', 'thunder-valkyrie'];
+const SECOND_DEFENSE_PARTY = ['seraph-healer', 'shield-knight', 'forest-guardian', 'starlight-bard', 'thunder-valkyrie'];
+
+describe('第六章配隊', () => {
+  it.each(CH6)('%s 的勝率、時間、三星率與第五章同位置的王相近', (bossId) => {
+    const mine = simAverage(bossId);
+    const theirs = simAverage(CH5_COUNTERPART[bossId]);
+    expect(mine.winRate).toBeGreaterThanOrEqual(0.35);
+    expect(mine.winRate).toBeLessThanOrEqual(0.75);
+    expect(mine.medianWinDuration).toBeGreaterThanOrEqual(90);
+    expect(mine.medianWinDuration).toBeLessThanOrEqual(150);
+    expect(Math.abs(mine.threeStarRate - theirs.threeStarRate)).toBeLessThanOrEqual(THREE_STAR_BAND);
+  }, SIM_TIMEOUT);
+  const formationCases = CH6.flatMap((bossId) => FORMATION_IDS.map((id) => [bossId, id]));
+  it.each(formationCases)('%s 用 %s 開局,一般玩家也能過,且不會比均衡好太多', (bossId, id) => {
+    const r = simAverage(bossId, { formation: { start: id } });
+    expect(r.winRate).toBeGreaterThanOrEqual(CLEAR_RATE);
+    expect(r.winRate - simAverage(bossId, { formation: { start: 'balanced' } }).winRate).toBeLessThanOrEqual(MAX_FORMATION_LEAD);
+  }, SIM_TIMEOUT);
+  const leviathan = (partyIds, unlockedCombos) => simAverage(LEVIATHAN, { partyIds, unlockedCombos });
+  it('6-3 只帶一位輔助、沒有任何守護連攜也能過', () => {
+    expect(ONE_SUPPORT.filter((id) => HERO_BY_ID[id].role === 'support')).toHaveLength(1);
+    expect(partyCoverage(ONE_SUPPORT, BOSS_BY_ID[LEVIATHAN]).missingRequired).toEqual([]);
+    expect(leviathan(ONE_SUPPORT, []).winRate).toBeGreaterThanOrEqual(CLEAR_RATE);
+  }, SIM_TIMEOUT);
+  it('6-3 開守護連攜明顯比不開好打;多帶守護角色的隊伍明顯比只帶一位輔助好打', () => {
+    const none = leviathan(ONE_SUPPORT, []);
+    expect(betterThan(leviathan(ONE_SUPPORT, DEFENSE_COMBO_IDS), none)).toBe(true);
+    expect(partyCoverage(DEFENSE_HEAVY, BOSS_BY_ID[LEVIATHAN]).missingRequired).toEqual([]);
+    expect(betterThan(leviathan(DEFENSE_HEAVY, DEFENSE_COMBO_IDS), none)).toBe(true);
+  }, SIM_TIMEOUT);
+  it('6-3 用不同守護連攜的兩支隊伍都能三星', () => {
+    const combosOf = (party) => COMBOS.filter((c) => c.requiresUnlock && c.heroes.every((id) => party.includes(id))).map((c) => c.id);
+    expect(combosOf(DEFENSE_HEAVY)).not.toEqual(combosOf(SECOND_DEFENSE_PARTY));
+    for (const party of [DEFENSE_HEAVY, SECOND_DEFENSE_PARTY]) {
+      expect(partyCoverage(party, BOSS_BY_ID[LEVIATHAN]).missingRequired, party.join()).toEqual([]);
+      expect(simAt(LEVIATHAN, party, { unlockedCombos: DEFENSE_COMBO_IDS }).threeStarRate, party.join()).toBeGreaterThanOrEqual(WIN_FLOOR);
+    }
+  }, SIM_TIMEOUT);
+  it('第六章預設隊伍都不帶潮汐守衛也能過', () => {
+    for (const id of CH6) expect(DEFAULT_PARTIES[id]).not.toContain('tide-warden');
+  });
+});

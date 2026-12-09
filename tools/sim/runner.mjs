@@ -30,19 +30,29 @@ export const DEFAULT_PARTIES = {
   'temple-warden': ['glacier-paladin', 'thunder-valkyrie', 'storm-duelist', 'shadow-blade', 'starlight-bard'],
   'storm-hawk-knight': ['glacier-paladin', 'thunder-valkyrie', 'star-mage', 'frost-queen', 'aurora-oracle'],
   'fallen-angel': ['glacier-paladin', 'thunder-valkyrie', 'storm-duelist', 'curse-breaker', 'starlight-bard'],
+  'coral-crab': ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'star-mage', 'frost-queen'],
+  'abyss-siren': ['glacier-paladin', 'frost-queen', 'storm-duelist', 'curse-breaker', 'starlight-bard'],
+  'abyss-leviathan': ['glacier-paladin', 'dawn-priest', 'thunder-valkyrie', 'storm-duelist', 'shadow-blade'],
 };
 
-function buildSave({ level, partyIds, skillLevels }) {
+// 一路打到這隻王時已經解鎖的守護連攜(前面的王首通給的)
+export function combosUnlockedBefore(bossId) {
+  const index = BOSSES.findIndex((b) => b.id === bossId);
+  return BOSSES.slice(0, Math.max(0, index)).flatMap((b) => b.rewards.unlockCombos ?? []);
+}
+
+function buildSave({ level, partyIds, skillLevels, unlockedCombos }) {
   const base = createNewSave(SAVE_TIME);
   const heroes = { ...base.heroes };
   for (const id of partyIds) heroes[id] = { unlocked: true, skillLevels: [...skillLevels] };
-  return { ...base, teamLevel: level, heroes, unlockedFormations: FORMATIONS.map((f) => f.id) };
+  return { ...base, teamLevel: level, heroes, unlockedFormations: FORMATIONS.map((f) => f.id), unlockedCombos: [...unlockedCombos] };
 }
 
 export function simulateBattle({
   bossId, bossDef = null, partyIds, level, skillLevels = [1, 1], inspireStacks = 0, policy, seed, formation = {},
+  unlockedCombos = combosUnlockedBefore(bossId),
 }) {
-  const save = buildSave({ level, partyIds, skillLevels });
+  const save = buildSave({ level, partyIds, skillLevels, unlockedCombos });
   const formationId = formation.start ?? DEFAULT_FORMATION_ID;
   const config = buildBattleConfig({ save, bossId, partyIds, inspireStacks, seed, formationId });
   // bossDef 只覆寫這一場的魔王資料(敏感度測試用),不碰共用的 BOSS_BY_ID

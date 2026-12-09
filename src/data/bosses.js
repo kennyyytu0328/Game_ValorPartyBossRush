@@ -570,7 +570,7 @@ export const BOSSES = [
   },
   {
     id: 'coral-crab', name: '珊瑚巨蟹', stage: '6-1', chapter: 6, chapterBoss: false, recommendedLevel: 26,
-    base: { hp: 68000, atk: 365, attackInterval: 2.4, mitigation: { physical: 0.35, magic: 0.05 }, damageType: 'physical' },
+    base: { hp: 64000, atk: 365, attackInterval: 2.4, mitigation: { physical: 0.35, magic: 0.05 }, damageType: 'physical' },
     info: {
       traits: ['珊瑚巨蟹會用巨鉗重壓站在最前面的英雄。', '牠還會從珊瑚叢裡突刺血量最低的後排英雄。'],
       recommendedRoles: ['tank', 'support', 'mage'],
@@ -604,7 +604,7 @@ export const BOSSES = [
   },
   {
     id: 'abyss-siren', name: '深海女妖', stage: '6-2', chapter: 6, chapterBoss: false, recommendedLevel: 27,
-    base: { hp: 64000, atk: 345, attackInterval: 2.2, mitigation: { physical: 0.1, magic: 0.25 }, damageType: 'magic' },
+    base: { hp: 70000, atk: 500, attackInterval: 1.5, mitigation: { physical: 0.1, magic: 0.25 }, damageType: 'magic' },
     info: {
       traits: ['深海女妖會用泡泡牢籠關住攻擊最強、又不會解除狀態的英雄。', '血量變少時,她會召來成群的小魚。'],
       recommendedRoles: ['support', 'mage', 'fighter'],
@@ -618,7 +618,7 @@ export const BOSSES = [
     abilities: [
       {
         id: 'bubble-cage', name: '泡泡牢籠', hint: '泡泡要關人了!準備用解除狀態救他',
-        trigger: { type: 'interval', every: 20, first: 11 },
+        trigger: { type: 'interval', every: 17, first: 11 },
         castTime: 2.5, interruptible: false, target: 'topAtkNonCleanser',
         responds: ['cleanse'],
         effects: [status('seal', 0, 8, { cleansable: true })],
@@ -638,7 +638,7 @@ export const BOSSES = [
   },
   {
     id: 'abyss-leviathan', name: '深海巨獸', stage: '6-3', chapter: 6, chapterBoss: true, recommendedLevel: 29,
-    base: { hp: 72000, atk: 330, attackInterval: 2.4, mitigation: { physical: 0.15, magic: 0.15 }, damageType: 'physical' },
+    base: { hp: 82000, atk: 330, attackInterval: 2.4, mitigation: { physical: 0.15, magic: 0.15 }, damageType: 'physical' },
     info: {
       traits: ['深海遺跡的終極魔王,會低聲吟唱深淵咒文震傷全隊。', '牠會掀起擋不住的巨浪,打中全隊。'],
       recommendedRoles: ['tank', 'support', 'assassin'],
@@ -661,7 +661,7 @@ export const BOSSES = [
         id: 'tidal-wave', name: '巨浪', hint: '巨浪要來了!全隊準備!', nuke: true,
         trigger: { type: 'interval', every: 24, first: 15 },
         castTime: 3, interruptible: false, target: 'allHeroes',
-        responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 5.12 }],
+        responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 3.0 }],
       },
     ],
     minions: {},

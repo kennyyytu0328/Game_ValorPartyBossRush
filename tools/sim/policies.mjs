@@ -1,15 +1,19 @@
 import { nextRandom } from '../../src/engine/rng.js';
-import { getNeeds, getCoachPrompt } from '../../src/game/coach.js';
+import { getNeeds, getCoachPrompt, getResponseSkills } from '../../src/game/coach.js';
 import { getFocus } from '../../src/engine/targeting.js';
 import { BOSS_ID } from '../../src/engine/constants.js';
 import { isSealed } from '../../src/engine/statuses.js';
-import { COMBOS } from '../../src/data/combos.js';
+import { COMBOS, isComboUnlocked } from '../../src/data/combos.js';
 import { canCastCombo } from '../../src/engine/skills.js';
 
+// 全隊必殺(巨浪)的應對:第一個應對的機率、再加第二個應對的機率(規格 §5.1)
+export const NUKE_FIRST_ANSWER = { skilled: 1, average: 0.9, beginner: 0.6 };
+export const NUKE_SECOND_ANSWER = { skilled: 1, average: 0.5, beginner: 0 };
+
 export const POLICIES = {
-  skilled: { respondChance: 1, reactionDelay: 0.5, damageSkillDelay: 0.5, focusDelay: 0.5 },
-  average: { respondChance: 0.7, reactionDelay: 1.0, damageSkillDelay: 1.5, focusDelay: 1.5 },
-  beginner: { respondChance: 0.4, reactionDelay: 2.0, damageSkillDelay: 3.0, focusDelay: 3.0 },
+  skilled: { respondChance: 1, reactionDelay: 0.5, damageSkillDelay: 0.5, focusDelay: 0.5, nukeFirst: NUKE_FIRST_ANSWER.skilled, nukeSecond: NUKE_SECOND_ANSWER.skilled },
+  average: { respondChance: 0.7, reactionDelay: 1.0, damageSkillDelay: 1.5, focusDelay: 1.5, nukeFirst: NUKE_FIRST_ANSWER.average, nukeSecond: NUKE_SECOND_ANSWER.average },
+  beginner: { respondChance: 0.4, reactionDelay: 2.0, damageSkillDelay: 3.0, focusDelay: 3.0, nukeFirst: NUKE_FIRST_ANSWER.beginner, nukeSecond: NUKE_SECOND_ANSWER.beginner },
 };
 
 const TIME_SLACK = 1e-9;
@@ -33,11 +37,58 @@ function isHeldForCombo(state, hero, skillIndex) {
   return COMBOS.some((combo) => combo.heroes.includes(hero.id) && combo.heroes.every(soon));
 }
 
+// 守護連攜(requiresUnlock)留給巨浪,不在轉好時就放
 function comboCommands(state) {
   const heroIds = new Set(state.heroes.map((h) => h.id));
   return COMBOS
-    .filter((combo) => combo.heroes.every((id) => heroIds.has(id)) && canCastCombo(state, combo.id))
+    .filter((combo) => !combo.requiresUnlock && combo.heroes.every((id) => heroIds.has(id)) && canCastCombo(state, combo.id))
     .map((combo) => ({ type: 'combo', comboId: combo.id }));
+}
+
+function activeNuke(state) {
+  const { cast, def } = state.boss;
+  const ability = cast ? def.abilities.find((a) => a.id === cast.abilityId) : null;
+  return ability?.nuke ? ability : null;
+}
+
+// 一個全隊應對:先用已解鎖、轉好的守護連攜,否則從轉好的全隊減傷或補血技能裡隨便挑一個
+// (孩子不一定知道哪一個能讓全隊都擋住)
+function nukeAnswer(state, spentHeroes, roll) {
+  const heroIds = new Set(state.heroes.map((h) => h.id));
+  const combo = COMBOS.find((c) => c.requiresUnlock && isComboUnlocked(c, state.unlockedCombos ?? [])
+    && c.heroes.every((id) => heroIds.has(id) && !spentHeroes.has(id)) && canCastCombo(state, c.id));
+  if (combo) return { command: { type: 'combo', comboId: combo.id }, heroIds: combo.heroes };
+  const options = getResponseSkills(state).filter(({ heroId, skillIndex }) => {
+    const skill = state.heroes.find((h) => h.id === heroId).def.skills[skillIndex];
+    return !spentHeroes.has(heroId) && skill.target === 'allAllies';
+  });
+  if (options.length === 0) return null;
+  const pick = options[Math.min(options.length - 1, Math.floor(roll() * options.length))];
+  return { command: { type: 'cast', ...pick }, heroIds: [pick.heroId] };
+}
+
+// 每次巨浪讀條開始時擲骰決定應對幾次(0–2),反應時間到了才開始,一個 tick 送一個
+function createNukeResponder({ nukeFirst = 0, nukeSecond = 0, reactionDelay, roll }) {
+  let castKey = null;
+  let wanted = 0;
+  let spent = new Set();
+  return (state) => {
+    const nuke = activeNuke(state);
+    if (!nuke) { castKey = null; return []; }
+    const key = `${nuke.id}@${(state.time + state.boss.cast.remaining).toFixed(2)}`;
+    if (key !== castKey) {
+      castKey = key;
+      spent = new Set();
+      wanted = roll() < nukeFirst ? 1 + (roll() < nukeSecond ? 1 : 0) : 0;
+    }
+    const elapsed = state.boss.cast.total - state.boss.cast.remaining;
+    if (wanted === 0 || elapsed + TIME_SLACK < reactionDelay) return [];
+    const answer = nukeAnswer(state, spent, roll);
+    if (!answer) return [];
+    wanted -= 1;
+    answer.heroIds.forEach((id) => spent.add(id));
+    return [answer.command];
+  };
 }
 
 // Taps a minion only `focusDelay` seconds after a living minion appears without focus; returns boss focus when none live.
@@ -85,6 +136,7 @@ function createResponder({ respondChance, reactionDelay, neverFocus, roll }) {
   let lastNeeds = '';
   let pendingAt = null;
   return (state, casts, focusOut) => {
+    if (activeNuke(state)) return; // 巨浪由 createNukeResponder 處理
     const key = getNeeds(state).join(',');
     if (key !== lastNeeds) {
       lastNeeds = key;
@@ -126,8 +178,11 @@ function createDamageCaster({ damageSkillDelay, useCombos }) {
 // 回傳一個有狀態的 (state) → Command[];所有隨機只來自 seed
 export function createPolicy({
   respondChance, reactionDelay, damageSkillDelay, focusDelay = 0, neverFocus = false, useCombos = false, afterTransform = null, seed,
+  nukeFirst = 0, nukeSecond = 0,
 }) {
-  const respond = createResponder({ respondChance, reactionDelay, neverFocus, roll: createRoller(seed) });
+  const roll = createRoller(seed);
+  const respond = createResponder({ respondChance, reactionDelay, neverFocus, roll });
+  const braceForNuke = createNukeResponder({ nukeFirst, nukeSecond, reactionDelay, roll });
   const damage = createDamageCaster({ damageSkillDelay, useCombos });
   const focusFor = createFocusControl({ focusDelay, neverFocus });
   const switchFormation = createFormationSwitch(afterTransform);
@@ -137,6 +192,6 @@ export function createPolicy({
     respond(state, casts, pendingFocus);
     damage(state, casts);
     const focus = pendingFocus.length ? pendingFocus : focusFor(state);
-    return [...switchFormation(state), ...(useCombos ? comboCommands(state) : []), ...focus, ...casts.values()];
+    return [...switchFormation(state), ...braceForNuke(state), ...(useCombos ? comboCommands(state) : []), ...focus, ...casts.values()];
   };
 }
