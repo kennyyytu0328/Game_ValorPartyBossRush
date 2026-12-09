@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { prefersReducedMotion, resolveStrongFx, soundOptions, strongFxOptions, applySoundChoice } from '../../src/ui/fx-settings.js';
+import { prefersReducedMotion, resolveStrongFx, soundOptions, strongFxOptions, applySoundChoice, applyMusicChoice, musicOptions } from '../../src/ui/fx-settings.js';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -48,5 +48,23 @@ describe('applySoundChoice', () => {
     };
     applySoundChoice(audio, 3);
     expect(calls).toEqual([['setVolume', 3], ['unlock'], ['play', 'preview']]);
+  });
+});
+
+describe('音樂設定', () => {
+  it('applyMusicChoice 先 unlock 再 setLevel', () => {
+    const order = [];
+    const audio = { unlock: vi.fn(() => order.push('unlock')) };
+    const music = { setLevel: vi.fn((n) => order.push(`level:${n}`)) };
+    applyMusicChoice(music, audio, 3);
+    expect(order).toEqual(['unlock', 'level:3']);
+  });
+  it('musicOptions 標出目前等級', () => {
+    expect(musicOptions(0)).toEqual([
+      { label: '關', value: 0, active: true },
+      { label: '小', value: 1, active: false },
+      { label: '中', value: 2, active: false },
+      { label: '大', value: 3, active: false },
+    ]);
   });
 });

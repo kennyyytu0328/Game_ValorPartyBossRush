@@ -43,7 +43,7 @@ export function createNewSave(now) {
     lastParty: null,
     unlockedFormations: [],
     lastFormation: DEFAULT_FORMATION_ID,
-    settings: { speed: DEFAULT_SPEED, autoCast: false, sound: DEFAULT_SOUND, strongFx: DEFAULT_STRONG_FX },
+    settings: { speed: DEFAULT_SPEED, autoCast: false, sound: DEFAULT_SOUND, music: DEFAULT_SOUND, strongFx: DEFAULT_STRONG_FX },
   };
 }
 
@@ -118,12 +118,16 @@ function sanitizeLastFormation(raw, unlocked) {
 
 function sanitizeSettings(raw, base) {
   const speed = field(raw, 'speed');
-  const sound = field(raw, 'sound');
+  const rawSound = field(raw, 'sound');
+  const music = field(raw, 'music');
   const strongFx = field(raw, 'strongFx');
+  const sound = SOUND_LEVELS.includes(rawSound) ? rawSound : base.sound;
   return {
     speed: ALLOWED_SPEEDS.includes(speed) ? speed : base.speed,
     autoCast: boolOr(field(raw, 'autoCast'), base.autoCast),
-    sound: SOUND_LEVELS.includes(sound) ? sound : base.sound,
+    sound,
+    // 舊存檔沒有音樂音量:跟著音效走,把聲音關掉的玩家不會突然聽到音樂
+    music: SOUND_LEVELS.includes(music) ? music : sound,
     strongFx: STRONG_FX_MODES.includes(strongFx) ? strongFx : base.strongFx,
   };
 }

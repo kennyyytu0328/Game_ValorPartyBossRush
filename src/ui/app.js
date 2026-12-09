@@ -2,6 +2,7 @@ import { createNewSave } from '../save/schema.js';
 import { createCoopSession } from '../net/coop.js';
 import { clear, h } from './dom.js';
 import { SILENT_AUDIO } from './audio/engine.js';
+import { SILENT_MUSIC } from './audio/music/director.js';
 import * as menu from './screens/menu.js';
 import * as settings from './screens/settings.js';
 import * as map from './screens/map.js';
@@ -39,7 +40,7 @@ export function slotSummary(loadResult) {
   };
 }
 
-export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO, coop = createCoopSession() }) {
+export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO, music = SILENT_MUSIC, coop = createCoopSession() }) {
   const host = h('div', { class: 'screen-host' });
   const overlays = h('div', { class: 'overlay-host' });
   root.append(host, overlays);
@@ -69,6 +70,7 @@ export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO,
     state.slot = n;
     state.save = save;
     audio.setVolume(save.settings.sound);
+    music.setLevel(save.settings.music);
     navigate(screen);
   }
 
@@ -95,6 +97,7 @@ export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO,
     if (state.slot === null) return false;
     state.save = { ...updater(state.save), updatedAt: now() };
     audio.setVolume(state.save.settings.sound);
+    music.setLevel(state.save.settings.music);
     if (storage.saveSlot(state.slot, state.save).ok) return true;
     toast(SAVE_FAIL_TEXT);
     return false;
@@ -139,6 +142,6 @@ export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO,
     cancel.focus();
   }
 
-  const app = { state, storage, now, audio, coop, navigate, openSlot, newGame, closeSlot, updateSave, toast, confirm };
+  const app = { state, storage, now, audio, music, coop, navigate, openSlot, newGame, closeSlot, updateSave, toast, confirm };
   return app;
 }

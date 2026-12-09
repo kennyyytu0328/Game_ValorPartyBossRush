@@ -13,7 +13,7 @@ describe('存檔碼', () => {
     expect(importCode(code, 1)).toEqual({ ok: true, save: save() });
   });
   it('音效與強烈特效設定跟著存檔碼走', () => {
-    const custom = { ...save(), settings: { speed: 1, autoCast: false, sound: 0, strongFx: 'off' } };
+    const custom = { ...save(), settings: { speed: 1, autoCast: false, sound: 0, music: 1, strongFx: 'off' } };
     expect(importCode(exportCode(custom), 1).save.settings).toEqual(custom.settings);
   });
   it('頭尾的空白與換行不影響', () => { expect(importCode(`  \n${exportCode(save())}\n `, 1).ok).toBe(true); });

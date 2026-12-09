@@ -79,7 +79,7 @@ describe('sanitizeSave 補充', () => {
   it('速度 1.5、features、時間欄位合法時保留', () => {
     const raw = { ...createNewSave(1), settings: { speed: 1.5, autoCast: true }, features: { skillUpgrade: true }, lastExportAt: 7 };
     const { save } = sanitizeSave(raw, 5);
-    expect(save.settings).toEqual({ speed: 1.5, autoCast: true, sound: 2, strongFx: 'auto' });
+    expect(save.settings).toEqual({ speed: 1.5, autoCast: true, sound: 2, music: 2, strongFx: 'auto' });
     expect(save.features.skillUpgrade).toBe(true);
     expect(save.lastExportAt).toBe(7);
   });

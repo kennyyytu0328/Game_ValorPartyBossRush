@@ -17,6 +17,8 @@ export function soundOptions(current) {
   return SOUND_LABELS.map((label, value) => ({ label, value, active: value === current }));
 }
 
+export const musicOptions = soundOptions;
+
 export function strongFxOptions(mode, reducedMotion) {
   const on = resolveStrongFx(mode, reducedMotion);
   return [
@@ -29,4 +31,9 @@ export function applySoundChoice(audio, value) {
   audio.setVolume(value);
   audio.unlock();
   audio.play('preview');
+}
+
+export function applyMusicChoice(music, audio, value) {
+  audio.unlock();
+  music.setLevel(value);
 }

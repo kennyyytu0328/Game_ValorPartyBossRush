@@ -18,7 +18,7 @@ describe('sanitizeSave', () => {
     expect(save.teamLevel).toBe(4);
     expect(save.heroes['shield-knight']).toEqual({ unlocked: true, skillLevels: [1, 1] });
     expect(save.bosses['stone-golem'].stars).toEqual([false, false, false]);
-    expect(save.settings).toEqual({ speed: 1, autoCast: false, sound: 2, strongFx: 'auto' });
+    expect(save.settings).toEqual({ speed: 1, autoCast: false, sound: 2, music: 2, strongFx: 'auto' });
   });
   it('第四章之前的舊存檔可讀,新英雄鎖住、新魔王未通關', () => {
     const old = fresh();
@@ -48,19 +48,32 @@ describe('sanitizeSave', () => {
     const { save } = clean(raw);
     expect(save.teamLevel).toBe(1);
     expect(save.skillPoints).toBe(0);
-    expect(save.settings).toEqual({ speed: 1, autoCast: false, sound: 2, strongFx: 'auto' });
+    expect(save.settings).toEqual({ speed: 1, autoCast: false, sound: 2, music: 2, strongFx: 'auto' });
     expect(save.lastParty).toBeNull();
     expect(save.createdAt).toBe(500);
   });
   it('音效與強烈特效:合格的值保留,不合格的值用預設', () => {
     const keep = clean({ ...fresh(), settings: { speed: 1.5, autoCast: true, sound: 0, strongFx: 'off' } }).save;
-    expect(keep.settings).toEqual({ speed: 1.5, autoCast: true, sound: 0, strongFx: 'off' });
+    expect(keep.settings).toEqual({ speed: 1.5, autoCast: true, sound: 0, music: 0, strongFx: 'off' });
     for (const sound of [7, -1, 1.5, '2', null]) {
       expect(clean({ ...fresh(), settings: { sound } }).save.settings.sound).toBe(2);
     }
     for (const strongFx of ['yes', true, 1, null]) {
       expect(clean({ ...fresh(), settings: { strongFx } }).save.settings.strongFx).toBe('auto');
     }
+  });
+  it('舊存檔沒有 music 時跟著 sound', () => {
+    expect(clean({ ...fresh(), settings: { sound: 0 } }).save.settings.music).toBe(0);
+    expect(clean({ ...fresh(), settings: { sound: 3 } }).save.settings.music).toBe(3);
+    expect(clean({ ...fresh(), settings: { sound: 'x' } }).save.settings.music).toBe(2);
+  });
+  it('music 不合法時跟著 sound', () => {
+    for (const music of [7, -1, 1.5, '2', null]) {
+      expect(clean({ ...fresh(), settings: { sound: 1, music } }).save.settings.music).toBe(1);
+    }
+  });
+  it('合法的 music 保留', () => {
+    expect(clean({ ...fresh(), settings: { sound: 0, music: 3 } }).save.settings.music).toBe(3);
   });
   it('丟掉不認得的英雄與魔王,起始英雄一律解鎖', () => {
     const raw = fresh();

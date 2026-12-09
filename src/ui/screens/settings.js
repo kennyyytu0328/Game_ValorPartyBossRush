@@ -1,6 +1,6 @@
 import { IMPORT_ERROR_TEXT, exportCode, importCode } from '../../save/code.js';
 import { h } from '../dom.js';
-import { applySoundChoice, prefersReducedMotion, soundOptions, strongFxOptions } from '../fx-settings.js';
+import { applyMusicChoice, applySoundChoice, musicOptions, prefersReducedMotion, soundOptions, strongFxOptions } from '../fx-settings.js';
 
 const SPEEDS = [1, 1.5];
 const COPY_FAIL_TEXT = '無法自動複製,請手動選取文字後複製';
@@ -38,6 +38,15 @@ function soundSection(app, refresh) {
     refresh();
   }));
   return section('音效', h('div', { class: 'row' }, ...buttons));
+}
+
+function musicSection(app, refresh) {
+  const buttons = musicOptions(app.state.save.settings.music).map((o) => choiceButton(o.label, o.active, () => {
+    setSetting(app, { music: o.value });
+    applyMusicChoice(app.music, app.audio, o.value);
+    refresh();
+  }));
+  return section('音樂', h('div', { class: 'row' }, ...buttons));
 }
 
 function strongFxSection(app, refresh) {
@@ -107,7 +116,7 @@ export function render(app) {
         h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') }),
         h('button', { class: 'btn', text: '回主選單', onClick: () => app.closeSlot() }))),
     h('div', { class: 'panel-grid' },
-      h('div', { class: 'panel-col' }, speedSection(app, refresh), autoSection(app, refresh), soundSection(app, refresh), strongFxSection(app, refresh), deleteSection(app)),
+      h('div', { class: 'panel-col' }, speedSection(app, refresh), autoSection(app, refresh), musicSection(app, refresh), soundSection(app, refresh), strongFxSection(app, refresh), deleteSection(app)),
       h('div', { class: 'panel-col' }, exportSection(app), importSection(app, refresh))));
   return { el };
 }
