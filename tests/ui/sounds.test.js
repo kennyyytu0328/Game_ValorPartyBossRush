@@ -44,6 +44,27 @@ describe('音色表', () => {
   it.each(Object.entries(SOUNDS))('每個音色都通過 soundErrors:%s', (_name, sound) => {
     expect(soundErrors(sound)).toEqual([]);
   });
+  it('大招、連攜、魔王大動作會壓低音樂', () => {
+    const big = Object.keys(SOUNDS).filter((n) => n.startsWith('ult')).concat(['comboBoom', 'comboSlash', 'bossBoom', 'bossRoar', 'bossHorn']);
+    for (const name of big) expect(SOUNDS[name].duck, name).toBe(true);
+    for (const name of ['hit', 'hitCrit', 'hurt', 'uiTap', 'windup', 'heal', 'shield', 'preview']) expect(SOUNDS[name].duck, name).toBeFalsy();
+  });
+  it('普攻類殘響很少,大招類有殘響', () => {
+    const maxSend = (name) => Math.max(...SOUNDS[name].layers.map((l) => l.send ?? 0));
+    for (const name of ['hit', 'hitCrit', 'hurt', 'uiTap', 'windup']) expect(maxSend(name), name).toBeLessThanOrEqual(0.15);
+    const wet = Object.keys(SOUNDS).filter((n) => n.startsWith('ult') || n.startsWith('combo'))
+      .concat(['bossBoom', 'bossRoar', 'bossHorn', 'heal', 'shield']);
+    for (const name of wet) {
+      expect(maxSend(name), name).toBeGreaterThanOrEqual(0.3);
+      expect(maxSend(name), name).toBeLessThanOrEqual(0.6);
+    }
+  });
+  it('魔王咆哮與號角是銅管音色(多聲部鋸齒波 + 濾波)', () => {
+    for (const name of ['bossRoar', 'bossHorn']) {
+      const brassy = SOUNDS[name].layers.filter((l) => l.kind === 'tone' && l.wave === 'sawtooth' && (l.unison ?? 1) >= 2 && l.filter === 'lowpass');
+      expect(brassy.length, name).toBeGreaterThan(0);
+    }
+  });
   it('preview 的第一個 layer 是 tone', () => { expect(SOUNDS.preview.layers[0].kind).toBe('tone'); });
   it('ultMeteor 的聲音在畫面消失(0.85 秒)前結束', () => {
     expect(length(SOUNDS.ultMeteor)).toBeLessThanOrEqual(0.85);
