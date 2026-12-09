@@ -1,8 +1,9 @@
-// 預排式音序器:每 25 ms 醒來一次,把未來 0.12 秒內要響的音用音訊時鐘排好。
+// 預排式音序器:每 25 ms 醒來一次,把未來 0.25 秒內要響的音用音訊時鐘排好。
 // 主執行緒忙的時候音樂不會卡;時鐘跳太遠(分頁回來)就從「現在」重新對齊,不補播。
 
 const TICK_MS = 25;
-const LOOKAHEAD_SEC = 0.12;
+// 手機上主執行緒偶爾卡 100–200 ms(載入特效、GC),預排 0.25 秒才不會掉音
+const LOOKAHEAD_SEC = 0.25;
 const START_DELAY_SEC = 0.05;
 const STEPS_PER_BAR = 16;
 const SECONDS_PER_MINUTE = 60;
@@ -116,6 +117,8 @@ export function createSequencer({ audio, instruments, timers = globalThis }) {
     resume() {
       if (!state || !state.paused) return;
       state.paused = false;
+      // 從這個小節的開頭重來:鋪底、合唱、低鳴這類持續音只在小節開頭觸發
+      state.step = 0;
       state.realign = true;
       startTimer();
     },

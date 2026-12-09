@@ -60,6 +60,7 @@ export function createAudio({
   let failed = false;
   let resuming = false;
   let hiddenSuspended = false;
+  let duckUntil = 0;
   // 瀏覽器允許自動播放時,音訊裝置可能一建立就在執行;第一次手勢(unlock)之前仍然保持安靜
   let gestured = false;
 
@@ -128,9 +129,11 @@ export function createAudio({
   function duckMusic(sound) {
     const t = ctx.currentTime;
     const gain = graph.duck.gain;
+    // 疊在一起的 duck 音效:等最後結束的那個播完,音樂才回來
+    duckUntil = Math.max(duckUntil, t + rawLength(sound));
     gain.cancelScheduledValues(t);
     gain.setTargetAtTime(DUCK_GAIN, t, DUCK_ATTACK_SEC / TIME_CONSTANTS_TO_SETTLE);
-    gain.setTargetAtTime(1, t + rawLength(sound), DUCK_RELEASE_SEC / TIME_CONSTANTS_TO_SETTLE);
+    gain.setTargetAtTime(1, duckUntil, DUCK_RELEASE_SEC / TIME_CONSTANTS_TO_SETTLE);
   }
 
   function startSfx(sound, rate) {
@@ -218,6 +221,7 @@ export function createAudio({
     ctx = null;
     graph = null;
     noise = null;
+    duckUntil = 0;
   }
 
   return {

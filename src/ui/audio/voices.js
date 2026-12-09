@@ -37,7 +37,8 @@ function sweepFilter(ctx, type, cutoff, q, start, end, rate) {
   filter.type = type;
   if (q !== undefined) filter.Q.value = q;
   filter.frequency.setValueAtTime(cutoff[0] * rate, start);
-  filter.frequency.exponentialRampToValueAtTime(cutoff[1] * rate, end);
+  // 固定的 cutoff 不排滑動,少一段每個取樣都要重算的自動化
+  if (cutoff[1] !== cutoff[0]) filter.frequency.exponentialRampToValueAtTime(cutoff[1] * rate, end);
   return filter;
 }
 

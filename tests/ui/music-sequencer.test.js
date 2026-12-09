@@ -44,7 +44,8 @@ describe('createSequencer', () => {
     const t = setup();
     t.seq.play(makeTrack(), 'ch');
     t.ticksTo(0.4);
-    expect(t.ats()).toEqual([0.05, 0.175, 0.3, 0.425]);
+    expect(t.ats().slice(0, 4)).toEqual([0.05, 0.175, 0.3, 0.425]);
+    expect(new Set(t.ats()).size).toBe(t.ats().length);
     expect(t.audio.schedule.mock.calls[0][1].channel).toBe('ch');
   });
   it('音高 = rootHz × 2^(semi/12),和弦陣列排多個音', () => {
@@ -125,7 +126,7 @@ describe('createSequencer', () => {
     const t = setup();
     const track = makeTrack({ bars: [{ lead: everyStep(0) }, { lead: everyStep(12) }] });
     t.seq.play(track, 'ch');
-    t.ticksTo(1.9);
+    t.ticksTo(1.7);
     t.seq.pause();
     expect(t.hasTimer()).toBe(false);
     const count = t.audio.schedule.mock.calls.length;
@@ -135,6 +136,27 @@ describe('createSequencer', () => {
     expect(next[1].at).toBeCloseTo(50.05, 6);
     expect(count).toBe(16);
     expect(next[0].layers[0].freq[0]).toBe(440);
+  });
+  it('resume 從目前小節的開頭重來,持續音(鋪底)不會缺', () => {
+    const t = setup();
+    const track = makeTrack({
+      layers: { lead: { instrument: 'pluck', gain: 1, tier: 'base' }, pad: { instrument: 'pad', gain: 1, tier: 'base' } },
+      bars: [{ lead: everyStep(0), pad: [{ step: 0, semi: 7, len: 16 }] }],
+    });
+    t.seq.play(track, 'ch');
+    t.ticksTo(1);
+    t.seq.pause();
+    const count = t.audio.schedule.mock.calls.length;
+    t.setTime(20);
+    t.seq.resume();
+    const sustainedAfter = t.audio.schedule.mock.calls.slice(count).filter((c) => c[1].sustained);
+    expect(sustainedAfter).toHaveLength(1);
+    expect(sustainedAfter[0][1].at).toBeCloseTo(20.05, 6);
+  });
+  it('預排時間至少 0.25 秒,手機主執行緒卡一下也不掉音', () => {
+    const t = setup();
+    t.seq.play(makeTrack(), 'ch');
+    expect(t.ats()).toEqual([0.05, 0.175]);
   });
   it('stop 清掉計時器', () => {
     const t = setup();

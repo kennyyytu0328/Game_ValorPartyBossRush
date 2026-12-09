@@ -6,6 +6,7 @@ const tone = (dur, gain = 0.3) => ({ kind: 'tone', wave: 'sine', freq: [440, 440
 const SOUNDS = {
   big: { duck: true, layers: [tone(0.4), { ...tone(0.5), at: 0.3 }] },
   small: { layers: [tone(0.1)] },
+  short: { duck: true, layers: [tone(0.1)] },
 };
 const NOTE = { layers: [tone(0.3)] };
 
@@ -38,6 +39,15 @@ describe('壓低音樂', () => {
     expect(calls[0][1]).toBe(2);
     expect(calls[1][0]).toBe(1);
     expect(calls[1][1]).toBeCloseTo(2.8, 5);
+  });
+  it('長的 duck 音效中途再來一個短的,音樂等長的播完才回來', () => {
+    const { audio, ctx } = setup();
+    ctx.currentTime = 2;
+    audio.play('big');
+    ctx.currentTime = 2.1;
+    audio.play('short');
+    const releases = graphNodes(ctx).duck.gain.setTargetAtTime.mock.calls.filter((c) => c[0] === 1);
+    expect(releases.at(-1)[1]).toBeCloseTo(2.8, 5);
   });
   it('一般音效不壓音樂', () => {
     const { audio, ctx } = setup();

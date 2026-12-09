@@ -46,6 +46,12 @@ describe('startLayers', () => {
     expect(filter.Q.value).toBe(2);
     expect(filter.connectedTo).toContain(newGains[0]);
   });
+  it('cutoff 前後一樣時不排頻率滑動', () => {
+    const { ctx } = run([tone({ filter: 'bandpass', cutoff: [700, 700] })]);
+    const [filter] = ctx.created.filters;
+    expect(filter.frequency.setValueAtTime).toHaveBeenCalledWith(700, 2);
+    expect(filter.frequency.exponentialRampToValueAtTime).not.toHaveBeenCalled();
+  });
   it('attack 與 release 改變包絡', () => {
     const { newGains } = run([tone({ attack: 0.2, release: 0.3 })]);
     const env = newGains[0].gain;
