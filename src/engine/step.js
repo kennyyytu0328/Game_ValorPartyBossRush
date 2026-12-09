@@ -106,7 +106,7 @@ function tickAutoAttack(work, unit, dt, events, pickTarget) {
     cause: unit.kind === 'minion' ? 'minion' : 'attack',
   });
   events.push(...result.events);
-  if (unit.kind === 'hero') events.push(...onHeroAttack(work, unit, target, result.amount));
+  if (unit.kind === 'hero') events.push(...onHeroAttack(work, unit, target, result.amount, result.plainAmount));
 }
 
 // 3. 魔王:招式觸發與讀條,之後才普攻(讀條中不普攻)

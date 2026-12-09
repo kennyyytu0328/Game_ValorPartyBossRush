@@ -117,7 +117,9 @@ function finishBattle(app, boss, state, coopMode = null) {
     app.coop.hostSendBattleEnd({ snap: serializeState(state), result, stars, bossId: boss.id });
   }
   const advice = result.outcome === 'win' ? null
-    : getFailureAdvice(result, boss, result.partyIds.map((id) => HERO_BY_ID[id]), { formationsUnlocked: formationsUnlocked(app.state.save) });
+    : getFailureAdvice(result, boss, result.partyIds.map((id) => HERO_BY_ID[id]), {
+      formationsUnlocked: formationsUnlocked(app.state.save), formationId: state.formationId,
+    });
   app.navigate('result', {
     bossId: boss.id, result, stars, summary, advice, coopMode,
   });

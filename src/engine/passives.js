@@ -41,8 +41,8 @@ export function attackSpeed(unit) {
   return BASE_ATTACK_SPEED * (1 - statusValue(unit, 'slow')) * (1 + statusValue(unit, 'haste')) * stacking;
 }
 
-// 英雄每次普攻後呼叫(會修改 hero.stacks);dealt 是這次普攻的傷害
-export function onHeroAttack(work, hero, target, dealt) {
+// 英雄每次普攻後呼叫(會修改 hero.stacks);dealt 是這次普攻的傷害,plainDealt 是不套陣形時的傷害
+export function onHeroAttack(work, hero, target, dealt, plainDealt = dealt) {
   const p = passiveOf(hero);
   if (!p) return [];
   if (p.type === 'stackingHaste') {
@@ -50,7 +50,9 @@ export function onHeroAttack(work, hero, target, dealt) {
     return [];
   }
   if (p.type === 'lifesteal') {
-    return applyHeal(work, { sourceId: hero.id, targetId: hero.id, amount: Math.round(dealt * p.ratio) });
+    return applyHeal(work, {
+      sourceId: hero.id, targetId: hero.id, amount: Math.round(dealt * p.ratio), plainAmount: Math.round(plainDealt * p.ratio),
+    });
   }
   if (p.type === 'healOnAttack') {
     const ally = getLowestAlly(work);

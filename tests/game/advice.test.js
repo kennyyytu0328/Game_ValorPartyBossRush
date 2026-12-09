@@ -69,6 +69,14 @@ describe('getFailureAdvice formation line', () => {
     expect(getFailureAdvice(late({ deaths: [death(20, 'attack')] }), phased, defs('shield-knight'), opts)).not.toContain(LINE);
     expect(getFailureAdvice({ ...late(), phase2Time: null }, phased, defs('shield-knight'), opts)).not.toContain(LINE);
   });
+  it('is skipped when the current formation already defends or heals more', () => {
+    for (const formationId of ['iron-wall', 'renewal']) {
+      expect(getFailureAdvice(late(), phased, defs('shield-knight'), { ...opts, formationId })).not.toContain(LINE);
+    }
+    for (const formationId of ['assault', 'balanced']) {
+      expect(getFailureAdvice(late(), phased, defs('shield-knight'), { ...opts, formationId })).toContain(LINE);
+    }
+  });
   it('never names a formation', () => {
     const text = getFailureAdvice(late(), phased, defs('shield-knight'), opts);
     for (const f of FORMATIONS) expect(text).not.toContain(f.name);

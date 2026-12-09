@@ -23,7 +23,10 @@ function damageEffect(work, source, targets, effect, cause) {
       events.push(...result.events);
       if (effect.lifesteal) {
         events.push(...applyHeal(work, {
-          sourceId: source.id, targetId: source.id, amount: Math.round(result.amount * effect.lifesteal),
+          sourceId: source.id,
+          targetId: source.id,
+          amount: Math.round(result.amount * effect.lifesteal),
+          plainAmount: Math.round(result.plainAmount * effect.lifesteal),
         }));
       }
     }

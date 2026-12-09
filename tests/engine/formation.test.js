@@ -216,3 +216,20 @@ describe('setFormation command', () => {
     expect(later.state.log.formation[0].damageBonus).toBe(0);
   });
 });
+
+describe('lifesteal and the formation ledger', () => {
+  const lifestealHero = () => heroDef({ passive: { type: 'lifesteal', ratio: 0.5 } });
+  const firstAttackHeal = (formationId) => {
+    const state = build({ formationId, hero: lifestealHero(), boss: bossDef({ base: { atk: 0 } }) });
+    const wounded = { ...state, heroes: state.heroes.map((h) => ({ ...h, hp: 100 })) };
+    const { state: after, events } = run(wounded, 2.2);
+    const heal = events.filter((e) => e.type === 'heal').reduce((sum, e) => sum + e.amount, 0);
+    return { heal, segment: after.log.formation[0] };
+  };
+  it.each(['assault', 'renewal'])('%s records lifesteal against the heal a no-formation hit would give', (formationId) => {
+    const plain = firstAttackHeal('balanced').heal;
+    const { heal, segment } = firstAttackHeal(formationId);
+    expect(plain).toBeGreaterThan(0);
+    expect(segment.healingBonus - segment.healingLost).toBe(heal - plain);
+  });
+});

@@ -74,14 +74,15 @@ export function applyDamage(state, spec) {
   return events;
 }
 
-// 治療不超過 maxHp;實際補量計入 log.healingDone,補不到血就不產生事件
-export function applyHeal(state, { sourceId, targetId, amount }) {
+// 治療不超過 maxHp;實際補量計入 log.healingDone,補不到血就不產生事件。
+// plainAmount 是不套陣形時的補量(吸血依未加成的傷害算),陣形記帳以它為基準
+export function applyHeal(state, { sourceId, targetId, amount, plainAmount = amount }) {
   const target = findUnit(state, targetId);
   if (!target || !target.alive) return [];
   const room = target.maxHp - target.hp;
   const received = target.side === 'hero' ? Math.round(amount * formationMods(state).healingTaken) : amount;
   const healed = Math.min(received, room);
-  if (target.side === 'hero') recordDelta(state, healed, Math.min(amount, room), 'healingBonus', 'healingLost');
+  if (target.side === 'hero') recordDelta(state, healed, Math.min(plainAmount, room), 'healingBonus', 'healingLost');
   if (healed <= 0) return [];
   target.hp += healed;
   if (target.side === 'hero') {
@@ -147,7 +148,7 @@ function isHeroDealer(work, source, sourceIdOverride) {
 }
 
 // 套用陣形倍率並記帳:傷害類差額都以同樣的四捨五入與免疫規則算出
-function formationDamage(work, { dealerIsHero, target, params, immune }) {
+function formationDamageParts(work, { dealerIsHero, target, params, immune }) {
   const mods = formationMods(work);
   const plain = computeDamage(params);
   const withMult = (mult, base) => (mult === NEUTRAL ? base : computeDamage({ ...params, multipliers: [...params.multipliers, mult] }));
@@ -159,7 +160,7 @@ function formationDamage(work, { dealerIsHero, target, params, immune }) {
     recordDelta(work, dealt, plain, 'damageBonus', 'damageLost');
     if (dealt > taken) recordFormation(work, 'damageBlocked', dealt - taken);
   }
-  return taken;
+  return { taken, plain };
 }
 
 // 完整的傷害結算:各層倍率相乘、最後四捨五入一次。source 可省略(持續傷害)
@@ -167,7 +168,7 @@ export function dealDamage(work, { source = null, target, atk, power, damageType
   if (!target.alive) return { events: [], amount: 0 };
   const out = outgoing(work, source, target);
   const immune = isImmune(target, damageType);
-  const amount = formationDamage(work, {
+  const { taken: amount, plain } = formationDamageParts(work, {
     dealerIsHero: isHeroDealer(work, source, sourceIdOverride),
     target,
     immune,
@@ -183,5 +184,5 @@ export function dealDamage(work, { source = null, target, atk, power, damageType
     sourceId: source?.id ?? sourceIdOverride ?? undefined, targetId: target.id, amount: dealt, damageType, cause, crit: out.crit, immune,
   });
   events.push(...reflectedDamage(work, { source, target, dealt, damageType }));
-  return { events, amount: dealt };
+  return { events, amount: dealt, plainAmount: immune ? 0 : plain };
 }

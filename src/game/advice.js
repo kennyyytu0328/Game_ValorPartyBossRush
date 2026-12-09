@@ -1,3 +1,4 @@
+import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
 import { RESPONSE_LABEL, SEAL_TARGET } from '../data/vocab.js';
 
 export const ADVICE_MINION_SECONDS = 30;
@@ -122,7 +123,14 @@ function diedAfterTransform(result, bossDef) {
   return (result.log?.deaths ?? []).some((d) => d.time > since);
 }
 
-export function getFailureAdvice(result, bossDef, partyDefs, { formationsUnlocked = false } = {}) {
+// 目前陣形已經是少受傷或多回血的,就不再建議「守一點」;看資料,不看 id
+function alreadyDefensive(formationId) {
+  const mods = FORMATION_BY_ID[formationId]?.mods ?? {};
+  return (mods.damageTaken ?? 1) < 1 || (mods.healingTaken ?? 1) > 1;
+}
+
+export function getFailureAdvice(result, bossDef, partyDefs, { formationsUnlocked = false, formationId = DEFAULT_FORMATION_ID } = {}) {
   const base = baseAdvice(result, bossDef, partyDefs);
-  return formationsUnlocked && diedAfterTransform(result, bossDef) ? `${base} ${FORMATION_ADVICE}` : base;
+  const suggest = formationsUnlocked && !alreadyDefensive(formationId) && diedAfterTransform(result, bossDef);
+  return suggest ? `${base} ${FORMATION_ADVICE}` : base;
 }
