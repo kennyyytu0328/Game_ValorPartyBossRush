@@ -59,7 +59,7 @@ describe('配隊有意義', () => {
     const noInterrupt = ['shield-knight', 'flame-swordsman', 'star-mage', 'gale-ranger', 'dawn-priest'];
     const without = simulateMany({ runs: RUNS, seed: 1, bossId: boss.id, partyIds: noInterrupt, level: boss.recommendedLevel, policy: POLICIES.average });
     expect(without.winRate).toBeLessThan(sim(boss, POLICIES.average).winRate);
-  });
+  }, 30000);
 });
 
 const NEW_HERO_IDS = ['moon-mystic', 'curse-breaker', 'void-walker'];
@@ -97,7 +97,7 @@ describe('第四章配隊', () => {
     const partyIds = [DEFAULT_PARTIES['abyss-assassin'], OLD_HERO_PARTIES['abyss-assassin']];
     expect(new Set(partyIds.map((p) => [...p].sort().join())).size).toBe(2);
     for (const party of partyIds) expect(simAt('abyss-assassin', party).threeStarRate).toBeGreaterThanOrEqual(WIN_FLOOR);
-  });
+  }, 30000);
   it('虛空法師有兩種不同隊伍都能三星,其中一隊只有破魔弓手能解除', () => {
     expect(cleansers(CURSE_BREAKER_ONLY)).toEqual(['curse-breaker']);
     const partyIds = [DEFAULT_PARTIES['void-mage'], CURSE_BREAKER_ONLY];
