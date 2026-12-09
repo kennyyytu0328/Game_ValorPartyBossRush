@@ -29,6 +29,9 @@ export const BOSS_THEME = {
   'temple-warden': { floor: 0x4a4636, ring: 0xf2c94c },
   'storm-hawk-knight': { floor: 0x2e4a66, ring: 0x7fd4f0 },
   'fallen-angel': { floor: 0x3a3060, ring: 0xffe28a },
+  'coral-crab': { floor: 0x1c4a52, ring: 0xff8fa0 },
+  'abyss-siren': { floor: 0x1a3e56, ring: 0x5ae0ff },
+  'abyss-leviathan': { floor: 0x0e2c44, ring: 0x6ab8ff },
 };
 
 export function bossTheme(bossId) {

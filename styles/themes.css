@@ -104,6 +104,26 @@
   --battle-bg-bottom: #090b10;
 }
 
+/* Chapter 6, Sunken Ruins: coral pink on deep teal water */
+.screen[data-chapter="6"],
+.chapter-tab[data-chapter="6"] {
+  --color-bg: #14191b;
+  --color-surface: #1d2427;
+  --color-surface-raised: #293236;
+  --color-border: #c0707c;
+  --color-text-dim: #f0cdd2;
+  --theme-accent: #ff8fa0;
+  --theme-accent-hi: #ffb4c0;
+  --theme-accent-lo: #e8607a;
+  --theme-ink: #2e0a14;
+  --theme-rgb: 255, 143, 160;
+  --well-rgb: 7, 12, 14;
+  --card-a: rgba(41, 50, 54, 0.92);
+  --card-b: rgba(20, 25, 27, 0.96);
+  --battle-bg-top: #1d2427;
+  --battle-bg-bottom: #070c0e;
+}
+
 /* Page backdrop follows the chapter on screen. Kept as separate rules: a browser without :has() drops only these. */
 body:has(.screen[data-chapter="1"]) {
   --page-top: #2a5248;
@@ -133,6 +153,12 @@ body:has(.screen[data-chapter="5"]) {
   --page-top: #6a5a34;
   --page-mid: #2c2618;
   --page-bottom: #14100a;
+}
+
+body:has(.screen[data-chapter="6"]) {
+  --page-top: #3a5558;
+  --page-mid: #1a2a2d;
+  --page-bottom: #0c1315;
 }
 
 /* Tabs sit on the neutral panel; their chapter border and accent keep the row readable as a legend. */

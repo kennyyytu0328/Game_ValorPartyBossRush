@@ -48,6 +48,9 @@ const BILLOW_COUNT = 22;
 const BILLOW_RADIUS = { min: 44, spread: 60 };
 const BILLOW_ALPHA = { min: 0.35, spread: 0.4 };
 const BILLOW_REPEAT = 1.5;
+const SEA_SHADE = 0.55;
+const SEA_LIGHT = 0.5;
+const SEA_SPARKLE_COUNT = 60;
 
 // How a recipe scene's liquid is drawn and lit, named by a liquid row's `style` (absent means 'default'). 'lava' is
 // glowing molten rock: opaque, matte, a warm highlight instead of a white one, no sparkles, and a hotter shore.
@@ -71,6 +74,11 @@ export const LIQUID_STYLES = Object.freeze({
   }),
   cloudSea: Object.freeze({
     shade: CLOUD_SHADE, light: CLOUD_LIGHT, sparkle: true, sparkleCount: CLOUD_SPARKLE_COUNT, roughness: 0.7, metalness: 0, opacity: 0.96, shoreGlow: 0.1, scorched: false, frosted: false, pattern: 'billows',
+  }),
+  // 'seaWater' is the sunken ruins' sea: deep and dim, drifting ribbons, a scatter of caustic glints and a soft aqua
+  // rim; glossy and nearly opaque so it reads as a pool of water over the sandy floor.
+  seaWater: Object.freeze({
+    shade: SEA_SHADE, light: SEA_LIGHT, sparkle: true, sparkleCount: SEA_SPARKLE_COUNT, roughness: 0.12, metalness: 0.15, opacity: 0.95, shoreGlow: 0.2, scorched: false, frosted: false,
   }),
 });
 

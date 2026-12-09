@@ -1,12 +1,16 @@
 // Data-driven look of every boss, minion and chapter map. Adding content means adding rows here.
 // A missing record throws: there is deliberately no fallback to another chapter's or boss's look.
 import { STREAM_ARC } from './stream-arc.js';
+import {
+  CRAB_POND, LEVIATHAN_POND, SIREN_POND, crabProps, leviathanProps, seaMapProps, seaWater, sirenProps,
+} from './appearance-ch6.js';
 
 const PROJ_DEFAULT = 0xff7043;
 const PROJ_SPORE = 0x52ffc8;
 const PROJ_FROST = 0x7dd3fc;
 const PROJ_VOID = 0xd946ef;
 const PROJ_SKY = 0xffe28a;
+const PROJ_SEA = 0x7ee8fa;
 
 // Placement rules every prop spot obeys: nothing closer to the arena centre than PROP_KEEP_OUT, and nothing
 // in front of the party (z > FRONT_LINE) unless it stands at least FRONT_SIDE_MIN to the side. The camera
@@ -454,6 +458,9 @@ export const BOSS_LOOK = {
   'temple-warden': bossRecord('temple-warden', false, PROJ_DEFAULT, cloudSea([-9.6, -6.6]), wardenProps()),
   'storm-hawk-knight': bossRecord('storm-hawk-knight', false, PROJ_DEFAULT, cloudSea([10.4, -4.2]), hawkProps()),
   'fallen-angel': bossRecord('fallen-angel', true, PROJ_SKY, cloudSea([8.8, -8.0]), angelProps()),
+  'coral-crab': bossRecord('coral-crab', false, PROJ_DEFAULT, seaWater(CRAB_POND), crabProps()),
+  'abyss-siren': bossRecord('abyss-siren', true, PROJ_SEA, seaWater(SIREN_POND), sirenProps()),
+  'abyss-leviathan': bossRecord('abyss-leviathan', false, PROJ_DEFAULT, seaWater(LEVIATHAN_POND), leviathanProps()),
 };
 
 export const MINION_LOOK = {
@@ -461,6 +468,7 @@ export const MINION_LOOK = {
   'ember-imp': { model: 'ember-imp', ranged: true, projColor: PROJ_DEFAULT },
   'frost-wisp': { model: 'frost-wisp', ranged: true, projColor: PROJ_FROST },
   'storm-hawk': { model: 'storm-hawk', ranged: false, projColor: PROJ_DEFAULT },
+  'piranha-swarm': { model: 'piranha-swarm', ranged: false, projColor: PROJ_DEFAULT },
 };
 
 // Chapter maps: three pedestals at x -6.2, 0 and 6.2 on the ground of one scene (`recipe` names it: its recipe, painted
@@ -556,6 +564,14 @@ export const CHAPTER_LOOK = {
       skyMotif: 'cloud-sea',
       particleColor: 0xfff2c0,
       props: templeMapProps(),
+    },
+  },
+  6: {
+    map: {
+      recipe: 'abyss-leviathan',
+      skyMotif: 'deep-water',
+      particleColor: 0xbff6ff,
+      props: seaMapProps(),
     },
   },
 };

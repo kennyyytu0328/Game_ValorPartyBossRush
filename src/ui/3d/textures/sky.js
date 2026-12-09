@@ -118,6 +118,28 @@ function cloudSea(ctx, rand) {
   }
 }
 
+// Deep water seen from below: slanting shafts of pale light from the surface and a scatter of rising bubbles.
+const SHAFT_COUNT = 7;
+const BUBBLE_COUNT = 70;
+
+function deepWater(ctx, rand) {
+  for (let i = 0; i < SHAFT_COUNT; i += 1) {
+    const x = SKY_SIZE * (0.05 + (i / SHAFT_COUNT) * 0.9) + rand() * 30;
+    const g = ctx.createLinearGradient(x, 0, x + 80, SKY_SIZE * 0.8);
+    g.addColorStop(0, 'rgba(160,240,235,0.26)');
+    g.addColorStop(1, 'rgba(160,240,235,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + 26 + rand() * 30, 0);
+    ctx.lineTo(x + 130 + rand() * 40, SKY_SIZE * 0.8);
+    ctx.lineTo(x + 60, SKY_SIZE * 0.8);
+    ctx.closePath();
+    ctx.fill();
+  }
+  stars(ctx, rand, BUBBLE_COUNT, SKY_SIZE * 0.85, 0.5);
+}
+
 function nebula(ctx, rand) {
   const tints = ['rgba(120,90,255,0.22)', 'rgba(60,190,255,0.18)', 'rgba(255,100,170,0.14)'];
   for (let i = 0; i < 14; i += 1) {
@@ -138,6 +160,7 @@ const MOTIF_PAINTERS = {
   aurora,
   nebula,
   'cloud-sea': cloudSea,
+  'deep-water': deepWater,
   stars: starfield,
 };
 

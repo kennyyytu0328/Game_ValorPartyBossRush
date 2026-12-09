@@ -71,6 +71,15 @@ const SLAB_LAYOUTS = Object.freeze({
       { r0: 0.36, r1: 0.43, n: 24, wobble: 0.006, skip: 0.28 },
     ],
   },
+  // Sunken flagstones: broken rings half buried in silt, so many are missing and the edges wander.
+  reef: {
+    rings: [
+      { r0: 0.05, r1: 0.125, n: 8, core: true },
+      { r0: 0.135, r1: 0.21, n: 12, core: true, skip: 0.15 },
+      { r0: 0.275, r1: 0.345, n: 18, wobble: 0.012, skip: 0.3 },
+      { r0: 0.355, r1: 0.425, n: 26, wobble: 0.016, skip: 0.5 },
+    ],
+  },
   void: {
     rings: [
       { r0: 0.04, r1: 0.115, n: 8, core: true },

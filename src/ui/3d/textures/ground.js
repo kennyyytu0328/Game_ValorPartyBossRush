@@ -26,6 +26,9 @@ export const GROUND_THEMES = {
   'temple-warden': { seed: 1313, slabSeed: 4313, layout: 'temple' },
   'storm-hawk-knight': { seed: 1414, slabSeed: 4414, layout: 'temple' },
   'fallen-angel': { seed: 1515, slabSeed: 4515, layout: 'temple' },
+  'coral-crab': { seed: 1616, slabSeed: 4616, layout: 'reef' },
+  'abyss-siren': { seed: 1717, slabSeed: 4717, layout: 'reef' },
+  'abyss-leviathan': { seed: 1818, slabSeed: 4818, layout: 'reef' },
 };
 
 function groundTheme(id) {

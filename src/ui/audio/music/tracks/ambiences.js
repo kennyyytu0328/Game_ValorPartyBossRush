@@ -14,4 +14,6 @@ export const AMBIENCES = {
   4: { layers: [layer('lowpass', 90, 3, 0.2, 0.04, 0.2), layer('bandpass', 220, 12, 0.06, 0.09, 0.1)] },
   // 天空神殿:高處的風
   5: { layers: [layer('bandpass', 1400, 1.2, 0.08, 0.08, 0.45), layer('bandpass', 3200, 10, 0.05, 0.12, 0.15)] },
+  // 深海遺跡:水下的低沉洋流與遠處的氣泡
+  6: { layers: [layer('lowpass', 220, 1.5, 0.16, 0.06, 0.4), layer('bandpass', 1800, 6, 0.04, 0.15, 0.3)] },
 };

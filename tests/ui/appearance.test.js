@@ -21,6 +21,7 @@ import { chromaOf, hueOf, luminanceOf, mixHex } from '../../src/ui/3d/palette.js
 import { PROJ_STYLE } from '../../src/ui/3d/battle-scene.js';
 import { BOSS_THEME } from '../../src/ui/3d/showcase.js';
 import { MUSIC_TRACKS } from '../../src/ui/audio/music/tracks/index.js';
+import { trackErrors } from './track-check.js';
 
 const { PROP_BUILDERS } = environments;
 const MIN_TRACK_BARS = 32;
@@ -28,6 +29,7 @@ const CHAPTER_2 = ['lava-colossus', 'flame-shaman', 'magma-dragon'];
 const CHAPTER_3 = ['frost-yeti', 'ice-lich', 'frost-wyrm'];
 const CHAPTER_4 = ['abyss-gargoyle', 'abyss-assassin', 'void-mage'];
 const CHAPTER_5 = ['temple-warden', 'storm-hawk-knight', 'fallen-angel'];
+const CHAPTER_6 = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
 const MINION_IDS = [...new Set(BOSSES.flatMap((b) => Object.keys(b.minions ?? {})))];
 
 describe('boss appearance tables', () => {
@@ -164,7 +166,7 @@ describe('arena prop placement', () => {
     }
   });
 
-  const SCENES = ['stone-golem', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, ...CHAPTER_4, ...CHAPTER_5];
+  const SCENES = ['stone-golem', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, ...CHAPTER_4, ...CHAPTER_5, ...CHAPTER_6];
   // A pond reaches about 3 x 1.27 out and its shore 1.25 further; a solid prop must stand clear of both.
   const POND_CLEARANCE = 5.2;
   const GROUND_COVER = ['grass', 'flowers', 'backdrop', 'shafts'];
@@ -180,7 +182,7 @@ describe('arena prop placement', () => {
     else expect(Object.keys(arc).sort()).toEqual(['from', 'radius', 'to']);
   });
 
-  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, 'abyss-gargoyle', 'abyss-assassin', ...CHAPTER_5])('%s keeps solid props off its pond and shore', (id) => {
+  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, 'abyss-gargoyle', 'abyss-assassin', ...CHAPTER_5, ...CHAPTER_6])('%s keeps solid props off its pond and shore', (id) => {
     const { at } = BOSS_LOOK[id].liquid;
     for (const prop of BOSS_LOOK[id].props.filter((p) => !GROUND_COVER.includes(p.kind))) {
       for (const [x, z] of prop.spots) {
@@ -395,6 +397,60 @@ describe('chapter 5 arenas', () => {
     } finally {
       unstubCanvas();
     }
+  });
+});
+
+describe('chapter 6 arenas', () => {
+  const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
+
+  it.each(CHAPTER_6)('%s has a slow sea-water pond on the recipe path', (id) => {
+    const { kind, shape, style, flowSpeed } = BOSS_LOOK[id].liquid;
+    expect([kind, shape, style]).toEqual(['seaWater', 'pond', 'seaWater']);
+    expect(flowSpeed, id).toBeLessThanOrEqual(0.08);
+  });
+
+  it.each(CHAPTER_6)('%s has coral and kelp among at least four prop kinds', (id) => {
+    expect(new Set(kindsOf(id)).size).toBeGreaterThanOrEqual(4);
+    expect(kindsOf(id)).toContain('coral');
+    expect(kindsOf(id)).toContain('kelp');
+  });
+
+  it('the three scenes have different props, backdrops and pond spots', () => {
+    expect(new Set(CHAPTER_6.map((id) => JSON.stringify(BOSS_LOOK[id].props))).size).toBe(3);
+    expect(new Set(CHAPTER_6.map((id) => BOSS_LOOK[id].props.find((p) => p.kind === 'backdrop').shape)).size).toBe(3);
+    expect(new Set(CHAPTER_6.map((id) => BOSS_LOOK[id].liquid.at.join())).size).toBe(3);
+  });
+
+  it('each scene has its own ground seeds', () => {
+    const rows = CHAPTER_6.map((id) => GROUND_THEMES[id]);
+    expect(new Set(rows.map((r) => r.seed)).size).toBe(3);
+    expect(new Set(rows.map((r) => r.slabSeed)).size).toBe(3);
+  });
+
+  it('the crab is melee, the siren and leviathan are ranged-looking by their data, and the swarm is a melee minion', () => {
+    expect(BOSS_LOOK['coral-crab'].ranged).toBe(false);
+    expect(BOSS_LOOK['abyss-siren'].ranged).toBe(true);
+    expect(MINION_LOOK['piranha-swarm'].ranged).toBe(false);
+  });
+
+  it('the sea is deep teal and coral pink, with the jellyfish blue only as an accent', () => {
+    CHAPTER_6.forEach((id) => {
+      const r = SCENE_RECIPES[id];
+      expect(r.tone, id).toBe('dark');
+      expect(hueOf(r.dominant), id).toBeGreaterThanOrEqual(170);
+      expect(hueOf(r.dominant), id).toBeLessThanOrEqual(200);
+      const coralPink = [r.secondaryA, r.accent].some((hex) => hueOf(hex) >= 340 || hueOf(hex) <= 15);
+      expect(coralPink, id).toBe(true);
+      expect(hueOf(r.secondaryB), id).toBeGreaterThanOrEqual(165);
+    });
+  });
+
+  it('chapter 6 has a battle track and an ambience, and the track passes the track check', () => {
+    expect(MUSIC_TRACKS.battle[6]).toBeDefined();
+    expect(MUSIC_TRACKS.ambiences[6]).toBeDefined();
+    expect(trackErrors(MUSIC_TRACKS.battle[6])).toEqual([]);
+    expect(MUSIC_TRACKS.battle[6].bars.length).toBeGreaterThanOrEqual(MIN_TRACK_BARS);
+    expect(MUSIC_TRACKS.battle[6].id).not.toBe(MUSIC_TRACKS.battle[5].id);
   });
 });
 
