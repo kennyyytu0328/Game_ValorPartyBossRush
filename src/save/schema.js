@@ -4,6 +4,7 @@ import { CHAPTER_LEVEL_CAPS, SKILL_MAX_LEVEL } from '../data/progression.js';
 import { xpToNext } from '../game/progression.js';
 import { PARTY_SIZE } from '../game/party.js';
 import { FORMATION_BY_ID, DEFAULT_FORMATION_ID } from '../data/formations.js';
+import { COMBO_BY_ID } from '../data/combos.js';
 
 export const SAVE_VERSION = 1;
 const START_LEVEL = 1;
@@ -43,6 +44,7 @@ export function createNewSave(now) {
     lastParty: null,
     unlockedFormations: [],
     lastFormation: DEFAULT_FORMATION_ID,
+    unlockedCombos: [],
     settings: { speed: DEFAULT_SPEED, autoCast: false, sound: DEFAULT_SOUND, music: DEFAULT_SOUND, strongFx: DEFAULT_STRONG_FX },
   };
 }
@@ -112,6 +114,31 @@ function sanitizeUnlockedFormations(raw) {
   return [...new Set(known)];
 }
 
+function sanitizeUnlockedCombos(raw) {
+  if (!Array.isArray(raw)) return [];
+  const known = raw.filter((id) => typeof id === 'string' && Object.hasOwn(COMBO_BY_ID, id) && COMBO_BY_ID[id].requiresUnlock === true);
+  return [...new Set(known)];
+}
+
+const union = (list, extra) => [...new Set([...list, ...extra])];
+
+// 依通關紀錄補回首通獎勵(英雄、功能、陣形、守護連攜)。只加不減;回傳新物件
+export function rederiveUnlocks(save) {
+  const heroes = { ...save.heroes };
+  const features = { ...save.features };
+  let unlockedFormations = [...(save.unlockedFormations ?? [])];
+  let unlockedCombos = [...(save.unlockedCombos ?? [])];
+  for (const boss of BOSSES) {
+    if (!save.bosses[boss.id]?.cleared) continue;
+    const { unlockHero, unlockFeature, unlockFormations = [], unlockCombos = [] } = boss.rewards;
+    if (unlockHero && heroes[unlockHero]) heroes[unlockHero] = { ...heroes[unlockHero], unlocked: true };
+    if (unlockFeature) features[unlockFeature] = true;
+    unlockedFormations = union(unlockedFormations, unlockFormations);
+    unlockedCombos = union(unlockedCombos, unlockCombos);
+  }
+  return { ...save, heroes, features, unlockedFormations, unlockedCombos };
+}
+
 function sanitizeLastFormation(raw, unlocked) {
   return typeof raw === 'string' && unlocked.includes(raw) ? raw : DEFAULT_FORMATION_ID;
 }
@@ -154,7 +181,8 @@ export function sanitizeSave(raw, now) {
     lastParty: sanitizeParty(field(raw, 'lastParty'), Object.keys(base.heroes)),
     unlockedFormations,
     lastFormation: sanitizeLastFormation(field(raw, 'lastFormation'), unlockedFormations),
+    unlockedCombos: sanitizeUnlockedCombos(field(raw, 'unlockedCombos')),
     settings: sanitizeSettings(field(raw, 'settings'), base.settings),
   };
-  return { ok: true, save };
+  return { ok: true, save: rederiveUnlocks(save) };
 }

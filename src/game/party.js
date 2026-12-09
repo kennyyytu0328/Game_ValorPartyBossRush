@@ -82,5 +82,6 @@ export function buildBattleConfig({
   });
   return {
     seed, heroes, boss: BOSS_BY_ID[bossId], formationId: resolveFormationId(save, formationId),
+    unlockedCombos: [...(save.unlockedCombos ?? [])],
   };
 }

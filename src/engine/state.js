@@ -79,7 +79,7 @@ function initialLog(heroList, formationId) {
 }
 
 export function createBattle({
-  seed, heroes, boss, formationId = DEFAULT_FORMATION_ID,
+  seed, heroes, boss, formationId = DEFAULT_FORMATION_ID, unlockedCombos = [],
 }) {
   const heroUnits = heroes.map(createHero);
   return {
@@ -97,6 +97,7 @@ export function createBattle({
     log: initialLog(heroUnits, formationId),
     formationId,
     formationSwitched: false,
+    unlockedCombos: [...unlockedCombos],
     outcome: null,
   };
 }

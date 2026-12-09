@@ -493,3 +493,38 @@ describe('net/coop session', () => {
     host.leave();
   });
 });
+
+describe('co-op 的守護連攜鎖', async () => {
+  const { step } = await import('../../src/engine/step.js');
+  const { FIXTURE_COMBO_ID, installFixtureCombo } = await import('../combo-fixture.js');
+  it('隊友送來鎖住的連攜:房主引擎忽略,不耗冷卻;解鎖後同一個指令可以施放', async () => {
+    const remove = installFixtureCombo();
+    try {
+      const MockPeer = createMockPeerNetwork();
+      const host = createCoopSession({ PeerClass: MockPeer });
+      const guest = createCoopSession({ PeerClass: MockPeer });
+      const partyIds = ['shield-knight', 'dawn-priest', 'star-mage', 'flame-swordsman', 'gale-ranger'];
+      host.hostRoom({ name: '房主', bossId: 'stone-golem', partyIds, teamLevel: 3 });
+      await flush();
+      guest.joinRoom({ code: host.getState().room.code, name: '隊友' });
+      await flush();
+      expect(host.getState().room.assignments['dawn-priest']).toBe(guest.getState().myId);
+      const received = [];
+      host.subscribe((ev) => { if (ev.type === 'remoteCmd') received.push(ev.cmd); });
+      guest.sendBattleCmd({ type: 'combo', comboId: FIXTURE_COMBO_ID });
+      await flush();
+      expect(received).toHaveLength(1);
+
+      const save = createNewSave(1000);
+      const unlockedSave = { ...save, heroes: { ...save.heroes, 'dawn-priest': { unlocked: true, skillLevels: [1, 1] } } };
+      const locked = createBattle(buildBattleConfig({ save: unlockedSave, bossId: 'stone-golem', partyIds, seed: 1 }));
+      const r1 = step(locked, 0.1, received);
+      expect(r1.events.some((e) => e.type === 'comboUsed')).toBe(false);
+      expect(r1.state.heroes.every((h) => h.cooldowns[1] <= 0)).toBe(true);
+
+      const open = createBattle(buildBattleConfig({ save: { ...unlockedSave, unlockedCombos: [FIXTURE_COMBO_ID] }, bossId: 'stone-golem', partyIds, seed: 1 }));
+      expect(step(open, 0.1, received).events.some((e) => e.type === 'comboUsed' && e.comboId === FIXTURE_COMBO_ID)).toBe(true);
+      guest.leave(); host.leave();
+    } finally { remove(); }
+  });
+});

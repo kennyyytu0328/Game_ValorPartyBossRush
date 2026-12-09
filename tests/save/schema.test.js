@@ -137,3 +137,49 @@ describe('陣形存檔欄位', () => {
     expect(withForm({ lastFormation: 'balanced' }).lastFormation).toBe('balanced');
   });
 });
+
+describe('守護連攜存檔欄位與重新推導', async () => {
+  const { beforeEach, afterEach } = await import('vitest');
+  const { rederiveUnlocks } = await import('../../src/save/schema.js');
+  const { FIXTURE_COMBO_ID, installFixtureCombo, grantFixtureComboFrom } = await import('../combo-fixture.js');
+  let remove;
+  beforeEach(() => { remove = installFixtureCombo(); });
+  afterEach(() => remove());
+  const cleared = (save, id) => ({ ...save, bosses: { ...save.bosses, [id]: { ...save.bosses[id], cleared: true } } });
+
+  it('新存檔預設空陣列', () => { expect(fresh().unlockedCombos).toEqual([]); });
+  it('亂掉的 unlockedCombos 清成空陣列', () => {
+    for (const bad of ['x', 7, null, { a: 1 }]) expect(clean({ ...fresh(), unlockedCombos: bad }).save.unlockedCombos).toEqual([]);
+  });
+  it('丟掉未知 id、不需解鎖的 id,並去重', () => {
+    const save = clean({ ...fresh(), unlockedCombos: [FIXTURE_COMBO_ID, FIXTURE_COMBO_ID, 'flame-meteor', 'nope', 3, '__proto__'] }).save;
+    expect(save.unlockedCombos).toEqual([FIXTURE_COMBO_ID]);
+  });
+  it('通關過的王:缺少的連攜重新補回', () => {
+    const restore = grantFixtureComboFrom('stone-golem');
+    try {
+      const old = cleared(fresh(), 'stone-golem');
+      delete old.unlockedCombos;
+      expect(clean(old).save.unlockedCombos).toEqual([FIXTURE_COMBO_ID]);
+    } finally { restore(); }
+  });
+  it('通關石巨人但森林守護者沒解鎖:補回英雄與技能升級', () => {
+    const old = cleared(fresh(), 'stone-golem');
+    old.heroes['forest-guardian'] = { ...old.heroes['forest-guardian'], unlocked: false };
+    old.features = { skillUpgrade: false };
+    const { save } = clean(old);
+    expect(save.heroes['forest-guardian'].unlocked).toBe(true);
+    expect(save.features.skillUpgrade).toBe(true);
+  });
+  it('通關 5-1 但陣形不見了:補回陣形', () => {
+    expect(clean(cleared(fresh(), 'temple-warden')).save.unlockedFormations).toEqual(['iron-wall', 'assault']);
+  });
+  it('rederiveUnlocks 只加不減,也不改動傳入的存檔', () => {
+    const save = { ...fresh(), unlockedFormations: ['renewal'], unlockedCombos: [FIXTURE_COMBO_ID] };
+    const snapshot = structuredClone(save);
+    const out = rederiveUnlocks(save);
+    expect(out.unlockedFormations).toEqual(['renewal']);
+    expect(out.unlockedCombos).toEqual([FIXTURE_COMBO_ID]);
+    expect(save).toEqual(snapshot);
+  });
+});

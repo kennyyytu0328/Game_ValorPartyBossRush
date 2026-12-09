@@ -1,4 +1,4 @@
-import { COMBO_BY_ID, COMBO_PREP_SECONDS } from '../data/combos.js';
+import { COMBO_BY_ID, COMBO_PREP_SECONDS, isComboUnlocked } from '../data/combos.js';
 import { TIMER_EPSILON } from './constants.js';
 import { applyEffects } from './effects.js';
 import { isSealed } from './statuses.js';
@@ -47,7 +47,8 @@ function skillTargets(work, hero, target) {
 
 export function canCastCombo(state, comboId) {
   const combo = COMBO_BY_ID[comboId];
-  if (!combo) return false;
+  // 鎖住的守護連攜一律不能用(co-op 時以房主的解鎖狀態為準)
+  if (!combo || !isComboUnlocked(combo, state.unlockedCombos ?? [])) return false;
   return combo.heroes.every((id) => {
     const hero = state.heroes.find((h) => h.id === id);
     return Boolean(hero?.alive) && !isSealed(hero) && hero.cooldowns[ULTIMATE_SKILL_INDEX] <= TIMER_EPSILON;

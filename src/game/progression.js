@@ -51,10 +51,12 @@ function recordBoss(prev, won, stars) {
 }
 
 function firstClearUnlocks(save, bossDef) {
-  const { unlockHero, unlockFeature, unlockFormations = [] } = bossDef.rewards;
+  const { unlockHero, unlockFeature, unlockFormations = [], unlockCombos = [] } = bossDef.rewards;
   const owned = save.unlockedFormations ?? [];
+  const ownedCombos = save.unlockedCombos ?? [];
   return {
     formations: unlockFormations.filter((id) => !owned.includes(id)),
+    combos: unlockCombos.filter((id) => !ownedCombos.includes(id)),
     heroes: unlockHero && !save.heroes[unlockHero]?.unlocked ? [unlockHero] : [],
     features: unlockFeature && !save.features[unlockFeature] ? [unlockFeature] : [],
   };
@@ -73,7 +75,7 @@ export function applyBattleResult(save, bossDef, result, stars, now) {
   const newStarCount = boss.stars.filter((s, i) => s && !prev.stars[i]).length;
   const xpGained = won ? bossDef.rewards.xp : Math.floor(bossDef.rewards.xp * LOSS_XP_RATIO);
   const skillPointsGained = newStarCount * STAR_SKILL_POINTS + (firstClear ? bossDef.rewards.skillPoints : 0);
-  const unlocks = firstClear ? firstClearUnlocks(save, bossDef) : { heroes: [], features: [], formations: [] };
+  const unlocks = firstClear ? firstClearUnlocks(save, bossDef) : { heroes: [], features: [], formations: [], combos: [] };
 
   const withBoss = { ...save, bosses: { ...save.bosses, [bossDef.id]: boss } };
   const grown = addXp(withBoss, xpGained);
@@ -82,10 +84,11 @@ export function applyBattleResult(save, bossDef, result, stars, now) {
   const features = { ...save.features };
   for (const name of unlocks.features) features[name] = true;
   const unlockedFormations = [...(save.unlockedFormations ?? []), ...unlocks.formations];
+  const unlockedCombos = [...(save.unlockedCombos ?? []), ...unlocks.combos];
 
   return {
     save: {
-      ...withBoss, heroes, features, unlockedFormations,
+      ...withBoss, heroes, features, unlockedFormations, unlockedCombos,
       teamLevel: grown.teamLevel, xp: grown.xp,
       skillPoints: save.skillPoints + skillPointsGained,
       lastParty: [...result.partyIds], updatedAt: now, dirtySinceExport: true,
@@ -93,7 +96,7 @@ export function applyBattleResult(save, bossDef, result, stars, now) {
     summary: {
       xpGained, levelsGained: grown.levelsGained, newStarCount, skillPointsGained, firstClear,
       unlockedHeroes: unlocks.heroes, unlockedFeatures: unlocks.features,
-      unlocks: { formations: unlocks.formations },
+      unlocks: { formations: unlocks.formations, combos: unlocks.combos },
       firstFormationUnlock: unlocks.formations.length > 0 && !formationsUnlocked(save),
       levelCapLifted: firstClear && bossDef.rewards.liftsLevelCap === true,
     },

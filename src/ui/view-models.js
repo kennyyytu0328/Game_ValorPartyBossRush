@@ -1,5 +1,6 @@
 // Pure view-models for the map, party, and hero screens. No DOM, no mutation.
 import { BOSSES } from '../data/bosses.js';
+import { COMBO_BY_ID } from '../data/combos.js';
 import { FORMATION_BY_ID } from '../data/formations.js';
 import { HEROES, HERO_BY_ID } from '../data/heroes.js';
 import { RESPONSE_LABEL, ROLE_LABEL } from '../data/vocab.js';
@@ -21,7 +22,8 @@ const MINUS = '−';
 
 // Name of the boss whose first clear grants `value` under rewards[key] (e.g. 'unlockHero').
 export function bossNameUnlocking(key, value) {
-  const boss = BOSSES.find((b) => b.rewards[key] === value);
+  const grants = (v) => (Array.isArray(v) ? v.includes(value) : v === value);
+  const boss = BOSSES.find((b) => grants(b.rewards[key]));
   return boss ? boss.name : '';
 }
 
@@ -245,6 +247,13 @@ export function star3Breakdown(result, bossDef) {
 const FORMATION_FIRST_UNLOCK_HINT = '出戰前可以選擇陣形了!';
 
 // 結算畫面的陣形解鎖文字(每項一行)
+export function comboUnlockLines(summary) {
+  const ids = summary?.unlocks?.combos ?? [];
+  if (ids.length === 0) return [];
+  const names = ids.map((id) => COMBO_BY_ID[id]?.name ?? id);
+  return [`新的守護連攜:${names.join('、')}`];
+}
+
 export function formationUnlockLines(summary) {
   const ids = summary?.unlocks?.formations ?? [];
   if (ids.length === 0) return [];

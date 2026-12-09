@@ -233,6 +233,18 @@ export function activeCombosForParty(partyIds) {
   return COMBOS.filter((c) => c.heroes.every((id) => set.has(id)));
 }
 
+// 守護連攜(requiresUnlock):只能有防守類效果,要先通關指定的王才能用
+export const DEFENSE_EFFECT_TYPES = ['heal', 'shield', 'status', 'cleanse'];
+export const DEFENSE_STATUS_KINDS = ['mitigate', 'regen', 'immune', 'guard', 'reflect'];
+
+export function isComboUnlocked(combo, unlockedIds = []) {
+  return !combo.requiresUnlock || unlockedIds.includes(combo.id);
+}
+
+export function availableCombos(partyIds, unlockedIds = []) {
+  return activeCombosForParty(partyIds).filter((c) => isComboUnlocked(c, unlockedIds));
+}
+
 export function combosForHero(heroId) {
   return COMBOS.filter((c) => c.heroes.includes(heroId));
 }

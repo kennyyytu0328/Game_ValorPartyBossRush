@@ -143,3 +143,31 @@ describe('陣形解鎖', () => {
     expect(summary.unlocks.formations).toEqual([]);
   });
 });
+
+describe('首通解鎖守護連攜', async () => {
+  const { beforeEach, afterEach } = await import('vitest');
+  const { FIXTURE_COMBO_ID, installFixtureCombo, grantFixtureComboFrom } = await import('../combo-fixture.js');
+  const { comboUnlockLines } = await import('../../src/ui/view-models.js');
+  let undo;
+  beforeEach(() => {
+    const remove = installFixtureCombo();
+    const restore = grantFixtureComboFrom('stone-golem');
+    undo = () => { restore(); remove(); };
+  });
+  afterEach(() => undo());
+
+  it('第一次打贏時解鎖並列在 summary,之後不再重複', () => {
+    const first = apply(createNewSave(1), golem, win('stone-golem'));
+    expect(first.save.unlockedCombos).toEqual([FIXTURE_COMBO_ID]);
+    expect(first.summary.unlocks.combos).toEqual([FIXTURE_COMBO_ID]);
+    expect(comboUnlockLines(first.summary)).toEqual(['新的守護連攜:測試聖壁']);
+    const again = apply(first.save, golem, win('stone-golem'));
+    expect(again.save.unlockedCombos).toEqual([FIXTURE_COMBO_ID]);
+    expect(again.summary.unlocks.combos).toEqual([]);
+    expect(comboUnlockLines(again.summary)).toEqual([]);
+  });
+  it('輸了不解鎖', () => {
+    const lost = apply(createNewSave(1), golem, lose('stone-golem'));
+    expect(lost.save.unlockedCombos).toEqual([]);
+  });
+});

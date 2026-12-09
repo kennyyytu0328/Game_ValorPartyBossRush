@@ -37,3 +37,34 @@ describe('validateHero', () => {
     expect(validateHero(hero)).not.toEqual([]);
   });
 });
+
+describe('validateCombo 與 unlockCombos', async () => {
+  const { COMBOS } = await import('../../src/data/combos.js');
+  const { validateCombo, validateBoss } = await import('../../src/data/validate.js');
+  const { BOSSES } = await import('../../src/data/bosses.js');
+  const { FIXTURE_COMBO, FIXTURE_COMBO_ID, installFixtureCombo } = await import('../combo-fixture.js');
+  const { beforeEach, afterEach } = await import('vitest');
+  const heroIds = HEROES.map((h) => h.id);
+  let remove;
+  beforeEach(() => { remove = installFixtureCombo(); });
+  afterEach(() => remove());
+  const withPart = (effects) => ({ ...FIXTURE_COMBO, parts: [{ ...FIXTURE_COMBO.parts[0], effects }, FIXTURE_COMBO.parts[1]] });
+  const bossWith = (unlockCombos) => ({ ...structuredClone(BOSSES[0]), rewards: { ...BOSSES[0].rewards, unlockCombos } });
+
+  it('現有的連攜和測試連攜都通過', () => {
+    for (const c of COMBOS) expect(validateCombo(c), c.id).toEqual([]);
+  });
+  it('需解鎖的連攜不能有傷害或不屬於防守的狀態', () => {
+    expect(validateCombo(withPart([{ type: 'damage', power: 2 }]))).not.toEqual([]);
+    expect(validateCombo(withPart([{ type: 'status', kind: 'vulnerable', value: 0.2, duration: 5 }]))).not.toEqual([]);
+    expect(validateCombo(withPart([{ type: 'status', kind: 'guard', value: 0.3, duration: 5 }]))).toEqual([]);
+    expect(validateCombo({ ...FIXTURE_COMBO, requiresUnlock: 'yes' })).not.toEqual([]);
+  });
+  it('rewards.unlockCombos 只能是存在、需解鎖、不重複的 id', () => {
+    expect(validateBoss(bossWith([FIXTURE_COMBO_ID]), heroIds)).toEqual([]);
+    expect(validateBoss(bossWith(['flame-meteor']), heroIds)).not.toEqual([]);
+    expect(validateBoss(bossWith(['nope']), heroIds)).not.toEqual([]);
+    expect(validateBoss(bossWith([FIXTURE_COMBO_ID, FIXTURE_COMBO_ID]), heroIds)).not.toEqual([]);
+    expect(validateBoss(bossWith('x'), heroIds)).not.toEqual([]);
+  });
+});

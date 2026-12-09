@@ -4,6 +4,7 @@ import {
   ABILITY_TARGETS, CAST_TIME_RANGE, STAR3_TYPES, STAR3_OUTCOMES, GUARD_MAX_SHARE,
 } from './vocab.js';
 import { FORMATION_BY_ID, DEFAULT_FORMATION_ID } from './formations.js';
+import { COMBO_BY_ID, DEFENSE_EFFECT_TYPES, DEFENSE_STATUS_KINDS } from './combos.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isPositive = (v) => isNum(v) && v > 0;
@@ -320,6 +321,32 @@ function validateRewards(rewards, heroIds) {
     need(errors, heroIds.includes(rewards.unlockHero), `unlockHero 不存在: ${rewards.unlockHero}`);
   }
   if (rewards.unlockFormations !== undefined) errors.push(...validateUnlockFormations(rewards.unlockFormations));
+  if (rewards.unlockCombos !== undefined) errors.push(...validateUnlockCombos(rewards.unlockCombos));
+  return errors;
+}
+
+function validateUnlockCombos(ids) {
+  if (!Array.isArray(ids)) return ['unlockCombos 必須是陣列'];
+  const errors = [];
+  for (const id of ids) {
+    need(errors, typeof id === 'string' && Object.hasOwn(COMBO_BY_ID, id) && COMBO_BY_ID[id].requiresUnlock === true,
+      `unlockCombos 必須是需解鎖的連攜: ${String(id)}`);
+  }
+  need(errors, new Set(ids).size === ids.length, 'unlockCombos 有重複');
+  return errors;
+}
+
+const isDefenseEffect = (e) => DEFENSE_EFFECT_TYPES.includes(e?.type)
+  && (e.type !== 'status' || DEFENSE_STATUS_KINDS.includes(e.kind));
+
+// 連攜:需解鎖的守護連攜只能有防守類效果
+export function validateCombo(combo) {
+  if (!combo || typeof combo !== 'object') return ['連攜必須是物件'];
+  const errors = [];
+  if (combo.requiresUnlock === undefined) return errors;
+  need(errors, combo.requiresUnlock === true, `${combo.id}: requiresUnlock 只能是 true`);
+  const effects = (combo.parts ?? []).flatMap((p) => p.effects ?? []);
+  need(errors, effects.length > 0 && effects.every(isDefenseEffect), `${combo.id}: 守護連攜只能有防守類效果`);
   return errors;
 }
 

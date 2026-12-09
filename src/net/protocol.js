@@ -69,6 +69,7 @@ export function serializeState(state) {
     log: state.log,
     formationId: state.formationId,
     formationSwitched: state.formationSwitched,
+    unlockedCombos: [...(state.unlockedCombos ?? [])],
     outcome: state.outcome,
   };
 }
@@ -93,6 +94,7 @@ export function hydrateState(snap) {
     log: snap.log,
     formationId: snap.formationId,
     formationSwitched: snap.formationSwitched,
+    unlockedCombos: Array.isArray(snap.unlockedCombos) ? snap.unlockedCombos.filter((id) => typeof id === 'string') : [],
     outcome: snap.outcome,
   };
 }

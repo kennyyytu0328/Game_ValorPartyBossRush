@@ -1,3 +1,7 @@
+import { afterEach, beforeEach } from 'vitest';
+import { availableCombos, isComboUnlocked, DEFENSE_EFFECT_TYPES } from '../../src/data/combos.js';
+import { prepCombo } from '../../src/engine/skills.js';
+import { FIXTURE_COMBO, FIXTURE_COMBO_ID, installFixtureCombo } from '../combo-fixture.js';
 import { describe, expect, it } from 'vitest';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import {
@@ -177,5 +181,57 @@ describe('chapter 4 combos', () => {
         expect(canCastCombo(s, id)).toBe(false);
       }
     }
+  });
+});
+
+describe('需解鎖的守護連攜', () => {
+  let remove;
+  beforeEach(() => { remove = installFixtureCombo(); });
+  afterEach(() => remove());
+  const party = ['shield-knight', 'dawn-priest', 'star-mage'];
+  const battleWith = (unlockedCombos) => {
+    const base = makeBattle(party);
+    return createBattle({
+      seed: 42, boss: BOSS_BY_ID['stone-golem'], unlockedCombos,
+      heroes: base.heroes.map((h) => ({ def: h.def, maxHp: h.maxHp, atk: h.atk, skillLevels: [1, 1] })),
+    });
+  };
+
+  it('isComboUnlocked 與 availableCombos', () => {
+    expect(DEFENSE_EFFECT_TYPES).toEqual(['heal', 'shield', 'status', 'cleanse']);
+    expect(isComboUnlocked(COMBO_BY_ID['flame-meteor'], [])).toBe(true);
+    expect(isComboUnlocked(FIXTURE_COMBO, [])).toBe(false);
+    expect(isComboUnlocked(FIXTURE_COMBO, [FIXTURE_COMBO_ID])).toBe(true);
+    expect(availableCombos(party, []).map((c) => c.id)).not.toContain(FIXTURE_COMBO_ID);
+    expect(availableCombos(party, [FIXTURE_COMBO_ID]).map((c) => c.id)).toContain(FIXTURE_COMBO_ID);
+    expect(availableCombos(['flame-swordsman', 'star-mage'], []).map((c) => c.id)).toEqual(['flame-meteor']);
+  });
+  it('createBattle 存一份新的 unlockedCombos,預設空陣列', () => {
+    const list = [FIXTURE_COMBO_ID];
+    const state = battleWith(list);
+    expect(state.unlockedCombos).toEqual(list);
+    expect(state.unlockedCombos).not.toBe(list);
+    expect(makeBattle(party).unlockedCombos).toEqual([]);
+  });
+  it('鎖住時不能準備也不能施放,不耗大招冷卻', () => {
+    const state = battleWith([]);
+    expect(canCastCombo(state, FIXTURE_COMBO_ID)).toBe(false);
+    expect(prepCombo(structuredClone(state), { comboId: FIXTURE_COMBO_ID, heroId: 'shield-knight', playerId: 'p' })).toEqual([]);
+    const { state: after, events } = step(state, 0.1, [{ type: 'combo', comboId: FIXTURE_COMBO_ID }]);
+    expect(events.some((e) => e.type === 'comboUsed' || e.type === 'comboPrep')).toBe(false);
+    expect(after.heroes.map((h) => h.cooldowns[1])).toEqual([0, 0, 0]);
+  });
+  it('解鎖後可以施放', () => {
+    const { events } = step(battleWith([FIXTURE_COMBO_ID]), 0.1, [{ type: 'combo', comboId: FIXTURE_COMBO_ID }]);
+    expect(events.some((e) => e.type === 'comboUsed' && e.comboId === FIXTURE_COMBO_ID)).toBe(true);
+  });
+  it('原本的連攜在 unlockedCombos 為空時照常可用', () => {
+    const s0 = makeBattle(['flame-swordsman', 'star-mage']);
+    expect(canCastCombo(s0, 'flame-meteor')).toBe(true);
+  });
+  it('快照來回保留 unlockedCombos', () => {
+    const back = hydrateState(serializeState(battleWith([FIXTURE_COMBO_ID])));
+    expect(back.unlockedCombos).toEqual([FIXTURE_COMBO_ID]);
+    expect(canCastCombo(back, FIXTURE_COMBO_ID)).toBe(true);
   });
 });
