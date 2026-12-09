@@ -40,11 +40,13 @@ function buildSave({ level, partyIds, skillLevels }) {
 }
 
 export function simulateBattle({
-  bossId, partyIds, level, skillLevels = [1, 1], inspireStacks = 0, policy, seed, formation = {},
+  bossId, bossDef = null, partyIds, level, skillLevels = [1, 1], inspireStacks = 0, policy, seed, formation = {},
 }) {
   const save = buildSave({ level, partyIds, skillLevels });
   const formationId = formation.start ?? DEFAULT_FORMATION_ID;
-  let state = createBattle(buildBattleConfig({ save, bossId, partyIds, inspireStacks, seed, formationId }));
+  const config = buildBattleConfig({ save, bossId, partyIds, inspireStacks, seed, formationId });
+  // bossDef 只覆寫這一場的魔王資料(敏感度測試用),不碰共用的 BOSS_BY_ID
+  let state = createBattle(bossDef ? { ...config, boss: bossDef } : config);
   const decide = createPolicy({ ...policy, seed, afterTransform: formation.afterTransform });
   while (state.outcome === null && state.time < MAX_SIM_SECONDS) {
     state = step(state, TICK, decide(state)).state;
@@ -61,7 +63,7 @@ function median(values) {
 }
 
 export function simulateMany({ runs, seed = 1, ...options }) {
-  const bossDef = BOSS_BY_ID[options.bossId];
+  const bossDef = options.bossDef ?? BOSS_BY_ID[options.bossId];
   const wins = [];
   let threeStars = 0;
   for (let i = 0; i < runs; i += 1) {

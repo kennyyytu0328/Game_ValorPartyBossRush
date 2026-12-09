@@ -71,25 +71,20 @@ function createFormationSwitch(afterTransform) {
   };
 }
 
-// 回傳一個有狀態的 (state) → Command[];所有隨機只來自 seed
-export function createPolicy({
-  respondChance, reactionDelay, damageSkillDelay, focusDelay = 0, neverFocus = false, useCombos = false, afterTransform = null, seed,
-}) {
+function createRoller(seed) {
   let rngSeed = seed;
-  let lastNeeds = '';
-  let pendingAt = null;
-  const readySince = new Map();
-  const focusFor = createFocusControl({ focusDelay, neverFocus });
-  let pendingFocus = null;
-  const switchFormation = createFormationSwitch(afterTransform);
-
-  const roll = () => {
+  return () => {
     const r = nextRandom(rngSeed);
     rngSeed = r.seed;
     return r.value;
   };
+}
 
-  function respond(state, casts) {
+// 需求改變時擲骰決定要不要回應;到了反應時間,照教練提示施放技能或點小怪
+function createResponder({ respondChance, reactionDelay, neverFocus, roll }) {
+  let lastNeeds = '';
+  let pendingAt = null;
+  return (state, casts, focusOut) => {
     const key = getNeeds(state).join(',');
     if (key !== lastNeeds) {
       lastNeeds = key;
@@ -100,13 +95,17 @@ export function createPolicy({
     if (!prompt) return;
     pendingAt = null;
     if (prompt.kind === 'focus') {
-      if (!neverFocus) pendingFocus = { type: 'focus', enemyId: prompt.enemyId };
+      if (!neverFocus) focusOut.push({ type: 'focus', enemyId: prompt.enemyId });
       return;
     }
     casts.set(`${prompt.heroId}:${prompt.skillIndex}`, { type: 'cast', heroId: prompt.heroId, skillIndex: prompt.skillIndex });
-  }
+  };
+}
 
-  function damage(state, casts) {
+// 輸出技能就緒滿 damageSkillDelay 秒才施放;useCombos 時大招會等連攜夥伴
+function createDamageCaster({ damageSkillDelay, useCombos }) {
+  const readySince = new Map();
+  return (state, casts) => {
     for (const hero of state.heroes) {
       hero.def.skills.forEach((skill, skillIndex) => {
         const id = `${hero.id}:${skillIndex}`;
@@ -121,14 +120,23 @@ export function createPolicy({
         casts.set(id, { type: 'cast', heroId: hero.id, skillIndex });
       });
     }
-  }
+  };
+}
 
+// 回傳一個有狀態的 (state) → Command[];所有隨機只來自 seed
+export function createPolicy({
+  respondChance, reactionDelay, damageSkillDelay, focusDelay = 0, neverFocus = false, useCombos = false, afterTransform = null, seed,
+}) {
+  const respond = createResponder({ respondChance, reactionDelay, neverFocus, roll: createRoller(seed) });
+  const damage = createDamageCaster({ damageSkillDelay, useCombos });
+  const focusFor = createFocusControl({ focusDelay, neverFocus });
+  const switchFormation = createFormationSwitch(afterTransform);
   return (state) => {
     const casts = new Map();
-    respond(state, casts);
+    const pendingFocus = [];
+    respond(state, casts, pendingFocus);
     damage(state, casts);
-    const focus = pendingFocus ? [pendingFocus] : focusFor(state);
-    pendingFocus = null;
+    const focus = pendingFocus.length ? pendingFocus : focusFor(state);
     return [...switchFormation(state), ...(useCombos ? comboCommands(state) : []), ...focus, ...casts.values()];
   };
 }
