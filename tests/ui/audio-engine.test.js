@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { SILENT_AUDIO, VOLUME_GAIN, createAudio } from '../../src/ui/audio/engine.js';
-import { createFakeContext } from './fake-audio.js';
+import { createFakeContext, graphNodes } from './fake-audio.js';
 
 function setup({ state = 'running', level = 2 } = {}) {
   const ctx = createFakeContext({ state });
@@ -26,16 +26,37 @@ describe('createAudio', () => {
     expect(audio.play('bossBoom')).toBe(false);
     expect(createContext).not.toHaveBeenCalled();
   });
-  it('總音量照等級設定,不合理的等級被忽略', () => {
+  it('音效音量照等級設定在音效匯流排,不合理的等級被忽略', () => {
     const { audio, ctx } = setup({ level: 3 });
     audio.play('preview');
-    const master = ctx.created.gains[0];
-    expect(master.gain.value).toBe(VOLUME_GAIN[3]);
+    const { sfxBus, master } = graphNodes(ctx);
+    expect(sfxBus.gain.value).toBe(VOLUME_GAIN[3]);
+    expect(master.gain.value).toBe(1);
     audio.setVolume(1);
-    expect(master.gain.value).toBe(VOLUME_GAIN[1]);
+    expect(sfxBus.gain.value).toBe(VOLUME_GAIN[1]);
     audio.setVolume(9);
     audio.setVolume(NaN);
-    expect(master.gain.value).toBe(VOLUME_GAIN[1]);
+    expect(sfxBus.gain.value).toBe(VOLUME_GAIN[1]);
+  });
+  it('音樂音量獨立', () => {
+    const { audio, ctx } = setup({ level: 1 });
+    audio.play('preview');
+    audio.setMusicVolume(3);
+    const { sfxBus, musicBus } = graphNodes(ctx);
+    expect(musicBus.gain.value).toBe(VOLUME_GAIN[3]);
+    expect(sfxBus.gain.value).toBe(VOLUME_GAIN[1]);
+    audio.setMusicVolume(-1);
+    expect(musicBus.gain.value).toBe(VOLUME_GAIN[3]);
+  });
+  it('兩個音量都是 0 時不建立音訊裝置;只有音樂大於 0 時 unlock 會建立', () => {
+    const { audio, createContext } = setup({ level: 0 });
+    audio.setMusicVolume(0);
+    audio.unlock();
+    expect(audio.createChannel()).toBeNull();
+    expect(createContext).not.toHaveBeenCalled();
+    audio.setMusicVolume(2);
+    audio.unlock();
+    expect(createContext).toHaveBeenCalledTimes(1);
   });
   it('不認得的名稱回 false', () => { expect(setup().audio.play('nope')).toBe(false); });
   it('還沒被允許出聲時不排程,unlock 會要求恢復,恢復期間就能出聲', async () => {
@@ -107,25 +128,80 @@ describe('createAudio', () => {
 });
 
 describe('輸出鏈', () => {
-  it('音源先過限幅器,再過總音量,最後到輸出', () => {
+  it('音效先進音效匯流排,經限幅器與總音量到輸出', () => {
     const { audio, ctx } = setup();
     audio.play('bossBoom');
-    const [compressor] = ctx.created.compressors;
-    const [master] = ctx.created.gains;
-    expect(compressor.threshold.value).toBe(-6);
-    expect(compressor.ratio.value).toBe(20);
-    expect(compressor.connectedTo).toContain(master);
+    const { sfxBus, limiter, master } = graphNodes(ctx);
+    expect(sfxBus.connectedTo).toContain(limiter);
+    expect(limiter.connectedTo).toContain(master);
     expect(master.connectedTo).toContain(ctx.destination);
-    expect(master.connectedTo).not.toContain(compressor);
-    const voiceGains = ctx.created.gains.slice(1);
-    expect(voiceGains.length).toBeGreaterThan(0);
-    for (const gain of voiceGains) expect(gain.connectedTo).toContain(compressor);
+    const envelopes = ctx.created.gains.filter((g) => g.gain.exponentialRampToValueAtTime.mock.calls.length > 0);
+    expect(envelopes.length).toBeGreaterThan(0);
+    for (const env of envelopes) expect(env.connectedTo).toContain(sfxBus);
+  });
+});
+
+const NOTE = { layers: [{ kind: 'tone', wave: 'triangle', freq: [220, 220], at: 0, dur: 0.3, gain: 0.3 }] };
+
+describe('音樂播放', () => {
+  it('schedule 在指定的音訊時間開始', () => {
+    const { audio, ctx } = setup();
+    const channel = audio.createChannel();
+    expect(audio.schedule(NOTE, { at: 1.5, channel })).toBe(true);
+    expect(ctx.created.oscillators[0].start).toHaveBeenCalledWith(1.5);
+    const { musicBus } = graphNodes(ctx);
+    const channelGain = ctx.created.gains.find((g) => g.connectedTo.includes(musicBus));
+    expect(channelGain).toBeDefined();
+  });
+  it('schedule 在音樂關掉或沒有 channel 時回 false', () => {
+    const { audio } = setup();
+    const channel = audio.createChannel();
+    expect(audio.schedule(NOTE, { at: 1, channel: null })).toBe(false);
+    audio.setMusicVolume(0);
+    expect(audio.schedule(NOTE, { at: 1, channel })).toBe(false);
+  });
+  it('stopAll 只停音效,不停音樂', () => {
+    const { audio, ctx } = setup();
+    const channel = audio.createChannel();
+    audio.schedule(NOTE, { at: 0.5, channel });
+    const [musicOsc] = ctx.created.oscillators;
+    musicOsc.stop.mockClear();
+    audio.play('bossBoom');
+    audio.stopAll();
+    expect(musicOsc.stop).not.toHaveBeenCalled();
+    for (const node of started(ctx).filter((n) => n !== musicOsc)) expect(node.stop).toHaveBeenCalled();
+  });
+  it('channel 的 fadeTo 從目前值線性滑到目標;dispose 斷開 channel', () => {
+    const { audio, ctx } = setup();
+    ctx.currentTime = 3;
+    const channel = audio.createChannel();
+    const { musicBus } = graphNodes(ctx);
+    const gain = ctx.created.gains.find((g) => g.connectedTo.includes(musicBus));
+    expect(gain.gain.value).toBe(0);
+    channel.fadeTo(1, 2);
+    expect(gain.gain.cancelScheduledValues).toHaveBeenCalledWith(3);
+    expect(gain.gain.setValueAtTime).toHaveBeenCalledWith(0, 3);
+    expect(gain.gain.linearRampToValueAtTime).toHaveBeenCalledWith(1, 5);
+    channel.dispose();
+    expect(gain.disconnect).toHaveBeenCalled();
+  });
+  it('clock 在暫停狀態回 null,執行中回音訊時間', () => {
+    const { audio, ctx } = setup({ state: 'suspended' });
+    audio.createChannel();
+    expect(audio.clock()).toBeNull();
+    ctx.state = 'running';
+    ctx.currentTime = 4;
+    expect(audio.clock()).toBe(4);
   });
 });
 
 describe('SILENT_AUDIO', () => {
   it('什麼都不做', () => {
     expect(SILENT_AUDIO.play('hit')).toBe(false);
-    expect(() => { SILENT_AUDIO.setVolume(2); SILENT_AUDIO.unlock(); SILENT_AUDIO.stopAll(); SILENT_AUDIO.dispose(); }).not.toThrow();
+    expect(() => { SILENT_AUDIO.setVolume(2); SILENT_AUDIO.setMusicVolume(2); SILENT_AUDIO.unlock(); SILENT_AUDIO.stopAll(); SILENT_AUDIO.dispose(); }).not.toThrow();
+    expect(SILENT_AUDIO.clock()).toBeNull();
+    expect(SILENT_AUDIO.createChannel()).toBeNull();
+    expect(SILENT_AUDIO.schedule(NOTE, { at: 0 })).toBe(false);
+    expect(SILENT_AUDIO.startLoop({ layers: [] }, null)).toBeNull();
   });
 });

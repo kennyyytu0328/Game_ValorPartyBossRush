@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildGraph, makeImpulse } from '../../src/ui/audio/graph.js';
-import { createFakeContext } from './fake-audio.js';
+import { createFakeContext, graphNodes } from './fake-audio.js';
 
 const reaches = (node, target, seen = new Set()) => {
   if (node === target) return true;
@@ -40,6 +40,15 @@ describe('buildGraph', () => {
     expect(feedback).toBeDefined();
     expect(feedback.gain.value).toBeGreaterThan(0);
     expect(feedback.gain.value).toBeLessThan(1);
+  });
+});
+
+describe('建立順序', () => {
+  it('graphNodes 依建立順序找到同一批節點', () => {
+    const ctx = createFakeContext();
+    const g = buildGraph(ctx);
+    const found = graphNodes(ctx);
+    for (const key of ['master', 'sfxBus', 'duck', 'musicBus', 'limiter']) expect(found[key]).toBe(g[key]);
   });
 });
 

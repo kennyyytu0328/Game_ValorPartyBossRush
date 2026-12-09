@@ -80,3 +80,9 @@ export function createFakeContext({ state = 'running', rejectResume = false } = 
   Object.assign(ctx, nodeFactories(ctx, created));
   return ctx;
 }
+
+// graph.js 依序建立 master、sfxBus、duck、musicBus 四個 GainNode(audio-graph.test.js 鎖住這個順序)。
+export function graphNodes(ctx) {
+  const [master, sfxBus, duck, musicBus] = ctx.created.gains;
+  return { master, sfxBus, duck, musicBus, limiter: ctx.created.compressors[0] };
+}
