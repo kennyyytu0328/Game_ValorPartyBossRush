@@ -57,11 +57,12 @@ describe('applyBattleResult', () => {
     expect(prog.levelCap(save)).toBe(CHAPTER_LEVEL_CAPS[1]);
     expect(summary.levelCapLifted).toBe(true);
   });
-  it('打贏四個章節王後等級上限是 50,打贏五個是 60', () => {
+  it('打贏四個章節王後等級上限是 50,打贏五個是 60,打贏六個是 70', () => {
     const chapterBosses = BOSSES.filter((b) => b.chapterBoss);
     const cleared = (list) => Object.fromEntries(list.map((b) => [b.id, { cleared: true }]));
     expect(prog.levelCap({ ...createNewSave(0), bosses: cleared(chapterBosses.slice(0, 4)) })).toBe(50);
-    expect(prog.levelCap({ ...createNewSave(0), bosses: cleared(chapterBosses) })).toBe(60);
+    expect(prog.levelCap({ ...createNewSave(0), bosses: cleared(chapterBosses.slice(0, 5)) })).toBe(60);
+    expect(prog.levelCap({ ...createNewSave(0), bosses: cleared(chapterBosses) })).toBe(70);
   });
   it('不修改傳入的存檔', () => {
     const start = createNewSave(0); const copy = structuredClone(start);

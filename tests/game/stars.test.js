@@ -71,3 +71,15 @@ describe('5-3 墮落天使的第三顆星', () => {
     expect(star3Breakdown(won, angel)).toBeNull();
   });
 });
+
+describe('6-3 第三顆星的邊界', async () => {
+  const { BOSS_BY_ID } = await import('../../src/data/bosses.js');
+  const { star3Breakdown } = await import('../../src/ui/view-models.js');
+  const boss = BOSS_BY_ID['abyss-leviathan'];
+  const win = (abilityUses) => ({ bossId: boss.id, outcome: 'win', duration: 14, heroesDowned: 0, partyIds: [], log: { abilityUses, deaths: [] } });
+  it('第一波巨浪來之前就打贏:第三顆星成立,結果畫面沒有失敗的行', () => {
+    const result = win([]);
+    expect(evaluateStars(result, boss)).toEqual([true, true, true]);
+    expect(star3Breakdown(result, boss)).toBeNull();
+  });
+});

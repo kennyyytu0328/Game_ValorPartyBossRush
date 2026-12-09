@@ -232,6 +232,17 @@ export const HEROES = [
         effects: [status('immune', 0, IMMUNE_SECONDS)] }),
     ],
   },
+  {
+    id: 'tide-warden', name: '潮汐守衛', role: 'tank', gender: 'm', starter: false,
+    base: { hp: 1450, atk: 38, mitigation: 0.28, attackInterval: 2.1, damageType: 'physical' },
+    passive: { type: 'lifesteal', name: '潮汐回流', desc: '攻擊時回復一點生命', ratio: 0.08 },
+    skills: [
+      small({ name: '潮汐盾', desc: '用水盾保護自己', cooldown: 9, target: 'self', responds: ['mitigate'],
+        effects: [{ type: 'shield', percentMaxHp: 0.25, duration: 5 }] }),
+      ultimate({ name: '海潮守護', desc: '幫全隊分擔傷害,自己也減傷', cooldown: 23, target: 'allAllies', responds: ['mitigate'],
+        effects: [status('guard', 0.3, 5), status('mitigate', 0.35, 5, { target: 'self' })] }),
+    ],
+  },
 ];
 
 export const HERO_BY_ID = Object.fromEntries(HEROES.map((hero) => [hero.id, hero]));

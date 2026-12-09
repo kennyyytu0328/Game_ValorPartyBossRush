@@ -4,10 +4,10 @@ import { validateHero } from '../../src/data/validate.js';
 import { ROLES } from '../../src/data/vocab.js';
 
 describe('HEROES', () => {
-  it('共 19 隻且 id 不重複', () => {
-    expect(HEROES).toHaveLength(19);
-    expect(new Set(HEROES.map((h) => h.id)).size).toBe(19);
-    expect(Object.keys(HERO_BY_ID)).toHaveLength(19);
+  it('共 20 隻且 id 不重複', () => {
+    expect(HEROES).toHaveLength(20);
+    expect(new Set(HEROES.map((h) => h.id)).size).toBe(20);
+    expect(Object.keys(HERO_BY_ID)).toHaveLength(20);
   });
   it('每一隻都通過資料檢查', () => {
     for (const hero of HEROES) expect(validateHero(hero), hero.id).toEqual([]);
@@ -27,8 +27,28 @@ describe('HEROES', () => {
       expect(genders).toEqual(new Set(['f', 'm']));
     }
   });
-  it('每種職業各有 3 隻英雄,輔助多一隻聖翼天使', () => {
-    for (const role of ROLES) expect(HEROES.filter((h) => h.role === role), role).toHaveLength(role === 'support' ? 4 : 3);
+  it('每種職業各有 3 隻英雄,輔助多一隻聖翼天使,坦克多一隻潮汐守衛', () => {
+    for (const role of ROLES) expect(HEROES.filter((h) => h.role === role), role).toHaveLength(['support', 'tank'].includes(role) ? 4 : 3);
+  });
+  it('潮汐守衛:坦克、不是起始、吸血被動、自保小招、全隊守護大招', () => {
+    const hero = HERO_BY_ID['tide-warden'];
+    expect(hero).toMatchObject({ name: '潮汐守衛', role: 'tank', starter: false });
+    expect(hero.passive.type).toBe('lifesteal');
+    expect(hero.passive.ratio).toBeLessThanOrEqual(0.1);
+    const [small, ult] = hero.skills;
+    expect(small).toMatchObject({ target: 'self', responds: ['mitigate'] });
+    expect(small.effects.some((e) => e.type === 'shield' || (e.type === 'status' && e.kind === 'mitigate'))).toBe(true);
+    expect(small.cooldown).toBeGreaterThanOrEqual(7);
+    expect(small.cooldown).toBeLessThanOrEqual(12);
+    expect(ult).toMatchObject({ target: 'allAllies', responds: ['mitigate'] });
+    expect(ult.cooldown).toBeGreaterThanOrEqual(20);
+    expect(ult.cooldown).toBeLessThanOrEqual(26);
+    const guard = ult.effects.find((e) => e.kind === 'guard');
+    const selfMit = ult.effects.find((e) => e.kind === 'mitigate');
+    expect(guard.value).toBeLessThanOrEqual(0.5);
+    expect(guard.duration).toBeGreaterThanOrEqual(4);
+    expect(guard.duration).toBeLessThanOrEqual(6);
+    expect(selfMit).toMatchObject({ target: 'self', duration: guard.duration });
   });
   it('聖翼天使:輔助、不是起始、治療小技能與無敵大招', () => {
     const hero = HERO_BY_ID['seraph-healer'];

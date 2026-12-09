@@ -66,6 +66,12 @@ const WEAPONS = {
     addPart(rightArm, new BoxGeometry(0.08, 0.95, 0.12), boltBlade, 0, -0.32, 0.32, 0.95, 0, 0);
     addPart(leftArm, new BoxGeometry(0.08, 0.95, 0.12), boltBlade, 0, -0.32, 0.32, 0.95, 0, 0);
   },
+  'trident-shell': ({ rightArm, leftArm, trimMat }) => {
+    const seaMat = mat(0x5eead4, { emissive: 0x0d9488, emissiveIntensity: 0.5, metalness: 0.5 });
+    addPart(rightArm, new CylinderGeometry(0.045, 0.05, 1.4, 6), trimMat, 0, -0.3, 0.3, 0.6, 0, 0);
+    addPart(rightArm, new ConeGeometry(0.14, 0.34, 3), seaMat, 0, -0.98, 0.74, 0.6 + Math.PI, 0, 0);
+    addPart(leftArm, new SphereGeometry(0.4, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xfda4af, { roughness: 0.5 }), 0.1, -0.15, 0.3, -Math.PI / 2, 0, 0);
+  },
   cannon: ({ rightArm }) => {
     addPart(rightArm, new CylinderGeometry(0.14, 0.16, 0.95, 8), mat(0x334155, { metalness: 0.7 }), 0, -0.18, 0.42, Math.PI / 2, 0, 0);
     addPart(rightArm, new SphereGeometry(0.14, 7, 7), mat(0xff7a29, { emissive: 0xff5500, emissiveIntensity: 1.3 }), 0, -0.18, 0.92);

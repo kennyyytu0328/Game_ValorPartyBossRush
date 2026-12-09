@@ -255,6 +255,56 @@ const fallenAngel = doc('墮落天使',
 <path d="M36 52c-4-28 8-34 24-34s28 6 24 34c-4-12-12-18-24-18s-20 6-24 18z" fill="#1a0620" stroke="#a21caf" stroke-width="2"/>
 <ellipse cx="62" cy="12" rx="17" ry="5" fill="none" stroke="url(#fallen-angel-halo)" stroke-width="3.5" stroke-dasharray="14 5" transform="rotate(-8 62 12)"/>`);
 
+const coralCrab = doc('珊瑚巨蟹',
+  grad('coral-crab-bg', '#0e7490', '#082f49') + grad('coral-crab-shell', '#fb7185', '#9f1239') + grad('coral-crab-claw', '#fda4af', '#e11d48'),
+  `<rect width="120" height="120" fill="url(#coral-crab-bg)"/>
+<path d="M8 120c4-14 2-26 8-34M22 120c2-10 8-18 6-30M98 120c-4-12 0-22-6-32" stroke="#f472b6" stroke-width="4" fill="none" stroke-linecap="round"/>
+<ellipse cx="60" cy="78" rx="40" ry="26" fill="url(#coral-crab-shell)" stroke="#881337" stroke-width="2.5"/>
+<path d="M30 72c10-6 50-6 60 0M36 86c8 4 40 4 48 0" stroke="#fecdd3" stroke-width="2" fill="none" opacity="0.7"/>
+<path d="M22 64C6 58 4 34 18 26c4 10 10 14 20 12-6 6-8 14-4 22z" fill="url(#coral-crab-claw)" stroke="#881337" stroke-width="2"/>
+<path d="M98 64c16-6 18-30 4-38-4 10-10 14-20 12 6 6 8 14 4 22z" fill="url(#coral-crab-claw)" stroke="#881337" stroke-width="2"/>
+<path d="M48 56v-14M72 56v-14" stroke="#881337" stroke-width="3" stroke-linecap="round"/>
+<circle cx="48" cy="40" r="6" fill="#fff"/><circle cx="72" cy="40" r="6" fill="#fff"/>
+<circle cx="49" cy="41" r="3" fill="#1e1b4b"/><circle cx="73" cy="41" r="3" fill="#1e1b4b"/>
+<path d="M52 70q8 5 16 0" stroke="#4c0519" stroke-width="2.5" fill="none" stroke-linecap="round"/>`);
+
+const abyssSiren = doc('深海女妖',
+  grad('abyss-siren-bg', '#155e75', '#020617') + grad('abyss-siren-hair', '#2dd4bf', '#0f766e') + grad('abyss-siren-tail', '#22d3ee', '#1e3a8a'),
+  `<rect width="120" height="120" fill="url(#abyss-siren-bg)"/>
+<circle cx="18" cy="30" r="6" fill="none" stroke="#a5f3fc" stroke-width="2" opacity="0.7"/><circle cx="100" cy="22" r="8" fill="none" stroke="#a5f3fc" stroke-width="2" opacity="0.6"/><circle cx="94" cy="44" r="4" fill="none" stroke="#a5f3fc" stroke-width="1.5" opacity="0.6"/>
+<path d="M24 120c4-24 16-38 36-38s32 14 36 38z" fill="url(#abyss-siren-tail)"/>
+<path d="M38 96c8 6 36 6 44 0M42 108c6 4 30 4 36 0" stroke="#67e8f9" stroke-width="2" fill="none" opacity="0.7"/>
+<rect x="53" y="66" width="14" height="16" rx="5" fill="#bfe3dc"/>
+<circle cx="60" cy="50" r="22" fill="#cdeee8"/>
+<ellipse cx="51" cy="53" rx="3.6" ry="4.6" fill="#7c3aed"/><ellipse cx="69" cy="53" rx="3.6" ry="4.6" fill="#7c3aed"/>
+<circle cx="52.2" cy="51.4" r="1.4" fill="#fff"/><circle cx="70.2" cy="51.4" r="1.4" fill="#fff"/>
+<path d="M54 62q6 3 12 0" stroke="#134e4a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M34 54c-8-30 6-40 26-40s34 10 26 40c-2-14-10-24-26-24s-24 10-26 24zM34 54c-6 14-4 28-10 40M86 54c6 14 4 28 10 40" fill="url(#abyss-siren-hair)" stroke="#0f766e" stroke-width="2"/>
+<path d="M46 20l6-8 8 6 8-6 6 8" stroke="#f9a8d4" stroke-width="3" fill="none" stroke-linejoin="round"/>`);
+
+const abyssLeviathan = doc('深海巨獸',
+  grad('abyss-leviathan-bg', '#0c4a6e', '#020617') + grad('abyss-leviathan-skin', '#1d4ed8', '#172554') + grad('abyss-leviathan-wave', '#7dd3fc', '#0284c7'),
+  `<rect width="120" height="120" fill="url(#abyss-leviathan-bg)"/>
+<path d="M0 30c20-14 40-14 60 0s40 14 60 0V0H0z" fill="url(#abyss-leviathan-wave)" opacity="0.45"/>
+<path d="M10 120c0-44 22-74 50-74s50 30 50 74z" fill="url(#abyss-leviathan-skin)" stroke="#38bdf8" stroke-width="2.5"/>
+<path d="M30 56l-12-22 22 12M90 56l12-22-22 12M60 46V22" stroke="#38bdf8" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M28 78c10 4 54 4 64 0" stroke="#60a5fa" stroke-width="2" fill="none"/>
+<ellipse cx="44" cy="70" rx="7" ry="5" fill="#fde047"/><ellipse cx="76" cy="70" rx="7" ry="5" fill="#fde047"/>
+<ellipse cx="44" cy="70" rx="2" ry="4" fill="#020617"/><ellipse cx="76" cy="70" rx="2" ry="4" fill="#020617"/>
+<path d="M36 94c8 10 40 10 48 0l-6 4-6-4-6 4-6-4-6 4-6-4-6 4z" fill="#e0f2fe" stroke="#0c4a6e" stroke-width="1.5"/>
+<path d="M14 104c8-4 14-4 20 0M86 104c8-4 14-4 20 0" stroke="#bae6fd" stroke-width="2.5" fill="none" stroke-linecap="round"/>`);
+
+const piranhaSwarm = doc('小魚群',
+  grad('piranha-swarm-bg', '#0e7490', '#0c4a6e') + grad('piranha-swarm-fish', '#fb923c', '#c2410c'),
+  `<rect width="120" height="120" fill="url(#piranha-swarm-bg)"/>
+<g fill="url(#piranha-swarm-fish)" stroke="#7c2d12" stroke-width="2">
+<path d="M20 40c10-12 30-12 40 0-10 12-30 12-40 0zM60 40l12-10v20z"/>
+<path d="M50 74c10-12 30-12 40 0-10 12-30 12-40 0zM90 74l12-10v20z"/>
+<path d="M14 96c8-9 22-9 30 0-8 9-22 9-30 0zM44 96l9-7v14z"/>
+</g>
+<circle cx="30" cy="38" r="2.5" fill="#fff"/><circle cx="60" cy="72" r="2.5" fill="#fff"/><circle cx="22" cy="94" r="2" fill="#fff"/>
+<path d="M26 44l4-3 4 3 4-3M56 78l4-3 4 3 4-3" stroke="#fff" stroke-width="1.5" fill="none"/>`);
+
 export const ENEMY_ART = {
   'stone-golem': stoneGolem,
   'spore-king': sporeKing,
@@ -274,5 +324,9 @@ export const ENEMY_ART = {
   'storm-hawk-knight': stormHawkKnight,
   'storm-hawk': stormHawk,
   'fallen-angel': fallenAngel,
+  'coral-crab': coralCrab,
+  'abyss-siren': abyssSiren,
+  'piranha-swarm': piranhaSwarm,
+  'abyss-leviathan': abyssLeviathan,
   'frost-wisp': frostWisp,
 };

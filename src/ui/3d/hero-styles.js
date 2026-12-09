@@ -77,4 +77,8 @@ export const HERO_STYLE = {
     armor: 0xfaf4e4, trim: 0xf2c94c, cape: 0xe8d8a8, skin: 0xffe6d2, hair: 0xf6dc8a,
     weapon: 'sun-staff', ranged: true, projColor: 0xfff0a0, hat: 'halo',
   },
+  'tide-warden': {
+    armor: 0x0f766e, trim: 0x67e8f9, cape: 0x134e4a, skin: 0xe8c6a4, hair: 0x1e3a5f,
+    weapon: 'trident-shell', ranged: false, projColor: 0x67e8f9,
+  },
 };

@@ -158,7 +158,9 @@ export function applyEffects(work, { source, targets, effects, cause = 'attack' 
   const events = [];
   for (const effect of effects) {
     const handler = HANDLERS[effect.type];
-    if (handler) events.push(...handler(work, source, targets, effect, cause));
+    // target: 'self' 的效果只給施放者(例如全隊技能附帶的自身減傷)
+    const effectTargets = effect.target === 'self' ? [source] : targets;
+    if (handler) events.push(...handler(work, source, effectTargets, effect, cause));
   }
   return events;
 }

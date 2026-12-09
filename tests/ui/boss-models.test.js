@@ -486,6 +486,7 @@ const TODAY_HERO_GEOMETRY = Object.freeze({
   'curse-breaker': 'Box,Capsule,Cylinder,Sphere,Torus',
   'void-walker': 'Box,Capsule,Cylinder,Sphere,Torus',
   'seraph-healer': 'Box,Capsule,Cylinder,Sphere,Torus',
+  'tide-warden': 'Box,Capsule,Cone,Cylinder,Sphere',
 });
 const HERO_FLASH = 0.85;
 const MEAN_TOLERANCE = 1;
@@ -503,7 +504,7 @@ function drawnModelMeshes(rig) {
 }
 
 describe('hero models', () => {
-  it('covers all eighteen heroes', () => {
+  it('covers every hero', () => {
     expect(HEROES).toHaveLength(Object.keys(TODAY_HERO_GEOMETRY).length);
   });
 

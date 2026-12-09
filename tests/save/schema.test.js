@@ -98,7 +98,7 @@ describe('sanitizeSave', () => {
     expect(save.polluted).toBeUndefined();
     expect({}.polluted).toBeUndefined();
     expect(Object.hasOwn(save.heroes, 'constructor')).toBe(false);
-    expect(Object.keys(save.heroes)).toHaveLength(19);
+    expect(Object.keys(save.heroes)).toHaveLength(20);
   });
 });
 
@@ -113,7 +113,7 @@ describe('陣形存檔欄位', () => {
     delete old.heroes['seraph-healer'];
     for (const id of ['temple-warden', 'storm-hawk-knight', 'fallen-angel']) delete old.bosses[id];
     const { save } = clean(old);
-    expect(Object.keys(save.heroes)).toHaveLength(19);
+    expect(Object.keys(save.heroes)).toHaveLength(20);
     expect(Object.keys(save.bosses)).toHaveLength(15);
     expect(save.heroes['seraph-healer'].unlocked).toBe(false);
     expect(save.unlockedFormations).toEqual([]);
@@ -173,6 +173,11 @@ describe('守護連攜存檔欄位與重新推導', async () => {
   });
   it('通關 5-1 但陣形不見了:補回陣形', () => {
     expect(clean(cleared(fresh(), 'temple-warden')).save.unlockedFormations).toEqual(['iron-wall', 'assault']);
+  });
+  it('沒有潮汐守衛的舊存檔:讀得進來,潮汐守衛鎖住', () => {
+    const old = fresh();
+    delete old.heroes['tide-warden'];
+    expect(clean(old).save.heroes['tide-warden'].unlocked).toBe(false);
   });
   it('rederiveUnlocks 只加不減,也不改動傳入的存檔', () => {
     const save = { ...fresh(), unlockedFormations: ['renewal'], unlockedCombos: [FIXTURE_COMBO_ID] };

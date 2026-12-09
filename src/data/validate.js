@@ -70,6 +70,7 @@ export function validateEffect(effect) {
   if (effect.type === 'bossShield') return validateBossShield(effect);
   const errors = [];
   EFFECT_CHECKS[effect.type](effect, errors);
+  if (effect.target !== undefined) need(errors, effect.target === 'self', `效果的 target 只能是 self: ${effect.target}`);
   return errors;
 }
 

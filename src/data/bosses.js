@@ -568,6 +568,109 @@ export const BOSSES = [
     },
     rewards: { xp: 1800, skillPoints: 3, unlockHero: 'seraph-healer', liftsLevelCap: true },
   },
+  {
+    id: 'coral-crab', name: '珊瑚巨蟹', stage: '6-1', chapter: 6, chapterBoss: false, recommendedLevel: 26,
+    base: { hp: 68000, atk: 365, attackInterval: 2.4, mitigation: { physical: 0.35, magic: 0.05 }, damageType: 'physical' },
+    info: {
+      traits: ['珊瑚巨蟹會用巨鉗重壓站在最前面的英雄。', '牠還會從珊瑚叢裡突刺血量最低的後排英雄。'],
+      recommendedRoles: ['tank', 'support', 'mage'],
+      required: ['mitigate', 'heal'],
+      tips: [
+        '看到「巨鉗重壓」(不可打斷)讀條,讓坦克準備扛住!',
+        '「珊瑚突刺」會找最虛弱的後排英雄,記得照顧他。',
+        '巨蟹的殼很硬,魔法比較打得動。',
+      ],
+    },
+    abilities: [
+      {
+        id: 'claw-crush', name: '巨鉗重壓', hint: '巨鉗夾向前排!讓坦克準備扛住',
+        trigger: { type: 'interval', every: 15, first: 12 },
+        castTime: 3, interruptible: false, target: 'currentTarget',
+        responds: ['mitigate'], effects: [{ type: 'damage', power: 6.6 }],
+      },
+      {
+        id: 'coral-ambush', name: '珊瑚突刺', hint: '珊瑚刺向最脆弱的後排!',
+        trigger: { type: 'interval', every: 16, first: 8 },
+        castTime: 3, interruptible: false, target: 'lowestHpBack',
+        responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 1.9 }],
+      },
+    ],
+    minions: {},
+    star3: {
+      type: 'allAbilityUsesCountered', abilityId: 'claw-crush', outcome: 'mitigated',
+      label: '每一次巨鉗重壓都用護盾或減傷擋住',
+    },
+    rewards: { xp: 2000, skillPoints: 2, unlockCombos: ['holy-bulwark', 'aurora-veil'] },
+  },
+  {
+    id: 'abyss-siren', name: '深海女妖', stage: '6-2', chapter: 6, chapterBoss: false, recommendedLevel: 27,
+    base: { hp: 64000, atk: 345, attackInterval: 2.2, mitigation: { physical: 0.1, magic: 0.25 }, damageType: 'magic' },
+    info: {
+      traits: ['深海女妖會用泡泡牢籠關住攻擊最強、又不會解除狀態的英雄。', '血量變少時,她會召來成群的小魚。'],
+      recommendedRoles: ['support', 'mage', 'fighter'],
+      required: ['cleanse', 'aoe'],
+      tips: [
+        '被「泡泡牢籠」關住的英雄不能行動,要想辦法救他出來。',
+        '小魚群一出現就要快點清掉,不然會越咬越痛。',
+        '會解除壞狀態的英雄不會被關進泡泡。',
+      ],
+    },
+    abilities: [
+      {
+        id: 'bubble-cage', name: '泡泡牢籠', hint: '泡泡要關人了!準備用解除狀態救他',
+        trigger: { type: 'interval', every: 20, first: 11 },
+        castTime: 2.5, interruptible: false, target: 'topAtkNonCleanser',
+        responds: ['cleanse'],
+        effects: [status('seal', 0, 8, { cleansable: true })],
+      },
+      {
+        id: 'call-piranhas', name: '召喚小魚群', hint: '小魚群游過來了!用範圍技能清場',
+        trigger: { type: 'hpBelow', thresholds: [0.7, 0.35] },
+        castTime: 0, interruptible: false, target: 'self',
+        responds: ['aoe'], effects: [{ type: 'summon', unitId: 'piranha-swarm', count: 3 }],
+      },
+    ],
+    minions: {
+      'piranha-swarm': { name: '小魚群', hp: 950, atk: 125, attackInterval: 1.8, damageType: 'physical' },
+    },
+    star3: { type: 'noStatusExpired', kind: 'seal', label: '每次泡泡牢籠都用解除狀態救出隊友' },
+    rewards: { xp: 2150, skillPoints: 2, unlockCombos: ['song-of-life', 'seraph-guard'] },
+  },
+  {
+    id: 'abyss-leviathan', name: '深海巨獸', stage: '6-3', chapter: 6, chapterBoss: true, recommendedLevel: 29,
+    base: { hp: 72000, atk: 330, attackInterval: 2.4, mitigation: { physical: 0.15, magic: 0.15 }, damageType: 'physical' },
+    info: {
+      traits: ['深海遺跡的終極魔王,會低聲吟唱深淵咒文震傷全隊。', '牠會掀起擋不住的巨浪,打中全隊。'],
+      recommendedRoles: ['tank', 'support', 'assassin'],
+      required: ['interrupt', 'mitigate'],
+      tips: [
+        '看到「深淵低吟」(可打斷)讀條,記得打斷牠!',
+        '巨浪來之前,先想想全隊要怎麼一起撐過去。',
+        '把最重要的大招留給最危險的時刻。',
+      ],
+    },
+    abilities: [
+      {
+        id: 'abyss-chant', name: '深淵低吟', hint: '深海巨獸正在低吟!快用打斷技能阻止',
+        trigger: { type: 'interval', every: 18, first: 8 },
+        castTime: 3, interruptible: true, target: 'allHeroes',
+        responds: ['interrupt'],
+        effects: [{ type: 'damage', power: 2.2, damageType: 'magic' }],
+      },
+      {
+        id: 'tidal-wave', name: '巨浪', hint: '巨浪要來了!全隊準備!', nuke: true,
+        trigger: { type: 'interval', every: 24, first: 15 },
+        castTime: 3, interruptible: false, target: 'allHeroes',
+        responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 5.12 }],
+      },
+    ],
+    minions: {},
+    star3: {
+      type: 'allAbilityUsesCountered', abilityId: 'tidal-wave', outcome: 'mitigated',
+      label: '每一波巨浪都讓全隊防守住',
+    },
+    rewards: { xp: 2600, skillPoints: 3, unlockHero: 'tide-warden', liftsLevelCap: true },
+  },
 ];
 
 export const BOSS_BY_ID = Object.fromEntries(BOSSES.map((boss) => [boss.id, boss]));

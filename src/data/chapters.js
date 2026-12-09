@@ -7,6 +7,7 @@ export const CHAPTER_CATALOG = [
   { id: 3, title: '第三章・寒霜雪原' },
   { id: 4, title: '第四章・虛空深淵' },
   { id: 5, title: '第五章・天空神殿' },
+  { id: 6, title: '第六章・深海遺跡' },
 ];
 
 export const CHAPTER_BY_ID = Object.fromEntries(CHAPTER_CATALOG.map((c) => [c.id, c]));

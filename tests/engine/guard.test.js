@@ -4,7 +4,7 @@ import { addStatus } from '../../src/engine/statuses.js';
 import { GUARD_MAX_SHARE, guardSplit } from '../../src/engine/guard.js';
 import { STATUS_KINDS } from '../../src/data/vocab.js';
 import { validateHero } from '../../src/data/validate.js';
-import { HEROES } from '../../src/data/heroes.js';
+import { HEROES, HERO_BY_ID as HERO_BY_ID_REAL } from '../../src/data/heroes.js';
 import { heroDef, bossDef, battle, run } from '../fixtures.js';
 
 const quiet = { attackInterval: 999 };
@@ -111,6 +111,19 @@ describe('guard status', () => {
     const [g2, a2] = after.heroes;
     expect(g2.statuses.some((s) => s.kind === 'guard')).toBe(false);
     expect(a2.statuses.find((s) => s.kind === 'guard')).toMatchObject({ value: 0.3, guardianId: 'g' });
+  });
+  it("tide-warden's ultimate guards every living ally but itself and mitigates itself", () => {
+    const ids = ['tide-warden', 'star-mage', 'dawn-priest'];
+    const state = battle({ heroes: ids.map((id) => HERO_BY_ID_REAL[id]), boss: quietBoss() });
+    state.heroes[2].alive = false;
+    state.heroes[2].hp = 0;
+    const { state: after } = run(state, 0.2, { 0: [{ type: 'cast', heroId: 'tide-warden', skillIndex: 1 }] });
+    const [tw, mage, priest] = after.heroes;
+    expect(tw.statuses.some((s) => s.kind === 'guard')).toBe(false);
+    expect(tw.statuses.some((s) => s.kind === 'mitigate')).toBe(true);
+    expect(mage.statuses.find((s) => s.kind === 'guard')).toMatchObject({ guardianId: 'tide-warden' });
+    expect(mage.statuses.some((s) => s.kind === 'mitigate')).toBe(false);
+    expect(priest.statuses.some((s) => s.kind === 'guard')).toBe(false);
   });
   it('validation rejects a guard share above the cap or on a non-team skill', () => {
     const base = HEROES.find((h) => h.id === 'shield-knight');

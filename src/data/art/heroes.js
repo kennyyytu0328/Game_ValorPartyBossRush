@@ -306,6 +306,20 @@ ${face('#ffe3cf', '#2f6fb5', true)}
 <path d="M36 52c-4-26 8-32 24-32s28 6 24 32c-4-10-12-16-24-16s-20 6-24 16z" fill="url(#seraph-healer-hair)"/>
 <ellipse cx="60" cy="12" rx="17" ry="5" fill="none" stroke="url(#seraph-healer-hair)" stroke-width="3.5"/>`);
 
+const tideWarden = doc('潮汐守衛',
+  grad('tide-warden-bg', '#38bdf8', '#0c3a5c') + grad('tide-warden-armor', '#5eead4', '#0f766e') + grad('tide-warden-shell', '#fecdd3', '#fb7185'),
+  `<rect width="120" height="120" fill="url(#tide-warden-bg)"/>
+<path d="M0 96c14-8 26-8 40 0s26 8 40 0 26-8 40 0v24H0z" fill="#e0f2fe" opacity="0.35"/>
+<path d="M0 104c14-8 26-8 40 0s26 8 40 0 26-8 40 0" stroke="#bae6fd" stroke-width="2.5" fill="none"/>
+<path d="M98 8v86M90 18l8-12 8 12M88 30v-10M108 30v-10" stroke="#67e8f9" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M14 120c0-26 18-40 46-40s46 14 46 40z" fill="url(#tide-warden-armor)"/>
+<path d="M40 84l20 12 20-12" stroke="#67e8f9" stroke-width="3.5" fill="none" stroke-linejoin="round"/>
+${face('#e8c6a4', '#0e7490', false)}
+<path d="M34 48c-2-22 10-30 26-30s28 8 26 30c-6-8-14-12-26-12s-20 4-26 12z" fill="#1e3a5f"/>
+<path d="M36 40c4-14 14-20 24-20s20 6 24 20l-6-4-6 6-6-8-6 8-6-6-6 8-6-6z" fill="url(#tide-warden-armor)" stroke="#67e8f9" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M6 70c0-14 10-24 22-24s22 10 22 24c-8 10-36 10-44 0z" fill="url(#tide-warden-shell)" stroke="#be123c" stroke-width="2"/>
+<path d="M28 48v28M17 54l6 20M39 54l-6 20" stroke="#be123c" stroke-width="1.6" fill="none"/>`);
+
 export const HERO_ART = {
   'shield-knight': shieldKnight,
   'flame-swordsman': flameSwordsman,
@@ -326,4 +340,5 @@ export const HERO_ART = {
   'curse-breaker': curseBreaker,
   'void-walker': voidWalker,
   'seraph-healer': seraphHealer,
+  'tide-warden': tideWarden,
 };

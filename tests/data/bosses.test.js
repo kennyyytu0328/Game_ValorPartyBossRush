@@ -16,12 +16,12 @@ const heroIds = HEROES.map((h) => h.id);
 const valid = () => structuredClone(BOSSES[2]);
 
 describe('BOSSES', () => {
-  it('十五隻王依 1-1..5-3 排列,每章最後一隻是章節王', () => {
+  it('十八隻王依 1-1..6-3 排列,每章最後一隻是章節王', () => {
     expect(BOSSES.map((b) => b.stage)).toEqual([
-      '1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-3', '5-1', '5-2', '5-3']);
+      '1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-3', '5-1', '5-2', '5-3', '6-1', '6-2', '6-3']);
     expect(BOSSES.map((b) => b.chapterBoss)).toEqual([
-      false, false, true, false, false, true, false, false, true, false, false, true, false, false, true]);
-    expect(Object.keys(BOSS_BY_ID)).toHaveLength(15);
+      false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true]);
+    expect(Object.keys(BOSS_BY_ID)).toHaveLength(18);
   });
   it('每一隻都通過資料檢查', () => {
     for (const boss of BOSSES) expect(validateBoss(boss, heroIds), boss.id).toEqual([]);
@@ -275,5 +275,83 @@ describe('validateBoss 的全隊必殺 nuke', () => {
     ['nuke 不是 true', { nuke: 'yes' }],
   ])('%s 時回報錯誤', (_label, over) => {
     expect(validateBoss(nukeBoss(over), heroIds)).not.toEqual([]);
+  });
+});
+
+describe('第六章魔王', async () => {
+  const { COMBOS } = await import('../../src/data/combos.js');
+  const { HERO_BY_ID } = await import('../../src/data/heroes.js');
+  const { ROLE_ROW } = await import('../../src/data/vocab.js');
+  const { buildBattleConfig } = await import('../../src/game/party.js');
+  const { createBattle } = await import('../../src/engine/state.js');
+  const { step } = await import('../../src/engine/step.js');
+  const { createNewSave } = await import('../../src/save/schema.js');
+  const CH6 = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
+  const comboAndSkillNames = [...COMBOS.map((c) => c.name), ...Object.values(HERO_BY_ID).flatMap((h) => h.skills.map((s) => s.name))];
+
+  it('三隻王的階段、推薦等級、章節王與獎勵', () => {
+    expect(CH6.map((id) => BOSS_BY_ID[id].stage)).toEqual(['6-1', '6-2', '6-3']);
+    expect(CH6.map((id) => BOSS_BY_ID[id].recommendedLevel)).toEqual([26, 27, 29]);
+    expect(CH6.map((id) => BOSS_BY_ID[id].chapterBoss)).toEqual([false, false, true]);
+    expect(CH6.map((id) => BOSS_BY_ID[id].rewards.unlockCombos)).toEqual([['holy-bulwark', 'aurora-veil'], ['song-of-life', 'seraph-guard'], undefined]);
+    expect(BOSS_BY_ID['abyss-leviathan'].rewards).toMatchObject({ unlockHero: 'tide-warden', liftsLevelCap: true });
+    for (const id of CH6) expect(validateBoss(BOSS_BY_ID[id], heroIds), id).toEqual([]);
+  });
+  it('6-1:重擊要減傷、突襲找後排;第三顆星是每次重擊都擋住', () => {
+    const b = BOSS_BY_ID['coral-crab'];
+    const heavy = b.abilities.find((a) => a.target === 'currentTarget');
+    expect(heavy).toMatchObject({ responds: ['mitigate'] });
+    expect(b.abilities.find((a) => a.target === 'lowestHpBack')).toMatchObject({ responds: ['mitigate', 'heal'] });
+    expect(b.star3).toMatchObject({ type: 'allAbilityUsesCountered', abilityId: heavy.id, outcome: 'mitigated' });
+  });
+  it('6-2:泡泡牢籠封印、低血召喚小魚群;第三顆星是封印都被解除', () => {
+    const b = BOSS_BY_ID['abyss-siren'];
+    expect(b.abilities.find((a) => a.target === 'topAtkNonCleanser')).toMatchObject({ name: '泡泡牢籠', responds: ['cleanse'] });
+    expect(b.abilities.find((a) => a.trigger.type === 'hpBelow')).toMatchObject({ trigger: { thresholds: [0.7, 0.35] }, responds: ['aoe'] });
+    expect(b.minions['piranha-swarm'].name).toBe('小魚群');
+    expect(b.star3).toMatchObject({ type: 'noStatusExpired', kind: 'seal' });
+  });
+  it('6-3:可打斷的吟唱加上巨浪;第三顆星是每波巨浪都擋住', () => {
+    const b = BOSS_BY_ID['abyss-leviathan'];
+    expect(b.abilities.find((a) => a.target === 'allHeroes' && a.interruptible)).toMatchObject({ responds: ['interrupt'] });
+    const wave = b.abilities.find((a) => a.id === 'tidal-wave');
+    expect(wave).toMatchObject({ name: '巨浪', nuke: true, castTime: 3, hint: '巨浪要來了!全隊準備!' });
+    expect(wave.trigger.every).toBeGreaterThanOrEqual(22);
+    expect(wave.trigger.every).toBeLessThanOrEqual(26);
+    expect(wave.trigger.first).toBeGreaterThanOrEqual(13);
+    expect(wave.trigger.first).toBeLessThanOrEqual(17);
+    expect(b.info.traits).toContain('牠會掀起擋不住的巨浪,打中全隊。');
+    expect(b.star3).toMatchObject({ type: 'allAbilityUsesCountered', abilityId: 'tidal-wave', outcome: 'mitigated' });
+  });
+  it('提示與讀條說明不點名英雄技能或連攜', () => {
+    for (const id of CH6) {
+      const b = BOSS_BY_ID[id];
+      for (const text of [...b.info.tips, ...b.abilities.map((a) => a.hint)]) {
+        for (const name of comboAndSkillNames) expect(text, `${id}: ${name}`).not.toContain(name);
+      }
+    }
+  });
+  it('推薦等級下沒擋的巨浪:後排從滿血剩 5–15%,而且從滿血打不死任何後排', () => {
+    const backIds = Object.values(HERO_BY_ID).filter((h) => ROLE_ROW[h.role] === 'back').map((h) => h.id);
+    const save = { ...createNewSave(0), teamLevel: 29 };
+    save.heroes = Object.fromEntries(Object.entries(save.heroes).map(([id, r]) => [id, { ...r, unlocked: true }]));
+    const leftRatios = [];
+    for (let i = 0; i < backIds.length; i += 5) {
+      const party = [...backIds.slice(i, i + 5), 'shield-knight', 'tide-warden', 'flame-swordsman', 'shadow-blade'].slice(0, 5);
+      let state = createBattle(buildBattleConfig({ save, bossId: 'abyss-leviathan', partyIds: party, inspireStacks: 0, seed: 1 }));
+      state.boss.timers = Object.fromEntries(Object.keys(state.boss.timers).map((k) => [k, k === 'tidal-wave' ? 0.05 : 999]));
+      state.boss.def = { ...state.boss.def, base: { ...state.boss.def.base, attackInterval: 999 } };
+      state.enemies[0].attackTimer = 999;
+      state.heroes.forEach((h) => { h.attackTimer = 999; h.cooldowns = [999, 999]; });
+      for (let t = 0; t < 40 && !state.log.abilityUses.length; t += 1) state = step(state, 0.1, []).state;
+      const use = state.log.abilityUses[0];
+      expect(use).toMatchObject({ abilityId: 'tidal-wave', outcome: 'hit' });
+      for (const h of state.heroes.filter((x) => ROLE_ROW[x.def.role] === 'back')) {
+        expect(h.alive, h.id).toBe(true);
+        leftRatios.push(h.hp / h.maxHp);
+      }
+    }
+    expect(Math.min(...leftRatios)).toBeGreaterThanOrEqual(0.05);
+    expect(Math.min(...leftRatios)).toBeLessThanOrEqual(0.15);
   });
 });
