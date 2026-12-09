@@ -47,6 +47,15 @@ export const NAME_SELECTORS = [
   '.sk-name', '.boss-name', '.node-name', '.hero-tab-name', '.combo-title', '.cast-name',
 ];
 
+// Elements that must lie inside the visible part of their container (the container's box cut to the viewport,
+// and above `avoid`, a sticky bar that would cover them). `required` ones fail when absent; others are skipped. `screen` is the SCREENS id of the state.
+export const FIT_RULES = [
+  { screen: 'party', inner: '.formation-picker', outer: '.party-side', required: true },
+  { screen: 'result', inner: '.result-title', outer: '.result-card', avoid: '.result-actions', required: true },
+  { screen: 'result', inner: '.result-card .advice', outer: '.result-card', avoid: '.result-actions' },
+  { screen: 'result', inner: '.formation-report', outer: '.result-card', avoid: '.result-actions' },
+];
+
 // `primary`: buttons that must stay inside the viewport on that screen.
 export const SCREENS = [
   { id: 'home', primary: ['.home-play-btn', '.home-coop-btn'] },
@@ -99,6 +108,13 @@ export function findViolations(m, view) {
   for (const t of m.touch ?? []) {
     if (Math.min(t.w, t.h) < TOUCH_MIN_PX) {
       out.push(violation(m, view, 'touch', `${t.selector} ${Math.round(t.w)}×${Math.round(t.h)} < ${TOUCH_MIN_PX}px`));
+    }
+  }
+  for (const f of m.fits ?? []) {
+    const { rect, box } = f;
+    if (rect.top < box.top - RECT_TOLERANCE_PX || rect.bottom > box.bottom + RECT_TOLERANCE_PX) {
+      out.push(violation(m, view, 'not-visible',
+        `${f.inner} y ${Math.round(rect.top)}–${Math.round(rect.bottom)} outside visible ${f.outer} ${Math.round(box.top)}–${Math.round(box.bottom)}`));
     }
   }
   for (const c of m.covered ?? []) out.push(violation(m, view, 'covered', `${c.selector} under ${c.by}`));

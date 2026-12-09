@@ -1397,7 +1397,7 @@
   padding: 20px 18px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
   box-sizing: border-box;
 }
 

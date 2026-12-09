@@ -31,6 +31,7 @@
 }
 .formation-option.active { border-color: var(--color-accent, #ffb23e); }
 .formation-option-desc { font-size: var(--font-size-sm); font-weight: 400; }
+.formation-picker-note { display: none; margin: 0; }
 .formation-readout { flex-direction: column; gap: 2px; }
 
 /* Battle HUD: current formation, tucked into the corner of the boss row */

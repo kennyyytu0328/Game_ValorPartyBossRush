@@ -73,7 +73,9 @@ export function formationPicker({
       attrs: { 'aria-pressed': f.id === selectedId, 'data-formation': f.id },
       disabled: readOnly,
       onClick: readOnly ? undefined : () => onSelect(f.id),
-    }, h('strong', { text: f.name }), h('span', { class: 'formation-option-desc dim', text: f.desc }))));
+    }, h('strong', { text: f.name }), h('span', { class: 'formation-option-desc dim', text: f.desc }))),
+    // Phones show names only in the row; this line carries the selected one's description there.
+    h('p', { class: 'formation-picker-note dim', text: options.find((f) => f.id === selectedId)?.desc ?? '' }));
 }
 
 // 房客大廳:只讀的房主陣形(含均衡);網路來的 id 先對照表,不認得或房主沒有陣形(null)就不顯示

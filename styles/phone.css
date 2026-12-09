@@ -91,6 +91,32 @@
   .report-sub,
   .report-totals { font-size: var(--font-size-md); }
   .award-badge { font-size: var(--font-size-sm); }
+
+  /* The card scrolls: start from the top so the title is never cut off above the fold. */
+  .result.has-report .result-card { justify-content: flex-start; padding: var(--space-2) var(--space-3); }
+  .result.has-report .result-title { margin: 0; font-size: 32px; line-height: 1.1; }
+  .result.has-report .result-boss { margin-bottom: 0; }
+  .result.has-report .result-rewards,
+  .result.has-report .advice,
+  .result.has-report .assist-hint,
+  .result.has-report .chapter-clear { margin-bottom: var(--space-1); }
+  .result.has-report .advice { padding: var(--space-1) var(--space-2); font-size: var(--font-size-md); line-height: 1.35; }
+  .result.has-report .reward-line,
+  .result.has-report .assist-hint,
+  .result.has-report .chapter-clear { font-size: var(--font-size-md); }
+  .result.has-report .unlock-hero { margin-top: 0; }
+  .result.has-report .result-stars { margin-bottom: var(--space-1); }
+  .result.has-report .star-glyph { font-size: 30px; }
+  .result.has-report .star-cond { min-height: 0; line-height: 1.2; }
+  .result.has-report .result-rewards { flex-flow: row wrap; justify-content: center; gap: 0 var(--space-3); }
+
+  /* Formation report: one line per segment (name, then what it did). */
+  .formation-report { margin: var(--space-1) 0; padding: var(--space-1) var(--space-2); }
+  .formation-report-title { display: none; }
+  .formation-report-row + .formation-report-row { margin-top: 2px; }
+  .formation-report-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
+  .formation-report-name { margin: 0; font-size: var(--font-size-md); }
+  .formation-report ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); padding: 0; list-style: none; font-size: var(--font-size-md); }
 }
 
 /* --- map: the 3D map strip takes whatever height is left over --- */
@@ -211,6 +237,20 @@
     min-height: var(--touch-min);
     padding: var(--space-1) var(--space-2);
   }
+
+  /* Picker on phones: one row of names, the selected formation's description underneath. */
+  .formation-picker .formation-option-desc { display: none; }
+  .formation-picker .formation-picker-note {
+    display: block;
+    flex: 1 0 100%;
+    font-size: var(--font-size-md);
+  }
+  .formation-picker .formation-picker-title { flex: none; align-self: center; }
+  .formation-picker .formation-option { flex: 1 1 0; min-width: 0; justify-content: center; align-items: center; }
+  .formation-picker { margin-bottom: var(--space-2); gap: var(--space-1); }
+  /* On the team screen the picker sits right under the heading so it is on screen without scrolling. */
+  .party .party-side > h2 { order: -2; }
+  .party .party-side > .formation-picker { order: -1; }
 
   /* Very short phones: drop the 3D strip so the roster keeps its room. */
   @media (max-height: 370px) {

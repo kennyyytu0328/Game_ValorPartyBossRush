@@ -9,7 +9,7 @@ import { HEROES } from '../src/data/heroes.js';
 import { playableChapters } from '../src/data/chapters.js';
 import {
   PHONE_VIEWS, DESKTOP_VIEWS, SCREENS, SMALL_TEXT_SELECTORS, NAME_SELECTORS,
-  TOUCH_SELECTORS, UNCOVERED_SELECTORS, OVERLAP_PAIRS, findViolations, longestNameParty, diffRects,
+  TOUCH_SELECTORS, UNCOVERED_SELECTORS, OVERLAP_PAIRS, FIT_RULES, findViolations, longestNameParty, diffRects,
 } from './phone-check-rules.mjs';
 
 const SLOT = 3;
@@ -25,6 +25,11 @@ const FORCED_PROMPTS = {
   castName: '召喚號角', castBadge: '⚡ 可打斷', castHint: '小哥布林來了!點牠們集火,再放範圍技能', castSecs: '2.8 秒',
   castPills: [['skb-interrupt', '斷'], ['skb-aoe', '群']], coach: '現在按雷霆女武神的【雷鳴重擊】!',
 };
+// A fight that switched formation at the transform: what each segment did.
+const FORMATION_SEGMENTS = [
+  { formationId: 'iron-wall', from: 0, to: 60, damageBlocked: 4200, attacksLost: 12 },
+  { formationId: 'assault', from: 60, to: 120, damageBonus: 5300, healingLost: 900 },
+];
 // Moving parts that change between runs; left out of desktop rect snapshots.
 const DESKTOP_IGNORE = ['.unit', '.fx-layer', '.bar-fill', '.bar-text', '.cast-box', '.coach-text', '.banner-box', '.overlay-host', 'canvas'];
 
@@ -59,6 +64,9 @@ function screenStates() {
   // Phone only: the phase-2 formation prompt opened over a running battle with all four formations on offer.
   states.push({ screen: 'battle', label: 'battle-formation-prompt', phoneOnly: true, formationPrompt: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party } }, settle: BATTLE_SETTLE_MS });
   states.push({ screen: 'result', mount: { screen: 'result', losingBattle: { bossId: lastBoss.id, partyIds: party } } });
+  // Result with the formation report: a two-segment loss (title and advice must stay clear of the buttons) and a first clear with a new formation.
+  states.push({ screen: 'result', label: 'result-formation-loss', mount: { screen: 'result', losingBattle: { bossId: lastBoss.id, partyIds: party, formation: FORMATION_SEGMENTS } } });
+  states.push({ screen: 'result', label: 'result-formation-win', mount: { screen: 'result', losingBattle: { bossId: lastBoss.id, partyIds: party, formation: FORMATION_SEGMENTS, win: true } } });
   return states.map((s) => ({ label: s.screen, settle: SETTLE_MS, ...s }));
 }
 
@@ -68,7 +76,7 @@ async function seedSlot(page, party) {
     const save = createNewSave(Date.now());
     for (const id of Object.keys(save.heroes)) save.heroes[id].unlocked = true;
     for (const id of Object.keys(save.bosses)) save.bosses[id] = { cleared: true, stars: [true, true, false], lossStreak: 0, attempts: 1 };
-    save.unlockedFormations = ['iron-wall', 'assault'];
+    save.unlockedFormations = ['iron-wall', 'assault', 'renewal'];
     save.teamLevel = 20;
     save.lastParty = party;
     localStorage.setItem(key, JSON.stringify(save));
@@ -108,9 +116,11 @@ async function mountInPage({ slot, screen, params, fakeLobby, losingBattle }) {
   const save = { ...app.state.save, teamLevel: 1 };
   let st = createBattle(buildBattleConfig({ save, bossId: boss.id, partyIds: losingBattle.partyIds, inspireStacks: 0, seed: 7 }));
   while (st.outcome === null && st.time < 600) st = step(st, TICK, []).state;
-  const result = { ...summarize(st), outcome: 'lose' };
+  const won = Boolean(losingBattle.win);
+  const result = { ...summarize(st), outcome: won ? 'win' : 'lose', ...(losingBattle.formation ? { formation: losingBattle.formation } : {}) };
   const stars = evaluateStars(result, boss);
-  const { summary } = applyBattleResult(app.state.save, boss, result, stars, Date.now());
+  const applied = applyBattleResult(app.state.save, boss, result, stars, Date.now()).summary;
+  const summary = won ? { ...applied, firstClear: true, levelsGained: 1, skillPointsGained: 1, unlocks: { formations: ['renewal'] }, firstFormationUnlock: true } : applied;
   const advice = getFailureAdvice(result, boss, result.partyIds.map((id) => HERO_BY_ID[id]));
   app.navigate('result', { bossId: boss.id, result, stars, summary, advice, coopMode: null });
 }
@@ -123,7 +133,7 @@ async function openFormationPrompt() {
 }
 
 // Runs in the page: layout measurements for findViolations.
-function measureInPage({ smallSel, nameSel, primarySel, touchSel, uncoveredSel, overlapPairs, forced, screen }) {
+function measureInPage({ smallSel, nameSel, primarySel, touchSel, uncoveredSel, overlapPairs, fitRules, forced, screen }) {
   const d = document.scrollingElement;
   if (forced) {
     const box = document.querySelector('.cast-box');
@@ -193,6 +203,17 @@ function measureInPage({ smallSel, nameSel, primarySel, touchSel, uncoveredSel, 
     const hit = blockers.find((b) => !b.contains(el) && !el.contains(b) && Math.min(cross(r, b.getBoundingClientRect()).w, cross(r, b.getBoundingClientRect()).h) > 1);
     return hit ? [{ selector: sel(el), by: sel(hit) }] : [];
   });
+  // Visible box of the container: its rect cut to the viewport, and above a sticky bar that would cover the content.
+  const fits = fitRules.flatMap((rule) => {
+    const el = [...document.querySelectorAll(rule.inner)].find(visible);
+    const outer = el && el.closest(rule.outer);
+    if (!el || !outer) return !rule.required ? [] : [{ inner: rule.inner, outer: rule.outer, rect: { top: -1e4, bottom: -1e4 }, box: { top: 0, bottom: 0 } }];
+    const o = outer.getBoundingClientRect();
+    const bar = rule.avoid ? outer.querySelector(rule.avoid) : null;
+    const rect = el.getBoundingClientRect();
+    const barTop = bar ? bar.getBoundingClientRect().top : Infinity;
+    return [{ inner: rule.inner, outer: rule.outer, rect: { top: rect.top, bottom: rect.bottom }, box: { top: Math.max(o.top, 0), bottom: Math.min(o.bottom, innerHeight, barTop) } }];
+  });
   const overlaps = overlapPairs.flatMap(([a, b]) => {
     const ea = [...document.querySelectorAll(a)].find((el) => visible(el));
     const eb = ea && (ea.closest('.cast-box, .banner-box')?.querySelector(b) ?? document.querySelector(b));
@@ -209,7 +230,7 @@ function measureInPage({ smallSel, nameSel, primarySel, touchSel, uncoveredSel, 
     const c = cross(inkRect(ea), inkRect(eb));
     return c.w > 0 && c.h > 0 ? [{ a, b, px: Math.min(c.w, c.h) }] : [];
   });
-  return { screen, page: { scrollWidth: Math.max(d.scrollWidth, app.scrollWidth), scrollHeight: Math.max(d.scrollHeight, app.scrollHeight), vw: innerWidth, vh: innerHeight }, wideElements, texts, names, primaries, touch, covered, overlaps };
+  return { screen, fits, page: { scrollWidth: Math.max(d.scrollWidth, app.scrollWidth), scrollHeight: Math.max(d.scrollHeight, app.scrollHeight), vw: innerWidth, vh: innerHeight }, wideElements, texts, names, primaries, touch, covered, overlaps };
 }
 
 // Runs in the page: rect of every visible element, keyed by its DOM path.
@@ -256,7 +277,7 @@ async function runView(browser, view, opts, mobile) {
       const spec = SCREENS.find((s) => s.id === state.screen);
       const m = await page.evaluate(measureInPage, {
         smallSel: SMALL_TEXT_SELECTORS.join(','), nameSel: NAME_SELECTORS.join(','), primarySel: spec.primary, screen: state.label,
-        touchSel: TOUCH_SELECTORS.join(','), uncoveredSel: UNCOVERED_SELECTORS.join(','), overlapPairs: OVERLAP_PAIRS,
+        touchSel: TOUCH_SELECTORS.join(','), uncoveredSel: UNCOVERED_SELECTORS.join(','), overlapPairs: OVERLAP_PAIRS, fitRules: FIT_RULES.filter((r) => r.screen === state.screen),
         forced: state.forcePrompts ? FORCED_PROMPTS : null,
       });
       violations.push(...findViolations(m, view));

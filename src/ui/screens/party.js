@@ -130,23 +130,21 @@ function sidePanel(boss, model, state, assist, draw, start) {
     slots(model),
     activeCombosBox(state.selected),
     distribution(model),
-    roleTipBox(state.lastClicked),
-    state.hint ? h('p', { class: 'warn', text: state.hint }) : null,
-    missing.length > 0 ? h('p', { class: 'warn', text: `這隊沒有人會${missing.join('、')},確定要這樣上場嗎?` }) : null,
     formationPicker({
       save: state.save,
       selectedId: state.formationId,
       onSelect: (id) => { state.formationId = id; draw(); },
     }),
+    roleTipBox(state.lastClicked),
+    state.hint ? h('p', { class: 'warn', text: state.hint }) : null,
+    missing.length > 0 ? h('p', { class: 'warn', text: `這隊沒有人會${missing.join('、')},確定要這樣上場嗎?` }) : null,
     assistPanel(assist, state, draw),
     model.canStart ? null : h('p', { class: 'dim', text: model.startBlockedText }),
     h('button', { class: 'btn btn-primary start-btn', text: '出發', disabled: !model.canStart, onClick: start }));
 }
 
-export function render(app, params) {
-  const boss = BOSS_BY_ID[params.bossId];
-  const save = app.state.save;
-  const state = {
+function initialState(save) {
+  return {
     save,
     selected: usableLastParty(save) ?? [],
     formationId: resolveFormationId(save, save.lastFormation),
@@ -155,18 +153,25 @@ export function render(app, params) {
     hint: '',
     lastClicked: null,
   };
+}
+
+// Picking toggles a hero in or out; a full party refuses a new one with a hint. Returns a new state.
+function toggleHero(state, id) {
+  const has = state.selected.includes(id);
+  if (!has && state.selected.length >= PARTY_SIZE) return { ...state, lastClicked: id, hint: FULL_HINT };
+  const selected = has ? state.selected.filter((x) => x !== id) : [...state.selected, id];
+  return { ...state, lastClicked: id, hint: '', selected };
+}
+
+export function render(app, params) {
+  const boss = BOSS_BY_ID[params.bossId];
+  const save = app.state.save;
+  let state = initialState(save);
   const assist = assistOptions(save, params.bossId);
   const body = h('div', { class: 'party-body' });
 
   const onToggle = (id) => {
-    state.lastClicked = id;
-    const has = state.selected.includes(id);
-    if (!has && state.selected.length >= PARTY_SIZE) {
-      state.hint = FULL_HINT;
-    } else {
-      state.hint = '';
-      state.selected = has ? state.selected.filter((x) => x !== id) : [...state.selected, id];
-    }
+    state = toggleHero(state, id);
     draw();
   };
 

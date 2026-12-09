@@ -21,6 +21,14 @@ function measurement(overrides = {}) {
 const kinds = (list) => list.map((v) => v.kind);
 
 describe('手機版面檢查規則', () => {
+  it('元素超出容器可見範圍(被切掉或被固定按鈕蓋住)算 not-visible', () => {
+    const box = { top: 4, bottom: 300 };
+    const fit = (top, bottom) => ({ inner: '.formation-picker', outer: '.party-side', rect: { top, bottom }, box });
+    expect(findViolations(measurement({ fits: [fit(100, 170)] }), VIEW)).toEqual([]);
+    expect(kinds(findViolations(measurement({ fits: [fit(-20, 40)] }), VIEW))).toEqual(['not-visible']);
+    expect(kinds(findViolations(measurement({ fits: [fit(260, 320)] }), VIEW))).toEqual(['not-visible']);
+  });
+
   it('全部符合時沒有違規', () => {
     const m = measurement({
       texts: [{ selector: 'p', fontSize: 14, small: false }, { selector: '.tag', fontSize: 12, small: true }],
