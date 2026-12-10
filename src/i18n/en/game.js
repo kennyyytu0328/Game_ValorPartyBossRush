@@ -3,7 +3,7 @@ export default {
   'badge.mvp': '👑 MVP',
   'badge.dps': '⚔ Top Damage',
   'badge.support': '💚 Top Support',
-  'badge.tank': '🛡 Iron Wall',
+  'badge.tank': '🛡 Top Tank',
   'badge.interrupt': '⚡ Top Interrupter',
   'badge.crit': '💥 Crit King',
 
