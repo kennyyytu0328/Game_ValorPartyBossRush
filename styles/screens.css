@@ -1818,3 +1818,18 @@
   font-size: 13px;
   line-height: 1.5;
 }
+
+.lang-toggle {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  z-index: 3;
+  display: flex;
+  gap: var(--space-1);
+}
+
+.lang-toggle .btn {
+  min-width: 0;
+  padding: 4px 12px;
+  font-size: var(--font-size-sm);
+}

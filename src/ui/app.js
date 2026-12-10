@@ -1,4 +1,6 @@
 import { createNewSave } from '../save/schema.js';
+import { saveLangPref, setLang, t } from '../i18n/index.js';
+import { applyDocumentLang } from './document-lang.js';
 import { createCoopSession } from '../net/coop.js';
 import { SLOT_COUNT } from '../save/storage.js';
 import { clear, h } from './dom.js';
@@ -15,7 +17,6 @@ import * as result from './screens/result.js';
 import * as coopScreen from './screens/coop.js';
 
 const TOAST_MS = 3000;
-const SAVE_FAIL_TEXT = '這次的進度可能無法保存';
 
 export const SCREENS = {
   menu,
@@ -109,7 +110,7 @@ export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO,
 
   function newGame(n) {
     const save = createNewSave(now());
-    if (!storage.saveSlot(n, save).ok) toast(SAVE_FAIL_TEXT);
+    if (!storage.saveSlot(n, save).ok) toast(t('app.saveFail'));
     enter(n, save, 'map');
   }
 
@@ -125,7 +126,7 @@ export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO,
     audio.setVolume(state.save.settings.sound);
     music.setLevel(state.save.settings.music);
     if (storage.saveSlot(state.slot, state.save).ok) return true;
-    toast(SAVE_FAIL_TEXT);
+    toast(t('app.saveFail'));
     return false;
   }
 
@@ -156,18 +157,27 @@ export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO,
       openDialog = null;
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
-    const cancel = h('button', { class: 'btn', text: '取消', onClick: close });
+    const cancel = h('button', { class: 'btn', text: t('app.cancel'), onClick: close });
     const dialog = h('div', { class: 'dialog', attrs: { role: 'dialog', 'aria-modal': 'true' } },
       h('p', { class: 'dialog-text', text }),
       h('div', { class: 'dialog-actions' },
         cancel,
-        h('button', { class: 'btn btn-danger', text: '確定', onClick: () => { close(); onYes(); } })));
+        h('button', { class: 'btn btn-danger', text: t('app.confirmYes'), onClick: () => { close(); onYes(); } })));
     const backdrop = h('div', { class: 'backdrop' }, dialog);
     openDialog = backdrop;
     overlays.append(backdrop);
     cancel.focus();
   }
 
-  const app = { state, storage, now, audio, music, coop, navigate, openSlot, newGame, closeSlot, updateSave, toast, confirm };
+  // Switching is off during a fight; elsewhere the screen re-renders in the new language.
+  function setLanguage(lang) {
+    if (state.screen === 'battle') return;
+    if (!setLang(lang)) return;
+    saveLangPref(lang);
+    applyDocumentLang();
+    if (state.screen) navigate(state.screen, state.params);
+  }
+
+  const app = { state, storage, now, audio, music, coop, navigate, openSlot, newGame, closeSlot, updateSave, toast, confirm, setLanguage };
   return app;
 }

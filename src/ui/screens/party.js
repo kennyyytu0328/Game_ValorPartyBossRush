@@ -6,6 +6,7 @@ import { INSPIRE_PER_STACK } from '../../data/progression.js';
 import {
   PARTY_SIZE, orderParty, resolveFormationId, usableLastParty,
 } from '../../game/party.js';
+import { t } from '../../i18n/index.js';
 import { clear, h } from '../dom.js';
 import { formationPicker } from '../formation-view.js';
 import { portrait } from '../portrait.js';
@@ -14,7 +15,6 @@ import {
 } from '../view-models.js';
 import { createPartyShowcase } from '../3d/showcase.js';
 
-const FULL_HINT = '已經選滿 5 隻了,先點一隻取消';
 const PERCENT = 100;
 
 const unlockedOf = (save) => save?.unlockedCombos ?? [];
@@ -34,13 +34,13 @@ function rosterCard(row, selected, onToggle, unlockedIds) {
   ];
   if (!row.unlocked) {
     const boss = bossNameUnlocking('unlockHero', row.heroId);
-    return h('div', { class: 'roster-card locked', attrs: { 'data-role': row.role } }, ...body, h('span', { class: 'lock-text', text: `🔒 打贏${boss}後加入` }));
+    return h('div', { class: 'roster-card locked', attrs: { 'data-role': row.role } }, ...body, h('span', { class: 'lock-text', text: t('hero.lockedUntil', { boss }) }));
   }
   return h('button', {
     class: `roster-card${row.selected ? ' selected' : ''}`,
     attrs: { 'aria-pressed': row.selected, 'data-role': row.role },
     onClick: () => onToggle(row.heroId),
-  }, ...body, row.selected ? h('span', { class: 'pick-mark', text: '已選' }) : null);
+  }, ...body, row.selected ? h('span', { class: 'pick-mark', text: t('party.picked') }) : null);
 }
 
 function slots(model) {
@@ -51,7 +51,7 @@ function slots(model) {
     const row = picked[i];
     cells.push(row
       ? h('div', { class: 'party-slot filled', attrs: { 'data-role': row.role } }, portrait('hero', row.heroId), h('span', { text: row.name }))
-      : h('div', { class: 'party-slot empty', text: '空位' }));
+      : h('div', { class: 'party-slot empty', text: t('party.empty') }));
   }
   return h('div', { class: 'party-slots' }, ...cells);
 }
@@ -62,23 +62,23 @@ function distribution(model) {
 }
 
 function toggle(label, on, onClick) {
-  return h('button', { class: `btn choice${on ? ' active' : ''}`, text: `${label}:${on ? '開' : '關'}`, onClick, attrs: { 'aria-pressed': on } });
+  return h('button', { class: `btn choice${on ? ' active' : ''}`, text: t('party.toggle', { label, state: on ? t('toggle.on') : t('toggle.off') }), onClick, attrs: { 'aria-pressed': on } });
 }
 
 function assistPanel(assist, state, draw) {
   if (!assist.offered) return null;
   const percent = Math.round(INSPIRE_PER_STACK * assist.inspireStacks * PERCENT);
   return h('div', { class: 'assist-panel' },
-    toggle(`鼓舞(全隊 +${percent}%)`, state.useInspire, () => { state.useInspire = !state.useInspire; draw(); }),
-    toggle('技能提醒', state.useCoach, () => { state.useCoach = !state.useCoach; draw(); }));
+    toggle(t('party.inspire', { percent }), state.useInspire, () => { state.useInspire = !state.useInspire; draw(); }),
+    toggle(t('party.coach'), state.useCoach, () => { state.useCoach = !state.useCoach; draw(); }));
 }
 
 function needsLine(boss) {
-  const roles = boss.info.recommendedRoles.map((r) => ROLE_LABEL[r]).join('、');
-  const required = boss.info.required.map((r) => RESPONSE_LABEL[r]).join('、');
+  const roles = boss.info.recommendedRoles.map((r) => ROLE_LABEL[r]).join(t('list.sep'));
+  const required = boss.info.required.map((r) => RESPONSE_LABEL[r]).join(t('list.sep'));
   return h('div', { class: 'boss-needs' },
-    h('p', { class: 'dim', text: `推薦:${roles}` }),
-    h('p', { class: 'dim', text: `必備:${required}` }));
+    h('p', { class: 'dim', text: t('party.recommended', { roles }) }),
+    h('p', { class: 'dim', text: t('party.needs', { required }) }));
 }
 
 function heroTags(hero) {
@@ -99,29 +99,29 @@ function roleTipBox(lastHeroId, unlockedIds) {
   const hero = HERO_BY_ID[lastHeroId];
   if (!hero) {
     return h('div', { class: 'party-role-tip' },
-      h('strong', { text: '💡 組隊小提示' }),
-      h('p', { text: '點選英雄即可查看技能與連攜搭檔。建議帶 1 坦克＋1 輔助，再依魔王特性搭配輸出與打斷！' }));
+      h('strong', { text: t('party.tip.title') }),
+      h('p', { text: t('party.tip.body') }));
   }
   const tags = heroTags(hero);
-  const tagText = tags.length > 0 ? `｜擅長：${tags.join('、')}` : '';
+  const tagText = tags.length > 0 ? t('party.tip.skilled', { tags: tags.join(t('list.sep')) }) : '';
   const [small, ult] = hero.skills;
   const comboLines = combosForHero(hero.id).map((c) => {
     const partnerId = c.heroes.find((id) => id !== hero.id);
     const partnerName = HERO_BY_ID[partnerId]?.name ?? partnerId;
-    const lock = isComboUnlocked(c, unlockedIds) ? '' : `（🔒 打贏${bossNameUnlocking('unlockCombos', c.id)}後開放）`;
-    return h('p', { class: 'tip-combo', text: `⚡ 連攜「${c.name}」（搭檔：${partnerName}）：${c.desc}${lock}` });
+    const lock = isComboUnlocked(c, unlockedIds) ? '' : t('party.tip.lock', { boss: bossNameUnlocking('unlockCombos', c.id) });
+    return h('p', { class: 'tip-combo', text: t('party.tip.combo', { name: c.name, partner: partnerName, desc: c.desc, lock }) });
   });
   return h('div', { class: 'party-role-tip' },
-    h('strong', { text: `💡 ${hero.name}（${ROLE_LABEL[hero.role]}）${tagText}` }),
-    h('p', { text: `小招「${small.name}」：${small.desc}` }),
-    h('p', { text: `大招「${ult.name}」：${ult.desc}` }),
+    h('strong', { text: t('party.tip.hero', { name: hero.name, role: ROLE_LABEL[hero.role], tags: tagText }) }),
+    h('p', { text: t('party.tip.small', { name: small.name, desc: small.desc }) }),
+    h('p', { text: t('party.tip.ult', { name: ult.name, desc: ult.desc }) }),
     ...comboLines);
 }
 
 function sidePanel(boss, model, state, assist, draw, start) {
   const missing = model.missingRequired.map((r) => RESPONSE_LABEL[r]);
   return h('div', { class: 'party-side' },
-    h('h2', { text: `出戰隊伍 ${state.selected.length} / ${PARTY_SIZE}` }),
+    h('h2', { text: t('party.squad', { n: state.selected.length, max: PARTY_SIZE }) }),
     needsLine(boss),
     slots(model),
     activeCombosBox(state.selected, unlockedOf(state.save)),
@@ -133,10 +133,10 @@ function sidePanel(boss, model, state, assist, draw, start) {
     }),
     roleTipBox(state.lastClicked, unlockedOf(state.save)),
     state.hint ? h('p', { class: 'warn', text: state.hint }) : null,
-    missing.length > 0 ? h('p', { class: 'warn', text: `這隊沒有人會${missing.join('、')},確定要這樣上場嗎?` }) : null,
+    missing.length > 0 ? h('p', { class: 'warn', text: t('party.missing', { list: missing.join(t('list.sep')) }) }) : null,
     assistPanel(assist, state, draw),
     model.canStart ? null : h('p', { class: 'dim', text: model.startBlockedText }),
-    h('button', { class: 'btn btn-primary start-btn', text: '出發', disabled: !model.canStart, onClick: start }));
+    h('button', { class: 'btn btn-primary start-btn', text: t('party.go'), disabled: !model.canStart, onClick: start }));
 }
 
 function initialState(save) {
@@ -154,7 +154,7 @@ function initialState(save) {
 // Picking toggles a hero in or out; a full party refuses a new one with a hint. Returns a new state.
 function toggleHero(state, id) {
   const has = state.selected.includes(id);
-  if (!has && state.selected.length >= PARTY_SIZE) return { ...state, lastClicked: id, hint: FULL_HINT };
+  if (!has && state.selected.length >= PARTY_SIZE) return { ...state, lastClicked: id, hint: t('party.fullHint') };
   const selected = has ? state.selected.filter((x) => x !== id) : [...state.selected, id];
   return { ...state, lastClicked: id, hint: '', selected };
 }
@@ -180,7 +180,7 @@ export function render(app, params) {
   });
 
   const stageBox = h('div', { class: 'party-3d-stage' },
-    h('span', { class: 'showcase-badge', text: '3D 隊伍集結・左右拖曳旋轉' }));
+    h('span', { class: 'showcase-badge', text: t('party.badge') }));
   const showcase = createPartyShowcase({ container: stageBox, bossId: boss.id });
   if (!showcase.active) stageBox.style.display = 'none';
 
@@ -196,8 +196,8 @@ export function render(app, params) {
   draw();
   const el = h('section', { class: 'screen party', attrs: { 'data-chapter': boss.chapter } },
     h('div', { class: 'screen-head' },
-      h('button', { class: 'btn', text: '回情報', onClick: () => app.navigate('bossInfo', { bossId: boss.id }) }),
-      h('h1', { text: `選隊伍:${boss.name}` })),
+      h('button', { class: 'btn', text: t('party.backInfo'), onClick: () => app.navigate('bossInfo', { bossId: boss.id }) }),
+      h('h1', { text: t('party.heading', { name: boss.name }) })),
     stageBox,
     body);
   return { el, dispose: () => showcase.dispose() };

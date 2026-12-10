@@ -4,6 +4,7 @@ import bosses2 from './bosses-2.js';
 import heroes from './heroes.js';
 import game from './game.js';
 import world from './world.js';
+import screens from './screens.js';
 
 const core = {
   'lang.name.en': 'EN',
@@ -11,4 +12,4 @@ const core = {
   'settings.language': 'Language / 語言',
 };
 
-export default { ...core, ...bosses1, ...bosses2, ...heroes, ...world, ...game };
+export default { ...core, ...bosses1, ...bosses2, ...heroes, ...world, ...game, ...screens };

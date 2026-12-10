@@ -4,7 +4,12 @@ import { createAudio } from './ui/audio/engine.js';
 import { createMusicDirector } from './ui/audio/music/director.js';
 import { createSequencer } from './ui/audio/music/sequencer.js';
 import { MUSIC_TRACKS } from './ui/audio/music/tracks/index.js';
+import { loadLangPref, setLang } from './i18n/index.js';
+import { applyDocumentLang } from './ui/document-lang.js';
 import { registerServiceWorker } from './pwa/register.js';
+
+setLang(loadLangPref());
+applyDocumentLang();
 
 const audio = createAudio();
 const music = createMusicDirector({ audio, tracks: MUSIC_TRACKS, createSequencer });

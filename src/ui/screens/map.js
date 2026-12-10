@@ -1,12 +1,11 @@
 import { latestUnlockedChapter, playableChapters, upcomingChapterBanner } from '../../data/chapters.js';
 import { levelCap, xpToNext } from '../../game/progression.js';
+import { t } from '../../i18n/index.js';
 import { clear, h } from '../dom.js';
 import { portrait } from '../portrait.js';
 import { levelCapMessage, mapNodes } from '../view-models.js';
 import { createMapShowcase } from '../3d/showcase.js';
 
-const STATUS_TEXT = { locked: '先打贏前一隻', open: '可以挑戰', cleared: '已通關' };
-const LEVEL_HELP_TITLE = '打魔王拿經驗值就能全隊一起升級，每升 1 級所有英雄的血量與攻擊力都會變強！';
 const STAR_FULL = '★';
 const STAR_EMPTY = '☆';
 const PERCENT = 100;
@@ -20,7 +19,7 @@ function xpBar(save) {
   fill.style.setProperty('--fill', `${percent}%`);
   return h('div', { class: 'xp-block' },
     h('div', { class: 'xp-bar', attrs: { role: 'progressbar', 'aria-valuenow': percent, 'aria-valuemin': 0, 'aria-valuemax': PERCENT } }, fill),
-    h('span', { class: 'xp-text', text: capped ? '等級已滿' : `經驗 ${save.xp} / ${need}` }),
+    h('span', { class: 'xp-text', text: capped ? t('map.levelMax') : t('map.xp', { xp: save.xp, need }) }),
     capped ? h('p', { class: 'cap-hint', text: levelCapMessage(save) }) : null);
 }
 
@@ -37,33 +36,33 @@ function topBar(app, save, onToggleLevelHelp, helpOpen) {
     text: '?',
     attrs: {
       type: 'button',
-      title: LEVEL_HELP_TITLE,
-      'aria-label': '隊伍等級說明',
+      title: t('map.levelHelp.title'),
+      'aria-label': t('map.helpAria'),
       'aria-expanded': String(helpOpen),
     },
     onClick: onToggleLevelHelp,
   });
   return h('header', { class: 'map-bar' },
-    chip('隊伍等級', save.teamLevel, helpBtn),
+    chip(t('map.teamLevel'), save.teamLevel, helpBtn),
     xpBar(save),
-    chip('技能點', save.skillPoints, null, 'stat-skill'),
+    chip(t('ui.skillPoints'), save.skillPoints, null, 'stat-skill'),
     h('div', { class: 'bar-actions' },
-      h('button', { class: 'btn', text: '👥 組隊', onClick: () => app.navigate('coop') }),
-      h('button', { class: 'btn', text: '英雄', onClick: () => app.navigate('heroes') }),
-      h('button', { class: 'btn', text: '設定', onClick: () => app.navigate('settings') }),
-      h('button', { class: 'btn', text: '回主選單', onClick: () => app.closeSlot() })));
+      h('button', { class: 'btn', text: t('map.coop'), onClick: () => app.navigate('coop') }),
+      h('button', { class: 'btn', text: t('map.heroes'), onClick: () => app.navigate('heroes') }),
+      h('button', { class: 'btn', text: t('map.settings'), onClick: () => app.navigate('settings') }),
+      h('button', { class: 'btn', text: t('map.toMenu'), onClick: () => app.closeSlot() })));
 }
 
 function levelHelpBox(save, onClose) {
   const cap = levelCap(save);
   return h('div', { class: 'level-help-box', attrs: { role: 'note' } },
     h('div', { class: 'level-help-body' },
-      h('strong', { text: '💡 什麼是隊伍等級？' }),
+      h('strong', { text: t('map.help.heading') }),
       h('ul', { class: 'level-help-list' },
-        h('li', { text: '怎麼升級：打魔王就能拿到經驗值（打輸也會拿到一點！），也可以重打前面的魔王練等。' }),
-        h('li', { text: '升級效果：全隊共用同一個等級！每升 1 級，所有英雄的血量和攻擊力都會一起變強，新夥伴加入也會直接跟上。' }),
-        h('li', { text: `等級上限：目前最高可升到 ${cap} 級，打贏章節魔王就能再提高上限！` }))),
-    h('button', { class: 'btn', text: '知道了', onClick: onClose }));
+        h('li', { text: t('map.help.1') }),
+        h('li', { text: t('map.help.2') }),
+        h('li', { text: t('map.help.3', { cap }) }))),
+    h('button', { class: 'btn', text: t('map.gotIt'), onClick: onClose }));
 }
 
 function nodeCard(app, node) {
@@ -79,9 +78,9 @@ function nodeCard(app, node) {
   h('span', { class: 'node-stage', text: node.stage }),
   locked ? h('div', { class: 'portrait portrait-enemy node-lock', text: '🔒' }) : portrait('enemy', node.bossId),
   h('strong', { class: 'node-name', text: node.name }),
-  h('span', { class: 'node-stars', attrs: { 'aria-label': `${starCount} 顆星` } }, ...stars),
-  h('span', { class: `node-status status-${node.status}`, text: STATUS_TEXT[node.status] }),
-  locked ? null : h('span', { class: 'dim node-level', text: `建議等級 ${node.recommendedLevel}` }));
+  h('span', { class: 'node-stars', attrs: { 'aria-label': t('map.starsAria', { n: starCount }) } }, ...stars),
+  h('span', { class: `node-status status-${node.status}`, text: t(`map.status.${node.status}`) }),
+  locked ? null : h('span', { class: 'dim node-level', text: t('ui.recLevel', { level: node.recommendedLevel }) }));
 }
 
 export function render(app, params = {}) {
@@ -127,7 +126,7 @@ export function render(app, params = {}) {
     const nodes = allNodes.filter((n) => n.chapter === activeChapter);
     clear(stageBox);
     stageBox.style.display = '';
-    stageBox.append(h('span', { class: 'showcase-badge', text: '3D 地圖・點魔王直接挑戰' }));
+    stageBox.append(h('span', { class: 'showcase-badge', text: t('map.showcaseBadge') }));
     showcase = createMapShowcase({
       container: stageBox,
       nodes,

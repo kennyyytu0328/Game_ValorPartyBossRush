@@ -9,7 +9,7 @@ class FakeNode {
     this.listeners = {};
     this.className = '';
     this.disabled = false;
-    this.style = {};
+    this.style = { setProperty() {} };
     this.ownText = '';
     this.removed = false;
   }
@@ -17,6 +17,10 @@ class FakeNode {
   set textContent(value) { this.children = []; this.ownText = String(value); }
 
   get textContent() { return this.ownText + this.children.map((c) => c.textContent).join(''); }
+
+  get firstChild() { return this.children[0] ?? null; }
+
+  removeChild(child) { this.children = this.children.filter((c) => c !== child); }
 
   append(...kids) { this.children.push(...kids); }
 
