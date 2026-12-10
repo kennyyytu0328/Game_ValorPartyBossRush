@@ -8,8 +8,6 @@ export const COMBO_PREP_SECONDS = 6;
 export const COMBOS = [
   {
     id: 'flame-meteor',
-    name: '烈焰星隕',
-    desc: '火浪與隕石同時轟炸全場,讓所有敵人同時更怕物理和魔法!',
     heroes: ['flame-swordsman', 'star-mage'],
     responds: ['aoe', 'burst'],
     colors: ['#f97316', '#38bdf8'],
@@ -36,8 +34,6 @@ export const COMBOS = [
   },
   {
     id: 'frost-meteor',
-    name: '極凍星隕',
-    desc: '先冰凍全場再降下巨型星霜隕石,爆出超大範圍魔法傷害!',
     heroes: ['star-mage', 'frost-queen'],
     responds: ['aoe', 'burst'],
     colors: ['#38bdf8', '#a5f3fc'],
@@ -63,8 +59,6 @@ export const COMBOS = [
   },
   {
     id: 'shadow-thunder-slash',
-    name: '影雷三連斬',
-    desc: '雙刺客聯手爆出三連致命重斬,魔王讀條時傷害更加倍!',
     heroes: ['shadow-blade', 'storm-duelist'],
     responds: ['burst'],
     colors: ['#c084fc', '#facc15'],
@@ -88,8 +82,6 @@ export const COMBOS = [
   },
   {
     id: 'arrow-barrage',
-    name: '箭雨烈砲',
-    desc: '三波箭雨配上烈焰火砲齊射全場並破甲,火力瞬間傾瀉!',
     heroes: ['gale-ranger', 'ember-gunner'],
     responds: ['aoe', 'burst'],
     colors: ['#4ade80', '#fb923c'],
@@ -121,8 +113,6 @@ export const COMBOS = [
   },
   {
     id: 'thunder-avalanche',
-    name: '雷霆雪崩',
-    desc: '天雷重劈目標、雪崩橫掃全場,造成重度破甲並吸取大量生命!',
     heroes: ['thunder-valkyrie', 'winter-berserker'],
     responds: ['aoe', 'burst'],
     colors: ['#facc15', '#60a5fa'],
@@ -148,8 +138,6 @@ export const COMBOS = [
   },
   {
     id: 'sun-moon',
-    name: '日月同輝',
-    desc: '晨光治癒全隊並解除壞狀態,月華同時重擊全場敵人讓他們更怕魔法!',
     heroes: ['moon-mystic', 'dawn-priest'],
     responds: ['heal', 'cleanse', 'aoe'],
     colors: ['#fde68a', '#a78bfa'],
@@ -175,8 +163,6 @@ export const COMBOS = [
   },
   {
     id: 'thorn-breaker',
-    name: '破魔荊棘',
-    desc: '荊棘護甲解除全隊壞狀態並減傷,破魔重箭射向目標並破甲,魔王讀條時更痛!',
     heroes: ['curse-breaker', 'forest-guardian'],
     responds: ['cleanse', 'mitigate', 'burst'],
     colors: ['#4ade80', '#f472b6'],
@@ -202,8 +188,6 @@ export const COMBOS = [
   },
   {
     id: 'star-shadow',
-    name: '星影絕殺',
-    desc: '詩人的樂曲讓全隊攻擊與速度暴增,虛空一擊緊接而來,魔王讀條時傷害更大!',
     heroes: ['void-walker', 'starlight-bard'],
     responds: ['burst'],
     colors: ['#818cf8', '#fbbf24'],
@@ -229,8 +213,6 @@ export const COMBOS = [
   // 第六章守護連攜:只防守、不打人,要先通關第六章的王才能用(requiresUnlock)
   {
     id: 'holy-bulwark',
-    name: '聖光壁壘',
-    desc: '全隊上大護盾、補血,再慢慢回血!',
     heroes: ['shield-knight', 'dawn-priest'],
     responds: ['mitigate', 'heal'],
     colors: ['#facc15', '#fde68a'],
@@ -243,8 +225,6 @@ export const COMBOS = [
   },
   {
     id: 'aurora-veil',
-    name: '極光冰幕',
-    desc: '冰幕讓全隊大減傷,還會慢慢回血!',
     heroes: ['glacier-paladin', 'aurora-oracle'],
     responds: ['mitigate', 'heal'],
     colors: ['#7dd3fc', '#c4b5fd'],
@@ -257,8 +237,6 @@ export const COMBOS = [
   },
   {
     id: 'song-of-life',
-    name: '生命之歌',
-    desc: '大補全隊、解除壞狀態,並回血減傷!',
     heroes: ['forest-guardian', 'starlight-bard'],
     responds: ['mitigate', 'heal', 'cleanse'],
     colors: ['#4ade80', '#f9a8d4'],
@@ -271,8 +249,6 @@ export const COMBOS = [
   },
   {
     id: 'seraph-guard',
-    name: '聖翼守護',
-    desc: '全隊短暫無敵,之後還有薄護盾!',
     heroes: ['seraph-healer', 'shield-knight'],
     responds: ['mitigate'],
     colors: ['#fef3c7', '#facc15'],

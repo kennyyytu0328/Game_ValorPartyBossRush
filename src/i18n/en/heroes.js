@@ -86,7 +86,7 @@ export default {
   'hero.ember-gunner.skill.1.desc': 'Cannon fire hits all and breaks armor',
   'hero.glacier-paladin.name': 'Glacier Paladin',
   'hero.glacier-paladin.passive.name': 'Everfrost Shield',
-  'hero.glacier-paladin.passive.desc': 'The lower his health, the less damage he takes',
+  'hero.glacier-paladin.passive.desc': 'The lower her health, the less damage she takes',
   'hero.glacier-paladin.skill.0.name': 'Ice Bulwark',
   'hero.glacier-paladin.skill.0.desc': 'An ice shield that cuts and reflects damage',
   'hero.glacier-paladin.skill.1.name': 'Frost Guard',
