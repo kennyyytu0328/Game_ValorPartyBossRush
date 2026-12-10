@@ -1,6 +1,9 @@
 // Original boss and minion portraits. Hard-coded constant SVG strings only (rendered through staticSvg).
 // Gradient ids are prefixed with the unit id so they stay unique when several portraits share a document.
 
+import { t } from '../../i18n/index.js';
+import { hasText } from '../../i18n/data-text.js';
+
 const doc = (name, defs, body) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%" role="img" aria-label="${name}">`
   + `<defs>${defs}</defs>${body}</svg>`;
@@ -305,7 +308,7 @@ const piranhaSwarm = doc('小魚群',
 <circle cx="30" cy="38" r="2.5" fill="#fff"/><circle cx="60" cy="72" r="2.5" fill="#fff"/><circle cx="22" cy="94" r="2" fill="#fff"/>
 <path d="M26 44l4-3 4 3 4-3M56 78l4-3 4 3 4-3" stroke="#fff" stroke-width="1.5" fill="none"/>`);
 
-export const ENEMY_ART = {
+const ART_DEFS = {
   'stone-golem': stoneGolem,
   'spore-king': sporeKing,
   'goblin-chief': goblinChief,
@@ -330,3 +333,19 @@ export const ENEMY_ART = {
   'abyss-leviathan': abyssLeviathan,
   'frost-wisp': frostWisp,
 };
+
+// Portraits whose name is in the catalog re-read it on every access, so aria-label follows the language.
+const escapeAttr = (text) => text.replace(/[&"<>]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export const ENEMY_ART = {};
+for (const [id, svg] of Object.entries(ART_DEFS)) {
+  const key = `enemy.${id}.name`;
+  const key2 = `boss.${id}.name`;
+  const nameKey = hasText(key) ? key : hasText(key2) ? key2 : null;
+  Object.defineProperty(ENEMY_ART, id, {
+    enumerable: true,
+    get: () => (nameKey
+      ? svg.replace(/aria-label="[^"]*"/, () => `aria-label="${escapeAttr(t(nameKey))}"`)
+      : svg),
+  });
+}
