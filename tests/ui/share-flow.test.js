@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { shareCard } from '../../src/ui/share/share.js';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { browserEnv, shareCard } from '../../src/ui/share/share.js';
 
 const FILE = { name: 'valor-party-6-3.png', type: 'image/png' };
 const TEXT = '我在《勇氣小隊:魔王討伐》用 2:41 打倒了深海巨獸 ★★★!你能更快嗎?';
@@ -82,5 +82,28 @@ describe('shareCard', () => {
     const env = makeEnv({ share: undefined, canShare: undefined, copyText: vi.fn(() => Promise.reject(new Error('x'))) });
     await expect(shareCard(PAYLOAD, env)).resolves.toBe('downloaded');
     expect(env.download).toHaveBeenCalledWith(FILE);
+    expect(env.toast).toHaveBeenCalledWith('已下載戰績圖');
+  });
+});
+
+describe('browserEnv download', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the file link alive long enough for Safari to save it', () => {
+    vi.useFakeTimers();
+    const link = { click: vi.fn(), remove: vi.fn() };
+    vi.stubGlobal('document', { createElement: () => link, body: { append: vi.fn() } });
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', { createObjectURL: () => 'blob:card', revokeObjectURL });
+    browserEnv().download(FILE);
+    expect(link.click).toHaveBeenCalled();
+    expect(link.download).toBe(FILE.name);
+    vi.advanceTimersByTime(1000);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(60_000);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:card');
   });
 });

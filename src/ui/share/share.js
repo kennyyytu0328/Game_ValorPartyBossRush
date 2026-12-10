@@ -1,19 +1,24 @@
 // Share flow: picture + text through the share menu, else text only, else download + clipboard.
-const TOAST_FALLBACK = '已下載戰績圖,文字已複製';
-const TOAST_FAILED = '分享失敗,已改為下載圖片';
+// Each toast has a version for when the clipboard write worked and one for when it did not.
+const TOAST_FALLBACK = { copied: '已下載戰績圖,文字已複製', notCopied: '已下載戰績圖' };
+const TOAST_FAILED = { copied: '分享失敗,已改為下載圖片', notCopied: '分享失敗,已改為下載圖片' };
+// Safari can still be saving the file when the click returns; revoking the link early breaks the download.
+const REVOKE_DELAY_MS = 60_000;
 
 function errorName(err) {
   return err && typeof err === 'object' ? err.name : '';
 }
 
-async function downloadAndCopy({ file, text, url }, env, message) {
+async function downloadAndCopy({ file, text, url }, env, messages) {
   env.download(file);
+  let copied = true;
   try {
     await env.copyText(`${text} ${url}`);
   } catch {
     // The picture is already saved; a blocked clipboard only loses the caption.
+    copied = false;
   }
-  env.toast(message);
+  env.toast(copied ? messages.copied : messages.notCopied);
   return 'downloaded';
 }
 
@@ -44,7 +49,7 @@ function downloadFile(file) {
   document.body.append(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 0);
+  setTimeout(() => URL.revokeObjectURL(href), REVOKE_DELAY_MS);
 }
 
 export function browserEnv({ toast = () => {} } = {}) {
