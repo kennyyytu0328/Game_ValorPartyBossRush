@@ -114,7 +114,16 @@ describe('drawShareCard', () => {
 
 describe('renderShareCard', () => {
   function stubBrowser() {
-    const canvas = { width: 0, height: 0, getContext: () => recorder(), toBlob: (cb) => cb(new Blob(['png'], { type: 'image/png' })) };
+    const canvas = {
+      width: 0,
+      height: 0,
+      sizeAtBlob: null,
+      getContext: () => recorder(),
+      toBlob(cb) {
+        this.sizeAtBlob = [this.width, this.height];
+        cb(new Blob(['png'], { type: 'image/png' }));
+      },
+    };
     vi.stubGlobal('document', { createElement: () => canvas, fonts: { ready: Promise.resolve() } });
     return canvas;
   }
@@ -122,9 +131,15 @@ describe('renderShareCard', () => {
   it('makes a 1080x1920 PNG file named after the stage', async () => {
     const canvas = stubBrowser();
     const file = await renderShareCard(makeModel(), { loadImage: () => Promise.resolve({}) });
-    expect([canvas.width, canvas.height]).toEqual([CARD_W, CARD_H]);
+    expect(canvas.sizeAtBlob).toEqual([CARD_W, CARD_H]);
     expect(file.name).toBe('valor-party-6-3.png');
     expect(file.type).toBe('image/png');
+  });
+
+  it('shrinks the canvas after the PNG is made so its pixel memory is freed', async () => {
+    const canvas = stubBrowser();
+    await renderShareCard(makeModel(), { loadImage: () => Promise.resolve({}) });
+    expect([canvas.width, canvas.height]).toEqual([0, 0]);
   });
 
   it('rejects with AbortError when aborted', async () => {

@@ -260,8 +260,15 @@ export async function renderShareCard(model, { signal, loadImage } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = CARD_W;
   canvas.height = CARD_H;
-  drawShareCard(canvas.getContext('2d'), model, images);
-  const blob = await canvasToBlob(canvas);
+  let blob;
+  try {
+    drawShareCard(canvas.getContext('2d'), model, images);
+    blob = await canvasToBlob(canvas);
+  } finally {
+    // A 1080x1920 canvas holds ~8 MB of pixels; iOS Safari frees it late unless it is shrunk.
+    canvas.width = 0;
+    canvas.height = 0;
+  }
   throwIfAborted(signal);
   return new File([blob], shareFileName(model), { type: 'image/png' });
 }
