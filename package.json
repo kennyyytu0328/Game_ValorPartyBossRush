@@ -11,13 +11,16 @@
     "sim": "node tools/balance-sim.mjs",
     "phone-check": "node tools/phone-check.mjs",
     "icons": "node tools/build-icons.mjs",
-    "sw": "node tools/build-sw.mjs"
+    "sw": "node tools/build-sw.mjs",
+    "qr-vendor": "node tools/build-qr-vendor.mjs"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
+    "jsqr": "^1.4.0",
     "peerjs": "^1.5.5",
     "playwright": "^1.65.2",
+    "qrcode-generator": "^2.0.4",
     "three": "^0.187.0",
     "vitest": "^5.1.2"
   }
