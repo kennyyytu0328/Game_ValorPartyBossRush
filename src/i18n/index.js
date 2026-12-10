@@ -43,7 +43,16 @@ export function detectLang(languages) {
   return zh ? 'zh-Hant' : DEFAULT_LANG;
 }
 
-export function loadLangPref(store = globalThis.localStorage) {
+// The localStorage getter itself can throw (blocked site data, opaque origins).
+function defaultStore() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+export function loadLangPref(store = defaultStore()) {
   try {
     const stored = store?.getItem(LANG_KEY);
     if (LANGS.includes(stored)) return stored;
@@ -53,7 +62,7 @@ export function loadLangPref(store = globalThis.localStorage) {
   return detectLang(globalThis.navigator?.languages);
 }
 
-export function saveLangPref(lang, store = globalThis.localStorage) {
+export function saveLangPref(lang, store = defaultStore()) {
   try {
     store.setItem(LANG_KEY, lang);
     return true;

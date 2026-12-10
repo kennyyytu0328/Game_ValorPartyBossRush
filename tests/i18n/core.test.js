@@ -149,3 +149,22 @@ describe('attachText', () => {
     expect(Object.keys(obj)).toContain('name');
   });
 });
+
+describe('throwing localStorage getter', () => {
+  it('does not throw from either function without a store argument', () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('SecurityError');
+      },
+    });
+    try {
+      expect(loadLangPref()).toBe(detectLang(globalThis.navigator?.languages));
+      expect(saveLangPref('en')).toBe(false);
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'localStorage', original);
+      else delete globalThis.localStorage;
+    }
+  });
+});
