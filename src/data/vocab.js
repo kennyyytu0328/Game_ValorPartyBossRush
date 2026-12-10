@@ -47,6 +47,7 @@ export const SMALL_SKILL_COOLDOWN = { min: 7, max: 12 };
 export const ULTIMATE_COOLDOWN = { min: 20, max: 26 };
 export const SKILL_DESC_MAX_LENGTH = 20;
 export const CAST_TIME_RANGE = { min: 2.5, max: 3 };
+export const FINAL_NUKE_CAST_RANGE = { min: 4.5, max: 5.5 };
 export const STAR3_TYPES = ['allAbilityUsesCountered', 'minHeroHpRatioAtLeast', 'noStatusExpired'];
 export const STAR3_OUTCOMES = ['mitigated', 'interrupted', 'mitigatedOrHealed'];
 // 守護(guard)的分擔比例上限:守護不能變成免費無敵

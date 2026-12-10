@@ -648,9 +648,16 @@ export const BOSSES = [
   },
   {
     id: 'abyss-leviathan', name: '深海巨獸', stage: '6-3', chapter: 6, chapterBoss: true, recommendedLevel: 29,
-    base: { hp: 82000, atk: 330, attackInterval: 2.4, mitigation: { physical: 0.15, magic: 0.15 }, damageType: 'physical' },
+    phases: [1, 0.4, 0.15],
+    base: { hp: 80000, atk: 330, attackInterval: 2.4, mitigation: { physical: 0.15, magic: 0.15 }, damageType: 'physical' },
+    // 階段 3 只有最終巨浪(與低吟):最終巨浪之後不再有一般巨浪
+    phaseStats: { 2: { atkMult: 1, attackInterval: 2.4, abilities: { 'tidal-wave': { every: 22 } } } },
+    phaseHints: { 2: '深海巨獸暴怒了!巨浪會來得更快!' },
     info: {
-      traits: ['深海遺跡的終極魔王,會低聲吟唱深淵咒文震傷全隊。', '牠會掀起擋不住的巨浪,打中全隊。'],
+      traits: [
+        '深海遺跡的終極魔王,會低聲吟唱深淵咒文震傷全隊。', '牠會掀起擋不住的巨浪,打中全隊。',
+        '血量變少時牠會暴怒,最後還會掀起一道最終巨浪。',
+      ],
       recommendedRoles: ['tank', 'support', 'assassin'],
       required: ['interrupt', 'mitigate'],
       tips: [
@@ -661,7 +668,15 @@ export const BOSSES = [
     },
     abilities: [
       {
+        id: 'final-wave', name: '最終巨浪', hint: '最終巨浪要來了!全隊一定要撐住!', nuke: true,
+        phase: 3,
+        trigger: { type: 'hpBelow', thresholds: [0.15] },
+        castTime: 5, interruptible: false, target: 'allHeroes',
+        responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 3.3 }],
+      },
+      {
         id: 'abyss-chant', name: '深淵低吟', hint: '深海巨獸正在低吟!快用打斷技能阻止',
+        phase: [1, 2, 3],
         trigger: { type: 'interval', every: 18, first: 8 },
         castTime: 3, interruptible: true, target: 'allHeroes',
         responds: ['interrupt'],
@@ -669,6 +684,7 @@ export const BOSSES = [
       },
       {
         id: 'tidal-wave', name: '巨浪', hint: '巨浪要來了!全隊準備!', nuke: true,
+        phase: [1, 2],
         trigger: { type: 'interval', every: 24, first: 15 },
         castTime: 3, interruptible: false, target: 'allHeroes',
         responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 3.0 }],

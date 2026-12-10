@@ -1,7 +1,7 @@
 import {
   ROLES, GENDERS, DAMAGE_TYPES, RESPONSE_CLASSES, EFFECT_TYPES, STATUS_KINDS, PASSIVE_TYPES, SKILL_TARGETS,
   SKILL_COUNT, UPGRADE_COUNT, SMALL_SKILL_COOLDOWN, ULTIMATE_COOLDOWN, SKILL_DESC_MAX_LENGTH,
-  ABILITY_TARGETS, CAST_TIME_RANGE, STAR3_TYPES, STAR3_OUTCOMES, GUARD_MAX_SHARE,
+  ABILITY_TARGETS, CAST_TIME_RANGE, FINAL_NUKE_CAST_RANGE, STAR3_TYPES, STAR3_OUTCOMES, GUARD_MAX_SHARE,
 } from './vocab.js';
 import { FORMATION_BY_ID, DEFAULT_FORMATION_ID } from './formations.js';
 import { COMBO_BY_ID, DEFENSE_EFFECT_TYPES, DEFENSE_STATUS_KINDS } from './combos.js';
@@ -181,12 +181,16 @@ function validateAbilityTrigger(trigger) {
   return [`trigger type 不認得: ${trigger.type}`];
 }
 
+// 血量觸發的一次性全隊必殺(最終巨浪)可以讀得比較久,讓全隊有時間準備
+const isFinalNuke = (ability) => ability.nuke === true && ability.trigger?.type === 'hpBelow';
+
 function validateCastTime(ability) {
   const { castTime } = ability;
+  const range = isFinalNuke(ability) ? FINAL_NUKE_CAST_RANGE : CAST_TIME_RANGE;
   const instant = castTime === 0;
-  const inRange = isNum(castTime) && castTime >= CAST_TIME_RANGE.min && castTime <= CAST_TIME_RANGE.max;
+  const inRange = isNum(castTime) && castTime >= range.min && castTime <= range.max;
   const errors = [];
-  need(errors, instant || inRange, `castTime 必須是 0 或 ${CAST_TIME_RANGE.min}–${CAST_TIME_RANGE.max}`);
+  need(errors, instant || inRange, `castTime 必須是 0 或 ${range.min}–${range.max}`);
   if (inRange) need(errors, isNonEmptyString(ability.hint), '有讀條的招式必須有 hint');
   return errors;
 }

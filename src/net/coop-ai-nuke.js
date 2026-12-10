@@ -76,11 +76,18 @@ export function nukePlan(state, aiSet, urgentRemaining) {
   return plan;
 }
 
+// 定時巨浪中最快到的一波還剩幾秒(血量觸發的最終巨浪沒有計時,不算)
+function nextNukeDue(state) {
+  const dues = state.boss.def.abilities
+    .filter((a) => a.nuke && state.boss.timers?.[a.id] !== undefined)
+    .map((a) => state.boss.timers[a.id]);
+  return dues.length > 0 ? Math.min(...dues) : undefined;
+}
+
 // 不在巨浪讀條中、下一波 8 秒內就到:屬於可用守護連攜的 AI 英雄先留著大招
 export function holdUltimateForNuke(state, hero, aiSet) {
   if (state.boss.cast) return false;
-  const nuke = state.boss.def.abilities.find((a) => a.nuke);
-  const due = nuke ? state.boss.timers?.[nuke.id] : undefined;
+  const due = nextNukeDue(state);
   if (due === undefined || due > NUKE_HOLD_SECONDS) return false;
   return aiDefenseCombos(state, aiSet).some((c) => c.heroes.includes(hero.id));
 }

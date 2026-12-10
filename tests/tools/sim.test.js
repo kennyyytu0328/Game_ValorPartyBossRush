@@ -262,6 +262,8 @@ describe('模擬器', () => {
 const CH6 = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
 const CH5_COUNTERPART = { 'coral-crab': 'temple-warden', 'abyss-siren': 'storm-hawk-knight', 'abyss-leviathan': 'fallen-angel' };
 const LEVIATHAN = 'abyss-leviathan';
+// 使用者 2026-12-10:暴怒加最終巨浪後,不帶守護連攜的隊伍至少 35%(反目標:不靠連攜也能過)
+const NO_COMBO_FLOOR = 0.35;
 const DEFENSE_COMBO_IDS = COMBOS.filter((c) => c.requiresUnlock).map((c) => c.id);
 const ONE_SUPPORT = ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'storm-duelist', 'shadow-blade'];
 const DEFENSE_HEAVY = ['shield-knight', 'dawn-priest', 'glacier-paladin', 'aurora-oracle', 'thunder-valkyrie'];
@@ -287,7 +289,13 @@ describe('第六章配隊', () => {
   it('6-3 只帶一位輔助、沒有任何守護連攜也能過', () => {
     expect(ONE_SUPPORT.filter((id) => HERO_BY_ID[id].role === 'support')).toHaveLength(1);
     expect(partyCoverage(ONE_SUPPORT, BOSS_BY_ID[LEVIATHAN]).missingRequired).toEqual([]);
-    expect(leviathan(ONE_SUPPORT, []).winRate).toBeGreaterThanOrEqual(CLEAR_RATE);
+    expect(leviathan(ONE_SUPPORT, []).winRate).toBeGreaterThanOrEqual(NO_COMBO_FLOOR);
+  }, SIM_TIMEOUT);
+  it('6-3 是章節王:一般玩家的勝率比 6-1、6-2 都低', () => {
+    const rate = (bossId) => simAverage(bossId, { runs: LONG_RUNS }).winRate;
+    const final = rate(LEVIATHAN);
+    expect(final).toBeLessThan(rate('coral-crab'));
+    expect(final).toBeLessThan(rate('abyss-siren'));
   }, SIM_TIMEOUT);
   it('6-3 開守護連攜明顯比不開好打;多帶守護角色的隊伍明顯比只帶一位輔助好打', () => {
     const none = leviathan(ONE_SUPPORT, []);

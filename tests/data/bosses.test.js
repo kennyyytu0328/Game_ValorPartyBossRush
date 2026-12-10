@@ -285,6 +285,16 @@ describe('validateBoss 的全隊必殺 nuke', () => {
     }],
   });
   it('合格的全隊必殺沒有錯誤', () => { expect(validateBoss(nukeBoss(), heroIds)).toEqual([]); });
+  const finalNuke = (castTime) => nukeBoss({ trigger: { type: 'hpBelow', thresholds: [0.15] }, castTime });
+  it('血量觸發的一次性全隊必殺可以讀條 4.5–5.5 秒', () => {
+    expect(validateBoss(finalNuke(5), heroIds)).toEqual([]);
+  });
+  it.each([[4], [6]])('血量觸發的全隊必殺讀條 %s 秒時回報錯誤', (castTime) => {
+    expect(validateBoss(finalNuke(castTime), heroIds)).not.toEqual([]);
+  });
+  it('定時的全隊必殺不能讀條 5 秒', () => {
+    expect(validateBoss(nukeBoss({ castTime: 5 }), heroIds)).not.toEqual([]);
+  });
   it.each([
     ['可以打斷', { interruptible: true }],
     ['只打一個人', { target: 'currentTarget' }],
@@ -334,15 +344,35 @@ describe('第六章魔王', async () => {
   });
   it('6-3:可打斷的吟唱加上巨浪;第三顆星是每波巨浪都擋住', () => {
     const b = BOSS_BY_ID['abyss-leviathan'];
-    expect(b.abilities.find((a) => a.target === 'allHeroes' && a.interruptible)).toMatchObject({ responds: ['interrupt'] });
+    expect(b.abilities.find((a) => a.target === 'allHeroes' && a.interruptible)).toMatchObject({ responds: ['interrupt'], phase: [1, 2, 3] });
     const wave = b.abilities.find((a) => a.id === 'tidal-wave');
-    expect(wave).toMatchObject({ name: '巨浪', nuke: true, castTime: 3, hint: '巨浪要來了!全隊準備!' });
+    expect(wave).toMatchObject({ name: '巨浪', nuke: true, castTime: 3, hint: '巨浪要來了!全隊準備!', phase: [1, 2] });
     expect(wave.trigger.every).toBeGreaterThanOrEqual(22);
     expect(wave.trigger.every).toBeLessThanOrEqual(26);
     expect(wave.trigger.first).toBeGreaterThanOrEqual(13);
     expect(wave.trigger.first).toBeLessThanOrEqual(17);
     expect(b.info.traits).toContain('牠會掀起擋不住的巨浪,打中全隊。');
     expect(b.star3).toMatchObject({ type: 'allAbilityUsesCountered', abilityId: 'tidal-wave', outcome: 'mitigated' });
+  });
+  it('6-3 暴怒:血量 40% 進入第二階段,巨浪變得更頻繁,並有預警文字', () => {
+    const b = BOSS_BY_ID['abyss-leviathan'];
+    expect(b.phases).toEqual([1, 0.4, 0.15]);
+    const rage = b.phaseStats[2].abilities['tidal-wave'];
+    expect(rage.every).toBeLessThan(b.abilities.find((a) => a.id === 'tidal-wave').trigger.every);
+    expect(rage.every).toBeGreaterThanOrEqual(18);
+    expect(b.phaseHints[2]).toContain('暴怒');
+  });
+  it('6-3 最終巨浪:血量 15% 進入第三階段時放一次,之後不再有一般巨浪,讀條約 5 秒,比一般巨浪痛一點', () => {
+    const b = BOSS_BY_ID['abyss-leviathan'];
+    const wave = b.abilities.find((a) => a.id === 'tidal-wave');
+    const final = b.abilities.find((a) => a.id === 'final-wave');
+    expect(final).toMatchObject({ nuke: true, phase: 3, interruptible: false, target: 'allHeroes', trigger: { type: 'hpBelow', thresholds: [0.15] } });
+    expect(final.castTime).toBeGreaterThanOrEqual(4.5);
+    expect(final.castTime).toBeLessThanOrEqual(5.5);
+    expect(wave.phase).not.toContain(3);
+    const powerOf = (a) => a.effects.find((e) => e.type === 'damage').power;
+    expect(powerOf(final)).toBeGreaterThan(powerOf(wave));
+    expect(powerOf(final)).toBeLessThan(powerOf(wave) * 1.3);
   });
   it('提示與讀條說明不點名英雄技能或連攜', () => {
     for (const id of CH6) {
@@ -351,30 +381,6 @@ describe('第六章魔王', async () => {
         for (const name of comboAndSkillNames) expect(text, `${id}: ${name}`).not.toContain(name);
       }
     }
-  });
-  // 等使用者決定:巨浪打到「後排剩 5–15%」時,不帶守護連攜的隊伍幾乎打不贏(違反反目標),模擬目前用較低倍率(見 ledger Task 15)
-  it.skip('推薦等級下沒擋的巨浪:後排從滿血剩 5–15%,而且從滿血打不死任何後排', () => {
-    const backIds = Object.values(HERO_BY_ID).filter((h) => ROLE_ROW[h.role] === 'back').map((h) => h.id);
-    const save = { ...createNewSave(0), teamLevel: 29 };
-    save.heroes = Object.fromEntries(Object.entries(save.heroes).map(([id, r]) => [id, { ...r, unlocked: true }]));
-    const leftRatios = [];
-    for (let i = 0; i < backIds.length; i += 5) {
-      const party = [...backIds.slice(i, i + 5), 'shield-knight', 'tide-warden', 'flame-swordsman', 'shadow-blade'].slice(0, 5);
-      let state = createBattle(buildBattleConfig({ save, bossId: 'abyss-leviathan', partyIds: party, inspireStacks: 0, seed: 1 }));
-      state.boss.timers = Object.fromEntries(Object.keys(state.boss.timers).map((k) => [k, k === 'tidal-wave' ? 0.05 : 999]));
-      state.boss.def = { ...state.boss.def, base: { ...state.boss.def.base, attackInterval: 999 } };
-      state.enemies[0].attackTimer = 999;
-      state.heroes.forEach((h) => { h.attackTimer = 999; h.cooldowns = [999, 999]; });
-      for (let t = 0; t < 40 && !state.log.abilityUses.length; t += 1) state = step(state, 0.1, []).state;
-      const use = state.log.abilityUses[0];
-      expect(use).toMatchObject({ abilityId: 'tidal-wave', outcome: 'hit' });
-      for (const h of state.heroes.filter((x) => ROLE_ROW[x.def.role] === 'back')) {
-        expect(h.alive, h.id).toBe(true);
-        leftRatios.push(h.hp / h.maxHp);
-      }
-    }
-    expect(Math.min(...leftRatios)).toBeGreaterThanOrEqual(0.05);
-    expect(Math.min(...leftRatios)).toBeLessThanOrEqual(0.15);
   });
   it('推薦等級下沒擋的巨浪從滿血打不死任何後排,最脆的後排至少掉一半血', () => {
     const backIds = Object.values(HERO_BY_ID).filter((h) => ROLE_ROW[h.role] === 'back').map((h) => h.id);

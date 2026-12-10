@@ -90,6 +90,7 @@ export const ABILITY_FX = {
   'call-piranhas': fx('none', 'none', 'bossHorn', 'light'),
   'abyss-chant': fx('boss-wave', 'heroes', 'bossBoom', 'heavy'),
   'tidal-wave': fx('boss-wave', 'heroes', 'nukeCrash', 'heavy'),
+  'final-wave': fx('boss-wave', 'heroes', 'nukeCrash', 'heavy'),
 };
 
 const hasEffect = (def, type) => (def.effects ?? []).some((e) => e.type === type);
