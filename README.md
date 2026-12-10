@@ -38,10 +38,14 @@ Up to **5 players** can team up in real time directly on GitHub Pages — no bac
 ## What's in the game
 
 - **3D Stylized Arenas & Showcases**: 3D isometric battlefields with hand-painted 1024px stylized PBR textures, animated water/spore/lava effects, 3D boss & hero models, and 3D home/map/hero showcases.
-- **2 Chapters・6 Bosses**:
+- **6 Chapters・18 Bosses**:
   - **Chapter 1 – Mist Forest (第一章・迷霧森林)**: Forest Stone Golem (森林石巨人), Spore Mushroom King (毒孢蘑菇王), Goblin Chieftain (哥布林大酋長).
   - **Chapter 2 – Lava Cavern (第二章・熔岩地穴)**: Lava Colossus (熔岩巨像), Flame Shaman (烈焰祭司), Magma Dragon (熔岩魔龍).
-- **12 Heroes** covering all six roles (tank, fighter, assassin, mage, marksman, support), gender-balanced (6F / 6M).
+  - **Chapter 3 – Frost Snowfield (第三章・寒霜雪原)**: Frost Yeti (寒霜雪怪), Ice Lich (冰霜巫妖), Permafrost Wyrm (永凍冰龍).
+  - **Chapter 4 – Void Abyss (第四章・虛空深淵)**: Abyss Gargoyle (深淵石像鬼), Abyss Assassin (深淵暗殺者), Void Mage (虛空法師).
+  - **Chapter 5 – Sky Temple (第五章・天空神殿)**: Temple Warden (神殿守衛石像), Storm Hawk Knight (風暴鷹騎士), Fallen Angel (墮落天使).
+  - **Chapter 6 – Deep-Sea Ruins (第六章・深海遺跡)**: Coral Crab (珊瑚巨蟹), Deep-Sea Siren (深海女妖), Abyssal Leviathan (深海巨獸).
+- **20 Heroes** covering all six roles (tank, fighter, assassin, mage, marksman, support), gender-balanced (10F / 10M).
 - **1–5 Player WebRTC Co-op** with room codes, invite links, hero claiming, smart AI teammates, and quick battle pings.
 - Each boss has 3 stars. Stars only pay out skill points; they never gate progress.
 - Low-frustration design: losing still gives experience, and the result screen explains what went wrong. After 3 losses in a row to the same boss you can turn on Inspire (鼓舞) and Skill Hints (技能提醒).
