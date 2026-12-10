@@ -123,11 +123,18 @@ export function isImmune(target, damageType) {
   return target.statuses.some((s) => s.kind === 'immune' && (!s.damageType || s.damageType === damageType));
 }
 
-// 前排英雄打到帶 reflect 的目標時,自己吃 dealt × value 的反彈傷害。
+// 反彈比例:reflect 狀態只反彈前排英雄;魔王階段的 thorns 反彈任何一排的英雄
+function reflectRatio(source, target) {
+  const status = source.row === 'front' ? statusValue(target, 'reflect') : 0;
+  return status + (target.thorns ?? 0);
+}
+
+// 英雄打到帶 reflect / thorns 的目標時,自己吃 dealt × 比例 的反彈傷害。
 // 反彈走 source 為空的結算,所以不會再被反彈,也不會觸發吸血
 function reflectedDamage(work, { source, target, dealt, damageType }) {
-  const ratio = statusValue(target, 'reflect');
-  if (source?.kind !== 'hero' || source.row !== 'front' || ratio <= 0 || dealt <= 0) return [];
+  if (source?.kind !== 'hero' || dealt <= 0) return [];
+  const ratio = reflectRatio(source, target);
+  if (ratio <= 0) return [];
   return dealDamage(work, {
     target: source, atk: dealt * ratio, power: 1, damageType, cause: 'attack',
   }).events;

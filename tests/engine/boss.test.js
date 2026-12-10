@@ -314,6 +314,64 @@ describe('階段強化 phaseStats', () => {
     expect(after.enemies[0].mitigation).toEqual({ physical: 0.4, magic: 0.4 });
   });
 
+  it('phaseStats.thorns:變身後任何一排的英雄打魔王都會被反傷 dealt × thorns,變身前(含觸發變身那一下)不會', () => {
+    const spiky = boss([ambush, rage], {
+      phases: [1, 0.5],
+      base: { attackInterval: 999, atk: 100 },
+      phaseStats: { 2: { atkMult: 1, attackInterval: 999, thorns: 0.1 } },
+    });
+    const back = hero('m', { effects: [{ type: 'damage', power: 2 }] }, { role: 'mage', base: { attackInterval: 999 } });
+    const start = battle({ heroes: [tank(), striker(), back], boss: spiky });
+    const before = run(start, 3.0).state;
+    expect(before.enemies[0].thorns ?? 0).toBe(0);
+    const after = run(before, 0.3, { 3.1: [cast('n')] }).state;
+    expect(after.boss.phase).toBe(2);
+    expect(after.enemies[0].thorns).toBe(0.1);
+    expect(after.heroes[1].hp).toBe(after.heroes[1].maxHp);
+    const hit = run(after, 0.2, { [after.time + 0.1]: [cast('m')] }).state;
+    const dealt = after.enemies[0].hp - hit.enemies[0].hp;
+    expect(dealt).toBeGreaterThan(0);
+    expect(hit.heroes[2].maxHp - hit.heroes[2].hp).toBe(Math.round(dealt * 0.1));
+  });
+
+  describe('跨階段招式與 phaseStats.abilities', () => {
+    const wave = ability({
+      id: 'wave', phase: [1, 2], castTime: 0, target: 'allHeroes',
+      trigger: { type: 'interval', every: 20, first: 1 }, effects: [{ type: 'damage', power: 1 }],
+    });
+    const raging = (abilities) => boss([wave], {
+      phases: [1, 0.5],
+      base: { attackInterval: 999, atk: 100 },
+      phaseStats: { 2: { atkMult: 1, attackInterval: 999, abilities } },
+    });
+    const lossOf = (state) => state.heroes[0].maxHp - state.heroes[0].hp;
+    const toPhase2 = (def) => {
+      const start = battle({ heroes: [tank(), striker()], boss: def });
+      return run(start, 1.4, { 1.2: [cast('n')] }).state;
+    };
+
+    it('phase 陣列讓招式在列出的每個階段都生效', () => {
+      const after = run(toPhase2(raging({})), 20).state;
+      expect(after.boss.phase).toBe(2);
+      expect(after.log.abilityUses.filter((u) => u.abilityId === 'wave')).toHaveLength(2);
+    });
+    it('進入新階段時 every 換新,計時縮短到 first(已經更短就不動)', () => {
+      const mid = toPhase2(raging({ wave: { every: 8, first: 3 } }));
+      expect(mid.boss.timers.wave).toBeLessThanOrEqual(3);
+      expect(mid.boss.timers.wave).toBeGreaterThan(2.5);
+      const later = run(mid, 3.2).state;
+      expect(later.log.abilityUses.filter((u) => u.abilityId === 'wave')).toHaveLength(2);
+      expect(later.boss.timers.wave).toBeCloseTo(8 - 0.1, 0);
+    });
+    it('powerMult 放大新階段招式的傷害', () => {
+      const plain = run(toPhase2(raging({})), 20).state;
+      const strong = run(toPhase2(raging({ wave: { powerMult: 2 } })), 20).state;
+      const firstHit = lossOf(run(battle({ heroes: [tank(), striker()], boss: raging({}) }), 1.1).state);
+      expect(lossOf(plain) - firstHit).toBe(firstHit);
+      expect(lossOf(strong) - firstHit).toBe(firstHit * 2);
+    });
+  });
+
   it('phaseStats 沒寫 mitigation 時維持原本減傷', () => {
     const { state } = run(battle({ heroes: [tank(), striker()], boss: phased() }), 4, { 3.1: [cast('n')] });
     expect(state.boss.phase).toBe(2);

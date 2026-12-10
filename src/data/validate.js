@@ -241,7 +241,8 @@ function validatePhases(def, abilities) {
   const count = Array.isArray(phases) ? phases.length : 1;
   for (const a of abilities) {
     if (a?.phase === undefined) continue;
-    need(errors, isPositiveInt(a.phase) && a.phase <= count, `${a.id}: phase 不可超過階段數 ${count}`);
+    const list = Array.isArray(a.phase) ? a.phase : [a.phase];
+    need(errors, list.length > 0 && list.every((p) => isPositiveInt(p) && p <= count), `${a.id}: phase 不可超過階段數 ${count}`);
   }
   return errors;
 }
@@ -263,6 +264,10 @@ function validatePhaseExtras(def) {
     need(errors, isNum(stats?.atkMult) && stats.atkMult > 0, `phaseStats[${key}].atkMult 必須大於 0`);
     need(errors, isNum(stats?.attackInterval) && stats.attackInterval > 0, `phaseStats[${key}].attackInterval 必須大於 0`);
     if (stats?.mitigation !== undefined) errors.push(...phaseMitigationErrors(key, stats.mitigation));
+    if (stats?.abilities !== undefined) errors.push(...phaseAbilityErrors(key, stats.abilities, def.abilities));
+    if (stats?.thorns !== undefined) {
+      need(errors, isNum(stats.thorns) && stats.thorns >= 0 && stats.thorns <= PHASE_THORNS_MAX, `phaseStats[${key}].thorns 必須在 0–${PHASE_THORNS_MAX}`);
+    }
   }
   for (const [key, hint] of Object.entries(def.phaseHints ?? {})) {
     need(errors, isNonEmptyString(hint), `phaseHints[${key}] 不可為空`);
@@ -270,7 +275,22 @@ function validatePhaseExtras(def) {
   return errors;
 }
 
+// phaseStats[n].abilities:{ 招式 id: { every?, first?, powerMult? } },數字都要是正數
+function phaseAbilityErrors(key, table, abilities) {
+  if (!table || typeof table !== 'object') return [`phaseStats[${key}].abilities 必須是物件`];
+  const ids = (abilities ?? []).map((a) => a?.id);
+  const errors = [];
+  for (const [id, override] of Object.entries(table)) {
+    need(errors, ids.includes(id), `phaseStats[${key}].abilities 指向不存在的招式: ${id}`);
+    for (const field of ['every', 'first', 'powerMult']) {
+      if (override?.[field] !== undefined) need(errors, isPositive(override[field]), `phaseStats[${key}].abilities.${id}.${field} 必須是正數`);
+    }
+  }
+  return errors;
+}
+
 const PHASE_MITIGATION_MAX = 0.9;
+const PHASE_THORNS_MAX = 0.5;
 
 function phaseMitigationErrors(key, mitigation) {
   const inRange = (v) => isNum(v) && v >= 0 && v <= PHASE_MITIGATION_MAX;

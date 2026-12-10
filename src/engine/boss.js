@@ -31,13 +31,39 @@ function markFired(work, ability, threshold) {
   work.boss.firedThresholds = { ...work.boss.firedThresholds, [ability.id]: [...fired, threshold] };
 }
 
-// 有 phases 的魔王只有目前階段的招式生效;沒有 phases 則全部生效
+// 有 phases 的魔王只有目前階段的招式生效(phase 可以是陣列,列出的每個階段都生效);沒有 phases 則全部生效
 function isActive(work, ability) {
-  return !work.boss.def.phases || (ability.phase ?? 1) === work.boss.phase;
+  if (!work.boss.def.phases) return true;
+  const phase = ability.phase ?? 1;
+  return Array.isArray(phase) ? phase.includes(work.boss.phase) : phase === work.boss.phase;
+}
+
+// 目前階段對招式的覆寫(phaseStats[n].abilities[id]):every、first、powerMult
+function abilityOverride(work, ability) {
+  return work.boss.def.phaseStats?.[work.boss.phase]?.abilities?.[ability.id] ?? null;
+}
+
+const intervalOf = (work, ability) => abilityOverride(work, ability)?.every ?? ability.trigger.every;
+
+// 傷害效果的 power 乘上目前階段的 powerMult
+function scaledEffects(work, ability) {
+  const mult = abilityOverride(work, ability)?.powerMult;
+  if (!mult) return ability.effects;
+  return ability.effects.map((e) => (e.type === 'damage' ? { ...e, power: e.power * mult } : e));
+}
+
+// 進入新階段時,有寫 first 的覆寫把計時縮短到 first(已經更短就不動)
+function applyAbilityOverrides(work, phase) {
+  const table = work.boss.def.phaseStats?.[phase]?.abilities ?? {};
+  const timers = { ...work.boss.timers };
+  for (const [id, override] of Object.entries(table)) {
+    if (override.first !== undefined && timers[id] !== undefined) timers[id] = Math.min(timers[id], override.first);
+  }
+  work.boss.timers = timers;
 }
 
 // 進入階段 n 時套用 phaseStats[n]:atk 依基礎攻擊力重算(不疊加),攻擊間隔換新,攻擊計時保留;
-// 有 mitigation 時整組換掉魔王的減傷
+// 有 mitigation 時整組換掉魔王的減傷;有 thorns 時換上反傷比例(任何一排的英雄打到她都會被反傷)
 function applyPhaseStats(work, phase) {
   const stats = work.boss.def.phaseStats?.[phase];
   if (!stats) return;
@@ -46,6 +72,7 @@ function applyPhaseStats(work, phase) {
   boss.atk = Math.round(work.boss.def.base.atk * stats.atkMult);
   boss.attackInterval = stats.attackInterval;
   if (stats.mitigation) boss.mitigation = { physical: stats.mitigation.physical, magic: stats.mitigation.magic };
+  if (stats.thorns !== undefined) boss.thorns = stats.thorns;
 }
 
 // phases[0] 是階段 1 的起點(100%);血量比例低於 phases[n](n ≥ 1)時進入階段 n + 1,階段只增不減
@@ -59,6 +86,7 @@ function tickPhase(work) {
     work.boss.phase += 1;
     work.log.phaseTimes = { ...work.log.phaseTimes, [work.boss.phase]: work.time };
     applyPhaseStats(work, work.boss.phase);
+    applyAbilityOverrides(work, work.boss.phase);
     events.push({ type: 'phase', time: work.time, phase: work.boss.phase });
   }
   return events;
@@ -144,12 +172,12 @@ function resolveAbility(work, ability, targetIds, cast = {}) {
   const targets = targetIds.map((id) => findUnit(work, id)).filter((u) => u?.alive);
   work.log.abilityUses.push(abilityUse(work, ability, targetIds, targets, cast));
   return applyEffects(work, {
-    source: findUnit(work, BOSS_ID), targets, effects: ability.effects, cause: ability.id,
+    source: findUnit(work, BOSS_ID), targets, effects: scaledEffects(work, ability), cause: ability.id,
   });
 }
 
 function startAbility(work, ability) {
-  if (ability.trigger.type === 'interval') work.boss.timers[ability.id] = ability.trigger.every;
+  if (ability.trigger.type === 'interval') work.boss.timers[ability.id] = intervalOf(work, ability);
   else markFired(work, ability, pendingThreshold(work, ability));
   const targetIds = resolveAbilityTargets(work, ability.target).map((u) => u.id);
   const { name, hint, responds } = ability;
