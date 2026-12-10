@@ -1,0 +1,61 @@
+// Pure data for the share card: who won, how fast, and who did the damage. No DOM, no canvas.
+import { HERO_BY_ID } from '../../data/heroes.js';
+import { buildBattleReport } from '../../engine/result.js';
+
+// The public address; local dev and the single-file build have addresses nobody else can open.
+export const GAME_URL = 'https://kennyyytu0328.github.io/Game_ValorPartyBossRush/';
+
+const SECONDS_PER_MINUTE = 60;
+
+export function formatClock(seconds) {
+  const total = Math.max(0, Math.floor(Number(seconds) || 0));
+  const mins = Math.floor(total / SECONDS_PER_MINUTE);
+  const secs = String(total % SECONDS_PER_MINUTE).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
+export function starGlyphs(stars) {
+  return [0, 1, 2].map((i) => (stars?.[i] ? '★' : '☆')).join('');
+}
+
+// Same fallback as the result screen: a co-op guest may get the raw log without a built report.
+function reportFor(result) {
+  return result?.report
+    ?? (result?.partyIds
+      ? buildBattleReport(result.partyIds, result.duration, result.log?.heroStats, null, result.log?.comboUses)
+      : null);
+}
+
+function heroRows(report) {
+  return [...(report?.heroes ?? [])]
+    .sort((a, b) => b.damage - a.damage)
+    .map((row) => ({
+      heroId: row.heroId,
+      name: HERO_BY_ID[row.heroId]?.name ?? row.heroId,
+      role: HERO_BY_ID[row.heroId]?.role ?? null,
+      share: Number.isFinite(row.damageShare) ? row.damageShare : 0,
+      isMvp: row.heroId === report.mvpId,
+    }));
+}
+
+export function buildShareCardModel({ boss, result, stars, coopMode }) {
+  const report = reportFor(result);
+  return {
+    bossId: boss.id,
+    bossName: boss.name,
+    stage: boss.stage,
+    clock: formatClock(report?.duration ?? result?.duration),
+    starText: starGlyphs(stars),
+    coop: Boolean(coopMode),
+    mvpId: report?.mvpId ?? null,
+    heroes: heroRows(report),
+  };
+}
+
+export function shareText(model) {
+  return `我在《勇氣小隊:魔王討伐》用 ${model.clock} 打倒了${model.bossName} ${model.starText}!你能更快嗎?`;
+}
+
+export function shareFileName(model) {
+  return `valor-party-${model.stage}.png`;
+}
