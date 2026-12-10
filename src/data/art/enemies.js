@@ -4,15 +4,16 @@
 import { t } from '../../i18n/index.js';
 import { hasText } from '../../i18n/data-text.js';
 
-const doc = (name, defs, body) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%" role="img" aria-label="${name}">`
+// aria-label is filled in at read time from the catalog (see ENEMY_ART below).
+const doc = (defs, body) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%" role="img" aria-label="">`
   + `<defs>${defs}</defs>${body}</svg>`;
 
 const grad = (id, a, b) =>
   `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">`
   + `<stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 
-const stoneGolem = doc('森林石巨人',
+const stoneGolem = doc(
   grad('stone-golem-bg', '#4a6a4a', '#142018') + grad('stone-golem-rock', '#b4bcc4', '#5a6672') + grad('stone-golem-moss', '#a6e060', '#3f8a2a'),
   `<rect width="120" height="120" fill="url(#stone-golem-bg)"/>
 <path d="M0 20c14 4 20 14 34 12M120 14c-14 6-20 16-34 14" stroke="#9fd68a" stroke-width="3" opacity="0.25" fill="none"/>
@@ -31,7 +32,7 @@ const stoneGolem = doc('森林石巨人',
 <path d="M30 100l10 6M92 94l-8 8" stroke="#2e3640" stroke-width="2.5"/>
 <path d="M18 112c6-4 10-2 14 2M96 114c6-4 12-2 14 2" stroke="url(#stone-golem-moss)" stroke-width="5" fill="none" stroke-linecap="round"/>`);
 
-const sporeKing = doc('毒孢蘑菇王',
+const sporeKing = doc(
   grad('spore-king-bg', '#5a2a7a', '#170d26') + grad('spore-king-cap', '#ff5a8a', '#8a1f6a') + grad('spore-king-stem', '#fff1d0', '#d8b888') + grad('spore-king-spore', '#e8ff7a', '#7ad03a'),
   `<rect width="120" height="120" fill="url(#spore-king-bg)"/>
 <circle cx="60" cy="70" r="48" fill="#9cff5a" opacity="0.1"/>
@@ -51,7 +52,7 @@ const sporeKing = doc('毒孢蘑菇王',
 <circle cx="106" cy="26" r="6" fill="url(#spore-king-spore)" opacity="0.9"/><circle cx="96" cy="10" r="3" fill="url(#spore-king-spore)"/>
 <circle cx="110" cy="92" r="4" fill="url(#spore-king-spore)"/><circle cx="8" cy="100" r="4" fill="url(#spore-king-spore)"/>`);
 
-const goblinChief = doc('哥布林大酋長',
+const goblinChief = doc(
   grad('goblin-chief-bg', '#b8601f', '#2e1208') + grad('goblin-chief-skin', '#8ae05a', '#4a9a2a') + grad('goblin-chief-horn', '#fff3d0', '#c8a468') + grad('goblin-chief-fur', '#a0663a', '#54301a'),
   `<rect width="120" height="120" fill="url(#goblin-chief-bg)"/>
 <circle cx="60" cy="56" r="42" fill="#ffb23e" opacity="0.14"/>
@@ -75,7 +76,7 @@ const goblinChief = doc('哥布林大酋長',
 <g transform="rotate(-24 98 100)"><path d="M84 94c10-6 22-6 30 0l-4 10c-8-4-16-4-24 0z" fill="url(#goblin-chief-horn)" stroke="#6a4a1a" stroke-width="2.5" stroke-linejoin="round"/>
 <path d="M82 92l-6 10 8 6z" fill="#ffd34a" stroke="#6a4a1a" stroke-width="2"/><path d="M100 90v14" stroke="#ffd34a" stroke-width="3"/></g>`);
 
-const goblin = doc('小哥布林',
+const goblin = doc(
   grad('goblin-bg', '#3a6a2a', '#0e1e0e') + grad('goblin-skin', '#a0e66a', '#5aa83a'),
   `<rect width="120" height="120" fill="url(#goblin-bg)"/>
 <path d="M14 116c0-22 18-30 46-30s46 8 46 30z" fill="#7a4a2a"/>
@@ -89,7 +90,7 @@ const goblin = doc('小哥布林',
 <path d="M44 78q16 10 32 0z" fill="#5a1a1a" stroke="#2a1008" stroke-width="2.5" stroke-linejoin="round"/>
 <path d="M48 79l2 5 3-4zM67 80l3 4 2-5z" fill="#fff"/>`);
 
-const lavaColossus = doc('熔岩巨像',
+const lavaColossus = doc(
   grad('lava-colossus-bg', '#7f1d1d', '#1c0808') + grad('lava-colossus-rock', '#475569', '#1e293b') + grad('lava-colossus-magma', '#fde047', '#ea580c'),
   `<rect width="120" height="120" fill="url(#lava-colossus-bg)"/>
 <path d="M4 120l8-36 22-14h52l22 14 8 36z" fill="url(#lava-colossus-rock)" stroke="#0f172a" stroke-width="3"/>
@@ -99,7 +100,7 @@ const lavaColossus = doc('熔岩巨像',
 <path d="M54 88l6-12 6 12-6 12z" fill="url(#lava-colossus-magma)"/>
 <path d="M34 78l16 14M86 78L70 92M60 22v16" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/>`);
 
-const flameShaman = doc('烈焰祭司',
+const flameShaman = doc(
   grad('flame-shaman-bg', '#9a3412', '#1f0909') + grad('flame-shaman-robe', '#dc2626', '#7f1d1d') + grad('flame-shaman-fire', '#fef08a', '#f97316'),
   `<rect width="120" height="120" fill="url(#flame-shaman-bg)"/>
 <path d="M60 6c14 16 26 24 22 44H38C34 30 46 22 60 6z" fill="url(#flame-shaman-fire)" opacity="0.55"/>
@@ -109,7 +110,7 @@ const flameShaman = doc('烈焰祭司',
 <circle cx="96" cy="46" r="12" fill="url(#flame-shaman-fire)"/>
 <rect x="94" y="56" width="4" height="60" fill="#fbbf24"/>`);
 
-const magmaDragon = doc('熔岩魔龍',
+const magmaDragon = doc(
   grad('magma-dragon-bg', '#b91c1c', '#180505') + grad('magma-dragon-scale', '#334155', '#0f172a') + grad('magma-dragon-fire', '#fef08a', '#ef4444'),
   `<rect width="120" height="120" fill="url(#magma-dragon-bg)"/>
 <path d="M4 52L26 22l14 34L6 78zM116 52L94 22 80 56l34 22z" fill="#7f1d1d" stroke="#f97316" stroke-width="2.5" stroke-linejoin="round"/>
@@ -120,7 +121,7 @@ const magmaDragon = doc('熔岩魔龍',
 <path d="M50 74l4 8 4-8zM62 74l4 8 4-8z" fill="#fff"/>
 <path d="M36 96l24 14 24-14v24H36z" fill="url(#magma-dragon-fire)"/>`);
 
-const emberImp = doc('火焰小鬼',
+const emberImp = doc(
   grad('ember-imp-bg', '#7c2d12', '#1c0905') + grad('ember-imp-body', '#fb923c', '#dc2626'),
   `<rect width="120" height="120" fill="url(#ember-imp-bg)"/>
 <path d="M30 34l-14-18 22 8zM90 34l14-18-22 8z" fill="#fde047" stroke="#7c2d12" stroke-width="2"/>
@@ -129,7 +130,7 @@ const emberImp = doc('火焰小鬼',
 <path d="M46 76q14 10 28 0z" fill="#450a0a"/>
 <path d="M52 77l3 5 3-5zM62 77l3 5 3-5z" fill="#fff"/>`);
 
-const frostYeti = doc('寒霜雪怪',
+const frostYeti = doc(
   grad('frost-yeti-bg', '#1e3a5f', '#0a1628') + grad('frost-yeti-fur', '#f0f9ff', '#93c5fd') + grad('frost-yeti-ice', '#7dd3fc', '#0284c7'),
   `<rect width="120" height="120" fill="url(#frost-yeti-bg)"/>
 <path d="M4 120l8-38 22-14h52l22 14 8 38z" fill="url(#frost-yeti-fur)" stroke="#1e3a8a" stroke-width="3"/>
@@ -140,7 +141,7 @@ const frostYeti = doc('寒霜雪怪',
 <path d="M48 68l3 8 3-8zM66 68l3 8 3-8z" fill="#fff"/>
 <path d="M24 92l14-12 10 14zM96 92l-14-12-10 14z" fill="url(#frost-yeti-ice)"/>`);
 
-const iceLich = doc('冰霜巫妖',
+const iceLich = doc(
   grad('ice-lich-bg', '#1e1b4b', '#070b1e') + grad('ice-lich-robe', '#1d4ed8', '#1e1b4b') + grad('ice-lich-ice', '#a5f3fc', '#06b6d4'),
   `<rect width="120" height="120" fill="url(#ice-lich-bg)"/>
 <path d="M12 120c2-28 18-44 48-44s46 16 48 44z" fill="url(#ice-lich-robe)"/>
@@ -151,7 +152,7 @@ const iceLich = doc('冰霜巫妖',
 <path d="M98 22l10 16-10 16-10-16z" fill="url(#ice-lich-ice)" stroke="#fff" stroke-width="1.5"/>
 <rect x="96" y="52" width="4" height="64" fill="#38bdf8"/>`);
 
-const frostWyrm = doc('永凍冰龍',
+const frostWyrm = doc(
   grad('frost-wyrm-bg', '#0c4a6e', '#041224') + grad('frost-wyrm-scale', '#38bdf8', '#1e3a8a') + grad('frost-wyrm-ice', '#e0f2fe', '#06b6d4'),
   `<rect width="120" height="120" fill="url(#frost-wyrm-bg)"/>
 <path d="M4 50L26 18l14 36L6 78zM116 50L94 18 80 54l34 24z" fill="#075985" stroke="#7dd3fc" stroke-width="2.5" stroke-linejoin="round"/>
@@ -162,7 +163,7 @@ const frostWyrm = doc('永凍冰龍',
 <path d="M50 74l4 8 4-8zM62 74l4 8 4-8z" fill="#fff"/>
 <path d="M38 96l22 14 22-14v24H38z" fill="url(#frost-wyrm-ice)"/>`);
 
-const abyssGargoyle = doc('深淵石像鬼',
+const abyssGargoyle = doc(
   grad('abyss-gargoyle-bg', '#3b1a6b', '#12051f') + grad('abyss-gargoyle-stone', '#8b6bc4', '#2e1a52') + grad('abyss-gargoyle-glow', '#f0abfc', '#a21caf'),
   `<rect width="120" height="120" fill="url(#abyss-gargoyle-bg)"/>
 <path d="M2 40L28 14l10 34-8 30L4 70zM118 40L92 14 82 48l8 30 26-8z" fill="#2a1650" stroke="#c084fc" stroke-width="2.5" stroke-linejoin="round"/>
@@ -175,7 +176,7 @@ const abyssGargoyle = doc('深淵石像鬼',
 <path d="M60 34l-4 8 6 6-4 8M46 92l-6 10M76 92l6 10" stroke="#12051f" stroke-width="2.5" fill="none"/>
 <path d="M30 106l30 8 30-8v14H30z" fill="#2e1a52" stroke="#12051f" stroke-width="2.5"/>`);
 
-const abyssAssassin = doc('深淵暗殺者',
+const abyssAssassin = doc(
   grad('abyss-assassin-bg', '#4a1d7a', '#0f0420') + grad('abyss-assassin-cloak', '#6b21a8', '#1e0b3a') + grad('abyss-assassin-blade', '#f5d0fe', '#c026d3'),
   `<rect width="120" height="120" fill="url(#abyss-assassin-bg)"/>
 <path d="M8 120c4-30 20-50 52-50s48 20 52 50z" fill="url(#abyss-assassin-cloak)" stroke="#a855f7" stroke-width="2"/>
@@ -187,7 +188,7 @@ const abyssAssassin = doc('深淵暗殺者',
 <path d="M22 84l14-6 2 8-14 6zM98 84l-14-6-2 8 14 6z" fill="#1e0b3a" stroke="#a855f7" stroke-width="2"/>
 <path d="M44 90q16 8 32 0" stroke="#a855f7" stroke-width="2.5" fill="none"/>`);
 
-const voidMage = doc('虛空法師',
+const voidMage = doc(
   grad('void-mage-bg', '#2a0f4f', '#060211') + grad('void-mage-robe', '#3b0764', '#0b0318') + grad('void-mage-orb', '#fae8ff', '#c026d3'),
   `<rect width="120" height="120" fill="url(#void-mage-bg)"/>
 <circle cx="60" cy="52" r="44" fill="none" stroke="#a21caf" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.7"/>
@@ -200,7 +201,7 @@ const voidMage = doc('虛空法師',
 <circle cx="60" cy="10" r="6" fill="url(#void-mage-orb)" stroke="#fff" stroke-width="1.5"/>
 <path d="M44 84h32M52 80v10M60 80v10M68 80v10" stroke="#d946ef" stroke-width="2.5" fill="none"/>`);
 
-const frostWisp = doc('寒霜冰靈',
+const frostWisp = doc(
   grad('frost-wisp-bg', '#0f294a', '#061124') + grad('frost-wisp-body', '#a5f3fc', '#0284c7'),
   `<rect width="120" height="120" fill="url(#frost-wisp-bg)"/>
 <path d="M60 16l26 42-26 44-26-44z" fill="url(#frost-wisp-body)" stroke="#e0f2fe" stroke-width="2.5" stroke-linejoin="round"/>
@@ -208,7 +209,7 @@ const frostWisp = doc('寒霜冰靈',
 <circle cx="50" cy="56" r="2.2" fill="#0c4a6e"/><circle cx="70" cy="56" r="2.2" fill="#0c4a6e"/>
 <path d="M22 44l10 6-6 10zM98 44l-10 6 6 10z" fill="#7dd3fc" opacity="0.8"/>`);
 
-const templeWarden = doc('神殿守衛石像',
+const templeWarden = doc(
   grad('temple-warden-bg', '#3b6fa8', '#0e1f3a') + grad('temple-warden-stone', '#e2e8f0', '#7a8aa0') + grad('temple-warden-gold', '#ffe08a', '#d9a21f'),
   `<rect width="120" height="120" fill="url(#temple-warden-bg)"/>
 <path d="M0 30c20-14 34 8 54-4s44-6 66 4" stroke="#e0f2fe" stroke-width="7" opacity="0.2" fill="none"/>
@@ -221,7 +222,7 @@ const templeWarden = doc('神殿守衛石像',
 <path d="M50 70h20M60 62v14" stroke="#334155" stroke-width="2.5" fill="none"/>
 <path d="M16 96h24M80 96h24" stroke="url(#temple-warden-gold)" stroke-width="4"/>`);
 
-const stormHawkKnight = doc('風暴鷹騎士',
+const stormHawkKnight = doc(
   grad('storm-hawk-knight-bg', '#1d4ed8', '#0b1230') + grad('storm-hawk-knight-armor', '#cbd5e1', '#475569') + grad('storm-hawk-knight-wing', '#f8fafc', '#60a5fa'),
   `<rect width="120" height="120" fill="url(#storm-hawk-knight-bg)"/>
 <path d="M4 40c20 0 36 8 50 22l-6 14C34 66 18 56 4 40zM116 40c-20 0-36 8-50 22l6 14c14-10 30-20 44-36z" fill="url(#storm-hawk-knight-wing)" stroke="#1e3a8a" stroke-width="2.5" stroke-linejoin="round"/>
@@ -233,7 +234,7 @@ const stormHawkKnight = doc('風暴鷹騎士',
 <path d="M46 48h28v8H46z" fill="#0b1230" stroke="#60a5fa" stroke-width="2"/>
 <path d="M52 52h6M62 52h6" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/>`);
 
-const stormHawk = doc('風暴小鷹',
+const stormHawk = doc(
   grad('storm-hawk-bg', '#1e40af', '#0b1230') + grad('storm-hawk-body', '#e0f2fe', '#3b82f6'),
   `<rect width="120" height="120" fill="url(#storm-hawk-bg)"/>
 <path d="M6 34c24 2 40 14 54 36C74 48 90 36 114 34c-6 26-30 40-54 48C36 74 12 60 6 34z" fill="url(#storm-hawk-body)" stroke="#e0f2fe" stroke-width="2.5" stroke-linejoin="round"/>
@@ -242,7 +243,7 @@ const stormHawk = doc('風暴小鷹',
 <circle cx="54" cy="46" r="3" fill="#0b1230"/><circle cx="66" cy="46" r="3" fill="#0b1230"/>
 <path d="M30 56l10 4M90 56l-10 4" stroke="#1e3a8a" stroke-width="2.5" fill="none"/>`);
 
-const fallenAngel = doc('墮落天使',
+const fallenAngel = doc(
   grad('fallen-angel-bg', '#5b1a6e', '#0a0212') + grad('fallen-angel-wing', '#3b0f4f', '#0d0314') + grad('fallen-angel-halo', '#fff7ae', '#f59e0b') + grad('fallen-angel-robe', '#f5f3ff', '#7e4aa8'),
   `<rect width="120" height="120" fill="url(#fallen-angel-bg)"/>
 <circle cx="60" cy="52" r="42" fill="#c026d3" opacity="0.12"/>
@@ -258,7 +259,7 @@ const fallenAngel = doc('墮落天使',
 <path d="M36 52c-4-28 8-34 24-34s28 6 24 34c-4-12-12-18-24-18s-20 6-24 18z" fill="#1a0620" stroke="#a21caf" stroke-width="2"/>
 <ellipse cx="62" cy="12" rx="17" ry="5" fill="none" stroke="url(#fallen-angel-halo)" stroke-width="3.5" stroke-dasharray="14 5" transform="rotate(-8 62 12)"/>`);
 
-const coralCrab = doc('珊瑚巨蟹',
+const coralCrab = doc(
   grad('coral-crab-bg', '#0e7490', '#082f49') + grad('coral-crab-shell', '#fb7185', '#9f1239') + grad('coral-crab-claw', '#fda4af', '#e11d48'),
   `<rect width="120" height="120" fill="url(#coral-crab-bg)"/>
 <path d="M8 120c4-14 2-26 8-34M22 120c2-10 8-18 6-30M98 120c-4-12 0-22-6-32" stroke="#f472b6" stroke-width="4" fill="none" stroke-linecap="round"/>
@@ -271,7 +272,7 @@ const coralCrab = doc('珊瑚巨蟹',
 <circle cx="49" cy="41" r="3" fill="#1e1b4b"/><circle cx="73" cy="41" r="3" fill="#1e1b4b"/>
 <path d="M52 70q8 5 16 0" stroke="#4c0519" stroke-width="2.5" fill="none" stroke-linecap="round"/>`);
 
-const abyssSiren = doc('深海女妖',
+const abyssSiren = doc(
   grad('abyss-siren-bg', '#155e75', '#020617') + grad('abyss-siren-hair', '#2dd4bf', '#0f766e') + grad('abyss-siren-tail', '#22d3ee', '#1e3a8a'),
   `<rect width="120" height="120" fill="url(#abyss-siren-bg)"/>
 <circle cx="18" cy="30" r="6" fill="none" stroke="#a5f3fc" stroke-width="2" opacity="0.7"/><circle cx="100" cy="22" r="8" fill="none" stroke="#a5f3fc" stroke-width="2" opacity="0.6"/><circle cx="94" cy="44" r="4" fill="none" stroke="#a5f3fc" stroke-width="1.5" opacity="0.6"/>
@@ -285,7 +286,7 @@ const abyssSiren = doc('深海女妖',
 <path d="M34 54c-8-30 6-40 26-40s34 10 26 40c-2-14-10-24-26-24s-24 10-26 24zM34 54c-6 14-4 28-10 40M86 54c6 14 4 28 10 40" fill="url(#abyss-siren-hair)" stroke="#0f766e" stroke-width="2"/>
 <path d="M46 20l6-8 8 6 8-6 6 8" stroke="#f9a8d4" stroke-width="3" fill="none" stroke-linejoin="round"/>`);
 
-const abyssLeviathan = doc('深海巨獸',
+const abyssLeviathan = doc(
   grad('abyss-leviathan-bg', '#0c4a6e', '#020617') + grad('abyss-leviathan-skin', '#1d4ed8', '#172554') + grad('abyss-leviathan-wave', '#7dd3fc', '#0284c7'),
   `<rect width="120" height="120" fill="url(#abyss-leviathan-bg)"/>
 <path d="M0 30c20-14 40-14 60 0s40 14 60 0V0H0z" fill="url(#abyss-leviathan-wave)" opacity="0.45"/>
@@ -297,7 +298,7 @@ const abyssLeviathan = doc('深海巨獸',
 <path d="M36 94c8 10 40 10 48 0l-6 4-6-4-6 4-6-4-6 4-6-4-6 4z" fill="#e0f2fe" stroke="#0c4a6e" stroke-width="1.5"/>
 <path d="M14 104c8-4 14-4 20 0M86 104c8-4 14-4 20 0" stroke="#bae6fd" stroke-width="2.5" fill="none" stroke-linecap="round"/>`);
 
-const piranhaSwarm = doc('小魚群',
+const piranhaSwarm = doc(
   grad('piranha-swarm-bg', '#0e7490', '#0c4a6e') + grad('piranha-swarm-fish', '#fb923c', '#c2410c'),
   `<rect width="120" height="120" fill="url(#piranha-swarm-bg)"/>
 <g fill="url(#piranha-swarm-fish)" stroke="#7c2d12" stroke-width="2">

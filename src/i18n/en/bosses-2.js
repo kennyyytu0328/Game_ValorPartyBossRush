@@ -71,14 +71,14 @@ export default {
   ],
   'boss.storm-hawk-knight.tips': [
     'When "Gale Ambush" (cannot be interrupted) starts charging, shield or heal the back-row hero it has marked!',
-    'When the little stormhawks swoop in as a flock, clear them all at once with area skills.',
+    'When the Little Stormhawks swoop in as a flock, clear them all at once with area skills.',
     'Do not let any hero\'s health drop too low, or it will be very hard to hang on to the end.',
   ],
   'boss.storm-hawk-knight.star3': 'No hero drops below 30% health',
   'boss.storm-hawk-knight.ability.gale-ambush.name': 'Gale Ambush',
   'boss.storm-hawk-knight.ability.gale-ambush.hint': 'It is diving at your weakest back-row hero! Shield or heal them',
   'boss.storm-hawk-knight.ability.call-hawks.name': 'Call the Stormhawks',
-  'boss.storm-hawk-knight.ability.call-hawks.hint': 'Little stormhawks incoming! Clear them with area skills',
+  'boss.storm-hawk-knight.ability.call-hawks.hint': 'Little Stormhawks incoming! Clear them with area skills',
   'enemy.storm-hawk.name': 'Little Stormhawk',
 
   'boss.fallen-angel.name': 'Fallen Angel',
@@ -123,14 +123,14 @@ export default {
   ],
   'boss.abyss-siren.tips': [
     'A hero trapped in the "Bubble Cage" cannot act, so find a way to free them.',
-    'Clear the fish swarm the moment it shows up, or the bites keep getting worse.',
+    'Clear the Piranha Swarm the moment it shows up, or the bites keep getting worse.',
     'Heroes who can cleanse never get trapped in a bubble.',
   ],
   'boss.abyss-siren.star3': 'Free your teammate from every Bubble Cage with a cleanse',
   'boss.abyss-siren.ability.bubble-cage.name': 'Bubble Cage',
   'boss.abyss-siren.ability.bubble-cage.hint': 'The bubble is about to trap someone! Get ready to cleanse them free',
   'boss.abyss-siren.ability.call-piranhas.name': 'Summon Piranhas',
-  'boss.abyss-siren.ability.call-piranhas.hint': 'A piranha swarm is swimming in! Clear it with area skills',
+  'boss.abyss-siren.ability.call-piranhas.hint': 'The Piranha Swarm is swimming in! Clear it with area skills',
   'enemy.piranha-swarm.name': 'Piranha Swarm',
 
   'boss.abyss-leviathan.name': 'Abyss Leviathan',
