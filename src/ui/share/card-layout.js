@@ -3,6 +3,12 @@ export const CARD_W = 1080;
 export const CARD_H = 1920;
 export const PAD = 64;
 export const FONT_STACK = '"PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif';
+// English leads with Latin fonts; the CJK fonts follow so player-typed names still draw.
+const FONT_STACK_EN = 'system-ui, "Segoe UI", Roboto, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+
+export function cardFont(lang) {
+  return lang === 'en' ? FONT_STACK_EN : FONT_STACK;
+}
 
 export const COLOR = {
   brand: '#ffb23e',

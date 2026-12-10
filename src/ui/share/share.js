@@ -1,7 +1,9 @@
+import { t } from '../../i18n/index.js';
 // Share flow: picture + text through the share menu, else text only, else download + clipboard.
 // Each toast has a version for when the clipboard write worked and one for when it did not.
-const TOAST_FALLBACK = { copied: '已下載戰績圖,文字已複製', notCopied: '已下載戰績圖' };
-const TOAST_FAILED = { copied: '分享失敗,已改為下載圖片', notCopied: '分享失敗,已改為下載圖片' };
+// Read when shown, so a language switch changes them.
+const toastFallback = () => ({ copied: t('share.toast.fallbackCopied'), notCopied: t('share.toast.fallback') });
+const toastFailed = () => ({ copied: t('share.toast.failedCopied'), notCopied: t('share.toast.failed') });
 // Safari can still be saving the file when the click returns; revoking the link early breaks the download.
 const REVOKE_DELAY_MS = 60_000;
 
@@ -30,14 +32,14 @@ function sharePayload({ file, text, url }, env) {
 // fromTap: the share was started by the tap itself, so a NotAllowedError is not about a stale tap
 // and another tap would fail the same way.
 export async function shareCard(payload, env = browserEnv(), { fromTap = false } = {}) {
-  if (typeof env.share !== 'function') return downloadAndCopy(payload, env, TOAST_FALLBACK);
+  if (typeof env.share !== 'function') return downloadAndCopy(payload, env, toastFallback());
   try {
     await env.share(sharePayload(payload, env));
     return 'shared';
   } catch (err) {
     if (errorName(err) === 'AbortError') return 'cancelled';
     if (errorName(err) === 'NotAllowedError' && !fromTap) return 'needsTap';
-    return downloadAndCopy(payload, env, TOAST_FAILED);
+    return downloadAndCopy(payload, env, toastFailed());
   }
 }
 

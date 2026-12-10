@@ -1,4 +1,5 @@
 // Pure data for the share card: who won, how fast, and who did the damage. No DOM, no canvas.
+import { t } from '../../i18n/index.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
 import { buildBattleReport } from '../../engine/result.js';
 
@@ -53,7 +54,20 @@ export function buildShareCardModel({ boss, result, stars, coopMode }) {
 }
 
 export function shareText(model) {
-  return `我在《勇氣小隊:魔王討伐》用 ${model.clock} 打倒了${model.bossName} ${model.starText}!你能更快嗎?`;
+  return t('share.text', { clock: model.clock, boss: model.bossName, stars: model.starText });
+}
+
+// Every fixed line of the card, resolved in the language active at draw time.
+export function cardStrings(model) {
+  return {
+    brand: t('card.brand'),
+    brandSub: t('card.brandSub'),
+    headline: t('card.headline', { boss: model.bossName }),
+    coopChip: t('card.coop'),
+    dare: t('card.dare', { clock: model.clock }),
+    footMain: t('card.footMain'),
+    footSub: t('card.footSub'),
+  };
 }
 
 export function shareFileName(model) {

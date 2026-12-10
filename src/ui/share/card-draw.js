@@ -1,10 +1,11 @@
 // Paints the 1080x1920 share card on a 2D canvas. Every text goes through fitText so nothing overflows.
 import { ENEMY_ART } from '../../data/art/enemies.js';
 import { HERO_ART } from '../../data/art/heroes.js';
-import { GAME_URL, shareFileName } from './card-model.js';
+import { getLang } from '../../i18n/index.js';
+import { GAME_URL, cardStrings, shareFileName } from './card-model.js';
 import {
-  BG_FOCUS_Y, BG_HEIGHT, BOSS, BRAND, CARD_H, CARD_W, CHIPS, COLOR, DARE, FONT_STACK, FOOT, HEADLINE, PAD,
-  ROLE_COLOR, ROWS, SHADOW, STARS,
+  BG_FOCUS_Y, BG_HEIGHT, BOSS, BRAND, CARD_H, CARD_W, CHIPS, COLOR, DARE, FOOT, HEADLINE, PAD,
+  ROLE_COLOR, ROWS, SHADOW, STARS, cardFont,
 } from './card-layout.js';
 import { qrMatrix } from './qr.js';
 
@@ -21,7 +22,7 @@ const BOLD = 700;
 const HEAVY = 900;
 
 function setFont(ctx, size, weight = BOLD) {
-  ctx.font = `${weight} ${size}px ${FONT_STACK}`;
+  ctx.font = `${weight} ${size}px ${cardFont(getLang())}`;
 }
 
 export function fitText(ctx, text, maxWidth, size, minSize, weight = BOLD) {
@@ -104,14 +105,14 @@ function drawBackground(ctx, bg) {
   ctx.fillRect(0, 0, CARD_W, CARD_H);
 }
 
-function drawBrand(ctx) {
+function drawBrand(ctx, text) {
   const maxWidth = CARD_W - PAD * 2;
-  drawText(ctx, '勇氣小隊', PAD, BRAND.y, { maxWidth, size: BRAND.size, weight: HEAVY, color: COLOR.brand, shadow: true });
-  drawText(ctx, '魔王討伐', PAD, BRAND.sub.y, { maxWidth, size: BRAND.sub.size, color: COLOR.white, shadow: true });
+  drawText(ctx, text.brand, PAD, BRAND.y, { maxWidth, size: BRAND.size, weight: HEAVY, color: COLOR.brand, shadow: true });
+  drawText(ctx, text.brandSub, PAD, BRAND.sub.y, { maxWidth, size: BRAND.sub.size, color: COLOR.white, shadow: true });
 }
 
-function chipLabels(model) {
-  return [model.stage, `⏱ ${model.clock}`, ...(model.coop ? ['👥 組隊'] : [])];
+function chipLabels(model, text) {
+  return [model.stage, `⏱ ${model.clock}`, ...(model.coop ? [text.coopChip] : [])];
 }
 
 function drawChips(ctx, labels) {
@@ -132,7 +133,7 @@ function drawChips(ctx, labels) {
   });
 }
 
-function drawBossBlock(ctx, model, bossImg) {
+function drawBossBlock(ctx, model, bossImg, text) {
   const x = (CARD_W - BOSS.size) / 2;
   drawImageBox(ctx, bossImg, { x, y: BOSS.y, size: BOSS.size, radius: BOSS.radius }, ROLE_COLOR.enemy);
   roundRectPath(ctx, x, BOSS.y, BOSS.size, BOSS.size, BOSS.radius);
@@ -141,10 +142,10 @@ function drawBossBlock(ctx, model, bossImg) {
   ctx.stroke();
   const maxWidth = CARD_W - PAD * 2;
   const center = CARD_W / 2;
-  drawText(ctx, `打倒了 ${model.bossName}!`, center, HEADLINE.y,
+  drawText(ctx, text.headline, center, HEADLINE.y,
     { maxWidth, size: HEADLINE.size, minSize: HEADLINE.minSize, weight: HEAVY, align: 'center', shadow: true });
   drawText(ctx, model.starText, center, STARS.y, { maxWidth, size: STARS.size, color: COLOR.star, align: 'center' });
-  drawChips(ctx, chipLabels(model));
+  drawChips(ctx, chipLabels(model, text));
 }
 
 function drawHeroRow(ctx, hero, top, img, maxShare) {
@@ -194,26 +195,27 @@ function drawQr(ctx, left, top) {
   }
 }
 
-function drawFooter(ctx) {
+function drawFooter(ctx, text) {
   ctx.fillStyle = COLOR.footFill;
   ctx.fillRect(0, FOOT.top, CARD_W, CARD_H - FOOT.top);
   ctx.fillStyle = COLOR.border;
   ctx.fillRect(0, FOOT.top, CARD_W, 3);
   const qrLeft = FOOT.qrRight - FOOT.qr;
   const maxWidth = qrLeft - FOOT.textX - PAD / 2;
-  drawText(ctx, '免費・手機直接玩', FOOT.textX, FOOT.mainY, { maxWidth, size: FOOT.mainSize, weight: HEAVY, color: COLOR.brand });
-  drawText(ctx, '最多 5 人連線組隊', FOOT.textX, FOOT.subY, { maxWidth, size: FOOT.subSize, color: COLOR.dim });
+  drawText(ctx, text.footMain, FOOT.textX, FOOT.mainY, { maxWidth, size: FOOT.mainSize, weight: HEAVY, color: COLOR.brand });
+  drawText(ctx, text.footSub, FOOT.textX, FOOT.subY, { maxWidth, size: FOOT.subSize, color: COLOR.dim });
   drawQr(ctx, qrLeft, FOOT.top + (CARD_H - FOOT.top - FOOT.qr) / 2);
 }
 
 export function drawShareCard(ctx, model, images) {
   drawBackground(ctx, images.background);
-  drawBrand(ctx);
-  drawBossBlock(ctx, model, images.boss);
+  const text = cardStrings(model);
+  drawBrand(ctx, text);
+  drawBossBlock(ctx, model, images.boss, text);
   drawHeroRows(ctx, model, images.heroes ?? {});
-  drawText(ctx, `我 ${model.clock} 打倒牠,你能更快嗎?`, CARD_W / 2, DARE.y,
+  drawText(ctx, text.dare, CARD_W / 2, DARE.y,
     { maxWidth: CARD_W - PAD * 2, size: DARE.size, minSize: DARE.minSize, color: COLOR.dare, align: 'center' });
-  drawFooter(ctx);
+  drawFooter(ctx, text);
 }
 
 function defaultLoadImage(src) {

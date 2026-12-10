@@ -14,24 +14,20 @@ import { createShareButton } from '../share/share-button.js';
 import { comboUnlockLines, formationUnlockLines, star3Breakdown } from '../view-models.js';
 
 const STAR_SLOTS = [0, 1, 2];
-const SECOND_STAR_TEXT = '沒有英雄倒下';
-const FEATURE_TEXT = { skillUpgrade: '技能升級開放了!' };
-const ASSIST_HINT = '下次可以開啟鼓舞或技能提醒';
+const FEATURE_KEYS = { skillUpgrade: 'result.feature.skillUpgrade' };
 // 第三顆星紀錄的標記:算數 / 不算 / 不影響
 const LOG_MARK = { true: { cls: 'ok', text: '✓' }, false: { cls: 'miss', text: '✗' }, null: { cls: 'neutral', text: '–' } };
 
-const REPORT_TABS = [
-  { id: 'dps', label: '⚔ 輸出 (DPS)' },
-  { id: 'hps', label: '💚 治療 & 護盾' },
-  { id: 'tank', label: '🛡 承傷 & 打斷' },
-];
+const REPORT_TAB_IDS = ['dps', 'hps', 'tank'];
+const reportTabs = (withCombo) => [...REPORT_TAB_IDS, ...(withCombo ? ['combo'] : [])]
+  .map((id) => ({ id, label: t(`result.tab.${id}`) }));
 
 const fmtNum = (n) => Math.round(n).toLocaleString('en-US');
-const fmtRate = (n) => (n >= 100 ? `${Math.round(n)}/秒` : `${n.toFixed(1)}/秒`);
+const fmtRate = (n) => t('result.rate', { n: n >= 100 ? Math.round(n) : n.toFixed(1) });
 const fmtPct = (ratio) => `${Math.round(ratio * 100)}%`;
 
 function starRow(stars, boss) {
-  const conditions = ['', SECOND_STAR_TEXT, boss.star3.label];
+  const conditions = ['', t('result.star2'), boss.star3.label];
   const cells = STAR_SLOTS.map((i) => h('div', { class: `result-star${stars[i] ? ' on' : ''}` },
     h('span', { class: 'star-glyph', text: stars[i] ? '★' : '☆' }),
     h('span', { class: 'star-cond', text: stars[i] ? '' : conditions[i] })));
@@ -50,12 +46,12 @@ function star3Log(result, boss) {
 }
 
 function rewardLines(summary, save) {
-  const lines = [h('p', { class: 'reward-line', text: `經驗 +${summary.xpGained}` })];
+  const lines = [h('p', { class: 'reward-line', text: t('result.xp', { n: summary.xpGained }) })];
   if (summary.levelsGained > 0) {
-    lines.push(h('p', { class: 'reward-line level-up', text: `升級了!隊伍等級 ${save.teamLevel}` }));
+    lines.push(h('p', { class: 'reward-line level-up', text: t('result.levelUp', { level: save.teamLevel }) }));
   }
   if (summary.skillPointsGained > 0) {
-    lines.push(h('p', { class: 'reward-line', text: `技能點 +${summary.skillPointsGained}` }));
+    lines.push(h('p', { class: 'reward-line', text: t('result.skillPoints', { n: summary.skillPointsGained }) }));
   }
   return lines;
 }
@@ -63,10 +59,10 @@ function rewardLines(summary, save) {
 function unlockBlocks(summary) {
   const heroes = summary.unlockedHeroes.map((id) => h('div', { class: 'unlock-hero' },
     portrait('hero', id),
-    h('div', {}, h('strong', { text: HERO_BY_ID[id]?.name ?? '' }), h('p', { class: 'reward-line', text: '新夥伴加入!' }))));
+    h('div', {}, h('strong', { text: HERO_BY_ID[id]?.name ?? '' }), h('p', { class: 'reward-line', text: t('result.newHero') }))));
   const features = summary.unlockedFeatures
-    .filter((name) => FEATURE_TEXT[name])
-    .map((name) => h('p', { class: 'reward-line feature-line', text: FEATURE_TEXT[name] }));
+    .filter((name) => FEATURE_KEYS[name])
+    .map((name) => h('p', { class: 'reward-line feature-line', text: t(FEATURE_KEYS[name]) }));
   const formations = formationUnlockLines(summary).map((text) => h('p', { class: 'reward-line feature-line', text }));
   const combos = comboUnlockLines(summary).map((text) => h('p', { class: 'reward-line feature-line', text }));
   return [...heroes, ...features, ...formations, ...combos];
@@ -76,12 +72,12 @@ function winBody(params, boss, save) {
   const { summary } = params;
   const chapterClear = Boolean(summary && boss.chapterBoss && summary.firstClear);
   return [
-    h('h1', { class: 'result-title win', text: '勝利!' }),
+    h('h1', { class: 'result-title win', text: t('result.victory') }),
     starRow(params.stars, boss),
     params.stars[2] ? null : star3Log(params.result, boss),
     summary
       ? h('div', { class: 'result-rewards' }, ...rewardLines(summary, save), ...unlockBlocks(summary))
-      : h('div', { class: 'result-rewards' }, h('p', { class: 'reward-line', text: '👥 組隊討伐成功！太神啦！' })),
+      : h('div', { class: 'result-rewards' }, h('p', { class: 'reward-line', text: t('result.coopWin') })),
     formationSection(params.result?.formation),
     chapterClear ? h('p', { class: 'chapter-clear', text: chapterClearMessage(boss.chapter) }) : null,
   ];
@@ -90,13 +86,13 @@ function winBody(params, boss, save) {
 function loseBody(params, save) {
   const lossStreak = save?.bosses?.[params.bossId]?.lossStreak ?? 0;
   return [
-    h('h1', { class: 'result-title lose', text: '差一點!' }),
+    h('h1', { class: 'result-title lose', text: t('result.defeat') }),
     params.summary
-      ? h('div', { class: 'result-rewards' }, h('p', { class: 'reward-line', text: `經驗 +${params.summary.xpGained}` }))
-      : h('div', { class: 'result-rewards' }, h('p', { class: 'reward-line', text: '調整陣容或分工再挑戰一次！' })),
+      ? h('div', { class: 'result-rewards' }, h('p', { class: 'reward-line', text: t('result.xp', { n: params.summary.xpGained }) }))
+      : h('div', { class: 'result-rewards' }, h('p', { class: 'reward-line', text: t('result.retryHint') })),
     formationSection(params.result?.formation),
     params.advice ? h('p', { class: 'advice', text: params.advice }) : null,
-    save && assistsOffered(lossStreak) ? h('p', { class: 'assist-hint', text: ASSIST_HINT }) : null,
+    save && assistsOffered(lossStreak) ? h('p', { class: 'assist-hint', text: t('result.assistHint') }) : null,
   ];
 }
 
@@ -106,65 +102,75 @@ function coopOwnerLabel(app, coopMode, heroId) {
   const room = st.room;
   if (!room) return null;
   const ownerId = room.assignments?.[heroId] ?? null;
-  if (!ownerId) return { text: '🤖 AI', cls: 'owner-ai' };
-  if (ownerId === st.myId) return { text: '⭐ 你', cls: 'owner-mine' };
+  if (!ownerId) return { text: t('result.owner.ai'), cls: 'owner-ai' };
+  if (ownerId === st.myId) return { text: t('result.owner.me'), cls: 'owner-mine' };
   const player = room.players.find((p) => p.id === ownerId);
-  return { text: `👤 ${player?.name ?? '隊友'}`, cls: 'owner-other' };
+  return { text: t('result.owner.other', { name: player?.name ?? t('result.owner.fallback') }), cls: 'owner-other' };
 }
 
 // 守護連攜不造成傷害:不顯示「爆發 0」,改說它擋了傷害
 export function comboSummaryText(report, comboShare) {
-  const base = `⚡ 共發動 ${report.totalCombos} 次連攜絕招`;
-  return report.totalComboDamage > 0 ? `${base}・合計爆發 ${fmtNum(report.totalComboDamage)}（佔全隊總傷 ${comboShare}）` : base;
+  if (report.totalComboDamage > 0) {
+    return t('result.combo.summaryDmg', { n: report.totalCombos, dmg: fmtNum(report.totalComboDamage), share: comboShare });
+  }
+  return t('result.combo.summary', { n: report.totalCombos });
 }
 
 export function comboRowTexts(c) {
-  if (c.totalDamage <= 0) return { nums: `${c.uses}次`, sub: '🛡 守護連攜:幫全隊擋下傷害' };
+  if (c.totalDamage <= 0) return { nums: t('result.combo.uses', { n: c.uses }), sub: t('result.combo.guard') };
   return {
-    nums: `${fmtNum(c.totalDamage)} (${c.uses}次)`,
-    sub: `💥 單次最高爆發 ${fmtNum(c.maxCastDamage)}・平均每次 ${fmtNum(c.avgDamage)}`,
+    nums: `${fmtNum(c.totalDamage)} (${t('result.combo.uses', { n: c.uses })})`,
+    sub: t('result.combo.detail', { max: fmtNum(c.maxCastDamage), avg: fmtNum(c.avgDamage) }),
   };
 }
 
-function metricForTab(row, tab) {
-  if (tab === 'dps') {
-    const critPart = row.maxCrit > 0
-      ? `💥 最高暴擊 ${fmtNum(row.maxCrit)} (${row.crits}次)`
-      : row.maxHit > 0 ? `最高單擊 ${fmtNum(row.maxHit)}` : '尚無暴擊';
-    const comboPart = row.combos > 0 ? `・⚡ 連攜 ${row.combos} 次` : '';
-    return {
-      value: row.damage,
-      primary: `${fmtNum(row.damage)} (${fmtRate(row.dps)})`,
-      share: fmtPct(row.damageShare),
-      detail: `${critPart}${comboPart}`,
-      barClass: 'bar-dps',
-    };
-  }
-  if (tab === 'hps') {
-    const bits = [];
-    if (row.healing > 0) bits.push(`補血 ${fmtNum(row.healing)} (${fmtRate(row.hps)})`);
-    if (row.shielding > 0) bits.push(`護盾 ${fmtNum(row.shielding)}`);
-    if (row.cleanses > 0) bits.push(`✨ 驅散 ${row.cleanses} 次`);
-    return {
-      value: row.supportTotal,
-      primary: row.supportTotal > 0 ? `${fmtNum(row.supportTotal)}` : '0',
-      share: fmtPct(row.supportShare),
-      detail: bits.length > 0 ? bits.join('・') : '無治療/護盾紀錄',
-      barClass: 'bar-hps',
-    };
-  }
+function dpsMetric(row) {
+  const sep = t('result.sep');
+  const critPart = row.maxCrit > 0
+    ? t('result.dps.crit', { max: fmtNum(row.maxCrit), n: row.crits })
+    : row.maxHit > 0 ? t('result.dps.hit', { max: fmtNum(row.maxHit) }) : t('result.dps.noCrit');
+  const comboPart = row.combos > 0 ? `${sep}${t('result.dps.combos', { n: row.combos })}` : '';
+  return {
+    value: row.damage,
+    primary: `${fmtNum(row.damage)} (${fmtRate(row.dps)})`,
+    share: fmtPct(row.damageShare),
+    detail: `${critPart}${comboPart}`,
+    barClass: 'bar-dps',
+  };
+}
+
+function hpsMetric(row) {
+  const bits = [];
+  if (row.healing > 0) bits.push(t('result.hps.heal', { n: fmtNum(row.healing), rate: fmtRate(row.hps) }));
+  if (row.shielding > 0) bits.push(t('result.hps.shield', { n: fmtNum(row.shielding) }));
+  if (row.cleanses > 0) bits.push(t('result.hps.cleanse', { n: row.cleanses }));
+  return {
+    value: row.supportTotal,
+    primary: row.supportTotal > 0 ? `${fmtNum(row.supportTotal)}` : '0',
+    share: fmtPct(row.supportShare),
+    detail: bits.length > 0 ? bits.join(t('result.sep')) : t('result.hps.none'),
+    barClass: 'bar-hps',
+  };
+}
+
+function tankMetric(row) {
   const bits = [
-    `⚡ 打斷 ${row.interrupts} 次`,
-    `擊殺 ${row.kills}`,
-    row.alive ? '✅ 存活' : '💀 倒下',
+    t('result.tank.interrupts', { n: row.interrupts }),
+    t('result.tank.kills', { n: row.kills }),
+    row.alive ? t('result.tank.alive') : t('result.tank.down'),
   ];
   return {
     value: row.damageTaken,
-    primary: `承傷 ${fmtNum(row.damageTaken)}`,
+    primary: t('result.tank.taken', { n: fmtNum(row.damageTaken) }),
     share: fmtPct(row.takenShare),
-    detail: bits.join('・'),
+    detail: bits.join(t('result.sep')),
     barClass: 'bar-tank',
   };
+}
+
+export function metricForTab(row, tab) {
+  if (tab === 'dps') return dpsMetric(row);
+  return tab === 'hps' ? hpsMetric(row) : tankMetric(row);
 }
 
 function renderComboReport(app, report, partyIds, coopMode, listEl) {
@@ -172,8 +178,8 @@ function renderComboReport(app, report, partyIds, coopMode, listEl) {
   if (combos.length === 0) {
     const available = availableCombos(partyIds, app.state.save?.unlockedCombos ?? []);
     const hint = available.length > 0
-      ? `本場隊伍有【${available.map((c) => c.name).join('、')}】連攜，但還沒發動過！下次兩位英雄大招都轉好時，記得按上方發光按鈕合體爆發！`
-      : '本場沒有觸發連攜絕招。在組隊畫面搭配有「⚡連攜」標記的搭檔就能解鎖合體大招！';
+      ? t('result.combo.emptyAvailable', { names: available.map((c) => c.name).join(t('list.sep')) })
+      : t('result.combo.emptyNone');
     listEl.append(h('div', { class: 'report-combo-empty', text: hint }));
     return;
   }
@@ -188,7 +194,8 @@ function renderComboReport(app, report, partyIds, coopMode, listEl) {
   for (const c of combos) {
     const def = COMBO_BY_ID[c.comboId];
     const [heroA, heroB] = c.heroIds;
-    const names = c.heroIds.map((id) => HERO_BY_ID[id]?.name ?? id).join(' ＋ ');
+    const [nameA, nameB] = c.heroIds.map((id) => HERO_BY_ID[id]?.name ?? id);
+    const names = t('result.pair', { a: nameA, b: nameB });
     const ownerA = coopOwnerLabel(app, coopMode, heroA);
     const ownerB = coopOwnerLabel(app, coopMode, heroB);
     const owners = [ownerA, ownerB].filter(Boolean);
@@ -220,7 +227,7 @@ function buildCombatReport(app, result, coopMode) {
 
   const partyIds = result?.partyIds ?? report.heroes.map((x) => x.heroId);
   const showComboTab = Boolean(coopMode || (report.totalCombos ?? 0) > 0 || activeCombosForParty(partyIds).length > 0);
-  const tabs = showComboTab ? [...REPORT_TABS, { id: 'combo', label: '⚡ 連攜絕招' }] : REPORT_TABS;
+  const tabs = reportTabs(showComboTab);
 
   let activeTab = 'dps';
   const tabRow = h('div', { class: 'report-tabs' });
@@ -277,15 +284,15 @@ function buildCombatReport(app, result, coopMode) {
   drawReport();
 
   const summaryStrip = h('div', { class: 'report-totals' },
-    h('span', { text: `⏱ 歷時 ${report.duration.toFixed(1)} 秒` }),
-    h('span', { text: `⚔ 全隊總傷 ${fmtNum(report.totalDamage)}` }),
-    report.totalHealing > 0 ? h('span', { text: `💚 總治療 ${fmtNum(report.totalHealing)}` }) : null,
-    report.totalInterrupts > 0 ? h('span', { text: `⚡ 打斷 ${report.totalInterrupts} 次` }) : null,
-    report.totalCombos > 0 ? h('span', { text: `🔥 連攜 ${report.totalCombos} 次` }) : null);
+    h('span', { text: t('result.totals.time', { n: report.duration.toFixed(1) }) }),
+    h('span', { text: t('result.totals.damage', { n: fmtNum(report.totalDamage) }) }),
+    report.totalHealing > 0 ? h('span', { text: t('result.totals.healing', { n: fmtNum(report.totalHealing) }) }) : null,
+    report.totalInterrupts > 0 ? h('span', { text: t('result.totals.interrupts', { n: report.totalInterrupts }) }) : null,
+    report.totalCombos > 0 ? h('span', { text: t('result.totals.combos', { n: report.totalCombos }) }) : null);
 
   return h('section', { class: 'report-panel' },
     h('div', { class: 'report-panel-head' },
-      h('h2', { text: '📊 戰後數據分析' }),
+      h('h2', { text: t('result.report.title') }),
       summaryStrip),
     tabRow,
     listEl);
@@ -308,8 +315,8 @@ function coopButtons(app, coopMode) {
     app.navigate(app.state.slot !== null ? 'map' : 'menu');
   };
   const buttons = [
-    h('button', { class: 'btn', text: '離開房間', onClick: leaveRoom }),
-    h('button', { class: 'btn btn-primary', text: '👥 回到組隊房間', onClick: backToLobby }),
+    h('button', { class: 'btn', text: t('result.btn.leave'), onClick: leaveRoom }),
+    h('button', { class: 'btn btn-primary', text: t('result.btn.lobby'), onClick: backToLobby }),
   ];
   const unsub = coopMode === 'guest' && app.coop
     ? app.coop.subscribe((ev) => {
@@ -328,8 +335,8 @@ function actionButtons(app, boss, coopMode, won) {
   const toParty = () => app.navigate('party', { bossId: boss.id });
   return {
     buttons: [
-      h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') }),
-      h('button', { class: 'btn btn-primary', text: won ? '再打一次' : '再試一次', onClick: toParty }),
+      h('button', { class: 'btn', text: t('nav.toMap'), onClick: () => app.navigate('map') }),
+      h('button', { class: 'btn btn-primary', text: won ? t('result.btn.again') : t('result.btn.retry'), onClick: toParty }),
     ],
     unsub: null,
   };
@@ -341,7 +348,7 @@ export function render(app, params) {
   const valid = Boolean(boss && (params.summary || coopMode));
   startResultMusic(app.music, valid, params);
   if (!valid) {
-    return { el: h('section', { class: 'screen result' }, h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') })) };
+    return { el: h('section', { class: 'screen result' }, h('button', { class: 'btn', text: t('nav.toMap'), onClick: () => app.navigate('map') })) };
   }
   const won = params.result.outcome === 'win';
   const { save } = app.state;
