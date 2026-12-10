@@ -331,6 +331,11 @@ function validateStar3(star3, abilities) {
   if (star3.type === 'allAbilityUsesCountered') {
     need(errors, abilityIds.includes(star3.abilityId), `star3 指向不存在的招式: ${star3.abilityId}`);
     need(errors, STAR3_OUTCOMES.includes(star3.outcome), `star3 outcome 不認得: ${star3.outcome}`);
+    if (star3.alsoAbilityIds !== undefined) {
+      const also = star3.alsoAbilityIds;
+      need(errors, Array.isArray(also) && also.length > 0 && also.every((id) => abilityIds.includes(id) && id !== star3.abilityId),
+        `star3 alsoAbilityIds 必須是其他存在的招式: ${String(also)}`);
+    }
     if (star3.outcome === HEALED_STAR3_OUTCOME) {
       const ability = abilities.find((a) => a?.id === star3.abilityId);
       need(errors, ability?.castTime > 0 && Array.isArray(ability.responds) && ability.responds.includes('heal'),

@@ -237,9 +237,12 @@ export function star3Breakdown(result, bossDef) {
   const accepted = acceptedOutcomes(bossDef.star3);
   // 打斷類的星只看有沒有打斷,打到誰不重要,不寫目標
   const interruptStar = accepted.includes('interrupted');
+  // 主招式以外(alsoAbilityIds)的那幾次寫出招式名
+  const otherName = (use) => (use.abilityId === bossDef.star3.abilityId
+    ? '' : `${bossDef.abilities.find((a) => a.id === use.abilityId)?.name ?? ''}・`);
   const lines = uses.map((use, i) => ({
     ok: use.ok,
-    text: `第 ${i + 1} 次(${Math.round(use.time)} 秒)${interruptStar ? '' : whoText(use.targetIds)}:${useText(use, accepted)}`,
+    text: `第 ${i + 1} 次(${Math.round(use.time)} 秒)${otherName(use)}${interruptStar ? '' : whoText(use.targetIds)}:${useText(use, accepted)}`,
   }));
   return { title: `${ability?.name ?? ''}紀錄`, lines };
 }

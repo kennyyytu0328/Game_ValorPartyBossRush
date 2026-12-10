@@ -692,8 +692,8 @@ export const BOSSES = [
     ],
     minions: {},
     star3: {
-      type: 'allAbilityUsesCountered', abilityId: 'tidal-wave', outcome: 'mitigated',
-      label: '每一波巨浪都讓全隊防守住',
+      type: 'allAbilityUsesCountered', abilityId: 'tidal-wave', alsoAbilityIds: ['final-wave'], outcome: 'mitigated',
+      label: '每一波巨浪(包括最終巨浪)都讓全隊防守住',
     },
     rewards: { xp: 2600, skillPoints: 3, unlockHero: 'tide-warden', liftsLevelCap: true },
   },

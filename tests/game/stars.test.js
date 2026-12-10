@@ -62,6 +62,35 @@ describe('star3Uses', () => {
   });
 });
 
+describe('第三顆星涵蓋多個招式(alsoAbilityIds)', () => {
+  const both = { abilities: [{ id: 'smash', name: '重擊' }, { id: 'final', name: '終擊' }],
+    star3: { ...countered.star3, alsoAbilityIds: ['final'] } };
+  const use = (abilityId, outcome, time) => ({ abilityId, time, outcome, targetIds: [] });
+  it('主招式與 alsoAbilityIds 的每一次都要擋住', () => {
+    const ok = result({ log: log({ abilityUses: [use('smash', 'mitigated', 1), use('final', 'mitigated', 9)] }) });
+    const miss = result({ log: log({ abilityUses: [use('smash', 'mitigated', 1), use('final', 'hit', 9)] }) });
+    expect(evaluateStars(ok, both)[2]).toBe(true);
+    expect(evaluateStars(miss, both)[2]).toBe(false);
+  });
+  it('結算紀錄依時間列出,非主招式的那一行寫出招式名', () => {
+    const r = result({ log: log({ abilityUses: [use('smash', 'mitigated', 1), use('final', 'hit', 9)] }) });
+    const { title, lines } = star3Breakdown(r, both);
+    expect(title).toBe('重擊紀錄');
+    expect(lines.map((l) => l.ok)).toEqual([true, false]);
+    expect(lines[0].text).not.toContain('終擊');
+    expect(lines[1].text).toContain('終擊');
+  });
+});
+
+describe('6-3 的第三顆星也算最終巨浪', () => {
+  it('star3 涵蓋巨浪與最終巨浪', () => {
+    const levi = BOSS_BY_ID['abyss-leviathan'];
+    expect(levi.star3).toMatchObject({ abilityId: 'tidal-wave', alsoAbilityIds: ['final-wave'], outcome: 'mitigated' });
+    const miss = result({ log: log({ abilityUses: [{ abilityId: 'tidal-wave', time: 20, outcome: 'mitigated' }, { abilityId: 'final-wave', time: 200, outcome: 'hit' }] }) });
+    expect(evaluateStars(miss, levi)[2]).toBe(false);
+  });
+});
+
 describe('5-3 墮落天使的第三顆星', () => {
   const angel = BOSS_BY_ID['fallen-angel'];
   it('第二階段暗黑突襲還沒出手就贏了:第三顆星維持空集合為真,結算不列失敗行', () => {

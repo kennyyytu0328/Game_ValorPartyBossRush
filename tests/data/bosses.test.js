@@ -196,6 +196,7 @@ describe('validateBoss 的 phaseStats 與 phaseHints', () => {
     ['phaseHints 是空字串', (b) => { b.phaseHints = { 2: '' }; }],
     ['沒有 phases 卻有 phaseStats', (b) => { delete b.phases; }],
     ['mitigation 超過 0.9', (b) => { b.phaseStats[2].mitigation = { physical: 1.2, magic: 0.2 }; }],
+    ['star3.alsoAbilityIds 指向不存在的招式', (b) => { b.star3 = { ...b.star3, type: 'allAbilityUsesCountered', abilityId: b.abilities[0].id, outcome: 'mitigated', alsoAbilityIds: ['nope'] }; }],
     ['thorns 超過 0.5', (b) => { b.phaseStats[2].thorns = 0.6; }],
     ['phaseStats.abilities 指向不存在的招式', (b) => { b.phaseStats[2].abilities = { nope: { every: 8 } }; }],
     ['phaseStats.abilities 的招式在那個階段不生效', (b) => { b.abilities[0].phase = 1; b.phaseStats[2].abilities = { [b.abilities[0].id]: { powerMult: 1.2 } }; }],

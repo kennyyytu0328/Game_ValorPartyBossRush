@@ -3,13 +3,17 @@ const ACCEPTED_OUTCOMES = { mitigatedOrHealed: ['mitigated', 'healed'] };
 
 export const acceptedOutcomes = (star3) => ACCEPTED_OUTCOMES[star3.outcome] ?? [star3.outcome];
 
+// 第三顆星算的招式:abilityId,加上 alsoAbilityIds(例如 6-3 的最終巨浪)
+export const star3AbilityIds = (star3) => [star3.abilityId, ...(star3.alsoAbilityIds ?? [])];
+
 // 第三顆星指定招式的每一次結算紀錄,ok 表示這次算接住;第三顆星不是招式類型時回傳 null
 export function star3Uses(result, bossDef) {
   const { star3 } = bossDef;
   if (star3.type !== 'allAbilityUsesCountered') return null;
   const accepted = acceptedOutcomes(star3);
+  const ids = star3AbilityIds(star3);
   return (result.log?.abilityUses ?? [])
-    .filter((use) => use.abilityId === star3.abilityId)
+    .filter((use) => ids.includes(use.abilityId))
     .map((use) => ({ ...use, ok: accepted.includes(use.outcome) }));
 }
 
