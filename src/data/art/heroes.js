@@ -1,8 +1,10 @@
 // Original hero bust portraits. Hard-coded constant SVG strings only (rendered through staticSvg).
 // Gradient ids are prefixed with the hero id so they stay unique when several portraits share a document.
 
-const doc = (name, defs, body) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%" role="img" aria-label="${name}">`
+import { t } from '../../i18n/index.js';
+
+const doc = (defs, body) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%" role="img" aria-label="">`
   + `<defs>${defs}</defs>${body}</svg>`;
 
 const grad = (id, a, b) =>
@@ -23,7 +25,7 @@ ${female
 <ellipse cx="45" cy="60" rx="4" ry="2.4" fill="#ff7a8a" opacity="0.45"/><ellipse cx="75" cy="60" rx="4" ry="2.4" fill="#ff7a8a" opacity="0.45"/>
 <path d="M55 61q5 4.5 10 0" stroke="#7a2e3a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
 
-const shieldKnight = doc('聖盾騎士',
+const shieldKnight = doc(
   grad('shield-knight-bg', '#6b8fe0', '#1f2c63') + grad('shield-knight-armor', '#ffffff', '#b9c6d8') + grad('shield-knight-gold', '#ffe08a', '#d9a21f'),
   `<rect width="120" height="120" fill="url(#shield-knight-bg)"/>
 <circle cx="60" cy="52" r="42" fill="#fff" opacity="0.12"/>
@@ -42,7 +44,7 @@ ${face('#ffd9b8', '#2b3a7a', true)}
 <path d="M8 74h38v28c0 12-19 18-19 18s-19-6-19-18z" fill="url(#shield-knight-armor)" stroke="url(#shield-knight-gold)" stroke-width="4" stroke-linejoin="round"/>
 <rect x="25" y="78" width="4" height="36" fill="url(#shield-knight-gold)"/><rect x="12" y="90" width="30" height="4" fill="url(#shield-knight-gold)"/>`);
 
-const flameSwordsman = doc('烈焰劍士',
+const flameSwordsman = doc(
   grad('flame-swordsman-bg', '#c8451f', '#3a0f14') + grad('flame-swordsman-blade', '#fff4d0', '#ff8a2a') + grad('flame-swordsman-hair', '#ff9a2e', '#d1281c'),
   `<rect width="120" height="120" fill="url(#flame-swordsman-bg)"/>
 <circle cx="60" cy="56" r="40" fill="#ffb23e" opacity="0.18"/>
@@ -57,7 +59,7 @@ ${face('#f5c49a', '#3a1a10', false)}
 <path d="M36 34h48v7H36z" fill="#fff4d0"/><path d="M36 34l-8 10 8 0zM84 34l8 10-8 0z" fill="#fff4d0"/>
 <path d="M60 26c-4 6 0 10 0 10s6-4 0-10z" fill="#fff7a8"/>`);
 
-const starMage = doc('星辰魔導師',
+const starMage = doc(
   grad('star-mage-bg', '#3a3f9e', '#0b0f33') + grad('star-mage-hat', '#3a4fd0', '#1a1f6e') + grad('star-mage-orb', '#fff7b0', '#ffb520'),
   `<rect width="120" height="120" fill="url(#star-mage-bg)"/>
 <path d="M14 24l2 5 5 1-4 4 1 5-4-3-4 3 1-5-4-4 5-1zM100 20l1.5 4 4 .8-3 3 .8 4-3.3-2.4-3.3 2.4.8-4-3-3 4-.8zM104 70l1 3 3 .6-2.2 2.2.6 3-2.4-1.8-2.4 1.8.6-3-2.2-2.2 3-.6z" fill="#ffe27a"/>
@@ -75,7 +77,7 @@ ${face('#f3c9a5', '#1d2a66', false)}
 <circle cx="96" cy="92" r="9" fill="url(#star-mage-orb)" stroke="#fff" stroke-width="1.5"/>
 <path d="M96 86l1.4 3.4 3.4.4-2.6 2.4.8 3.4-3-1.8-3 1.8.8-3.4-2.6-2.4 3.4-.4z" fill="#fff"/>`);
 
-const galeRanger = doc('疾風遊俠',
+const galeRanger = doc(
   grad('gale-ranger-bg', '#3fb8a0', '#0d3a3a') + grad('gale-ranger-hood', '#8be04a', '#3d9a2a') + grad('gale-ranger-hair', '#e8a23a', '#a85f1c'),
   `<rect width="120" height="120" fill="url(#gale-ranger-bg)"/>
 <path d="M0 30c14-4 26 4 40 0M80 18c14 4 26-2 40 2M0 98c18-6 30 4 44 0" stroke="#fff" stroke-width="3" opacity="0.25" fill="none" stroke-linecap="round"/>
@@ -92,7 +94,7 @@ ${face('#ffd9b8', '#14503f', true)}
 <path d="M12 22l0 80" stroke="#fff" stroke-width="1.2" opacity="0.8"/>
 <path d="M14 98h38" stroke="#9a6a3a" stroke-width="2.4"/><path d="M50 94l10 4-10 4z" fill="#e0e6ee"/><path d="M14 98l-3-4M14 98l-3 4" stroke="#ff5a4a" stroke-width="2"/>`);
 
-const shadowBlade = doc('暗影刀客',
+const shadowBlade = doc(
   grad('shadow-blade-bg', '#6a2fa8', '#150a30') + grad('shadow-blade-hood', '#8a3fd8', '#3a1470') + grad('shadow-blade-steel', '#ffffff', '#9fb0c6'),
   `<rect width="120" height="120" fill="url(#shadow-blade-bg)"/>
 <circle cx="60" cy="54" r="40" fill="#d36bff" opacity="0.16"/>
@@ -111,7 +113,7 @@ const shadowBlade = doc('暗影刀客',
 <g transform="rotate(-38 28 94)"><path d="M22 52l6-2 6 2 2 40h-16z" fill="url(#shadow-blade-steel)" stroke="#5a4a80" stroke-width="1.5"/><rect x="18" y="92" width="20" height="5" fill="#d93f9a"/><rect x="25" y="97" width="6" height="14" fill="#2a1450"/></g>
 <g transform="rotate(38 92 94)"><path d="M86 52l6-2 6 2 2 40h-16z" fill="url(#shadow-blade-steel)" stroke="#5a4a80" stroke-width="1.5"/><rect x="82" y="92" width="20" height="5" fill="#d93f9a"/><rect x="89" y="97" width="6" height="14" fill="#2a1450"/></g>`);
 
-const dawnPriest = doc('晨光祭司',
+const dawnPriest = doc(
   grad('dawn-priest-bg', '#ffb35a', '#7a2f3a') + grad('dawn-priest-robe', '#fffbe8', '#f6c860') + grad('dawn-priest-halo', '#fff7a8', '#ffb520'),
   `<rect width="120" height="120" fill="url(#dawn-priest-bg)"/>
 <path d="M60 56L4 20M60 56L28 0M60 56L60 0M60 56L92 0M60 56L116 20" stroke="#fff" stroke-width="7" opacity="0.14" stroke-linecap="round"/>
@@ -129,7 +131,7 @@ ${face('#f6cfa8', '#5a3a14', false)}
 <circle cx="102.5" cy="30" r="12" fill="url(#dawn-priest-halo)" stroke="#fff" stroke-width="2"/>
 <circle cx="102.5" cy="30" r="5" fill="#fff"/>`);
 
-const forestGuardian = doc('森林守護者',
+const forestGuardian = doc(
   grad('forest-guardian-bg', '#5a8a3a', '#14261a') + grad('forest-guardian-bark', '#a8743c', '#5a3a1c') + grad('forest-guardian-moss', '#9fe05a', '#3f8a2a'),
   `<rect width="120" height="120" fill="url(#forest-guardian-bg)"/>
 <path d="M0 10c10 0 14 8 24 8M96 6c10 4 14 10 24 10M0 106c8-4 14 0 20 6" stroke="#cfe88a" stroke-width="3" opacity="0.3" fill="none" stroke-linecap="round"/>
@@ -149,7 +151,7 @@ ${face('#e0a878', '#1a2a10', false)}
 <path d="M92 80c10 6 10 20 0 28-10-8-10-22 0-28z" fill="url(#forest-guardian-moss)" stroke="#2e6a22" stroke-width="1.5"/>
 <path d="M92 84v22" stroke="#2e6a22" stroke-width="1.5"/>`);
 
-const frostQueen = doc('寒冰女皇',
+const frostQueen = doc(
   grad('frost-queen-bg', '#7fd0ff', '#1a3f8a') + grad('frost-queen-gown', '#ffffff', '#9fd6ff') + grad('frost-queen-ice', '#e8faff', '#5ac8ff') + grad('frost-queen-hair', '#f0fbff', '#9fd0f0'),
   `<rect width="120" height="120" fill="url(#frost-queen-bg)"/>
 <path d="M20 20l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM98 56l1.6 5 5 1.6-5 1.6-1.6 5-1.6-5-5-1.6 5-1.6z" fill="#fff" opacity="0.7"/>
@@ -167,7 +169,7 @@ ${face('#fde4d6', '#1f5fc8', true)}
 <path d="M101 16l12 14-12 16-12-16z" fill="url(#frost-queen-ice)" stroke="#2f8ad8" stroke-width="2" stroke-linejoin="round"/>
 <path d="M101 20l5 10-5 12-5-12z" fill="#fff" opacity="0.7"/>`);
 
-const thunderValkyrie = doc('雷霆女武神',
+const thunderValkyrie = doc(
   grad('thunder-valkyrie-bg', '#4a3d9c', '#121030') + grad('thunder-valkyrie-armor', '#ffe066', '#d97706') + grad('thunder-valkyrie-hair', '#fff3a8', '#e5a930'),
   `<rect width="120" height="120" fill="url(#thunder-valkyrie-bg)"/>
 <path d="M18 14l-6 18h10l-8 20 20-26h-10l6-12zM96 18l-5 14h8l-6 16 16-20h-8l5-10z" fill="#ffe066" opacity="0.5"/>
@@ -180,7 +182,7 @@ ${face('#ffe2c6', '#1e3a8a', true)}
 <rect x="92" y="56" width="6" height="60" rx="2" fill="#7c4a1e"/>
 <rect x="82" y="42" width="26" height="18" rx="4" fill="#cbd5e1" stroke="#ffe066" stroke-width="2"/>`);
 
-const starlightBard = doc('星輝詩人',
+const starlightBard = doc(
   grad('starlight-bard-bg', '#7b3fa8', '#1f1042') + grad('starlight-bard-robe', '#f472b6', '#9d174d') + grad('starlight-bard-hair', '#fda4af', '#db2777'),
   `<rect width="120" height="120" fill="url(#starlight-bard-bg)"/>
 <circle cx="24" cy="28" r="3" fill="#ffe066"/><circle cx="96" cy="22" r="4" fill="#a5f3fc"/><circle cx="102" cy="72" r="3" fill="#ffe066"/>
@@ -192,7 +194,7 @@ ${face('#ffe6d4', '#7e22ce', true)}
 <path d="M84 68c14 0 22 10 22 24s-8 24-22 24c-8 0-12-6-12-14V82c0-8 4-14 12-14z" fill="none" stroke="#ffe066" stroke-width="4"/>
 <path d="M82 72v40M88 72v40M94 74v36" stroke="#fff7cc" stroke-width="1.5"/>`);
 
-const stormDuelist = doc('疾雷雙刃',
+const stormDuelist = doc(
   grad('storm-duelist-bg', '#1e40af', '#0b1026') + grad('storm-duelist-coat', '#38bdf8', '#1d4ed8') + grad('storm-duelist-hair', '#e0f2fe', '#60a5fa'),
   `<rect width="120" height="120" fill="url(#storm-duelist-bg)"/>
 <path d="M12 22l22 14-14 10 20 14" stroke="#7dd3fc" stroke-width="3" fill="none" opacity="0.5"/>
@@ -203,7 +205,7 @@ ${face('#f7d4b2', '#0284c7', false)}
 <path d="M14 66l24 44M106 66l-24 44" stroke="#7dd3fc" stroke-width="5" stroke-linecap="round"/>
 <path d="M14 66l24 44M106 66l-24 44" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`);
 
-const emberGunner = doc('炎砲火槍手',
+const emberGunner = doc(
   grad('ember-gunner-bg', '#9a3412', '#260b07') + grad('ember-gunner-coat', '#ea580c', '#7c2d12') + grad('ember-gunner-hair', '#451a03', '#1c0a00'),
   `<rect width="120" height="120" fill="url(#ember-gunner-bg)"/>
 <circle cx="96" cy="28" r="14" fill="#fb923c" opacity="0.35"/>
@@ -217,7 +219,7 @@ ${face('#f4cca4', '#7c2d12', false)}
 <rect x="78" y="80" width="36" height="14" rx="4" fill="#334155" stroke="#fbbf24" stroke-width="2"/>
 <circle cx="114" cy="87" r="6" fill="#ff7a29"/>`);
 
-const glacierPaladin = doc('冰川聖騎',
+const glacierPaladin = doc(
   grad('glacier-paladin-bg', '#0e7490', '#0b192c') + grad('glacier-paladin-armor', '#e0f2fe', '#38bdf8') + grad('glacier-paladin-hair', '#f8fafc', '#93c5fd'),
   `<rect width="120" height="120" fill="url(#glacier-paladin-bg)"/>
 <path d="M18 18l4 10 10 4-10 4-4 10-4-10-10-4 10-4zM100 26l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#e0f2fe" opacity="0.4"/>
@@ -230,7 +232,7 @@ ${face('#fde4d0', '#0369a1', true)}
 <path d="M8 72l20-8 20 8v26c0 12-20 20-20 20S8 110 8 98z" fill="url(#glacier-paladin-armor)" stroke="#0284c7" stroke-width="3" stroke-linejoin="round"/>
 <path d="M28 70v42M14 90h28" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`);
 
-const auroraOracle = doc('極光神官',
+const auroraOracle = doc(
   grad('aurora-oracle-bg', '#065f46', '#0f172a') + grad('aurora-oracle-robe', '#d1fae5', '#34d399') + grad('aurora-oracle-hair', '#ccfbf1', '#5eead4'),
   `<rect width="120" height="120" fill="url(#aurora-oracle-bg)"/>
 <path d="M0 36c24-18 48 14 72-4s36-10 48 2" stroke="#5eead4" stroke-width="8" opacity="0.25" fill="none"/>
@@ -243,7 +245,7 @@ ${face('#f6d4b8', '#047857', false)}
 <rect x="98" y="34" width="5" height="86" rx="2.5" fill="#047857"/>
 <path d="M100.5 14l10 14-10 14-10-14z" fill="#6ee7b7" stroke="#ecfdf5" stroke-width="2"/>`);
 
-const winterBerserker = doc('雪原狂戰',
+const winterBerserker = doc(
   grad('winter-berserker-bg', '#1e3a8a', '#0f172a') + grad('winter-berserker-fur', '#f1f5f9', '#94a3b8') + grad('winter-berserker-hair', '#cbd5e1', '#475569'),
   `<rect width="120" height="120" fill="url(#winter-berserker-bg)"/>
 <path d="M12 120c0-28 16-42 48-42s48 14 48 42z" fill="#334155"/>
@@ -254,7 +256,7 @@ ${face('#efc29a', '#1e3a8a', false)}
 <path d="M90 14l22 16-14 26-14-10z" fill="#bae6fd" stroke="#0284c7" stroke-width="2.5" stroke-linejoin="round"/>
 <rect x="86" y="42" width="7" height="74" rx="3" fill="#78350f"/>`);
 
-const moonMystic = doc('月影祕術師',
+const moonMystic = doc(
   grad('moon-mystic-bg', '#4c3a9e', '#140c35') + grad('moon-mystic-robe', '#c4b5fd', '#6d4fc2') + grad('moon-mystic-hair', '#f1f5f9', '#a8b3c9'),
   `<rect width="120" height="120" fill="url(#moon-mystic-bg)"/>
 <circle cx="92" cy="26" r="13" fill="#e5e7f5"/><circle cx="97" cy="22" r="11" fill="#4c3a9e"/>
@@ -267,7 +269,7 @@ ${face('#ffe6d6', '#5b3fb0', true)}
 <path d="M60 8l8 22H52z" fill="#6d4fc2" stroke="#c4b5fd" stroke-width="2" stroke-linejoin="round"/>
 <path d="M62 14a6 6 0 1 0 4 8 5 5 0 1 1-4-8z" fill="#f1f5f9"/>`);
 
-const curseBreaker = doc('破魔弓手',
+const curseBreaker = doc(
   grad('curse-breaker-bg', '#8a1c3a', '#2a0a14') + grad('curse-breaker-hood', '#e11d48', '#7f1230') + grad('curse-breaker-gold', '#ffe08a', '#d9a21f'),
   `<rect width="120" height="120" fill="url(#curse-breaker-bg)"/>
 <circle cx="60" cy="52" r="40" fill="#ffd166" opacity="0.14"/>
@@ -281,7 +283,7 @@ ${face('#f6d3b6', '#7f1230', true)}
 <path d="M44 38c6-6 26-6 32 0" stroke="#3a1a14" stroke-width="7" fill="none" stroke-linecap="round"/>
 <path d="M54 14l6-8 6 8" stroke="#ffd166" stroke-width="3" fill="none" stroke-linejoin="round"/>`);
 
-const voidWalker = doc('虛空行者',
+const voidWalker = doc(
   grad('void-walker-bg', '#4a1d8f', '#0d0620') + grad('void-walker-cloak', '#7e22ce', '#2a0f55') + grad('void-walker-hair', '#6b21a8', '#1e0b3a'),
   `<rect width="120" height="120" fill="url(#void-walker-bg)"/>
 <circle cx="60" cy="52" r="36" fill="none" stroke="#e040fb" stroke-width="2" stroke-dasharray="6 5" opacity="0.5"/>
@@ -293,7 +295,7 @@ ${face('#e9cdb5', '#c026d3', false)}
 <path d="M42 62c4 8 32 8 36 0l-4 20c-8 6-20 6-28 0z" fill="#e040fb" stroke="#f5b8ff" stroke-width="1.5" stroke-linejoin="round"/>
 <path d="M96 40l12 40" stroke="#f5b8ff" stroke-width="4" stroke-linecap="round"/><path d="M104 36l10 36" stroke="#e040fb" stroke-width="3" stroke-linecap="round"/>`);
 
-const seraphHealer = doc('聖翼天使',
+const seraphHealer = doc(
   grad('seraph-healer-bg', '#fde68a', '#7c5cc4') + grad('seraph-healer-robe', '#ffffff', '#e9d5ff') + grad('seraph-healer-wing', '#ffffff', '#bfdbfe') + grad('seraph-healer-hair', '#fef3c7', '#f2c14e'),
   `<rect width="120" height="120" fill="url(#seraph-healer-bg)"/>
 <circle cx="60" cy="50" r="44" fill="#fff" opacity="0.2"/>
@@ -306,7 +308,7 @@ ${face('#ffe3cf', '#2f6fb5', true)}
 <path d="M36 52c-4-26 8-32 24-32s28 6 24 32c-4-10-12-16-24-16s-20 6-24 16z" fill="url(#seraph-healer-hair)"/>
 <ellipse cx="60" cy="12" rx="17" ry="5" fill="none" stroke="url(#seraph-healer-hair)" stroke-width="3.5"/>`);
 
-const tideWarden = doc('潮汐守衛',
+const tideWarden = doc(
   grad('tide-warden-bg', '#38bdf8', '#0c3a5c') + grad('tide-warden-armor', '#5eead4', '#0f766e') + grad('tide-warden-shell', '#fecdd3', '#fb7185'),
   `<rect width="120" height="120" fill="url(#tide-warden-bg)"/>
 <path d="M0 96c14-8 26-8 40 0s26 8 40 0 26-8 40 0v24H0z" fill="#e0f2fe" opacity="0.35"/>
@@ -320,7 +322,7 @@ ${face('#e8c6a4', '#0e7490', false)}
 <path d="M6 70c0-14 10-24 22-24s22 10 22 24c-8 10-36 10-44 0z" fill="url(#tide-warden-shell)" stroke="#be123c" stroke-width="2"/>
 <path d="M28 48v28M17 54l6 20M39 54l-6 20" stroke="#be123c" stroke-width="1.6" fill="none"/>`);
 
-export const HERO_ART = {
+const ART_DEFS = {
   'shield-knight': shieldKnight,
   'flame-swordsman': flameSwordsman,
   'star-mage': starMage,
@@ -342,3 +344,14 @@ export const HERO_ART = {
   'seraph-healer': seraphHealer,
   'tide-warden': tideWarden,
 };
+
+// aria-label is read from the catalog on every access, so it follows the active language.
+const escapeAttr = (text) => text.replace(/[&"<>]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export const HERO_ART = {};
+for (const [id, svg] of Object.entries(ART_DEFS)) {
+  Object.defineProperty(HERO_ART, id, {
+    enumerable: true,
+    get: () => svg.replace(/aria-label="[^"]*"/, () => `aria-label="${escapeAttr(t(`hero.${id}.name`))}"`),
+  });
+}

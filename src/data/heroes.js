@@ -1,4 +1,5 @@
 import { SMALL_SKILL_COOLDOWN, ULTIMATE_COOLDOWN } from './vocab.js';
+import { hydrateHeroText } from '../i18n/hero-text.js';
 
 const POWER_SCALE_LV2 = 1.15;
 const POWER_SCALE_LV3 = 1.3;
@@ -244,5 +245,7 @@ export const HEROES = [
     ],
   },
 ];
+
+HEROES.forEach(hydrateHeroText);
 
 export const HERO_BY_ID = Object.fromEntries(HEROES.map((hero) => [hero.id, hero]));

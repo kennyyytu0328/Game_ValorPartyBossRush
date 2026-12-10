@@ -1,11 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { BOSSES } from '../../src/data/bosses.js';
 import { ENEMY_ART } from '../../src/data/art/enemies.js';
+import { HEROES } from '../../src/data/heroes.js';
 import { setLang } from '../../src/i18n/index.js';
 
 const CH = [1, 2, 3, 4, 5, 6];
 const CJK = /[一-鿿]/;
 const bosses = BOSSES.filter((b) => CH.includes(b.chapter));
+const heroSkillNames = () => HEROES.flatMap((h) => h.skills.map((s) => s.name));
 
 const texts = (b) => [
   b.name,
@@ -35,7 +37,7 @@ describe('boss text (chapters 1-6)', () => {
     setLang('en');
     for (const b of bosses) {
       for (const quoted of b.info.tips.flatMap((tip) => [...tip.matchAll(/"([^"]+)"/g)].map((m) => m[1]))) {
-        const known = b.abilities.some((a) => a.name === quoted) || /^(Backstab|Blink Strike)$/.test(quoted);
+        const known = b.abilities.some((a) => a.name === quoted) || heroSkillNames().includes(quoted);
         expect(known, `${b.id}: ${quoted}`).toBe(true);
       }
     }

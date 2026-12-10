@@ -22,3 +22,10 @@ export function attachKey(obj, field, key) {
   Object.defineProperty(obj, field, { enumerable: true, configurable: true, get: () => t(key) });
   return obj;
 }
+
+// Object keyed by id whose values are getters over `${prefix}.${id}.${suffix}`.
+export function textMap(ids, prefix, suffix) {
+  const out = {};
+  for (const id of ids) attachKey(out, id, `${prefix}.${id}.${suffix}`);
+  return out;
+}

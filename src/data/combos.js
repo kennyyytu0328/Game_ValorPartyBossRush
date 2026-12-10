@@ -1,4 +1,6 @@
 // 英雄連攜絕招資料表:兩位特定英雄同隊且大招皆就緒時,可合併消耗雙方大招施放連攜絕招。
+import { hydrateNamedText } from '../i18n/hero-text.js';
+
 const status = (kind, value, duration, extra = {}) => ({ type: 'status', kind, value, duration, ...extra });
 
 export const COMBO_PREP_SECONDS = 6;
@@ -282,6 +284,8 @@ export const COMBOS = [
     ],
   },
 ];
+
+COMBOS.forEach((c) => hydrateNamedText('combo', c));
 
 export const COMBO_BY_ID = Object.fromEntries(COMBOS.map((c) => [c.id, c]));
 

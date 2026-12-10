@@ -1,6 +1,8 @@
 // Traditional Chinese catalog. Add an area: one import + one spread.
 import bosses1 from './bosses-1.js';
 import bosses2 from './bosses-2.js';
+import heroes from './heroes.js';
+import world from './world.js';
 
 const core = {
   'lang.name.en': 'EN',
@@ -8,4 +10,4 @@ const core = {
   'settings.language': 'Language / 語言',
 };
 
-export default { ...core, ...bosses1, ...bosses2 };
+export default { ...core, ...bosses1, ...bosses2, ...heroes, ...world };
