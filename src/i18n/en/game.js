@@ -11,7 +11,7 @@ export default {
   'advice.sealName': 'seal',
   'advice.sealCleanse': 'When a teammate gets locked up by "{name}", use a Cleanse skill to free them!',
   'advice.sealSwap': 'This boss\'s "{name}" needs {label}. Bring a hero who has {label}!',
-  'advice.ability': '"{name}" at {time}s wasn\'t stopped by {label}. Save {hero}\'s "{skill}" until the cast bar shows up!',
+  'advice.ability': 'Nobody answered "{name}" at {time}s with {label}. Save {hero}\'s "{skill}" until the cast bar shows up!',
   'advice.abilitySwap': 'This boss\'s "{name}" needs {label}. Bring a hero who has {label}!',
   'advice.healDeath': 'Health drops fast after "{name}". The moment the cast ends, use {hero}\'s "{skill}"!',
   'advice.healDeathSwap': 'This boss\'s "{name}" needs {label}. Bring a hero who has {label}!',
