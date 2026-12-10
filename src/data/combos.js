@@ -292,7 +292,7 @@ export function activeCombosForParty(partyIds) {
 
 // 守護連攜(requiresUnlock):只能有防守類效果,要先通關指定的王才能用
 export const DEFENSE_EFFECT_TYPES = ['heal', 'shield', 'status', 'cleanse'];
-export const DEFENSE_STATUS_KINDS = ['mitigate', 'regen', 'immune', 'guard', 'reflect'];
+export const DEFENSE_STATUS_KINDS = ['mitigate', 'regen', 'immune', 'guard'];
 
 export function isComboUnlocked(combo, unlockedIds = []) {
   return !combo.requiresUnlock || unlockedIds.includes(combo.id);

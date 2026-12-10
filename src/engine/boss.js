@@ -3,6 +3,7 @@ import {
 } from './constants.js';
 import { isImmune } from './damage.js';
 import { applyEffects } from './effects.js';
+import { guardSplit } from './guard.js';
 import { hasStatus } from './statuses.js';
 import { findUnit, resolveAbilityTargets } from './targeting.js';
 
@@ -32,7 +33,7 @@ function markFired(work, ability, threshold) {
 }
 
 // 有 phases 的魔王只有目前階段的招式生效(phase 可以是陣列,列出的每個階段都生效);沒有 phases 則全部生效
-function isActive(work, ability) {
+export function isActive(work, ability) {
   if (!work.boss.def.phases) return true;
   const phase = ability.phase ?? 1;
   return Array.isArray(phase) ? phase.includes(work.boss.phase) : phase === work.boss.phase;
@@ -123,19 +124,21 @@ function damageTypesOf(work, ability) {
 const immuneTo = (t, types) => types.length > 0 && types.every((type) => isImmune(t, type));
 const hasShield = (t) => t.shield !== null && t.shield.hp > 0;
 // 守護也算有防守:被守護的隊友有一部分傷害由坦克承擔
-const isCovered = (t, types) => hasShield(t) || hasStatus(t, 'mitigate') || hasStatus(t, 'guard') || immuneTo(t, types);
-const guardOnly = (t) => hasStatus(t, 'guard') && !hasShield(t) && !hasStatus(t, 'mitigate');
+// 守護只在守護者還活著、真的會分擔時才算(guardSplit 為 null 就不分擔)
+const isGuarded = (work, t) => guardSplit(work, t) !== null;
+const isCovered = (work, t, types) => hasShield(t) || hasStatus(t, 'mitigate') || isGuarded(work, t) || immuneTo(t, types);
+const guardOnly = (work, t) => isGuarded(work, t) && !hasShield(t) && !hasStatus(t, 'mitigate');
 
 // 全員無敵才記 immune;全員只靠守護記 guard;混合情況維持原本的 shield / mitigate 判斷
-function mitigatedVia(targets, types) {
+function mitigatedVia(work, targets, types) {
   if (targets.every((t) => immuneTo(t, types))) return 'immune';
-  if (targets.every(guardOnly)) return 'guard';
+  if (targets.every((t) => guardOnly(work, t))) return 'guard';
   return targets.every(hasShield) ? 'shield' : 'mitigate';
 }
 
-function isMitigated(effects, targets, types) {
+function isMitigated(work, effects, targets, types) {
   if (!effects.some((e) => e.type === 'damage') || targets.length === 0) return false;
-  return targets.every((t) => isCovered(t, types));
+  return targets.every((t) => isCovered(work, t, types));
 }
 
 // 招式接受補血應對,且讀條中每個活著的目標都被技能補過
@@ -147,9 +150,9 @@ function isHealed(ability, targets, healedIds) {
 // 結算紀錄:接住的寫 via(shield / mitigate / immune / heal);沒接住的寫 miss —
 // expired:護盾或減傷在打到前消失;healNotCounted:補到了但這招不吃補血;
 // otherTarget:讀條中的護盾、減傷或補血只給到別人,otherIds 記下給了誰
-function missOf(ability, targets, cast, types) {
+function missOf(work, ability, targets, cast, types) {
   const covered = cast.coveredIds ?? [];
-  if (targets.some((t) => !isCovered(t, types) && covered.includes(t.id))) return { miss: 'expired' };
+  if (targets.some((t) => !isCovered(work, t, types) && covered.includes(t.id))) return { miss: 'expired' };
   const healed = cast.healedIds ?? [];
   if (!ability.responds?.includes('heal') && targets.some((t) => healed.includes(t.id))) return { miss: 'healNotCounted' };
   const otherIds = cast.otherIds ?? [];
@@ -160,11 +163,11 @@ function missOf(ability, targets, cast, types) {
 function abilityUse(work, ability, targetIds, targets, cast) {
   const types = damageTypesOf(work, ability);
   const base = { abilityId: ability.id, time: work.time, targetIds: [...targetIds] };
-  if (isMitigated(ability.effects, targets, types)) {
-    return { ...base, outcome: 'mitigated', via: mitigatedVia(targets, types) };
+  if (isMitigated(work, ability.effects, targets, types)) {
+    return { ...base, outcome: 'mitigated', via: mitigatedVia(work, targets, types) };
   }
   if (isHealed(ability, targets, cast.healedIds ?? [])) return { ...base, outcome: 'healed', via: 'heal' };
-  return { ...base, outcome: 'hit', ...missOf(ability, targets, cast, types) };
+  return { ...base, outcome: 'hit', ...missOf(work, ability, targets, cast, types) };
 }
 
 // 結算招式:略過已倒下的目標,寫入 log.abilityUses
@@ -198,7 +201,7 @@ function tickCast(work, dt) {
   const types = damageTypesOf(work, work.boss.def.abilities.find((a) => a.id === cast.abilityId));
   const covered = cast.targetIds.filter((id) => {
     const unit = findUnit(work, id);
-    return unit?.alive && isCovered(unit, types);
+    return unit?.alive && isCovered(work, unit, types);
   });
   cast.coveredIds = [...new Set([...(cast.coveredIds ?? []), ...covered])];
   cast.remaining -= dt;

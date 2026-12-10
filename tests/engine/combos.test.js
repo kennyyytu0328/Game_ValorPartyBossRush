@@ -56,6 +56,16 @@ describe('combo engine execution', () => {
     expect(canCastCombo(s1, 'flame-meteor')).toBe(false);
   });
 
+  it('combo damage counts only hits on enemies, not boss thorns reflected onto heroes', () => {
+    const s0 = makeBattle(['flame-swordsman', 'star-mage', 'shield-knight']);
+    s0.enemies[0].thorns = 0.25;
+    const bossHp = s0.enemies[0].hp;
+    const { state } = step(s0, 0.1, [{ type: 'combo', comboId: 'flame-meteor' }]);
+    const [use] = state.log.comboUses;
+    expect(state.heroes[0].hp + state.heroes[1].hp).toBeLessThan(state.heroes[0].maxHp + state.heroes[1].maxHp);
+    expect(use.damage).toBe(bossHp - state.enemies[0].hp);
+  });
+
   it('rejects combo if either hero ultimate is cooling or hero is dead', () => {
     const s0 = makeBattle(['shadow-blade', 'storm-duelist']);
     s0.heroes[0].cooldowns[1] = 5;

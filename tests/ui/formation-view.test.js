@@ -24,14 +24,14 @@ describe('formationReportLines', () => {
       seg({ formationId: 'assault', damageBonus: 1000, healingLost: 50 }),
       seg({ formationId: 'renewal', from: 30, to: 60, healingBonus: 2000, damageLost: 700 }),
     ]);
-    expect(rows.map((r) => r.label)).toEqual(['變身前', '變身後']);
+    expect(rows.map((r) => r.label)).toEqual(['變強前', '變強後']);
     expect(rows[0].lines).toEqual(['多打出 1,000 傷害', '少回了 50 血']);
     expect(rows[1].lines).toEqual(['少打了 700 傷害', '多回了 2,000 血']);
   });
   it('keeps a balanced segment when the other one is not balanced', () => {
     const rows = formationReportLines([seg(), seg({ formationId: 'assault', from: 30, damageBonus: 5 })]);
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({ name: '均衡', label: '變身前', lines: [] });
+    expect(rows[0]).toMatchObject({ name: '均衡', label: '變強前', lines: [] });
   });
 });
 
@@ -49,7 +49,7 @@ describe('formationSection (DOM)', () => {
     ]);
     expect(el.byTag('h2')[0].textContent).toBe('陣形');
     const names = el.all((n) => n.className === 'formation-report-name').map((n) => n.textContent);
-    expect(names).toEqual(['變身前:突擊陣', '變身後:回春陣']);
+    expect(names).toEqual(['變強前:突擊陣', '變強後:回春陣']);
     expect(el.byTag('li')).toHaveLength(5);
   });
   it('an all-zero non-balanced segment shows the fallback copy and no list', () => {

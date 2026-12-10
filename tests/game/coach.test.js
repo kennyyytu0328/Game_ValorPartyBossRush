@@ -151,6 +151,18 @@ describe('全隊必殺時的教練', async () => {
     const firstOther = order.findIndex((t) => t !== 'allAllies');
     expect(lastTeam).toBeLessThan(firstOther);
   });
+  it('5 秒的最終巨浪:讀條剩 3 秒以上不提示防守,剩 3 秒內才提示', () => {
+    const long = { ...wave, id: 'final', castTime: 5 };
+    const start = battle({ heroes: realParty, boss: bossDef({ abilities: [long], base: { attackInterval: 999 } }) });
+    const early = run(start, 1.5).state;
+    expect(early.boss.cast.remaining).toBeGreaterThan(3);
+    const answers = (state) => getResponseSkills(state)
+      .filter(({ heroId, skillIndex }) => state.heroes.find((h) => h.id === heroId).def.skills[skillIndex].responds.some((r) => long.responds.includes(r)));
+    expect(answers(early)).toEqual([]);
+    const late = run(early, 2.5).state;
+    expect(late.boss.cast.remaining).toBeLessThanOrEqual(3);
+    expect(answers(late).length).toBeGreaterThan(0);
+  });
   it('教練的提示從不提到連攜', () => {
     const states = [nukeCasting(realParty), casting(realParty), battle({ heroes: realParty })];
     for (const state of states) {

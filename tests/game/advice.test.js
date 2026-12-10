@@ -56,7 +56,7 @@ describe('getFailureAdvice', () => {
 });
 
 describe('getFailureAdvice formation line', () => {
-  const LINE = '魔王變身後打得很痛,守一點的陣形會不會撐得住?';
+  const LINE = '魔王變強後打得很痛,守一點的陣形會不會撐得住?';
   const phased = { ...BOSS_BY_ID['goblin-chief'], phases: [1, 0.5] };
   const late = (over = {}) => ({ ...result({ deaths: [death(50, 'attack')], ...over }), bossPhase: 2, phase2Time: 40 });
   const opts = { formationsUnlocked: true };

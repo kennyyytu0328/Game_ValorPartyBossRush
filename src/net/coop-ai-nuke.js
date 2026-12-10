@@ -3,6 +3,8 @@
 // when the next wave is close. Stateless: everything is read from the battle state each tick.
 
 import { availableCombos } from '../data/combos.js';
+import { NUKE_ANSWER_WINDOW } from '../data/vocab.js';
+import { isActive } from '../engine/boss.js';
 import { canCastCombo, resolveSkill } from '../engine/skills.js';
 import { hasStatus, isSealed } from '../engine/statuses.js';
 
@@ -63,6 +65,7 @@ export function nukePlan(state, aiSet, urgentRemaining) {
     if (state.boss.cast.remaining <= urgentRemaining) plan.commands.push({ type: 'combo', comboId: combo.id });
     return plan;
   }
+  if (state.boss.cast.remaining > NUKE_ANSWER_WINDOW + TIMER_SLACK) return plan;
   let budget = NUKE_TEAM_SKILL_LIMIT - teamCastsThisCast(state);
   for (const hero of state.heroes) {
     if (budget <= 0) break;
@@ -76,10 +79,10 @@ export function nukePlan(state, aiSet, urgentRemaining) {
   return plan;
 }
 
-// 定時巨浪中最快到的一波還剩幾秒(血量觸發的最終巨浪沒有計時,不算)
+// 目前階段還會來的定時巨浪中,最快到的一波還剩幾秒(血量觸發的最終巨浪沒有計時,不算)
 function nextNukeDue(state) {
   const dues = state.boss.def.abilities
-    .filter((a) => a.nuke && state.boss.timers?.[a.id] !== undefined)
+    .filter((a) => a.nuke && isActive(state, a) && state.boss.timers?.[a.id] !== undefined)
     .map((a) => state.boss.timers[a.id]);
   return dues.length > 0 ? Math.min(...dues) : undefined;
 }

@@ -11,7 +11,7 @@ const MINION_ADVICE = '小怪留在場上太久了。點小怪集火,再用範�
 const CLEANSE_NEED = 'cleanse';
 
 const PHASE_TWO = 2;
-const FORMATION_ADVICE = '魔王變身後打得很痛,守一點的陣形會不會撐得住?';
+const FORMATION_ADVICE = '魔王變強後打得很痛,守一點的陣形會不會撐得住?';
 
 const FALLBACK = '差一點點!再試一次,或先去升級技能。';
 

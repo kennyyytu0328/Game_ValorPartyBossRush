@@ -20,7 +20,7 @@ describe('showFormationPrompt', () => {
   it('renders the title, one button per option with name + desc, the current one marked, and the skip button', () => {
     const el = container();
     showFormationPrompt(el, { options: OPTIONS, currentId: 'balanced', onPick: () => {} });
-    expect(el.textContent).toContain('魔王變身了!要換陣形嗎?');
+    expect(el.textContent).toContain('魔王變強了!要換陣形嗎?');
     const labels = buttons(el).map((b) => b.textContent);
     expect(labels).toHaveLength(OPTIONS.length + 1);
     expect(labels[0]).toContain('均衡');
@@ -112,7 +112,7 @@ describe('maybeShowFormationPrompt', () => {
     maybeShowFormationPrompt(ctx, PHASE2, refresh);
     expect(ctx.loop.pause).toHaveBeenCalled();
     expect(ctx.stage.halt).toHaveBeenCalled();
-    expect(el.textContent).toContain('魔王變身了!要換陣形嗎?');
+    expect(el.textContent).toContain('魔王變強了!要換陣形嗎?');
     expect(buttons(el).map((b) => b.textContent)[0]).toContain('均衡');
     expect(buttons(el)).toHaveLength(3);
     expect(ctx.app.coop.hostSendControl).not.toHaveBeenCalled();

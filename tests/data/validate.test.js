@@ -60,6 +60,17 @@ describe('validateCombo 與 unlockCombos', async () => {
     expect(validateCombo(withPart([{ type: 'status', kind: 'guard', value: 0.3, duration: 5 }]))).toEqual([]);
     expect(validateCombo({ ...FIXTURE_COMBO, requiresUnlock: 'yes' })).not.toEqual([]);
   });
+  it('守護連攜的守護遵守技能的守護規則,也不能帶反傷', () => {
+    const guard = (value) => ({ type: 'status', kind: 'guard', value, duration: 5 });
+    expect(validateCombo(withPart([guard(0.6)]))).not.toEqual([]);
+    const selfGuard = { ...FIXTURE_COMBO, parts: [{ ...FIXTURE_COMBO.parts[0], target: 'self', effects: [guard(0.3)] }, FIXTURE_COMBO.parts[1]] };
+    expect(validateCombo(selfGuard)).not.toEqual([]);
+    expect(validateCombo(withPart([{ type: 'status', kind: 'reflect', value: 0.3, duration: 5 }]))).not.toEqual([]);
+  });
+  it('每個需解鎖的正式連攜都有魔王會給', () => {
+    const granted = new Set(BOSSES.flatMap((b) => b.rewards.unlockCombos ?? []));
+    for (const c of COMBOS.filter((x) => x.requiresUnlock && x.id !== FIXTURE_COMBO_ID)) expect(granted.has(c.id), c.id).toBe(true);
+  });
   it('rewards.unlockCombos 只能是存在、需解鎖、不重複的 id', () => {
     expect(validateBoss(bossWith([FIXTURE_COMBO_ID]), heroIds)).toEqual([]);
     expect(validateBoss(bossWith(['flame-meteor']), heroIds)).not.toEqual([]);

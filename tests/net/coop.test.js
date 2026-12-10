@@ -601,6 +601,25 @@ describe('co-op AI 與全隊必殺', async () => {
     const more = getCoopAiCommands(after, PARTY).filter((c) => teamSupport(after, c));
     expect(first.length + more.length).toBeLessThanOrEqual(2);
   });
+  it('5 秒的最終巨浪:AI 不在讀條一開始就放防守(效果會在打到前消失),全隊擋住', () => {
+    let state = leviathanBattle([]);
+    state.boss.phase = 3;
+    state.heroes.forEach((h) => { h.attackTimer = 999; });
+    state.enemies[0].attackTimer = 999;
+    state.boss.cast = { abilityId: 'final-wave', remaining: 5, total: 5, targetIds: state.heroes.map((h) => h.id), healedIds: [], otherIds: [], coveredIds: [] };
+    expect(getCoopAiCommands(state, PARTY).filter((c) => teamSupport(state, c))).toEqual([]);
+    for (let t = 0; t < 60 && !state.log.abilityUses.some((u) => u.abilityId === 'final-wave'); t += 1) {
+      state = step(state, 0.1, getCoopAiCommands(state, PARTY)).state;
+    }
+    expect(state.log.abilityUses.find((u) => u.abilityId === 'final-wave')).toMatchObject({ outcome: 'mitigated' });
+  });
+  it('第三階段一般巨浪不會再來:凍結的巨浪計時不會讓 AI 一直留著大招', () => {
+    const state = leviathanBattle(['holy-bulwark']);
+    state.boss.phase = 3;
+    state.boss.timers = { ...state.boss.timers, 'tidal-wave': 5 };
+    state.heroes.forEach((h) => { h.hp = Math.round(h.maxHp * 0.3); });
+    expect(getCoopAiCommands(state, PARTY)).toContainEqual({ type: 'cast', heroId: 'dawn-priest', skillIndex: 1 });
+  });
   it('下一波巨浪 8 秒內會來時,守護連攜的 AI 英雄先留著大招', () => {
     const state = leviathanBattle(['holy-bulwark']);
     state.boss.timers = { ...state.boss.timers, 'tidal-wave': 5 };

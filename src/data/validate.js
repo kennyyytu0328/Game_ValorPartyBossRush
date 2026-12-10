@@ -285,7 +285,14 @@ function phaseAbilityErrors(key, table, abilities) {
   const ids = (abilities ?? []).map((a) => a?.id);
   const errors = [];
   for (const [id, override] of Object.entries(table)) {
+    const ability = (abilities ?? []).find((a) => a?.id === id);
     need(errors, ids.includes(id), `phaseStats[${key}].abilities 指向不存在的招式: ${id}`);
+    if (ability) {
+      const phases = Array.isArray(ability.phase) ? ability.phase : [ability.phase ?? 1];
+      need(errors, phases.includes(Number(key)), `phaseStats[${key}].abilities.${id} 在階段 ${key} 不生效`);
+      const timed = override?.every !== undefined || override?.first !== undefined;
+      need(errors, !timed || ability.trigger?.type === 'interval', `phaseStats[${key}].abilities.${id} 只有定時招式能改 every / first`);
+    }
     for (const field of ['every', 'first', 'powerMult']) {
       if (override?.[field] !== undefined) need(errors, isPositive(override[field]), `phaseStats[${key}].abilities.${id}.${field} 必須是正數`);
     }
@@ -372,6 +379,7 @@ export function validateCombo(combo) {
   need(errors, combo.requiresUnlock === true, `${combo.id}: requiresUnlock 只能是 true`);
   const effects = (combo.parts ?? []).flatMap((p) => p.effects ?? []);
   need(errors, effects.length > 0 && effects.every(isDefenseEffect), `${combo.id}: 守護連攜只能有防守類效果`);
+  for (const part of combo.parts ?? []) errors.push(...guardErrors(part, `${combo.id} ${part.heroId}`));
   need(errors, typeof combo.desc === 'string' && combo.desc.length <= SKILL_DESC_MAX_LENGTH, `${combo.id}: desc 必須在 ${SKILL_DESC_MAX_LENGTH} 字以內`);
   return errors;
 }

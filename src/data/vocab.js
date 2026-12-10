@@ -48,6 +48,8 @@ export const ULTIMATE_COOLDOWN = { min: 20, max: 26 };
 export const SKILL_DESC_MAX_LENGTH = 20;
 export const CAST_TIME_RANGE = { min: 2.5, max: 3 };
 export const FINAL_NUKE_CAST_RANGE = { min: 4.5, max: 5.5 };
+// 全隊防守最短持續 3.5 秒:巨浪讀條剩這麼多秒以內才提示或代打防守,較長的讀條(最終巨浪)效果才不會在打到前消失
+export const NUKE_ANSWER_WINDOW = 3;
 export const STAR3_TYPES = ['allAbilityUsesCountered', 'minHeroHpRatioAtLeast', 'noStatusExpired'];
 export const STAR3_OUTCOMES = ['mitigated', 'interrupted', 'mitigatedOrHealed'];
 // 守護(guard)的分擔比例上限:守護不能變成免費無敵

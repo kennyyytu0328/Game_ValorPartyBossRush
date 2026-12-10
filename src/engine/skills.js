@@ -103,6 +103,7 @@ export function castCombo(work, { comboId }) {
   }
   work.comboPrep = null;
   const events = [{ type: 'comboUsed', time: work.time, comboId: combo.id, heroIds: [...combo.heroes] }];
+  const enemyIds = new Set(work.enemies.map((e) => e.id));
   let totalDamage = 0;
   let maxHit = 0;
   let hits = 0;
@@ -114,7 +115,8 @@ export function castCombo(work, { comboId }) {
     const targets = skillTargets(work, hero, part.target).filter(Boolean);
     const partEvents = applyEffects(work, { source: hero, targets, effects: scaled });
     for (const ev of partEvents) {
-      if (ev.type === 'damage' && ev.amount > 0) {
+      // 只算打在敵人身上的傷害(魔王荊棘反彈到英雄身上的不算連攜傷害)
+      if (ev.type === 'damage' && ev.amount > 0 && enemyIds.has(ev.targetId)) {
         totalDamage += ev.amount;
         if (ev.amount > maxHit) maxHit = ev.amount;
         hits += 1;

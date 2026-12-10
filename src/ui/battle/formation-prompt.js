@@ -4,7 +4,7 @@ import { availableFormations } from '../formation-view.js';
 import { h } from '../dom.js';
 
 const PHASE_TWO = 2;
-export const PROMPT_TITLE = '魔王變身了!要換陣形嗎?';
+export const PROMPT_TITLE = '魔王變強了!要換陣形嗎?';
 export const SKIP_TEXT = '不換,繼續';
 export const CURRENT_TEXT = '目前';
 export const WAIT_TEXT = '房主正在選擇陣形…';

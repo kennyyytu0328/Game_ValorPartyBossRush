@@ -445,4 +445,14 @@ describe('全隊必殺與守護', () => {
     const after = run(onlyGuard, 3).state;
     expect(after.log.abilityUses[0]).toMatchObject({ outcome: 'mitigated', via: 'guard' });
   });
+  it('守護者已經倒下時,隊友身上殘留的守護不算擋住', () => {
+    const guarded = heroDef({ id: 'a', role: 'mage', base: { attackInterval: 999 } });
+    const mid = run(battle({ heroes: [tank(), guarded], boss: boss([wave]) }), 5.5).state;
+    const [t, a] = mid.heroes;
+    t.alive = false;
+    t.hp = 0;
+    a.statuses = [...a.statuses, { kind: 'guard', value: 0.3, remaining: 9, guardianId: 't', cleansable: false, sourceId: 't', sourceAtk: 0, tickTimer: 1 }];
+    const { state } = run(mid, 3);
+    expect(state.log.abilityUses[0]).toMatchObject({ abilityId: 'wave', outcome: 'hit' });
+  });
 });

@@ -3,7 +3,7 @@ import { DEFAULT_FORMATION_ID, FORMATIONS, FORMATION_BY_ID } from '../data/forma
 import { formationsUnlocked } from '../game/progression.js';
 import { h } from './dom.js';
 
-const SEGMENT_LABELS = ['變身前', '變身後'];
+const SEGMENT_LABELS = ['變強前', '變強後'];
 const TWO_SEGMENTS = 2;
 
 // 帳上欄位 → 一行文字(依顯示順序)

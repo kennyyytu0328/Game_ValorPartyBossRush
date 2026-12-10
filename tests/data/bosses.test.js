@@ -198,6 +198,10 @@ describe('validateBoss 的 phaseStats 與 phaseHints', () => {
     ['mitigation 超過 0.9', (b) => { b.phaseStats[2].mitigation = { physical: 1.2, magic: 0.2 }; }],
     ['thorns 超過 0.5', (b) => { b.phaseStats[2].thorns = 0.6; }],
     ['phaseStats.abilities 指向不存在的招式', (b) => { b.phaseStats[2].abilities = { nope: { every: 8 } }; }],
+    ['phaseStats.abilities 的招式在那個階段不生效', (b) => { b.abilities[0].phase = 1; b.phaseStats[2].abilities = { [b.abilities[0].id]: { powerMult: 1.2 } }; }],
+    ['phaseStats.abilities 對血量觸發的招式改 every', (b) => {
+      b.abilities[0].phase = [1, 2]; b.abilities[0].trigger = { type: 'hpBelow', thresholds: [0.5] }; b.phaseStats[2].abilities = { [b.abilities[0].id]: { every: 8 } };
+    }],
     ['phaseStats.abilities 的 every 不是正數', (b) => { b.phaseStats[2].abilities = { [b.abilities[0].id]: { every: 0 } }; }],
     ['phaseStats.abilities 的 powerMult 不是正數', (b) => { b.phaseStats[2].abilities = { [b.abilities[0].id]: { powerMult: -1 } }; }],
     ['招式的 phase 陣列含超過階段數的值', (b) => { b.abilities[0].phase = [1, 3]; }],
@@ -320,6 +324,20 @@ describe('第六章魔王', async () => {
   const CH6 = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
   const comboAndSkillNames = [...COMBOS.map((c) => c.name), ...Object.values(HERO_BY_ID).flatMap((h) => h.skills.map((s) => s.name))];
 
+  it('6-3 實戰:血量掉到 15% 以下進入第三階段,最終巨浪放一次,之後不再有一般巨浪', () => {
+    const save = { ...createNewSave(0), teamLevel: 29 };
+    save.heroes = Object.fromEntries(Object.entries(save.heroes).map(([id, r]) => [id, { ...r, unlocked: true }]));
+    const party = ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'storm-duelist', 'shadow-blade'];
+    let state = createBattle(buildBattleConfig({ save, bossId: 'abyss-leviathan', partyIds: party, inspireStacks: 0, seed: 1 }));
+    state.heroes.forEach((h) => { h.atk = 0; h.maxHp *= 100; h.hp = h.maxHp; h.cooldowns = [999, 999]; });
+    state.enemies[0].hp = Math.floor(state.enemies[0].maxHp * 0.14);
+    for (let t = 0; t < 900 && state.outcome === null; t += 1) state = step(state, 0.1, []).state;
+    expect(state.boss.phase).toBe(3);
+    const uses = state.log.abilityUses.map((u) => u.abilityId);
+    expect(uses.filter((id) => id === 'final-wave')).toHaveLength(1);
+    expect(uses.slice(uses.indexOf('final-wave') + 1)).not.toContain('tidal-wave');
+    expect(uses.slice(uses.indexOf('final-wave') + 1)).toContain('abyss-chant');
+  });
   it('三隻王的階段、推薦等級、章節王與獎勵', () => {
     expect(CH6.map((id) => BOSS_BY_ID[id].stage)).toEqual(['6-1', '6-2', '6-3']);
     expect(CH6.map((id) => BOSS_BY_ID[id].recommendedLevel)).toEqual([26, 27, 29]);

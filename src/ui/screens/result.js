@@ -110,6 +110,20 @@ function coopOwnerLabel(app, coopMode, heroId) {
   return { text: `👤 ${player?.name ?? '隊友'}`, cls: 'owner-other' };
 }
 
+// 守護連攜不造成傷害:不顯示「爆發 0」,改說它擋了傷害
+export function comboSummaryText(report, comboShare) {
+  const base = `⚡ 共發動 ${report.totalCombos} 次連攜絕招`;
+  return report.totalComboDamage > 0 ? `${base}・合計爆發 ${fmtNum(report.totalComboDamage)}（佔全隊總傷 ${comboShare}）` : base;
+}
+
+export function comboRowTexts(c) {
+  if (c.totalDamage <= 0) return { nums: `${c.uses}次`, sub: '🛡 守護連攜:幫全隊擋下傷害' };
+  return {
+    nums: `${fmtNum(c.totalDamage)} (${c.uses}次)`,
+    sub: `💥 單次最高爆發 ${fmtNum(c.maxCastDamage)}・平均每次 ${fmtNum(c.avgDamage)}`,
+  };
+}
+
 function metricForTab(row, tab) {
   if (tab === 'dps') {
     const critPart = row.maxCrit > 0
@@ -165,7 +179,7 @@ function renderComboReport(app, report, partyIds, coopMode, listEl) {
   const comboShare = report.totalDamage > 0 ? fmtPct(report.totalComboDamage / report.totalDamage) : '0%';
   listEl.append(h('div', {
     class: 'report-combo-summary',
-    text: `⚡ 共發動 ${report.totalCombos} 次連攜絕招・合計爆發 ${fmtNum(report.totalComboDamage)}（佔全隊總傷 ${comboShare}）`,
+    text: comboSummaryText(report, comboShare),
   }));
 
   const maxVal = Math.max(1, ...combos.map((c) => c.totalDamage));
@@ -188,13 +202,10 @@ function renderComboReport(app, report, partyIds, coopMode, listEl) {
             h('span', { class: 'report-role', text: names }),
             ...owners.map((o) => h('span', { class: `report-owner ${o.cls}`, text: o.text }))),
           h('div', { class: 'report-nums' },
-            h('strong', { text: `${fmtNum(c.totalDamage)} (${c.uses}次)` }),
-            h('span', { class: 'dim', text: fmtPct(c.damageShare) }))),
+            h('strong', { text: comboRowTexts(c).nums }),
+            c.totalDamage > 0 ? h('span', { class: 'dim', text: fmtPct(c.damageShare) }) : null)),
         h('div', { class: 'report-bar-track' }, fill),
-        h('div', {
-          class: 'report-sub',
-          text: `💥 單次最高爆發 ${fmtNum(c.maxCastDamage)}・平均每次 ${fmtNum(c.avgDamage)}`,
-        }))));
+        h('div', { class: 'report-sub', text: comboRowTexts(c).sub }))));
   }
 }
 

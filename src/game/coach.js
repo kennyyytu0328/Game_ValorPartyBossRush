@@ -1,6 +1,6 @@
 import { getFocus, getLowestAlly } from '../engine/targeting.js';
 import { isSealed } from '../engine/statuses.js';
-import { BACK_ROW_TARGET, SEAL_TARGET } from '../data/vocab.js';
+import { BACK_ROW_TARGET, NUKE_ANSWER_WINDOW, SEAL_TARGET } from '../data/vocab.js';
 
 export const COACH_HP_DANGER = 0.35;
 const FOCUS_TEXT = '點一下小怪,全隊先打牠!';
@@ -34,10 +34,13 @@ const teamFirst = (entries) => {
 };
 
 // 暗影突襲點名單一後排英雄:只留碰得到他的應對技能(全隊技能排前),避免提示坦克對自己開盾。
-// 全隊必殺(巨浪)打全隊:全隊技能排前
+// 全隊必殺(巨浪)打全隊:全隊技能排前;讀條還長(最終巨浪)時先不提示防守,免得效果在打到前消失
 function targetedCastSkills(state, usable) {
   const ability = currentAbility(state);
-  if (ability?.nuke) return teamFirst(usable);
+  if (ability?.nuke) {
+    const early = state.boss.cast.remaining > NUKE_ANSWER_WINDOW;
+    return teamFirst(early ? usable.filter(({ skill }) => !skill.responds.some((r) => ability.responds.includes(r))) : usable);
+  }
   if (ability?.target !== BACK_ROW_TARGET) return usable;
   const [targetId] = state.boss.cast.targetIds;
   const answers = ability.responds;
