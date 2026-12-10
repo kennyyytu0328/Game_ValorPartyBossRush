@@ -101,6 +101,32 @@ describe('createShareButton', () => {
     expect(btn.el.removed).toBe(false);
   });
 
+  it('tells the share flow whether the share came straight from a tap', async () => {
+    const early = makeDeps();
+    createShareButton(app, input(), early.deps).el.click();
+    early.render.resolve(FILE);
+    await flush();
+    expect(early.deps.shareCard.mock.calls[0][2]).toEqual({ fromTap: false });
+
+    const ready = makeDeps();
+    const btn = createShareButton(app, input(), ready.deps);
+    ready.render.resolve(FILE);
+    await flush();
+    btn.el.click();
+    expect(ready.deps.shareCard.mock.calls[0][2]).toEqual({ fromTap: true });
+  });
+
+  it('says so when the picture fails after the player tapped', async () => {
+    const toastApp = { toast: vi.fn() };
+    const { deps, render } = makeDeps();
+    const btn = createShareButton(toastApp, input(), deps);
+    btn.el.click();
+    render.reject(new Error('canvas broke'));
+    await flush();
+    expect(toastApp.toast).toHaveBeenCalledWith('戰績圖產生失敗,請稍後再試');
+    expect(btn.el.removed).toBe(true);
+  });
+
   it('removes itself when the picture cannot be drawn', async () => {
     const { deps, render } = makeDeps();
     const btn = createShareButton(app, input(), deps);

@@ -89,6 +89,13 @@ describe('drawShareCard', () => {
     expect(inked).toHaveLength(dark);
   });
 
+  it('puts QR modules on whole pixels so they stay sharp', () => {
+    const ctx = recorder();
+    drawShareCard(ctx, makeModel(), allNull);
+    const inked = ctx.calls.filter((c) => c.name === 'fillRect' && c.fillStyle === QR_INK);
+    expect(inked.every((c) => c.args.every(Number.isInteger))).toBe(true);
+  });
+
   it('keeps every text inside the card for a very long boss name and a small party', () => {
     const ctx = recorder();
     drawShareCard(ctx, makeModel('這是一個非常非常非常非常非常長的魔王名字', IDS.slice(0, 3)), allNull);

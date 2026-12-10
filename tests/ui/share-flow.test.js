@@ -61,6 +61,13 @@ describe('shareCard', () => {
     expect(env.download).not.toHaveBeenCalled();
   });
 
+  it('downloads when the browser refuses even a share started straight from a tap', async () => {
+    const env = makeEnv({ share: vi.fn(() => Promise.reject(namedError('NotAllowedError'))) });
+    await expect(shareCard(PAYLOAD, env, { fromTap: true })).resolves.toBe('downloaded');
+    expect(env.download).toHaveBeenCalledWith(FILE);
+    expect(env.toast).toHaveBeenCalledWith('分享失敗,已改為下載圖片');
+  });
+
   it('falls back to download on other errors, even if copying fails', async () => {
     const env = makeEnv({
       share: vi.fn(() => Promise.reject(new Error('boom'))),

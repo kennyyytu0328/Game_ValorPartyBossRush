@@ -8,6 +8,7 @@ import { browserEnv, shareCard } from './share.js';
 const LABEL = { idle: '📤 分享戰績', busy: '產生中…', tap: '點一下分享' };
 // Only reached if even the download fallback throws.
 const SHARE_ERROR = '分享失敗,請再試一次';
+const RENDER_ERROR = '戰績圖產生失敗,請稍後再試';
 const DEFAULT_DEPS = { renderShareCard, shareCard };
 
 export function createShareButton(app, input, deps = DEFAULT_DEPS) {
@@ -20,13 +21,13 @@ export function createShareButton(app, input, deps = DEFAULT_DEPS) {
   const el = h('button', { class: 'btn', text: LABEL.idle, onClick: onTap });
   const setLabel = (text, disabled) => { el.textContent = text; el.disabled = disabled; };
 
-  async function doShare() {
+  async function doShare(fromTap) {
     sharing = true;
     el.disabled = true;
     const env = deps.env ?? browserEnv({ toast: (msg) => app.toast(msg) });
     let outcome = 'failed';
     try {
-      outcome = await deps.shareCard({ file, text: shareText(model), url: GAME_URL }, env);
+      outcome = await deps.shareCard({ file, text: shareText(model), url: GAME_URL }, env, { fromTap });
     } catch {
       app.toast(SHARE_ERROR);
     }
@@ -38,7 +39,7 @@ export function createShareButton(app, input, deps = DEFAULT_DEPS) {
   function onTap() {
     if (sharing || waiting || ctrl.signal.aborted) return;
     if (file) {
-      doShare();
+      doShare(true);
       return;
     }
     waiting = true;
@@ -50,11 +51,13 @@ export function createShareButton(app, input, deps = DEFAULT_DEPS) {
     file = made;
     if (waiting) {
       waiting = false;
-      doShare();
+      doShare(false);
     }
   }, () => {
     // Cancelled by leaving the screen: nothing to do. Any other failure: no picture, so no button.
-    if (!ctrl.signal.aborted) el.remove();
+    if (ctrl.signal.aborted) return;
+    if (waiting) app.toast(RENDER_ERROR);
+    el.remove();
   });
 
   return {

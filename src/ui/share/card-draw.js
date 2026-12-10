@@ -182,7 +182,7 @@ function drawQr(ctx, left, top) {
   const modules = m.size + FOOT.qrQuiet * 2;
   const cell = Math.floor(FOOT.qr / modules);
   const box = cell * modules;
-  const offset = (FOOT.qr - box) / 2;
+  const offset = Math.floor((FOOT.qr - box) / 2);
   ctx.fillStyle = COLOR.white;
   ctx.fillRect(left, top, FOOT.qr, FOOT.qr);
   ctx.fillStyle = QR_INK;

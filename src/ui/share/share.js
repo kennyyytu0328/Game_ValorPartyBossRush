@@ -22,14 +22,16 @@ function sharePayload({ file, text, url }, env) {
   return canFiles ? { files: [file], text, url } : { text, url };
 }
 
-export async function shareCard(payload, env = browserEnv()) {
+// fromTap: the share was started by the tap itself, so a NotAllowedError is not about a stale tap
+// and another tap would fail the same way.
+export async function shareCard(payload, env = browserEnv(), { fromTap = false } = {}) {
   if (typeof env.share !== 'function') return downloadAndCopy(payload, env, TOAST_FALLBACK);
   try {
     await env.share(sharePayload(payload, env));
     return 'shared';
   } catch (err) {
     if (errorName(err) === 'AbortError') return 'cancelled';
-    if (errorName(err) === 'NotAllowedError') return 'needsTap';
+    if (errorName(err) === 'NotAllowedError' && !fromTap) return 'needsTap';
     return downloadAndCopy(payload, env, TOAST_FAILED);
   }
 }

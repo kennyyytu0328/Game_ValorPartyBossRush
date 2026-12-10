@@ -1435,14 +1435,18 @@
 }
 
 .result.has-report .result-actions {
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin-top: auto;
   padding-top: var(--space-2);
 }
 
 .result.has-report .result-actions .btn {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  padding-inline: var(--space-3);
   font-size: 16px;
+  white-space: nowrap;
 }
 
 .result:not(.has-report) .result-layout {
