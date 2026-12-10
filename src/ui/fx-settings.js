@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js';
+
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 export function prefersReducedMotion() {
@@ -11,10 +13,8 @@ export function resolveStrongFx(mode, reducedMotion) {
   return !reducedMotion;
 }
 
-const SOUND_LABELS = ['關', '小', '中', '大'];
-
 export function soundOptions(current) {
-  return SOUND_LABELS.map((label, value) => ({ label, value, active: value === current }));
+  return [0, 1, 2, 3].map((value) => ({ label: t(`sound.level.${value}`), value, active: value === current }));
 }
 
 export const musicOptions = soundOptions;
@@ -22,8 +22,8 @@ export const musicOptions = soundOptions;
 export function strongFxOptions(mode, reducedMotion) {
   const on = resolveStrongFx(mode, reducedMotion);
   return [
-    { label: '開', value: 'on', active: on },
-    { label: '關', value: 'off', active: !on },
+    { label: t('toggle.on'), value: 'on', active: on },
+    { label: t('toggle.off'), value: 'off', active: !on },
   ];
 }
 

@@ -1,4 +1,5 @@
 // Result screen: rewards, stars, advice, and WoW Recount-style per-hero combat analytics & MVP awards.
+import { t } from '../../i18n/index.js';
 import { BOSS_BY_ID } from '../../data/bosses.js';
 import { chapterClearMessage } from '../../data/chapters.js';
 import { COMBO_BY_ID, activeCombosForParty, availableCombos } from '../../data/combos.js';
@@ -253,7 +254,7 @@ function buildCombatReport(app, result, coopMode) {
       const fill = h('div', { class: `report-bar-fill ${metric.barClass}` });
       fill.style.width = `${Math.max(metric.value > 0 ? 4 : 0, Math.round((metric.value / maxVal) * 100))}%`;
 
-      const badges = row.badges.map((b) => h('span', { class: `award-badge tone-${b.tone}`, text: b.label }));
+      const badges = row.badges.map((b) => h('span', { class: `award-badge tone-${b.tone}`, text: t(`badge.${b.id}`) }));
       const isMvp = row.heroId === report.mvpId;
 
       listEl.append(h('div', { class: `report-row${isMvp ? ' is-mvp' : ''}${row.alive ? '' : ' is-down'}` },

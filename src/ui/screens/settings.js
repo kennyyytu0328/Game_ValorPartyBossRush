@@ -1,4 +1,4 @@
-import { IMPORT_ERROR_TEXT, exportCode, importCode } from '../../save/code.js';
+import { importErrorText, exportCode, importCode } from '../../save/code.js';
 import { h } from '../dom.js';
 import { applyMusicChoice, applySoundChoice, musicOptions, prefersReducedMotion, soundOptions, strongFxOptions } from '../fx-settings.js';
 
@@ -87,7 +87,7 @@ function importSection(app, refresh) {
   const run = () => {
     const result = importCode(box.value, app.now());
     if (!result.ok) {
-      error.textContent = IMPORT_ERROR_TEXT[result.reason] ?? IMPORT_ERROR_TEXT.invalid;
+      error.textContent = importErrorText(result.reason);
       return;
     }
     error.textContent = '';

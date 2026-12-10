@@ -1,9 +1,9 @@
+import { t } from '../i18n/index.js';
 import { getFocus, getLowestAlly } from '../engine/targeting.js';
 import { isSealed } from '../engine/statuses.js';
 import { BACK_ROW_TARGET, NUKE_ANSWER_WINDOW, SEAL_TARGET } from '../data/vocab.js';
 
 export const COACH_HP_DANGER = 0.35;
-const FOCUS_TEXT = '點一下小怪,全隊先打牠!';
 
 const TEAM_SKILL_TARGET = 'allAllies';
 const ALLY_SKILL_TARGET = 'lowestAlly';
@@ -114,7 +114,7 @@ function focusPrompt(state) {
   const minions = livingMinions(state);
   if (minions.length === 0 || getFocus(state)?.kind === 'minion') return null;
   const target = minions.reduce((low, m) => (m.hp < low.hp ? m : low));
-  return { kind: 'focus', enemyId: target.id, need: 'aoe', text: FOCUS_TEXT };
+  return { kind: 'focus', enemyId: target.id, need: 'aoe', text: t('coach.focus') };
 }
 
 // 依需求順序找第一個有可用技能的類別;同類別取隊伍順序在前的英雄、小招優先
@@ -124,7 +124,7 @@ export function getCoachPrompt(state) {
     const match = usable.find(({ skill }) => skill.responds.includes(need));
     if (match) {
       const { hero, skill, skillIndex } = match;
-      return { heroId: hero.id, skillIndex, need, text: `現在按${hero.name}的【${skill.name}】!` };
+      return { heroId: hero.id, skillIndex, need, text: t('coach.press', { hero: hero.name, skill: skill.name }) };
     }
     const focus = need === 'aoe' ? focusPrompt(state) : null;
     if (focus) return focus;

@@ -105,23 +105,23 @@ export function buildBattleReport(partyIds, duration, heroStats = {}, aliveMap =
   }
 
   const mvp = pickLeader(rows, (r) => r.score, 1);
-  if (mvp) mvp.badges.push({ id: 'mvp', label: '👑 MVP', tone: 'gold' });
+  if (mvp) mvp.badges.push({ id: 'mvp', tone: 'gold' });
 
   const topDps = pickLeader(rows, (r) => r.damage, 1);
-  if (topDps) topDps.badges.push({ id: 'dps', label: '⚔ 輸出王', tone: 'red' });
+  if (topDps) topDps.badges.push({ id: 'dps', tone: 'red' });
 
   const topSupport = pickLeader(rows, (r) => r.supportTotal, 1);
-  if (topSupport) topSupport.badges.push({ id: 'support', label: '💚 補盾王', tone: 'green' });
+  if (topSupport) topSupport.badges.push({ id: 'support', tone: 'green' });
 
   const topTank = pickLeader(rows, (r) => (r.alive ? r.damageTaken : 0), 1)
     ?? pickLeader(rows, (r) => r.damageTaken, 1);
-  if (topTank) topTank.badges.push({ id: 'tank', label: '🛡 鋼鐵坦', tone: 'blue' });
+  if (topTank) topTank.badges.push({ id: 'tank', tone: 'blue' });
 
   const topInt = pickLeader(rows, (r) => r.interrupts, 1);
-  if (topInt) topInt.badges.push({ id: 'interrupt', label: '⚡ 打斷王', tone: 'purple' });
+  if (topInt) topInt.badges.push({ id: 'interrupt', tone: 'purple' });
 
   const topCrit = pickLeader(rows, (r) => r.maxCrit, 1);
-  if (topCrit) topCrit.badges.push({ id: 'crit', label: '💥 暴擊王', tone: 'amber' });
+  if (topCrit) topCrit.badges.push({ id: 'crit', tone: 'amber' });
 
   return {
     duration: secs,

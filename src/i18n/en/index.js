@@ -2,6 +2,7 @@
 import bosses1 from './bosses-1.js';
 import bosses2 from './bosses-2.js';
 import heroes from './heroes.js';
+import game from './game.js';
 import world from './world.js';
 
 const core = {
@@ -10,4 +11,4 @@ const core = {
   'settings.language': 'Language / 語言',
 };
 
-export default { ...core, ...bosses1, ...bosses2, ...heroes, ...world };
+export default { ...core, ...bosses1, ...bosses2, ...heroes, ...world, ...game };

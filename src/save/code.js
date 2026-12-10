@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 import { sanitizeSave } from './schema.js';
 import { BACKUP_REMIND_MS } from '../data/progression.js';
 
@@ -10,13 +11,17 @@ const CHECKSUM_DIGITS = 8;
 const HEX = 16;
 const BASE64_BLOCK = 4;
 
-export const IMPORT_ERROR_TEXT = {
-  format: '存檔碼的格式不對,請確認有完整複製。',
-  checksum: '存檔碼好像少了或打錯了幾個字,請重新複製一次。',
-  version: '這個存檔碼來自比較新的遊戲版本,請先更新遊戲。',
-  invalid: '這個存檔碼的內容無法使用。',
-  tooLong: '存檔碼太長了,請確認貼上的內容。',
-};
+const IMPORT_ERROR_CODES = ['format', 'checksum', 'version', 'invalid', 'tooLong'];
+
+export function importErrorText(code) {
+  const known = IMPORT_ERROR_CODES.includes(code) ? code : 'invalid';
+  return t(`save.importError.${known}`);
+}
+
+// Getter-backed so each read resolves in the current language.
+export const IMPORT_ERROR_TEXT = Object.defineProperties({}, Object.fromEntries(
+  IMPORT_ERROR_CODES.map((code) => [code, { enumerable: true, get: () => importErrorText(code) }]),
+));
 
 function fnv1a(text) {
   let hash = FNV_OFFSET;
