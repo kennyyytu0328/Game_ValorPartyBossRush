@@ -48,7 +48,7 @@ export default {
   'boss.lava-colossus.name': 'Magma Colossus',
   'boss.lava-colossus.traits': [
     'The Colossus raises a blazing shield. If you do not break it, it explodes.',
-    'Its Molten Hammer smashes the front-line tank.',
+    'Its Molten Slam crushes the front-line tank.',
   ],
   'boss.lava-colossus.tips': [
     'When the Colossus raises its "Magma Shield", pile on burst skills from mages and assassins to break it and stop the blast!',
