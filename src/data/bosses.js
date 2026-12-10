@@ -529,16 +529,16 @@ export const BOSSES = [
   {
     id: 'fallen-angel', name: '墮落天使', stage: '5-3', chapter: 5, chapterBoss: true, recommendedLevel: 24,
     phases: [1, 0.5],
-    base: { hp: 64000, atk: 300, attackInterval: 2.3, mitigation: { physical: 0.1, magic: 0.2 }, damageType: 'magic' },
-    phaseStats: { 2: { atkMult: 1.6, attackInterval: 1.9 } },
-    phaseHints: { 2: '墮落天使變身了!她的攻擊變得更兇猛!' },
+    base: { hp: 58000, atk: 300, attackInterval: 2.3, mitigation: { physical: 0.1, magic: 0.2 }, damageType: 'magic' },
+    phaseStats: { 2: { atkMult: 1, attackInterval: 1.9, thorns: 0.25 } },
+    phaseHints: { 2: '墮落天使變身了!她長出黑暗荊棘,打她的英雄都會被刺傷!' },
     info: {
-      traits: ['天空神殿的終極魔王,會吟唱聖歌重創全隊。', '血量剩一半時,她會墮落變身。'],
+      traits: ['天空神殿的終極魔王,會吟唱聖歌重創全隊,還會張開聖光結界。', '血量剩一半時,她會墮落變身,長出會刺傷人的黑暗荊棘。'],
       recommendedRoles: ['tank', 'support', 'assassin'],
       required: ['interrupt', 'mitigate', 'heal'],
       tips: [
         '看到「聖光詠唱」(可打斷)讀條,務必立刻打斷,不然全隊會重傷!',
-        '她變身之後,攻擊會完全不同,先看清楚她的新招式再應對。',
+        '她變身之後,打法會完全不同,先看清楚發生了什麼再應對。',
         '別在前半場把資源全部用光。',
       ],
     },
@@ -552,6 +552,16 @@ export const BOSSES = [
           { type: 'damage', power: 2.4, damageType: 'magic' },
           status('dot', 0.22, 6, { cleansable: true, damageType: 'magic' }),
         ],
+      },
+      {
+        id: 'radiant-ward', name: '聖光結界', hint: '墮落天使開盾了!快用爆發打破護盾',
+        trigger: { type: 'interval', every: 22, first: 14 },
+        castTime: 0, interruptible: false, target: 'self',
+        responds: ['burst'],
+        effects: [{
+          type: 'bossShield', percentMaxHp: 0.09, duration: 7,
+          onExpire: [{ type: 'damage', power: 1.5, damageType: 'magic' }],
+        }],
       },
       {
         id: 'dark-ambush', name: '暗黑突襲', hint: '暗黑之翼撲向後排!開護盾或補血',

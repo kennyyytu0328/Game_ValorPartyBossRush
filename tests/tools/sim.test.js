@@ -191,19 +191,17 @@ describe('陣形', () => {
     const ironWall = simAverage('storm-hawk-knight', { runs, formation: { start: 'iron-wall' } });
     expect(renewal.winRate - ironWall.winRate).toBeGreaterThanOrEqual(CLEARLY_BETTER - 1e-9);
   }, SIM_TIMEOUT);
-  // 5-3 突擊陣領先均衡約 0.25:第 5 項任務的「變身後減傷」調不出換陣形的教學效果(見 ledger),等使用者決定做法後移除
-  const PENDING_DECISION = ['fallen-angel:assault'];
-  const nonBalanced = CH5.flatMap((bossId) => FORMATION_IDS.filter((id) => id !== 'balanced').map((id) => [bossId, id]))
-    .filter(([bossId, id]) => !PENDING_DECISION.includes(`${bossId}:${id}`));
+  const nonBalanced = CH5.flatMap((bossId) => FORMATION_IDS.filter((id) => id !== 'balanced').map((id) => [bossId, id]));
   it.each(nonBalanced)('%s %s 不會比均衡好太多(不是必選)', (bossId, id) => {
     const lead = simAverage(bossId, { formation: { start: id } }).winRate - simAverage(bossId, { formation: { start: 'balanced' } }).winRate;
     expect(lead).toBeLessThanOrEqual(MAX_FORMATION_LEAD);
   }, SIM_TIMEOUT);
-  // 等使用者決定 5-3 換陣形的做法(只調變身後數值做不到,見 ledger)
-  it.skip('5-3 第一階段進攻、變身後換守方或補血型,明顯比任何一種全程不換的陣形好打', () => {
-    const fixed = FORMATION_IDS.map((id) => ({ id, r: simAverage(ANGEL, { formation: { start: id } }) }));
+  // 10 個百分點的差距在 60 場的樣本裡會被雜訊蓋過(同一組數字 60 場與 200 場可差 14 點),所以用 LONG_RUNS
+  const angelAt = (formation) => simAverage(ANGEL, { runs: LONG_RUNS, formation });
+  it('5-3 第一階段進攻、變身後換守方或補血型,明顯比任何一種全程不換的陣形好打', () => {
+    const fixed = FORMATION_IDS.map((id) => ({ id, r: angelAt({ start: id }) }));
     const switched = AFTER_TRANSFORM.map((afterTransform) => ({
-      afterTransform, r: simAverage(ANGEL, { formation: { start: 'assault', afterTransform } }),
+      afterTransform, r: angelAt({ start: 'assault', afterTransform }),
     }));
     const beatsAll = switched.filter(({ r }) => fixed.every((f) => betterThan(r, f.r)));
     expect(beatsAll.length, JSON.stringify({ fixed, switched })).toBeGreaterThan(0);
@@ -214,13 +212,13 @@ describe('陣形', () => {
     expect(r.medianWinDuration).toBeLessThanOrEqual(150);
   }, SIM_TIMEOUT);
   it('5-3 第一階段進攻、變身後換守方或補血型,明顯比全程均衡好打,且不比該陣形全程使用差', () => {
-    const balanced = simAverage(ANGEL, { formation: { start: 'balanced' } });
+    const balanced = angelAt({ start: 'balanced' });
     const switched = AFTER_TRANSFORM.map((afterTransform) => ({
-      afterTransform, r: simAverage(ANGEL, { formation: { start: 'assault', afterTransform } }),
+      afterTransform, r: angelAt({ start: 'assault', afterTransform }),
     }));
     expect(switched.some(({ r }) => betterThan(r, balanced)), JSON.stringify({ balanced, switched })).toBe(true);
     for (const { afterTransform, r } of switched.filter(({ r: row }) => betterThan(row, balanced))) {
-      const fixed = simAverage(ANGEL, { formation: { start: afterTransform } });
+      const fixed = angelAt({ start: afterTransform });
       expect(r.winRate, afterTransform).toBeGreaterThanOrEqual(fixed.winRate);
     }
   }, SIM_TIMEOUT);
@@ -246,8 +244,8 @@ describe('模擬器', () => {
   const pin = (policy, extra) => simulateMany({ runs: 10, seed: 7, bossId: 'fallen-angel', partyIds: DEFAULT_PARTIES['fallen-angel'], level: 24, policy, ...extra });
   it('同一個種子的結果固定(重構前後一致)', () => {
     expect(pin(POLICIES.average, { formation: { start: 'assault', afterTransform: 'iron-wall' } }))
-      .toEqual({ winRate: 1, medianWinDuration: 103.65, threeStarRate: 0.3 });
-    expect(pin({ ...POLICIES.skilled, useCombos: true })).toEqual({ winRate: 1, medianWinDuration: 98.4, threeStarRate: 1 });
+      .toEqual({ winRate: 0.9, medianWinDuration: 104.3, threeStarRate: 0.5 });
+    expect(pin({ ...POLICIES.skilled, useCombos: true })).toEqual({ winRate: 1, medianWinDuration: 94.9, threeStarRate: 1 });
     expect(simulateMany({ runs: 10, seed: 3, bossId: 'goblin-chief', partyIds: DEFAULT_PARTIES['goblin-chief'], level: 4, policy: POLICIES.average }))
       .toEqual({ winRate: 1, medianWinDuration: 134, threeStarRate: 0 });
   }, SIM_TIMEOUT);

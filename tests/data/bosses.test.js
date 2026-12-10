@@ -175,6 +175,18 @@ describe('validateBoss 的 phaseStats 與 phaseHints', () => {
     b.phaseStats[2].mitigation = { physical: 0.4, magic: 0.9 };
     expect(validateBoss(b, heroIds)).toEqual([]);
   });
+  it('招式可以用 phase 陣列跨階段,phaseStats.abilities 可以改 every、first、powerMult', () => {
+    const b = twoPhase();
+    b.abilities[0].phase = [1, 2];
+    b.abilities[0].trigger = { type: 'interval', every: 20, first: 5 };
+    b.phaseStats[2].abilities = { [b.abilities[0].id]: { every: 12, first: 4, powerMult: 1.5 } };
+    expect(validateBoss(b, heroIds)).toEqual([]);
+  });
+  it('phaseStats 可以帶 0–0.5 的反傷 thorns', () => {
+    const b = twoPhase();
+    b.phaseStats[2].thorns = 0.2;
+    expect(validateBoss(b, heroIds)).toEqual([]);
+  });
   it.each([
     ['phaseStats 的階段超過階段數', (b) => { b.phaseStats = { 3: { atkMult: 1.2, attackInterval: 1.9 } }; }],
     ['phaseStats 指向階段 1', (b) => { b.phaseStats = { 1: { atkMult: 1.2, attackInterval: 1.9 } }; }],
@@ -184,6 +196,13 @@ describe('validateBoss 的 phaseStats 與 phaseHints', () => {
     ['phaseHints 是空字串', (b) => { b.phaseHints = { 2: '' }; }],
     ['沒有 phases 卻有 phaseStats', (b) => { delete b.phases; }],
     ['mitigation 超過 0.9', (b) => { b.phaseStats[2].mitigation = { physical: 1.2, magic: 0.2 }; }],
+    ['thorns 超過 0.5', (b) => { b.phaseStats[2].thorns = 0.6; }],
+    ['phaseStats.abilities 指向不存在的招式', (b) => { b.phaseStats[2].abilities = { nope: { every: 8 } }; }],
+    ['phaseStats.abilities 的 every 不是正數', (b) => { b.phaseStats[2].abilities = { [b.abilities[0].id]: { every: 0 } }; }],
+    ['phaseStats.abilities 的 powerMult 不是正數', (b) => { b.phaseStats[2].abilities = { [b.abilities[0].id]: { powerMult: -1 } }; }],
+    ['招式的 phase 陣列含超過階段數的值', (b) => { b.abilities[0].phase = [1, 3]; }],
+    ['招式的 phase 是空陣列', (b) => { b.abilities[0].phase = []; }],
+    ['thorns 是負數', (b) => { b.phaseStats[2].thorns = -0.1; }],
     ['mitigation 是負數', (b) => { b.phaseStats[2].mitigation = { physical: 0.2, magic: -0.1 }; }],
     ['mitigation 少一種傷害', (b) => { b.phaseStats[2].mitigation = { physical: 0.2 }; }],
   ])('%s 時回報錯誤', (_label, mutate) => {
@@ -225,16 +244,18 @@ describe('第五章魔王', () => {
     expect(b.minions['storm-hawk'].name).toBe('風暴小鷹');
     expect(b.star3).toMatchObject({ type: 'minHeroHpRatioAtLeast', threshold: 0.3 });
   });
-  it('5-3:兩階段、第二階段更兇、第三顆星看暗黑突襲', () => {
+  it('5-3:兩階段;第一階段有打斷與破盾,變身後長荊棘反傷、出手更快;第三顆星看暗黑突襲', () => {
     const b = BOSS_BY_ID['fallen-angel'];
     expect(b.phases).toEqual([1, 0.5]);
     const phase2 = b.abilities.filter((a) => a.phase === 2);
     expect(phase2).toHaveLength(1);
     expect(phase2[0]).toMatchObject({ target: 'lowestHpBack', interruptible: false, responds: ['mitigate', 'heal'] });
-    expect(b.abilities.filter((a) => (a.phase ?? 1) === 1).every((a) => a.interruptible && a.effects.some((e) => e.damageType === 'magic'))).toBe(true);
-    expect(b.phaseStats[2].atkMult).toBeGreaterThan(1);
+    const phase1 = b.abilities.filter((a) => (a.phase ?? 1) === 1);
+    expect(phase1.map((a) => a.responds[0]).sort()).toEqual(['burst', 'interrupt']);
+    expect(b.phaseStats[2].thorns).toBeGreaterThan(0);
+    expect(b.phaseStats[2].atkMult).toBeGreaterThanOrEqual(1);
     expect(b.phaseStats[2].attackInterval).toBeLessThan(b.base.attackInterval);
-    expect(b.phaseHints[2]).toBe('墮落天使變身了!她的攻擊變得更兇猛!');
+    expect(b.phaseHints[2]).toContain('荊棘');
     expect(b.info.traits.join('')).toContain('變身');
     expect(b.star3).toMatchObject({ type: 'allAbilityUsesCountered', abilityId: phase2[0].id, outcome: 'mitigatedOrHealed' });
   });

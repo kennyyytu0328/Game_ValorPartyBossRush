@@ -82,6 +82,7 @@ export const ABILITY_FX = {
   'gale-ambush': fx('slash', 'target', 'bossBoom', 'heavy-v'),
   'call-hawks': fx('none', 'none', 'bossHorn', 'light'),
   'holy-chant': fx('light-wave', 'heroes', 'bossBoom', 'heavy'),
+  'radiant-ward': fx('shockwave', 'boss', 'bossRoar', 'light'),
   'dark-ambush': fx('slash', 'target', 'bossBoom', 'heavy-v'),
   'claw-crush': fx('fist', 'target', 'bossBoom', 'heavy-v'),
   'coral-ambush': fx('slash', 'target', 'bossBoom', 'heavy-v'),
