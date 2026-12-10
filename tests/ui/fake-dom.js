@@ -30,6 +30,8 @@ class FakeNode {
 
   click() { this.listeners.click?.(); }
 
+  replaceWith() {}
+
   remove() { this.removed = true; }
 
   all(predicate, out = []) {

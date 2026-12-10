@@ -30,9 +30,9 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', store);
   vi.stubGlobal('DOMParser', class { parseFromString() { return { documentElement: document.createElement('svg') }; } });
   document.importNode = (node) => node;
+  document.documentElement = {};
   vi.stubGlobal('requestAnimationFrame', () => 0);
   vi.stubGlobal('cancelAnimationFrame', () => {});
-  Object.getPrototypeOf(document.createElement('div')).replaceWith = () => {};
 });
 afterEach(() => unstubDom());
 
@@ -40,9 +40,11 @@ describe('app.setLanguage', () => {
   it('re-renders the menu in English with no CJK text', () => {
     const { app, root } = setup();
     app.navigate('menu');
-    expect(CJK.test(root.textContent)).toBe(true);
+    expect(CJK.test(withoutToggle(root.textContent))).toBe(true);
     app.setLanguage('en');
     expect(getLang()).toBe('en');
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.title).toBe('Valor Party: Boss Rush');
     expect(root.textContent).toContain('Valor Party: Boss Rush');
     expect(withoutToggle(root.textContent)).not.toMatch(CJK);
   });
@@ -99,7 +101,9 @@ describe('screen text follows the language', () => {
     const en = partyScreenModel(save, boss, []).startBlockedText;
     setLang('zh-Hant');
     const zh = partyScreenModel(save, boss, []).startBlockedText;
-    expect(en).toBe(t('vm.startBlocked', { n: 5 }).replace(/^.*$/, 'Pick 5 more heroes'));
+    expect(en).toBe('Heroes still needed: 5');
+    setLang('en');
+    expect(t('vm.startBlocked', { n: 1 })).toBe('Heroes still needed: 1');
     expect(en).not.toBe(zh);
     expect(mapNodes(save)).toHaveLength(BOSSES.length);
   });
