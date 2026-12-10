@@ -519,7 +519,7 @@ function updateControls(v, extras) {
     for (const p of extras.coopInfo.pings) {
       v.pingBar.append(h('button', {
         class: 'btn coop-ping-btn',
-        text: p.label,
+        text: t(`coop.ping.${p.id}`),
         onClick: () => extras.coopInfo.onPing?.(p.id),
       }));
     }

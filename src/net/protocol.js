@@ -10,12 +10,13 @@ export const PLAYER_COLORS = [
   '#facc15', '#38bdf8', '#fb7185', '#4ade80', '#c084fc',
 ];
 
-export const QUICK_PINGS = [
-  { id: 'interrupt', label: '⚡ 快打斷！' },
-  { id: 'shield', label: '🛡 開護盾！' },
-  { id: 'heal', label: '💚 要補血！' },
-  { id: 'focus', label: '🎯 打小怪！' },
-  { id: 'nice', label: '👍 漂亮！' },
+// Ping text lives in the catalogs (`coop.ping.<id>`); only the id crosses the wire.
+export const PING_DEFS = [
+  { id: 'interrupt' },
+  { id: 'shield' },
+  { id: 'heal' },
+  { id: 'focus' },
+  { id: 'nice' },
 ];
 
 export function generateRoomCode(rand = Math.random) {

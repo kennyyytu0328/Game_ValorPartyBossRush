@@ -315,7 +315,7 @@ function coopButtons(app, coopMode) {
     ? app.coop.subscribe((ev) => {
       if (ev.type === 'returnToLobby') app.navigate('coop');
       else if (ev.type === 'disconnected') {
-        app.toast(ev.text);
+        app.toast(t(ev.key, ev.params));
         app.navigate('coop');
       }
     })

@@ -16,6 +16,8 @@ import {
 import { getCoopAiCommands } from '../../src/net/coop-ai.js';
 import { evaluateStars } from '../../src/game/stars.js';
 import { createCoopSession } from '../../src/net/coop.js';
+import { setLang, t } from '../../src/i18n/index.js';
+import { unitName } from '../../src/ui/battle/render.js';
 
 function makeSampleBattle(bossId = 'goblin-chief') {
   const save = createNewSave(1000);
@@ -629,5 +631,136 @@ describe('co-op AI 與全隊必殺', async () => {
     expect(cmds).not.toContainEqual({ type: 'cast', heroId: 'dawn-priest', skillIndex: 1 });
     state.boss.timers = { ...state.boss.timers, 'tidal-wave': 20 };
     expect(getCoopAiCommands(state, PARTY)).toContainEqual({ type: 'cast', heroId: 'dawn-priest', skillIndex: 1 });
+  });
+});
+
+const HAS_CJK = /[\u3400-\u9fff\uff00-\uffef]/;
+const PARTY5 = ['guardian', 'cleric', 'ranger', 'mage', 'assassin'];
+
+async function openRoom(MockPeer, guestNames) {
+  const host = createCoopSession({ PeerClass: MockPeer });
+  host.hostRoom({ name: 'Hosty', bossId: 'stone-golem', partyIds: PARTY5, teamLevel: 1 });
+  await flush();
+  const guests = [];
+  for (const name of guestNames) {
+    const g = createCoopSession({ PeerClass: MockPeer });
+    g.joinRoom({ code: host.getState().room.code, name });
+    await flush();
+    guests.push(g);
+  }
+  return { host, guests };
+}
+
+describe('net/coop message keys', () => {
+  it('a zh-Hant host emits the join notice as key + params, with no finished text', async () => {
+    const MockPeer = createMockPeerNetwork();
+    const host = createCoopSession({ PeerClass: MockPeer });
+    const events = [];
+    host.subscribe((ev) => events.push(ev));
+    host.hostRoom({ name: 'Hosty', bossId: 'stone-golem', partyIds: PARTY5, teamLevel: 1 });
+    await flush();
+    const guest = createCoopSession({ PeerClass: MockPeer });
+    guest.joinRoom({ code: host.getState().room.code, name: 'Sam' });
+    await flush();
+    const notice = events.find((ev) => ev.type === 'notice');
+    expect(notice).toMatchObject({ key: 'coop.joined', params: { name: 'Sam' } });
+    expect(notice.text).toBeUndefined();
+    setLang('en');
+    expect(HAS_CJK.test(t(notice.key, notice.params))).toBe(false);
+    expect(t(notice.key, notice.params)).toContain('Sam');
+  });
+
+  it('a leave notice carries the AI-takeover variant as its own key', async () => {
+    const { host, guests } = await openRoom(createMockPeerNetwork(), ['Sam']);
+    const events = [];
+    host.subscribe((ev) => events.push(ev));
+    guests[0].leave();
+    await flush();
+    expect(events.find((ev) => ev.type === 'notice')).toMatchObject({ key: 'coop.left', params: { name: 'Sam' } });
+  });
+
+  it('pings travel as pingId with no label, and render per receiver language', async () => {
+    const { host, guests } = await openRoom(createMockPeerNetwork(), ['Sam']);
+    const hostPings = [];
+    const guestPings = [];
+    host.subscribe((ev) => { if (ev.type === 'ping') hostPings.push(ev); });
+    guests[0].subscribe((ev) => { if (ev.type === 'ping') guestPings.push(ev); });
+    host.sendPing('shield');
+    guests[0].sendPing('heal');
+    await flush();
+    for (const ev of [...hostPings, ...guestPings]) {
+      expect(ev.label).toBeUndefined();
+      expect(typeof ev.pingId).toBe('string');
+    }
+    expect(guestPings.map((p) => p.pingId)).toEqual(['shield', 'heal']);
+    setLang('en');
+    expect(HAS_CJK.test(t(`coop.ping.${guestPings[0].pingId}`))).toBe(false);
+    setLang('zh-Hant');
+    expect(HAS_CJK.test(t(`coop.ping.${guestPings[0].pingId}`))).toBe(true);
+  });
+
+  it('a full room answers with a key, and the guest reads it in its own language', async () => {
+    const MockPeer = createMockPeerNetwork();
+    const { guests } = await openRoom(MockPeer, ['a', 'b', 'c', 'd']);
+    expect(guests).toHaveLength(4);
+    const host = createCoopSession({ PeerClass: MockPeer });
+    host.hostRoom({ name: 'H2', bossId: 'stone-golem', partyIds: PARTY5, teamLevel: 1 });
+    await flush();
+    const extra = [];
+    for (let i = 0; i < 5; i += 1) {
+      const g = createCoopSession({ PeerClass: MockPeer });
+      g.subscribe((ev) => { if (ev.type === 'error') extra.push(ev); });
+      g.joinRoom({ code: host.getState().room.code, name: `p${i}` });
+      await flush();
+    }
+    const full = extra.find((ev) => ev.key === 'coop.error.roomFull');
+    expect(full).toBeDefined();
+    expect(full.text).toBeUndefined();
+    setLang('en');
+    expect(HAS_CJK.test(t(full.key, full.params))).toBe(false);
+  });
+
+  it('connection errors are keys, and the state keeps the key for the entry banner', async () => {
+    const guest = createCoopSession({ PeerClass: createMockPeerNetwork() });
+    const events = [];
+    guest.subscribe((ev) => events.push(ev));
+    guest.joinRoom({ code: 'ZZZZZ', name: 'Sam' });
+    await flush();
+    const err = events.find((ev) => ev.type === 'error');
+    expect(err.key).toBe('coop.error.noSuchRoom');
+    expect(err.text).toBeUndefined();
+    expect(guest.getState().error).toMatchObject({ key: 'coop.error.noSuchRoom' });
+    guest.joinRoom({ code: 'ab', name: 'Sam' });
+    expect(guest.getState().error.key).toBe('coop.error.badCode');
+  });
+
+  it('the host fills a neutral numbered name when hello carries none', async () => {
+    const MockPeer = createMockPeerNetwork();
+    const host = createCoopSession({ PeerClass: MockPeer });
+    host.hostRoom({ name: 'Hosty', bossId: 'stone-golem', partyIds: PARTY5, teamLevel: 1 });
+    await flush();
+    const guest = createCoopSession({ PeerClass: MockPeer });
+    guest.joinRoom({ code: host.getState().room.code, name: '   ' });
+    await flush();
+    expect(host.getState().room.players[1].name).toBe(t('coop.defaultName.guest'));
+    setLang('en');
+    expect(t('coop.defaultName.numbered', { n: 2 })).toBe('Player 2');
+  });
+
+  it('battle unit names built under zh-Hant read in English on an en guest', async () => {
+    const { host, guests } = await openRoom(createMockPeerNetwork(), ['Sam']);
+    const state = makeSampleBattle('goblin-chief');
+    state.enemies.push(createMinion(BOSS_BY_ID['goblin-chief'].minions.goblin, 'minion-1', 'goblin'));
+    expect(HAS_CJK.test(state.enemies[1].name)).toBe(true);
+    let received = null;
+    guests[0].subscribe((ev) => { if (ev.type === 'battleTick') received = ev; });
+    host.hostSendTick(serializeState(state), []);
+    await flush();
+    const hydrated = hydrateState(received.snap);
+    setLang('en');
+    const names = [...hydrated.heroes, ...hydrated.enemies].map((u) => unitName(u));
+    expect(names.every((n) => !HAS_CJK.test(n))).toBe(true);
+    expect(unitName(hydrated.enemies[1])).toBe(t('enemy.goblin.name'));
+    expect(unitName(hydrated.enemies[0])).toBe(t('boss.goblin-chief.name'));
   });
 });

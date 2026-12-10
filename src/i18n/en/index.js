@@ -6,6 +6,7 @@ import game from './game.js';
 import world from './world.js';
 import screens from './screens.js';
 import battle from './battle.js';
+import coop from './coop.js';
 
 const core = {
   'lang.name.en': 'EN',
@@ -13,4 +14,4 @@ const core = {
   'settings.language': 'Language / 語言',
 };
 
-export default { ...core, ...bosses1, ...bosses2, ...heroes, ...world, ...game, ...screens, ...battle };
+export default { ...core, ...bosses1, ...bosses2, ...heroes, ...world, ...game, ...screens, ...battle, ...coop };

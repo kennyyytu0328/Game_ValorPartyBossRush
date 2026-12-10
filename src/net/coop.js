@@ -1,12 +1,13 @@
 // WebRTC Co-op session manager built on PeerJS (Host-Authoritative star topology).
 // Runs purely in the browser (works on GitHub Pages; auto-uses LAN direct ICE on same Wi-Fi).
+import { t } from '../i18n/index.js';
 import { COMBO_BY_ID } from '../data/combos.js';
 import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
 import { resolveFormationId } from '../game/party.js';
 import { Peer } from './vendor/peerjs.js';
 import {
   PLAYER_COLORS,
-  QUICK_PINGS,
+  PING_DEFS,
   canPlayerControlHero,
   generateRoomCode,
   normalizeRoomCode,
@@ -40,7 +41,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
   let peer = null;
   let role = null; // 'host' | 'guest' | null
   let status = 'idle'; // 'idle' | 'connecting' | 'connected' | 'error'
-  let errorText = '';
+  let error = null; // { key, params } of the last failure; the UI renders it with t()
   let myId = null;
   let myName = '';
   let room = null;
@@ -66,7 +67,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     return {
       role,
       status,
-      errorText,
+      error: error ? { ...error } : null,
       myId,
       myName,
       isHost: role === 'host',
@@ -101,6 +102,13 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     }
   }
 
+  // Failures travel as keys, never finished text: each player renders them in their own language.
+  function fail(key, params, type = 'error') {
+    status = 'error';
+    error = params ? { key, params } : { key };
+    emit({ type, ...error, state: snapshot() });
+  }
+
   function teardownPeer() {
     clearTimer();
     for (const conn of guestConns.values()) {
@@ -121,7 +129,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     teardownPeer();
     role = null;
     status = 'idle';
-    errorText = '';
+    error = null;
     myId = null;
     room = null;
     if (!silent) emit({ type: 'left', state: snapshot() });
@@ -147,17 +155,20 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     const pid = conn.peer;
 
     if (msg.type === 'hello') {
-      const cleanName = String(msg.name ?? '').trim().slice(0, 12) || `冒險者${room.players.length + 1}`;
+      // Clients always send a name (they fill a default before `hello`); this neutral fallback only
+      // covers a missing one, so it must not be in either language's voice.
+      const cleanName = String(msg.name ?? '').trim().slice(0, 12)
+        || t('coop.defaultName.numbered', { n: room.players.length + 1 });
       if (!room.players.some((p) => p.id === pid)) {
         if (room.players.length >= MAX_PLAYERS) {
-          try { conn.send({ type: 'error', message: '房間已滿（最多 5 人）' }); } catch { /* ignore */ }
+          try { conn.send({ type: 'error', key: 'coop.error.roomFull' }); } catch { /* ignore */ }
           setTimeout(() => { try { conn.close(); } catch { /* ignore */ } }, 150);
           return;
         }
         room.players.push({ id: pid, name: cleanName, color: pickColor(room.players), isHost: false });
         const freeHero = firstUnclaimedHero(room.partyIds, room.assignments);
         if (freeHero) room.assignments[freeHero] = pid;
-        emit({ type: 'notice', text: `${cleanName} 加入了房間！` });
+        emit({ type: 'notice', key: 'coop.joined', params: { name: cleanName } });
       }
       syncRoomToAll();
       return;
@@ -187,9 +198,9 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
 
     if (msg.type === 'ping' && msg.pingId) {
       const sender = room.players.find((p) => p.id === pid);
-      const pingDef = QUICK_PINGS.find((x) => x.id === msg.pingId);
+      const pingDef = PING_DEFS.find((x) => x.id === msg.pingId);
       if (!sender || !pingDef) return;
-      const payload = { type: 'ping', from: sender.name, color: sender.color, label: pingDef.label };
+      const payload = { type: 'ping', from: sender.name, color: sender.color, pingId: pingDef.id };
       broadcast(payload);
       emit(payload);
     }
@@ -205,8 +216,8 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
       room.players = room.players.filter((p) => p.id !== conn.peer);
       room.assignments = sanitizeAssignments(room.partyIds, room.assignments, room.players.map((p) => p.id));
       if (leaving) {
-        const suffix = room.status === 'battle' ? '，英雄已由 AI 接手' : '';
-        emit({ type: 'notice', text: `${leaving.name} 離開了房間${suffix}` });
+        const key = room.status === 'battle' ? 'coop.leftAI' : 'coop.left';
+        emit({ type: 'notice', key, params: { name: leaving.name } });
       }
       syncRoomToAll();
     });
@@ -225,18 +236,16 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     leave(true);
     role = 'host';
     status = 'connecting';
-    errorText = '';
-    myName = String(name ?? '').trim().slice(0, 12) || '房主';
+    error = null;
+    myName = String(name ?? '').trim().slice(0, 12) || t('coop.defaultName.host');
     const code = generateRoomCode();
     emit({ type: 'status', state: snapshot() });
 
     let p;
     try {
       p = new PeerClass(roomPeerId(code), PEER_OPTIONS);
-    } catch (err) {
-      status = 'error';
-      errorText = '無法啟動 WebRTC 連線服務';
-      emit({ type: 'error', text: errorText, state: snapshot() });
+    } catch {
+      fail('coop.error.webrtc');
       return;
     }
     peer = p;
@@ -244,9 +253,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     connectTimer = setTimeout(() => {
       if (status !== 'connecting') return;
       teardownPeer();
-      status = 'error';
-      errorText = '連線信令伺服器逾時，請確認網路狀態後重試';
-      emit({ type: 'error', text: errorText, state: snapshot() });
+      fail('coop.error.signalTimeout');
     }, CONNECT_TIMEOUT_MS);
 
     p.on('open', (id) => {
@@ -289,21 +296,18 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
         return;
       }
       clearTimer();
-      status = 'error';
-      errorText = err?.type === 'network' || err?.type === 'server-error'
-        ? '無法連上配對伺服器，請稍後再試'
-        : `連線發生錯誤（${err?.type ?? 'unknown'}）`;
-      emit({ type: 'error', text: errorText, state: snapshot() });
+      if (err?.type === 'network' || err?.type === 'server-error') fail('coop.error.server');
+      else fail('coop.error.hostGeneric', { type: err?.type ?? 'unknown' });
     });
   }
 
   function handleHostMessage(msg) {
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'error') {
-      errorText = msg.message || '無法加入房間';
-      status = 'error';
+      // Only our own error keys are rendered; anything else from the wire becomes the generic failure.
+      const known = typeof msg.key === 'string' && msg.key.startsWith('coop.error.');
       teardownPeer();
-      emit({ type: 'error', text: errorText, state: snapshot() });
+      fail(known ? msg.key : 'coop.error.joinFailed');
       return;
     }
     if (msg.type === 'roomSync' && msg.room) {
@@ -344,25 +348,21 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
   function joinRoom({ code, name }) {
     const cleanCode = normalizeRoomCode(code);
     if (cleanCode.length < 4) {
-      status = 'error';
-      errorText = '請輸入正確的房間代碼';
-      emit({ type: 'error', text: errorText, state: snapshot() });
+      fail('coop.error.badCode');
       return;
     }
     leave(true);
     role = 'guest';
     status = 'connecting';
-    errorText = '';
-    myName = String(name ?? '').trim().slice(0, 12) || '隊友';
+    error = null;
+    myName = String(name ?? '').trim().slice(0, 12) || t('coop.defaultName.guest');
     emit({ type: 'status', state: snapshot() });
 
     let p;
     try {
       p = new PeerClass(undefined, PEER_OPTIONS);
     } catch {
-      status = 'error';
-      errorText = '無法啟動 WebRTC 連線服務';
-      emit({ type: 'error', text: errorText, state: snapshot() });
+      fail('coop.error.webrtc');
       return;
     }
     peer = p;
@@ -370,9 +370,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     connectTimer = setTimeout(() => {
       if (status !== 'connecting') return;
       teardownPeer();
-      status = 'error';
-      errorText = '找不到該房間或連線逾時，請確認房號是否正確';
-      emit({ type: 'error', text: errorText, state: snapshot() });
+      fail('coop.error.roomNotFound');
     }, CONNECT_TIMEOUT_MS);
 
     p.on('open', (id) => {
@@ -387,25 +385,18 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
         if (status === 'idle') return;
         const wasConnected = status === 'connected';
         leave(true);
-        status = 'error';
-        errorText = wasConnected ? '房主已關閉房間或斷線' : '無法連線至該房間';
-        emit({ type: 'disconnected', text: errorText, state: snapshot() });
+        fail(wasConnected ? 'coop.error.hostClosed' : 'coop.error.cannotConnect', undefined, 'disconnected');
       });
       conn.on('error', () => {
         clearTimer();
-        status = 'error';
-        errorText = '與房主的連線中斷';
-        emit({ type: 'error', text: errorText, state: snapshot() });
+        fail('coop.error.linkLost');
       });
     });
 
     p.on('error', (err) => {
       clearTimer();
-      status = 'error';
-      errorText = err?.type === 'peer-unavailable'
-        ? '找不到這個房號，請確認房主已開房'
-        : `連線失敗（${err?.type ?? 'unknown'}）`;
-      emit({ type: 'error', text: errorText, state: snapshot() });
+      if (err?.type === 'peer-unavailable') fail('coop.error.noSuchRoom');
+      else fail('coop.error.guestGeneric', { type: err?.type ?? 'unknown' });
     });
   }
 
@@ -493,11 +484,11 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     },
 
     sendPing(pingId) {
-      const pingDef = QUICK_PINGS.find((x) => x.id === pingId);
+      const pingDef = PING_DEFS.find((x) => x.id === pingId);
       if (!room || !pingDef) return;
       if (role === 'host') {
         const me = room.players.find((p) => p.id === myId);
-        const payload = { type: 'ping', from: me?.name ?? myName, color: me?.color ?? PLAYER_COLORS[0], label: pingDef.label };
+        const payload = { type: 'ping', from: me?.name ?? myName, color: me?.color ?? PLAYER_COLORS[0], pingId: pingDef.id };
         broadcast(payload);
         emit(payload);
       } else if (role === 'guest' && hostConn?.open) {

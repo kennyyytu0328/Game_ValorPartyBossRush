@@ -10,7 +10,7 @@ import { summarize } from '../../engine/result.js';
 import { getAutoCastCommands } from '../../game/assist.js';
 import { getCoopAiCommands } from '../../net/coop-ai.js';
 import {
-  QUICK_PINGS, canPlayerControlHero, comboControlForPlayer, hydrateState, serializeState,
+  PING_DEFS, canPlayerControlHero, comboControlForPlayer, hydrateState, serializeState,
 } from '../../net/protocol.js';
 import { getCoachPrompt, getCoolingResponseSkills, getResponseSkills } from '../../game/coach.js';
 import { getFailureAdvice } from '../../game/advice.js';
@@ -133,7 +133,7 @@ function buildCoopInfo(app, coopMode) {
     myId: st.myId,
     assignments: st.room.assignments,
     players: st.room.players,
-    pings: QUICK_PINGS,
+    pings: PING_DEFS,
     onPing: (pingId) => app.coop.sendPing(pingId),
   };
 }
@@ -522,7 +522,7 @@ function onGuestCoopEvent(app, ctx, on, remote, ev) {
   syncGuestWaitCard(ctx, { close: true });
   if (ev.type === 'battleEnd') guestBattleEnd(app, ctx, boss, ev);
   else {
-    if (ev.type === 'disconnected') app.toast(ev.text);
+    if (ev.type === 'disconnected') app.toast(t(ev.key, ev.params));
     app.navigate('coop');
   }
 }
@@ -531,11 +531,11 @@ function subscribeCoop(app, ctx, on, remote) {
   if (!ctx.coopMode || !app.coop) return null;
   return app.coop.subscribe((ev) => {
     if (ev.type === 'ping') {
-      app.toast(t('battle.ping', { from: ev.from, label: ev.label }));
+      app.toast(t('battle.ping', { from: ev.from, label: t(`coop.ping.${ev.pingId}`) }));
       return;
     }
     if (ev.type === 'notice') {
-      app.toast(ev.text);
+      app.toast(t(ev.key, ev.params));
       on.refresh();
       return;
     }
