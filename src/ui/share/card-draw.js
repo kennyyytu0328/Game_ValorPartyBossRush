@@ -97,7 +97,8 @@ function drawBackground(ctx, bg) {
   const fade = ctx.createLinearGradient(0, 0, 0, CARD_H);
   fade.addColorStop(0, 'rgba(10, 10, 31, 0.35)');
   fade.addColorStop(0.18, 'rgba(10, 10, 31, 0.1)');
-  fade.addColorStop(0.44, COLOR.baseTop);
+  fade.addColorStop(BG_HEIGHT / CARD_H * 0.75, 'rgba(23, 23, 58, 0.7)');
+  fade.addColorStop(BG_HEIGHT / CARD_H, COLOR.baseTop);
   fade.addColorStop(1, COLOR.baseBottom);
   ctx.fillStyle = fade;
   ctx.fillRect(0, 0, CARD_W, CARD_H);

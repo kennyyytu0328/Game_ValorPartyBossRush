@@ -40,12 +40,12 @@ export const HEADLINE = { y: 760, size: 88, minSize: 48 };
 export const STARS = { y: 860, size: 84 };
 export const CHIPS = { top: 900, height: 76, size: 46, padX: 26, gap: 22, radius: 24 };
 export const ROWS = {
-  top: 1020, step: 96, img: 76, imgRadius: 16,
+  top: 1000, step: 92, img: 76, imgRadius: 16,
   nameX: PAD + 96, nameW: 330, nameSize: 48, nameMin: 34,
   barX: PAD + 446, barW: 300, barH: 30, barRadius: 14,
   pctRight: CARD_W - PAD, pctW: 190, pctSize: 44, pctMin: 32,
 };
-export const DARE = { y: 1520, size: 56, minSize: 36 };
+export const DARE = { y: 1532, size: 56, minSize: 36 };
 export const FOOT = {
   top: 1580, textX: PAD, mainY: 1720, mainSize: 62, subY: 1800, subSize: 46,
   qr: 300, qrRight: CARD_W - PAD, qrQuiet: 4,
