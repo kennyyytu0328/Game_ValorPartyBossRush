@@ -132,7 +132,7 @@ function summonEffect(work, source, targets, effect) {
   if (!minionDef) return [];
   const spawned = [];
   for (let i = 0; i < effect.count; i += 1) {
-    spawned.push(createMinion(minionDef, `minion-${work.nextMinionId}`));
+    spawned.push(createMinion(minionDef, `minion-${work.nextMinionId}`, effect.unitId));
     work.nextMinionId += 1;
   }
   work.enemies = [...work.enemies, ...spawned];

@@ -20,9 +20,10 @@ function createHero({ def, maxHp, atk, skillLevels = [1, 1] }) {
   });
 }
 
-// 小怪:完整的 Unit,def 為 boss.def.minions 裡的小怪定義
-export function createMinion(def, id) {
+// 小怪:完整的 Unit,def 為 boss.def.minions 裡的小怪定義;minionId 是它在 minions 表裡的鍵(畫面用它查名字)
+export function createMinion(def, id, minionId) {
   return baseUnit({
+    ...(minionId ? { minionId } : {}),
     id, def, side: 'enemy', kind: 'minion', name: def.name, role: null, row: 'front',
     maxHp: def.hp, hp: def.hp, atk: def.atk, mitigation: { physical: 0, magic: 0 },
     attackInterval: def.attackInterval, attackTimer: def.attackInterval, damageType: def.damageType,

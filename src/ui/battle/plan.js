@@ -1,9 +1,10 @@
 // cue → plan:決定每個 cue 要播的聲音、震動、停頓與畫面。純函式,不碰 DOM 與音訊。
+import { t } from '../../i18n/index.js';
 import { COMBO_BY_ID } from '../../data/combos.js';
 import { BOSS_ID } from '../../engine/constants.js';
 import { CUTIN_MS, HIT_STOP_MS, abilityFx, ultimateFx } from './impact-table.js';
 
-export const BLOCKED_TEXT = '擋住了!';
+export const blockedText = () => t('battle.fx.blocked');
 
 // 全隊必殺打中:浪潮畫面、專屬音效、重震
 const NUKE_FX = { visual: 'boss-wave', zone: 'heroes', sound: 'nukeCrash', shake: 'heavy' };
@@ -59,7 +60,7 @@ function rawPlan(cue, ctx) {
 
 function landingPlan(cue, ctx) {
   if (cue.damaging && cue.outcome === 'mitigated') {
-    return { sound: 'bossBlock', shake: 'light', callout: BLOCKED_TEXT, sparks: cue.targetIds };
+    return { sound: 'bossBlock', shake: 'light', callout: blockedText(), sparks: cue.targetIds };
   }
   const def = ctx.abilityDef(cue.abilityId);
   const fx = def?.nuke ? NUKE_FX : abilityFx(def);

@@ -1,4 +1,5 @@
 // Turns engine events into transient effects (floating numbers, flashes). Never reads or writes game state.
+import { t } from '../../i18n/index.js';
 import { h } from '../dom.js';
 
 const FLOAT_MS = 900;
@@ -7,11 +8,6 @@ const MAX_FLOATS_PER_UNIT = 6;
 const STEP_PX = 24;
 const PCT_CENTER = 50;
 
-const SHIELD_BROKEN_TEXT = '護盾破!';
-const IMMUNE_TEXT = '免疫';
-const DOWN_TEXT = '倒下';
-const STAGGER_TEXT = '打斷!';
-const ENRAGE_TEXT = '狂暴!';
 
 export function layerOf(viewEl, unitId) {
   if (unitId === undefined) return null;
@@ -46,7 +42,7 @@ function flash(layer, className) {
 
 function onDamage(layer, event, count) {
   if (event.immune) {
-    floatText(layer, count, 'float-info', IMMUNE_TEXT);
+    floatText(layer, count, 'float-info', t('battle.fx.immune'));
     return;
   }
   if (!(event.amount > 0)) return;
@@ -63,12 +59,12 @@ function dispatch(layer, event, count) {
       floatText(layer, count, 'float-shield', `+${event.amount}`);
       flash(layer, 'flash-shield');
       break;
-    case 'unitDown': floatText(layer, count, 'float-info', DOWN_TEXT); break;
+    case 'unitDown': floatText(layer, count, 'float-info', t('battle.down')); break;
     case 'skillUsed': flash(layer, 'flash-cast'); break;
-    case 'bossShieldBroken': floatText(layer, count, 'float-info', SHIELD_BROKEN_TEXT); break;
-    case 'enrage': floatText(layer, count, 'float-info', ENRAGE_TEXT); break;
+    case 'bossShieldBroken': floatText(layer, count, 'float-info', t('battle.fx.shieldBroken')); break;
+    case 'enrage': floatText(layer, count, 'float-info', t('battle.fx.enrage')); break;
     case 'statusApplied':
-      if (event.kind === 'stagger') floatText(layer, count, 'float-info', STAGGER_TEXT);
+      if (event.kind === 'stagger') floatText(layer, count, 'float-info', t('battle.fx.stagger'));
       if (event.kind === 'atkUp') flash(layer, 'flash-rage');
       break;
     default: break;

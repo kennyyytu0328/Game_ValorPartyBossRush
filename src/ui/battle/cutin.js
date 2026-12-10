@@ -1,5 +1,6 @@
 // Ultimate cut-in banner: a role-coloured strip with the hero's portrait and the skill name.
 // Text goes through h() (textContent only).
+import { t } from '../../i18n/index.js';
 import { h } from '../dom.js';
 import { portrait } from '../portrait.js';
 
@@ -26,7 +27,7 @@ export function showComboCutIn(layer, { heroIds, comboName, colors = ['#facc15',
   const el = h('div', { class: 'cutin cutin-combo' },
     portrait('hero', heroA),
     h('div', { class: 'cutin-combo-center' },
-      h('span', { class: 'cutin-combo-tag', text: '⚡ 連攜絕招' }),
+      h('span', { class: 'cutin-combo-tag', text: t('battle.cutin.combo') }),
       h('span', { class: 'cutin-name', text: comboName })),
     portrait('hero', heroB));
   el.style.setProperty('--combo-a', colors[0]);

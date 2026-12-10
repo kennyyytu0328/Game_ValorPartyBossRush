@@ -1,5 +1,6 @@
 // Battle view: the DOM is built once from the first state, then update() patches text, widths and classes in place.
 // All text goes through h() (textContent); there is no innerHTML here.
+import { t } from '../../i18n/index.js';
 import { availableCombos } from '../../data/combos.js';
 import { canCastCombo } from '../../engine/skills.js';
 import { isSealed } from '../../engine/statuses.js';
@@ -13,15 +14,17 @@ import { portrait } from '../portrait.js';
 const PERCENT = 100;
 const SPEEDS = [1, 1.5];
 const RATIO_PRECISION = 1000;
-const PAUSED_TEXT = '暫停中';
-const QUEUED_TEXT = '已排定';
-const DOWN_TEXT = '倒下';
-const SEALED_TEXT = '被封印';
-const COMBO_SEALED_TEXT = '搭檔被封印';
-const STATUS_LABEL = {
-  dot: '毒', regen: '癒', mitigate: '減', slow: '慢', freeze: '凍', vulnerable: '破',
-  haste: '速', atkUp: '攻', reflect: '反', immune: '免', stagger: '破綻', seal: '封',
-};
+const STATUS_KINDS = new Set(['dot', 'regen', 'mitigate', 'slow', 'freeze', 'vulnerable', 'haste', 'atkUp', 'reflect', 'immune', 'stagger', 'seal']);
+
+export const statusLabel = (kind) => (STATUS_KINDS.has(kind) ? t(`battle.status.${kind}`) : '?');
+
+// Names come from ids, never from `unit.name`: that field is a snapshot in whatever language was active at battle start.
+export function unitName(unit) {
+  const id = unit.kind === 'minion' ? unit.minionId : unit.kind === 'boss' ? unit.def?.id : (unit.def?.id ?? unit.id);
+  const key = `${unit.kind === 'minion' ? 'enemy' : unit.kind}.${id}.name`;
+  const text = t(key);
+  return text === key ? unit.name : text;
+}
 
 const ratioOf = (value, max) => (max > 0 ? Math.min(1, Math.max(0, value / max)) : 0);
 const roundRatio = (r) => Math.round(r * RATIO_PRECISION) / RATIO_PRECISION;
@@ -41,38 +44,35 @@ function makeUnitCard(unit, tag, onClick, minionId) {
   const hp = makeBar('hp-bar');
   const shield = makeBar('shield-bar is-off');
   const statuses = makeStatusRow();
-  const mark = unit.kind === 'hero' ? h('div', { class: 'target-mark', text: '被盯上' }) : null;
+  const mark = unit.kind === 'hero' ? h('div', { class: 'target-mark', text: t('battle.targeted') }) : null;
   const pic = unit.kind === 'hero' ? portrait('hero', unit.id)
-    : unit.kind === 'minion' ? portrait('enemy', minionId, unit.name) : portrait('boss', unit.def.id ?? '');
+    : unit.kind === 'minion' ? portrait('enemy', minionId, unitName(unit)) : portrait('boss', unit.def.id ?? '');
   const attrs = unit.kind === 'hero' ? { 'data-unit': unit.id, 'data-role': unit.role } : { 'data-unit': unit.id };
-  const body = [mark, pic, h('div', { class: 'unit-name', text: unit.name }), hp.el, shield.el, statuses, fx];
+  const body = [mark, pic, h('div', { class: 'unit-name', text: unitName(unit) }), hp.el, shield.el, statuses, fx];
   const el = onClick
     ? h('button', { class: `unit ${tag}`, attrs, onClick: () => onClick(unit.id) }, ...body)
     : h('div', { class: `unit ${tag}`, attrs }, ...body);
   return { el, hp, shield, statuses, mark };
 }
 
-const SKILL_BADGE_MAP = {
-  interrupt: { label: '斷', cls: 'skb-interrupt' },
-  mitigate: { label: '盾', cls: 'skb-mitigate' },
-  heal: { label: '補', cls: 'skb-heal' },
-  cleanse: { label: '解', cls: 'skb-cleanse' },
-  aoe: { label: '群', cls: 'skb-aoe' },
-  burst: { label: '爆', cls: 'skb-burst' },
+const SKILL_BADGE_CLS = {
+  interrupt: 'skb-interrupt', mitigate: 'skb-mitigate', heal: 'skb-heal', cleanse: 'skb-cleanse', aoe: 'skb-aoe', burst: 'skb-burst',
 };
+
+const badgeFor = (response) => ({ label: t(`battle.badge.${response}`), cls: SKILL_BADGE_CLS[response] });
 
 function skillBadgesFor(skill) {
   const badges = [];
   const hasControl = (skill.effects ?? []).some((e) => e.type === 'status' && (e.kind === 'freeze' || e.kind === 'slow'));
   for (const r of skill.responds ?? []) {
     if (r === 'aoe' && hasControl) {
-      badges.push({ label: '群控', cls: 'skb-ctrl' });
-    } else if (SKILL_BADGE_MAP[r]) {
-      badges.push(SKILL_BADGE_MAP[r]);
+      badges.push({ label: t('battle.badge.aoeControl'), cls: 'skb-ctrl' });
+    } else if (SKILL_BADGE_CLS[r]) {
+      badges.push(badgeFor(r));
     }
   }
   if (badges.length === 0 && hasControl) {
-    badges.push({ label: '控', cls: 'skb-ctrl' });
+    badges.push({ label: t('battle.badge.control'), cls: 'skb-ctrl' });
   }
   return badges.slice(0, 2);
 }
@@ -87,7 +87,7 @@ function makeSkillButton(hero, skillIndex, onCast) {
   const note = h('span', { class: 'sk-note' });
   const el = h('button', {
     class: 'skill-btn',
-    attrs: { title: `${skill.name}：${skill.desc}` },
+    attrs: { title: t('battle.skillTitle', { name: skill.name, desc: skill.desc }) },
     onClick: () => onCast(hero.id, skillIndex),
   }, badgeRow, name, note);
   return { el, note };
@@ -97,7 +97,7 @@ function makeSkillGroup(hero, onCast) {
   const buttons = [0, 1].map((i) => makeSkillButton(hero, i, onCast));
   const ownerTag = h('span', { class: 'skill-owner-tag' });
   const el = h('div', { class: 'skill-group', attrs: { 'data-role': hero.role } },
-    h('div', { class: 'skill-owner' }, h('span', { text: hero.name }), ownerTag),
+    h('div', { class: 'skill-owner' }, h('span', { text: unitName(hero) }), ownerTag),
     h('div', { class: 'skill-pair' }, ...buttons.map((b) => b.el)));
   return { el, buttons, ownerTag };
 }
@@ -117,7 +117,7 @@ function makeComboButton(combo, onCombo) {
   const pics = h('span', { class: 'combo-pics' }, portrait('hero', combo.heroes[0]), portrait('hero', combo.heroes[1]));
   const el = h('button', {
     class: 'combo-btn is-cooling',
-    attrs: { title: `${combo.name}：${combo.desc}` },
+    attrs: { title: t('battle.skillTitle', { name: combo.name, desc: combo.desc }) },
     onClick: () => onCombo?.(combo.id),
   }, pics, h('span', { class: 'combo-text' }, titleEl, noteEl), badgeRow);
   el.style.setProperty('--combo-a', combo.colors?.[0] ?? '#facc15');
@@ -130,10 +130,10 @@ function paintActionBadges(cache, key, row, responds = []) {
   if (cache.get(key) === sig) return;
   cache.set(key, sig);
   clear(row);
-  const badges = responds.map((r) => SKILL_BADGE_MAP[r]).filter(Boolean);
+  const badges = responds.filter((r) => SKILL_BADGE_CLS[r]).map(badgeFor);
   if (badges.length === 0) return;
   row.append(
-    h('span', { class: 'cast-act-label', text: '快按' }),
+    h('span', { class: 'cast-act-label', text: t('battle.respondLabel') }),
     ...badges.map((b) => h('span', { class: `cast-act-pill ${b.cls}`, text: b.label })),
   );
 }
@@ -192,7 +192,7 @@ function paintStatuses(cache, key, row, unit) {
   cache.set(key, sig);
   clear(row);
   for (const kind of kinds) {
-    row.append(h('span', { class: `status-chip st-${kind}`, text: STATUS_LABEL[kind] ?? '?' }));
+    row.append(h('span', { class: `status-chip st-${kind}`, text: statusLabel(kind) }));
   }
 }
 
@@ -202,7 +202,7 @@ function buildTop(v, { onPause, onSpeed }) {
   v.formationTag = h('span', { class: 'formation-tag is-off' });
   v.bossHp = makeBar('hp-bar boss-hp');
   v.bossShield = makeBar('shield-bar boss-shield is-off');
-  v.pauseBtn = h('button', { class: 'btn ctl-btn', text: '暫停', onClick: () => onPause() });
+  v.pauseBtn = h('button', { class: 'btn ctl-btn', text: t('battle.pause'), onClick: () => onPause() });
   v.speedBtn = h('button', {
     class: 'btn ctl-btn',
     onClick: () => onSpeed(v.speedNow === SPEEDS[0] ? SPEEDS[1] : SPEEDS[0]),
@@ -229,10 +229,10 @@ function buildHeroRow(v) {
 function buildPauseLayer({ onPause, onLeave }) {
   return h('div', { class: 'pause-layer is-off' },
     h('div', { class: 'pause-card' },
-      h('strong', { class: 'pause-title', text: PAUSED_TEXT }),
+      h('strong', { class: 'pause-title', text: t('battle.paused') }),
       h('div', { class: 'pause-actions' },
-        h('button', { class: 'btn btn-primary', text: '繼續', onClick: () => onPause() }),
-        h('button', { class: 'btn', text: '離開戰鬥', onClick: () => onLeave() }))));
+        h('button', { class: 'btn btn-primary', text: t('battle.resume'), onClick: () => onPause() }),
+        h('button', { class: 'btn', text: t('battle.leave'), onClick: () => onLeave() }))));
 }
 
 function buildShell(v, handlers) {
@@ -251,7 +251,7 @@ function buildShell(v, handlers) {
 // Heroes and the boss card are created once from the first state.
 function buildUnits(v, state, { onCast, onFocus, onCombo }) {
   const boss = state.enemies[0];
-  v.topName.textContent = boss.name;
+  v.topName.textContent = unitName(boss);
   v.bossCard = makeUnitCard(boss, 'enemy boss-card', onFocus);
   v.enemyArea.append(v.bossCard.el);
   for (const hero of state.heroes) {
@@ -297,7 +297,7 @@ function updateFormationTag(v, state) {
   const sig = `fm|${text}`;
   if (v.cache.get('formation') === sig) return;
   v.cache.set('formation', sig);
-  v.formationTag.textContent = text ? `陣形:${text}` : '';
+  v.formationTag.textContent = text ? t('battle.formationTag', { name: text }) : '';
   v.formationTag.classList.toggle('is-off', !text);
 }
 
@@ -308,7 +308,7 @@ function updateBossBar(v, state, focusId) {
   setBar(cache, 'bosshp', v.bossHp, boss.hp, boss.maxHp, `${percent}%`);
   const sh = state.boss.shield;
   setClass(cache, 'bosssh', v.bossShield.el, sh ? 'bar shield-bar boss-shield' : 'bar shield-bar boss-shield is-off');
-  if (sh) setBar(cache, 'bossshv', v.bossShield, sh.hp, sh.max, `護盾 ${Math.ceil(sh.hp)}`);
+  if (sh) setBar(cache, 'bossshv', v.bossShield, sh.hp, sh.max, t('battle.shieldBar', { n: Math.ceil(sh.hp) }));
   patchUnit(cache, v.bossCard, boss, focusId);
 }
 
@@ -369,12 +369,12 @@ function updateEnemies(v, state, focusId, onFocus, coachId, scene3d) {
 function updateCastBox(v, cast, ability) {
   const { cache, castBox } = v;
   setText(cache, 'castname', castBox.name, ability.name);
-  setText(cache, 'castbadge', castBox.badge, ability.interruptible ? '⚡ 可打斷' : '🛡 不可打斷');
+  setText(cache, 'castbadge', castBox.badge, t(ability.interruptible ? 'battle.canInterrupt' : 'battle.cannotInterrupt'));
   setClass(cache, 'castbadgecls', castBox.badge, ability.interruptible ? 'cast-badge can-interrupt' : 'cast-badge no-interrupt');
   paintActionBadges(cache, 'castact', castBox.actions, ability.responds);
   setText(cache, 'casthint', castBox.hint, ability.hint);
   const secs = Math.max(0, Math.ceil(cast.remaining * 10) / 10).toFixed(1);
-  setText(cache, 'castsecs', castBox.secs, `${secs} 秒`);
+  setText(cache, 'castsecs', castBox.secs, t('battle.secs', { n: secs }));
   const progress = roundRatio(1 - ratioOf(cast.remaining, cast.total));
   if (cache.get('castfill') !== progress) {
     cache.set('castfill', progress);
@@ -428,11 +428,11 @@ function skillFlags(hero, key, cooling, ctx, castBonus) {
 }
 
 function skillNote(hero, cd, queued, castBonus) {
-  if (!hero.alive) return DOWN_TEXT;
-  if (isSealed(hero)) return SEALED_TEXT;
-  if (queued) return QUEUED_TEXT;
-  if (cd > 0) return `${Math.ceil(cd)} 秒`;
-  if (castBonus > 1) return `⚡重創 x${castBonus}`;
+  if (!hero.alive) return t('battle.down');
+  if (isSealed(hero)) return t('battle.sealed');
+  if (queued) return t('battle.queued');
+  if (cd > 0) return t('battle.secs', { n: Math.ceil(cd) });
+  if (castBonus > 1) return t('battle.smash', { n: castBonus });
   return '';
 }
 
@@ -474,7 +474,7 @@ function patchCoopOwner(cache, view, hero, coopInfo) {
   const controllable = canPlayerControlHero(assignments, myId, hero.id, isHost);
   const owner = ownerId ? players.find((p) => p.id === ownerId) : null;
   const cls = isMine ? 'skill-group is-mine' : !controllable ? 'skill-group is-other' : 'skill-group is-ai';
-  const tag = isMine ? '⭐ 你' : owner ? `👤 ${owner.name}` : '🤖 AI';
+  const tag = isMine ? t('battle.ownerYou') : owner ? t('battle.ownerPlayer', { name: owner.name }) : t('battle.ownerAi');
   setClass(cache, `sg:${hero.id}`, view.skills.el, cls);
   setText(cache, `sgo:${hero.id}`, view.skills.ownerTag, tag);
   if (owner?.color) view.skills.el.style.setProperty('--owner-color', owner.color);
@@ -500,7 +500,7 @@ function updateControls(v, extras) {
   const { cache } = v;
   v.speedNow = extras.speed;
   setText(cache, 'speed', v.speedBtn, `${extras.speed}x`);
-  setText(cache, 'pausebtn', v.pauseBtn, extras.paused ? '繼續' : '暫停');
+  setText(cache, 'pausebtn', v.pauseBtn, t(extras.paused ? 'battle.resume' : 'battle.pause'));
   const guestReadOnly = Boolean(extras.coopInfo && !extras.coopInfo.isHost);
   if (cache.get('ctlguest') !== guestReadOnly) {
     cache.set('ctlguest', guestReadOnly);
@@ -530,19 +530,19 @@ export function comboPresentation(combo, state, coopInfo) {
   const pair = combo.heroes.map((id) => state.heroes.find((h) => h.id === id));
   const bothAlive = pair.every((h) => h?.alive);
   if (!bothAlive) {
-    return { title: combo.name, note: '搭檔倒下', cls: 'combo-btn is-cooling', disabled: true };
+    return { title: combo.name, note: t('battle.combo.partnerDown'), cls: 'combo-btn is-cooling', disabled: true };
   }
   if (pair.some((h) => isSealed(h))) {
-    return { title: combo.name, note: COMBO_SEALED_TEXT, cls: 'combo-btn is-cooling', disabled: true };
+    return { title: combo.name, note: t('battle.comboSealed'), cls: 'combo-btn is-cooling', disabled: true };
   }
   const ready = canCastCombo(state, combo.id);
   if (!ready) {
     const wait = Math.max(...pair.map((h) => h.cooldowns[1] ?? 0));
-    return { title: combo.name, note: `等待大招 ${Math.ceil(wait)} 秒`, cls: 'combo-btn is-cooling', disabled: true };
+    return { title: combo.name, note: t('battle.combo.wait', { n: Math.ceil(wait) }), cls: 'combo-btn is-cooling', disabled: true };
   }
   const prep = state.comboPrep?.comboId === combo.id ? state.comboPrep : null;
   if (!coopInfo) {
-    return { title: `⚡ 連攜【${combo.name}】`, note: '按下去合體爆發！', cls: 'combo-btn is-ready', disabled: false };
+    return { title: t('battle.combo.readyTitle', { name: combo.name }), note: t('battle.combo.readyNote'), cls: 'combo-btn is-ready', disabled: false };
   }
   const { controllableHeroes, needsPartner } = comboControlForPlayer(
     combo, coopInfo.assignments, coopInfo.myId, coopInfo.isHost,
@@ -550,32 +550,32 @@ export function comboPresentation(combo, state, coopInfo) {
   if (controllableHeroes.length === 0) {
     return {
       title: combo.name,
-      note: prep ? '隊友連攜準備中…' : '隊友連攜就緒',
+      note: t(prep ? 'battle.combo.prepping' : 'battle.combo.spectatorReady'),
       cls: 'combo-btn is-spectator',
       disabled: true,
     };
   }
   if (!needsPartner) {
-    return { title: `⚡ 連攜【${combo.name}】`, note: '按下去合體爆發！', cls: 'combo-btn is-ready', disabled: false };
+    return { title: t('battle.combo.readyTitle', { name: combo.name }), note: t('battle.combo.readyNote'), cls: 'combo-btn is-ready', disabled: false };
   }
   if (prep) {
     const secs = Math.max(1, Math.ceil(prep.remaining));
     if (prep.playerId === coopInfo.myId) {
       return {
-        title: `等隊友一起按… (${secs}秒)`,
-        note: '再按可取消',
+        title: t('battle.combo.waitingTitle', { n: secs }),
+        note: t('battle.combo.cancelNote'),
         cls: 'combo-btn is-waiting',
         disabled: false,
       };
     }
     return {
-      title: `⚡ 連攜發動【${combo.name}】！`,
-      note: `隊友已就位・快按！(${secs}秒)`,
+      title: t('battle.combo.partnerCallTitle', { name: combo.name }),
+      note: t('battle.combo.partnerCallNote', { n: secs }),
       cls: 'combo-btn is-partner-call',
       disabled: false,
     };
   }
-  return { title: `⚡ ${combo.name}`, note: '按下揪隊友一起放！', cls: 'combo-btn is-ready', disabled: false };
+  return { title: t('battle.combo.callTitle', { name: combo.name }), note: t('battle.combo.callNote'), cls: 'combo-btn is-ready', disabled: false };
 }
 
 function updateCombos(v, state, extras) {

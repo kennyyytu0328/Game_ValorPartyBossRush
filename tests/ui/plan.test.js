@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BOSSES } from '../../src/data/bosses.js';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
-import { BLOCKED_TEXT, planCue, planUltimateTap, windupPulse } from '../../src/ui/battle/plan.js';
+import { blockedText, planCue, planUltimateTap, windupPulse } from '../../src/ui/battle/plan.js';
 
 const ABILITY_BY_ID = Object.fromEntries(BOSSES.flatMap((b) => b.abilities).map((a) => [a.id, a]));
 const ctx = (strong) => ({ strong, heroDef: (id) => HERO_BY_ID[id], abilityDef: (id) => ABILITY_BY_ID[id] });
@@ -25,9 +25,9 @@ describe('planCue', () => {
   });
   it('魔王傷害招式被擋住:格擋聲、火花與字,沒有重擊', () => {
     expect(planCue(landing('earth-smash', 'mitigated', true), ctx(true))).toMatchObject({
-      sound: 'bossBlock', shake: 'light', holdMs: 0, flash: false, visual: null, callout: BLOCKED_TEXT, sparks: ['shield-knight'],
+      sound: 'bossBlock', shake: 'light', holdMs: 0, flash: false, visual: null, callout: blockedText(), sparks: ['shield-knight'],
     });
-    expect(BLOCKED_TEXT).toBe('擋住了!');
+    expect(blockedText()).toBe('擋住了!');
   });
   it('不造成傷害的招式完成時不套用重擊那一套', () => {
     expect(planCue(landing('war-cry', 'hit', false), ctx(true))).toMatchObject({

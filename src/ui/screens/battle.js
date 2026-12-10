@@ -1,4 +1,5 @@
 // Battle screen: wires the loop, the view, effects, coach and auto-pause to the app.
+import { t } from '../../i18n/index.js';
 import { BOSS_BY_ID } from '../../data/bosses.js';
 import { COMBO_BY_ID } from '../../data/combos.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
@@ -20,7 +21,7 @@ import { h } from '../dom.js';
 import { createBattleView } from '../battle/render.js';
 import { playEvents } from '../battle/fx.js';
 import { maybeShowFormationPrompt, syncGuestWaitCard } from '../battle/formation-prompt.js';
-import { SUMMON_CARD_TEXT, showNoticeCard, showTutorial } from '../battle/tutorial.js';
+import { summonCardText, showNoticeCard, showTutorial } from '../battle/tutorial.js';
 import {
   COACH_SLOW_FACTOR, COACH_SLOW_MAX_MS, MAX_FRAME_MS, createBattleLoop,
 } from '../battle/loop.js';
@@ -35,13 +36,11 @@ import { assistOptions } from '../view-models.js';
 const TUTORIAL_BOSS_ID = 'stone-golem';
 const BANNER_SECONDS = 2.5;
 const RESULT_DELAY_MS = 800;
-const BOUNCE_TEXT = '這場戰鬥現在不能開始';
-const LEAVE_TEXT = '離開後這場戰鬥不算數,確定要離開嗎?';
 
 // Re-validation failed: go back to the map. Done on the next task so the shell finishes its own navigate first.
 function bounceToMap(app) {
   const timer = setTimeout(() => {
-    app.toast(BOUNCE_TEXT);
+    app.toast(t('battle.bounce'));
     app.navigate('map');
   }, 0);
   return { el: h('section', { class: 'screen battle-screen' }), dispose: () => clearTimeout(timer) };
@@ -249,20 +248,20 @@ function makeInputHandlers(ctx, refresh) {
     onLeave() {
       if (ui.ended) return;
       if (ctx.coopMode === 'host') {
-        ctx.app.confirm('結束這場組隊戰鬥並回到房間？', () => {
+        ctx.app.confirm(t('battle.hostLeaveConfirm'), () => {
           ctx.app.coop.hostReturnToLobby();
           ctx.app.navigate('coop');
         });
         return;
       }
       if (ctx.coopMode === 'guest') {
-        ctx.app.confirm('離開戰鬥並退出組隊房間？', () => {
+        ctx.app.confirm(t('battle.guestLeaveConfirm'), () => {
           ctx.app.coop.leave();
           ctx.app.navigate('coop');
         });
         return;
       }
-      ctx.app.confirm(LEAVE_TEXT, () => ctx.app.navigate('map'));
+      ctx.app.confirm(t('battle.leaveConfirm'), () => ctx.app.navigate('map'));
     },
     autoPause() {
       if (ui.ended || ctx.coopMode || ctx.loop.isPaused()) return;
@@ -281,7 +280,7 @@ function maybeShowSummonCard(ctx, events) {
   loop.pause();
   ctx.stage.halt();
   ui.noticeOpen = true;
-  showNoticeCard(ctx.screenEl, SUMMON_CARD_TEXT, () => {
+  showNoticeCard(ctx.screenEl, summonCardText(), () => {
     ui.noticeOpen = false;
     ui.lastTick = null;
     // the formation prompt can open in the same frame; it resumes the loop itself
@@ -532,7 +531,7 @@ function subscribeCoop(app, ctx, on, remote) {
   if (!ctx.coopMode || !app.coop) return null;
   return app.coop.subscribe((ev) => {
     if (ev.type === 'ping') {
-      app.toast(`${ev.from}：${ev.label}`);
+      app.toast(t('battle.ping', { from: ev.from, label: ev.label }));
       return;
     }
     if (ev.type === 'notice') {

@@ -1,13 +1,10 @@
 // Phase-2 formation switch: the one-time prompt (solo / co-op host) and the guests' waiting card.
 import { canSwitchFormation } from '../../engine/formation.js';
+import { t } from '../../i18n/index.js';
 import { availableFormations } from '../formation-view.js';
 import { h } from '../dom.js';
 
 const PHASE_TWO = 2;
-export const PROMPT_TITLE = '魔王變強了!要換陣形嗎?';
-export const SKIP_TEXT = '不換,繼續';
-export const CURRENT_TEXT = '目前';
-export const WAIT_TEXT = '房主正在選擇陣形…';
 
 // A card in the same layer the tutorial / notice cards use. Returns a closer (idempotent).
 function mountCard(container, cardClass, children) {
@@ -23,7 +20,7 @@ function optionButton(def, currentId, pick) {
     attrs: { 'data-formation': def.id },
     onClick: () => pick(def.id),
   },
-  h('strong', { text: current ? `${def.name}(${CURRENT_TEXT})` : def.name }),
+  h('strong', { text: current ? t('battle.formation.current', { name: def.name }) : def.name }),
   h('span', { class: 'formation-option-desc dim', text: def.desc }));
 }
 
@@ -38,15 +35,15 @@ export function showFormationPrompt(container, { options, currentId, onPick }) {
     onPick(id);
   };
   close = mountCard(container, 'formation-prompt', [
-    h('p', { class: 'tutorial-text', text: PROMPT_TITLE }),
+    h('p', { class: 'tutorial-text', text: t('battle.formation.prompt') }),
     h('div', { class: 'formation-prompt-options' }, ...options.map((def) => optionButton(def, currentId, pick))),
-    h('button', { class: 'btn btn-primary', text: SKIP_TEXT, onClick: () => pick(null) }),
+    h('button', { class: 'btn btn-primary', text: t('battle.formation.skip'), onClick: () => pick(null) }),
   ]);
   return () => { done = true; close(); };
 }
 
 export function showGuestWaitCard(container) {
-  return mountCard(container, 'formation-wait', [h('p', { class: 'tutorial-text', text: WAIT_TEXT })]);
+  return mountCard(container, 'formation-wait', [h('p', { class: 'tutorial-text', text: t('battle.formation.wait') })]);
 }
 
 // The transform and the last hero's death can land in the same tick: nothing to switch on a finished battle.
