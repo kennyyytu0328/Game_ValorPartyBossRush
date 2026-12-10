@@ -289,27 +289,21 @@ const BOSS_DEFS = [
     rewards: { xp: 750, skillPoints: 3, unlockHero: 'winter-berserker', liftsLevelCap: true },
   },
   {
-    id: 'abyss-gargoyle', name: '深淵石像鬼', stage: '4-1', chapter: 4, chapterBoss: false, recommendedLevel: 16,
+    id: 'abyss-gargoyle', stage: '4-1', chapter: 4, chapterBoss: false, recommendedLevel: 16,
     base: { hp: 52000, atk: 262, attackInterval: 2.4, mitigation: { physical: 0.3, magic: 0 }, damageType: 'physical' },
     info: {
-      traits: ['深淵石像鬼會張開石翼俯衝,重擊前排。', '牠的深淵尖嘯會震傷全隊,還會留下燒灼。'],
       recommendedRoles: ['tank', 'support', 'mage'],
       required: ['mitigate', 'heal'],
-      tips: [
-        '看到「石翼重擊」(不可打斷)讀條,立刻讓坦克開護盾或減傷扛住。',
-        '「深淵尖嘯」會讓全隊持續掉血,準備好群體補血與驅散!',
-        '石像鬼的石皮很硬,魔法攻擊打起來更有效!',
-      ],
     },
     abilities: [
       {
-        id: 'stone-dive', name: '石翼重擊', hint: '俯衝重擊前排!讓坦克開護盾',
+        id: 'stone-dive',
         trigger: { type: 'interval', every: 15, first: 12 },
         castTime: 3, interruptible: false, target: 'currentTarget',
         responds: ['mitigate'], effects: [{ type: 'damage', power: 6 }],
       },
       {
-        id: 'abyss-howl', name: '深淵尖嘯', hint: '全隊被尖嘯震傷!準備補血或驅散',
+        id: 'abyss-howl',
         trigger: { type: 'interval', every: 18, first: 9 },
         castTime: 2.5, interruptible: false, target: 'allHeroes',
         responds: ['heal', 'cleanse'],
@@ -322,32 +316,25 @@ const BOSS_DEFS = [
     minions: {},
     star3: {
       type: 'allAbilityUsesCountered', abilityId: 'stone-dive', outcome: 'mitigated',
-      label: '每次石翼重擊都用護盾或減傷擋住',
     },
     rewards: { xp: 860, skillPoints: 2, unlockHero: 'moon-mystic' },
   },
   {
-    id: 'abyss-assassin', name: '深淵暗殺者', stage: '4-2', chapter: 4, chapterBoss: false, recommendedLevel: 17,
+    id: 'abyss-assassin', stage: '4-2', chapter: 4, chapterBoss: false, recommendedLevel: 17,
     base: { hp: 54000, atk: 270, attackInterval: 2.1, mitigation: { physical: 0.05, magic: 0.28 }, damageType: 'physical' },
     info: {
-      traits: ['深淵暗殺者會躲進陰影,突襲血量最低的後排英雄。', '牠還會展開暗影帷幕,沒打破就會爆炸。'],
       recommendedRoles: ['tank', 'support', 'assassin'],
       required: ['mitigate', 'heal', 'burst'],
-      tips: [
-        '看到「暗影突襲」(不可打斷)讀條,幫被盯上的後排英雄開護盾或補血!',
-        '暗殺者開「暗影帷幕」時,集中爆發技能打破護盾,避免爆炸!',
-        '剛加入的月影祕術師,她的月光結界能為全隊上盾,突襲來臨前先開!',
-      ],
     },
     abilities: [
       {
-        id: 'shadow-ambush', name: '暗影突襲', hint: '突襲最脆弱的後排!開護盾或補血',
+        id: 'shadow-ambush',
         trigger: { type: 'interval', every: 16, first: 10 },
         castTime: 3, interruptible: false, target: 'lowestHpBack',
         responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 2.5 }],
       },
       {
-        id: 'shadow-veil', name: '暗影帷幕', hint: '暗殺者開盾了!快用爆發打破護盾',
+        id: 'shadow-veil',
         trigger: { type: 'interval', every: 20, first: 15 },
         castTime: 0, interruptible: false, target: 'self',
         responds: ['burst'],
@@ -360,26 +347,19 @@ const BOSS_DEFS = [
     minions: {},
     star3: {
       type: 'allAbilityUsesCountered', abilityId: 'shadow-ambush', outcome: 'mitigatedOrHealed',
-      label: '每次暗影突襲都用護盾、減傷或補血接住',
     },
     rewards: { xp: 960, skillPoints: 2, unlockHero: 'curse-breaker' },
   },
   {
-    id: 'void-mage', name: '虛空法師', stage: '4-3', chapter: 4, chapterBoss: true, recommendedLevel: 19,
+    id: 'void-mage', stage: '4-3', chapter: 4, chapterBoss: true, recommendedLevel: 19,
     base: { hp: 76000, atk: 350, attackInterval: 2.35, mitigation: { physical: 0, magic: 0.3 }, damageType: 'magic' },
     info: {
-      traits: ['虛空深淵的終極魔王,虛空吟唱會重創並灼燒全隊。', '牠的虛空牢籠會封印不會解除狀態的英雄裡攻擊最強的,讓他無法出手。'],
       recommendedRoles: ['support', 'assassin', 'fighter'],
       required: ['interrupt', 'cleanse'],
-      tips: [
-        '看到「虛空吟唱」(可打斷)讀條,務必立刻打斷,不然全隊會重傷!',
-        '被「虛空牢籠」封印的英雄無法行動,要用解除狀態救他;會解除壞狀態的英雄不會被關。',
-        '剛加入的破魔弓手,她的破咒箭能救出被關住的隊友!',
-      ],
     },
     abilities: [
       {
-        id: 'void-chant', name: '虛空吟唱', hint: '虛空法師正在吟唱!快用打斷技能阻止',
+        id: 'void-chant',
         trigger: { type: 'interval', every: 20, first: 10 },
         castTime: 3, interruptible: true, target: 'allHeroes',
         responds: ['interrupt'],
@@ -389,7 +369,7 @@ const BOSS_DEFS = [
         ],
       },
       {
-        id: 'void-cage', name: '虛空牢籠', hint: '牢籠要關人了!準備用解除狀態救他',
+        id: 'void-cage',
         trigger: { type: 'interval', every: 20, first: 13 },
         castTime: 2.5, interruptible: false, target: 'topAtkNonCleanser',
         responds: ['cleanse'],
@@ -397,31 +377,25 @@ const BOSS_DEFS = [
       },
     ],
     minions: {},
-    star3: { type: 'noStatusExpired', kind: 'seal', label: '每次虛空牢籠都用解除狀態救出隊友' },
+    star3: { type: 'noStatusExpired', kind: 'seal' },
     rewards: { xp: 1200, skillPoints: 3, unlockHero: 'void-walker', liftsLevelCap: true },
   },
   {
-    id: 'temple-warden', name: '神殿守衛石像', stage: '5-1', chapter: 5, chapterBoss: false, recommendedLevel: 21,
+    id: 'temple-warden', stage: '5-1', chapter: 5, chapterBoss: false, recommendedLevel: 21,
     base: { hp: 63000, atk: 345, attackInterval: 2.4, mitigation: { physical: 0.3, magic: 0.05 }, damageType: 'physical' },
     info: {
-      traits: ['神殿守衛石像會揮動巨劍,重擊站在最前面的英雄。', '牠還會低聲吟唱古老的咒文,震傷全隊。'],
       recommendedRoles: ['tank', 'support', 'assassin'],
       required: ['mitigate', 'interrupt'],
-      tips: [
-        '看到「石劍重斬」(不可打斷)讀條,立刻讓坦克開護盾或減傷扛住。',
-        '「神殿聖歌」(可打斷)讀條完成會震傷全隊,別讓牠唱完!',
-        '石像的外殼很硬,耐心輸出,別急著硬拼。',
-      ],
     },
     abilities: [
       {
-        id: 'warden-slash', name: '石劍重斬', hint: '巨劍砸向前排!讓坦克開護盾',
+        id: 'warden-slash',
         trigger: { type: 'interval', every: 15, first: 12 },
         castTime: 3, interruptible: false, target: 'currentTarget',
         responds: ['mitigate'], effects: [{ type: 'damage', power: 6.4 }],
       },
       {
-        id: 'temple-hymn', name: '神殿聖歌', hint: '石像正在吟唱!快用打斷技能阻止',
+        id: 'temple-hymn',
         trigger: { type: 'interval', every: 18, first: 9 },
         castTime: 3, interruptible: true, target: 'allHeroes',
         responds: ['interrupt'],
@@ -431,62 +405,49 @@ const BOSS_DEFS = [
     minions: {},
     star3: {
       type: 'allAbilityUsesCountered', abilityId: 'temple-hymn', outcome: 'interrupted',
-      label: '每一次神殿聖歌都打斷',
     },
     rewards: { xp: 1300, skillPoints: 2, unlockFormations: ['iron-wall', 'assault'] },
   },
   {
-    id: 'storm-hawk-knight', name: '風暴鷹騎士', stage: '5-2', chapter: 5, chapterBoss: false, recommendedLevel: 22,
+    id: 'storm-hawk-knight', stage: '5-2', chapter: 5, chapterBoss: false, recommendedLevel: 22,
     base: { hp: 60000, atk: 480, attackInterval: 1.8, mitigation: { physical: 0.05, magic: 0.15 }, damageType: 'physical' },
     info: {
-      traits: ['風暴鷹騎士會乘著風俯衝,突襲血量最低的後排英雄。', '血量變少時,牠會召喚風暴小鷹助陣。'],
       recommendedRoles: ['tank', 'support', 'mage'],
       required: ['mitigate', 'heal', 'aoe'],
-      tips: [
-        '看到「疾風突襲」(不可打斷)讀條,幫被盯上的後排英雄開護盾或補血!',
-        '風暴小鷹成群飛來時,用範圍技能一口氣清掉。',
-        '別讓任何英雄的血量掉得太低,不然很難撐到最後。',
-      ],
     },
     abilities: [
       {
-        id: 'gale-ambush', name: '疾風突襲', hint: '突襲最脆弱的後排!開護盾或補血',
+        id: 'gale-ambush',
         trigger: { type: 'interval', every: 16, first: 10 },
         castTime: 3, interruptible: false, target: 'lowestHpBack',
         responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 1.7 }],
       },
       {
-        id: 'call-hawks', name: '召喚風暴鷹', hint: '風暴小鷹來了!用範圍技能清場',
+        id: 'call-hawks',
         trigger: { type: 'hpBelow', thresholds: [0.7, 0.35] },
         castTime: 0, interruptible: false, target: 'self',
         responds: ['aoe'], effects: [{ type: 'summon', unitId: 'storm-hawk', count: 3 }],
       },
     ],
     minions: {
-      'storm-hawk': { name: '風暴小鷹', hp: 900, atk: 120, attackInterval: 1.9, damageType: 'physical' },
+      'storm-hawk': { hp: 900, atk: 120, attackInterval: 1.9, damageType: 'physical' },
     },
-    star3: { type: 'minHeroHpRatioAtLeast', threshold: 0.3, label: '沒有英雄的血量低於 30%' },
+    star3: { type: 'minHeroHpRatioAtLeast', threshold: 0.3 },
     rewards: { xp: 1450, skillPoints: 2, unlockFormations: ['renewal'] },
   },
   {
-    id: 'fallen-angel', name: '墮落天使', stage: '5-3', chapter: 5, chapterBoss: true, recommendedLevel: 24,
+    id: 'fallen-angel', stage: '5-3', chapter: 5, chapterBoss: true, recommendedLevel: 24,
     phases: [1, 0.5],
     base: { hp: 58000, atk: 300, attackInterval: 2.3, mitigation: { physical: 0.1, magic: 0.2 }, damageType: 'magic' },
     phaseStats: { 2: { atkMult: 1, attackInterval: 1.9, thorns: 0.25 } },
-    phaseHints: { 2: '墮落天使變身了!她長出黑暗荊棘,打她的英雄都會被刺傷!' },
+    phaseHints: { 2: '' }, // text comes from the catalog (boss.<id>.phaseHint.<phase>)
     info: {
-      traits: ['天空神殿的終極魔王,會吟唱聖歌重創全隊,還會張開聖光結界。', '血量剩一半時,她會墮落變身,長出會刺傷人的黑暗荊棘。'],
       recommendedRoles: ['tank', 'support', 'assassin'],
       required: ['interrupt', 'mitigate', 'heal'],
-      tips: [
-        '看到「聖光詠唱」(可打斷)讀條,務必立刻打斷,不然全隊會重傷!',
-        '她變身之後,打法會完全不同,先看清楚發生了什麼再應對。',
-        '別在前半場把資源全部用光。',
-      ],
     },
     abilities: [
       {
-        id: 'holy-chant', name: '聖光詠唱', hint: '墮落天使正在詠唱!快用打斷技能阻止',
+        id: 'holy-chant',
         trigger: { type: 'interval', every: 18, first: 10 },
         castTime: 3, interruptible: true, target: 'allHeroes',
         responds: ['interrupt'],
@@ -496,7 +457,7 @@ const BOSS_DEFS = [
         ],
       },
       {
-        id: 'radiant-ward', name: '聖光結界', hint: '墮落天使開盾了!快用爆發打破護盾',
+        id: 'radiant-ward',
         trigger: { type: 'interval', every: 22, first: 14 },
         castTime: 0, interruptible: false, target: 'self',
         responds: ['burst'],
@@ -506,7 +467,7 @@ const BOSS_DEFS = [
         }],
       },
       {
-        id: 'dark-ambush', name: '暗黑突襲', hint: '暗黑之翼撲向後排!開護盾或補血',
+        id: 'dark-ambush',
         phase: 2,
         trigger: { type: 'interval', every: 14, first: 8 },
         castTime: 3, interruptible: false, target: 'lowestHpBack',
@@ -516,32 +477,25 @@ const BOSS_DEFS = [
     minions: {},
     star3: {
       type: 'allAbilityUsesCountered', abilityId: 'dark-ambush', outcome: 'mitigatedOrHealed',
-      label: '每次暗黑突襲都用護盾、減傷或補血接住',
     },
     rewards: { xp: 1800, skillPoints: 3, unlockHero: 'seraph-healer', liftsLevelCap: true },
   },
   {
-    id: 'coral-crab', name: '珊瑚巨蟹', stage: '6-1', chapter: 6, chapterBoss: false, recommendedLevel: 26,
+    id: 'coral-crab', stage: '6-1', chapter: 6, chapterBoss: false, recommendedLevel: 26,
     base: { hp: 64000, atk: 365, attackInterval: 2.4, mitigation: { physical: 0.35, magic: 0.05 }, damageType: 'physical' },
     info: {
-      traits: ['珊瑚巨蟹會用巨鉗重壓站在最前面的英雄。', '牠還會從珊瑚叢裡突刺血量最低的後排英雄。'],
       recommendedRoles: ['tank', 'support', 'mage'],
       required: ['mitigate', 'heal'],
-      tips: [
-        '看到「巨鉗重壓」(不可打斷)讀條,讓坦克準備扛住!',
-        '「珊瑚突刺」會找最虛弱的後排英雄,記得照顧他。',
-        '巨蟹的殼很硬,魔法比較打得動。',
-      ],
     },
     abilities: [
       {
-        id: 'claw-crush', name: '巨鉗重壓', hint: '巨鉗夾向前排!讓坦克準備扛住',
+        id: 'claw-crush',
         trigger: { type: 'interval', every: 15, first: 12 },
         castTime: 3, interruptible: false, target: 'currentTarget',
         responds: ['mitigate'], effects: [{ type: 'damage', power: 6.6 }],
       },
       {
-        id: 'coral-ambush', name: '珊瑚突刺', hint: '珊瑚刺向最脆弱的後排!',
+        id: 'coral-ambush',
         trigger: { type: 'interval', every: 16, first: 8 },
         castTime: 3, interruptible: false, target: 'lowestHpBack',
         responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 1.9 }],
@@ -550,74 +504,58 @@ const BOSS_DEFS = [
     minions: {},
     star3: {
       type: 'allAbilityUsesCountered', abilityId: 'claw-crush', outcome: 'mitigated',
-      label: '每一次巨鉗重壓都用護盾或減傷擋住',
     },
     rewards: { xp: 2000, skillPoints: 2, unlockCombos: ['holy-bulwark', 'aurora-veil'] },
   },
   {
-    id: 'abyss-siren', name: '深海女妖', stage: '6-2', chapter: 6, chapterBoss: false, recommendedLevel: 27,
+    id: 'abyss-siren', stage: '6-2', chapter: 6, chapterBoss: false, recommendedLevel: 27,
     base: { hp: 70000, atk: 500, attackInterval: 1.5, mitigation: { physical: 0.1, magic: 0.25 }, damageType: 'magic' },
     info: {
-      traits: ['深海女妖會用泡泡牢籠關住攻擊最強、又不會解除狀態的英雄。', '血量變少時,她會召來成群的小魚。'],
       recommendedRoles: ['support', 'mage', 'fighter'],
       required: ['cleanse', 'aoe'],
-      tips: [
-        '被「泡泡牢籠」關住的英雄不能行動,要想辦法救他出來。',
-        '小魚群一出現就要快點清掉,不然會越咬越痛。',
-        '會解除壞狀態的英雄不會被關進泡泡。',
-      ],
     },
     abilities: [
       {
-        id: 'bubble-cage', name: '泡泡牢籠', hint: '泡泡要關人了!準備用解除狀態救他',
+        id: 'bubble-cage',
         trigger: { type: 'interval', every: 17, first: 11 },
         castTime: 2.5, interruptible: false, target: 'topAtkNonCleanser',
         responds: ['cleanse'],
         effects: [status('seal', 0, 8, { cleansable: true })],
       },
       {
-        id: 'call-piranhas', name: '召喚小魚群', hint: '小魚群游過來了!用範圍技能清場',
+        id: 'call-piranhas',
         trigger: { type: 'hpBelow', thresholds: [0.7, 0.35] },
         castTime: 0, interruptible: false, target: 'self',
         responds: ['aoe'], effects: [{ type: 'summon', unitId: 'piranha-swarm', count: 3 }],
       },
     ],
     minions: {
-      'piranha-swarm': { name: '小魚群', hp: 950, atk: 125, attackInterval: 1.8, damageType: 'physical' },
+      'piranha-swarm': { hp: 950, atk: 125, attackInterval: 1.8, damageType: 'physical' },
     },
-    star3: { type: 'noStatusExpired', kind: 'seal', label: '每次泡泡牢籠都用解除狀態救出隊友' },
+    star3: { type: 'noStatusExpired', kind: 'seal' },
     rewards: { xp: 2150, skillPoints: 2, unlockCombos: ['song-of-life', 'seraph-guard'] },
   },
   {
-    id: 'abyss-leviathan', name: '深海巨獸', stage: '6-3', chapter: 6, chapterBoss: true, recommendedLevel: 29,
+    id: 'abyss-leviathan', stage: '6-3', chapter: 6, chapterBoss: true, recommendedLevel: 29,
     phases: [1, 0.4, 0.15],
     base: { hp: 80000, atk: 330, attackInterval: 2.4, mitigation: { physical: 0.15, magic: 0.15 }, damageType: 'physical' },
     // 階段 3 只有最終巨浪(與低吟):最終巨浪之後不再有一般巨浪
     phaseStats: { 2: { atkMult: 1, attackInterval: 2.4, abilities: { 'tidal-wave': { every: 22 } } } },
-    phaseHints: { 2: '深海巨獸暴怒了!巨浪會來得更快!' },
+    phaseHints: { 2: '' }, // text comes from the catalog (boss.<id>.phaseHint.<phase>)
     info: {
-      traits: [
-        '深海遺跡的終極魔王,會低聲吟唱深淵咒文震傷全隊。', '牠會掀起擋不住的巨浪,打中全隊。',
-        '血量變少時牠會暴怒,最後還會掀起一道最終巨浪。',
-      ],
       recommendedRoles: ['tank', 'support', 'assassin'],
       required: ['interrupt', 'mitigate'],
-      tips: [
-        '看到「深淵低吟」(可打斷)讀條,記得打斷牠!',
-        '巨浪來之前,先想想全隊要怎麼一起撐過去。',
-        '把最重要的大招留給最危險的時刻。',
-      ],
     },
     abilities: [
       {
-        id: 'final-wave', name: '最終巨浪', hint: '最終巨浪要來了!全隊一定要撐住!', nuke: true,
+        id: 'final-wave', nuke: true,
         phase: 3,
         trigger: { type: 'hpBelow', thresholds: [0.15] },
         castTime: 5, interruptible: false, target: 'allHeroes',
         responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 3.3 }],
       },
       {
-        id: 'abyss-chant', name: '深淵低吟', hint: '深海巨獸正在低吟!快用打斷技能阻止',
+        id: 'abyss-chant',
         phase: [1, 2, 3],
         trigger: { type: 'interval', every: 18, first: 8 },
         castTime: 3, interruptible: true, target: 'allHeroes',
@@ -625,7 +563,7 @@ const BOSS_DEFS = [
         effects: [{ type: 'damage', power: 2.2, damageType: 'magic' }],
       },
       {
-        id: 'tidal-wave', name: '巨浪', hint: '巨浪要來了!全隊準備!', nuke: true,
+        id: 'tidal-wave', nuke: true,
         phase: [1, 2],
         trigger: { type: 'interval', every: 24, first: 15 },
         castTime: 3, interruptible: false, target: 'allHeroes',
@@ -635,7 +573,6 @@ const BOSS_DEFS = [
     minions: {},
     star3: {
       type: 'allAbilityUsesCountered', abilityId: 'tidal-wave', alsoAbilityIds: ['final-wave'], outcome: 'mitigated',
-      label: '每一波巨浪(包括最終巨浪)都讓全隊防守住',
     },
     rewards: { xp: 2600, skillPoints: 3, unlockHero: 'tide-warden', liftsLevelCap: true },
   },

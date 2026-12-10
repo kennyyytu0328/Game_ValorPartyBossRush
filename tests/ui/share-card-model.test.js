@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import { buildBattleReport } from '../../src/engine/result.js';
 import {
@@ -68,7 +68,11 @@ describe('buildShareCardModel', () => {
 });
 
 describe('share text and file name', () => {
-  const model = buildShareCardModel({ boss: BOSS, result: winResult(), stars: ALL_STARS, coopMode: null });
+  let model;
+  // Built per test: the boss name is read from the catalog, so it must follow the language set by the setup file.
+  beforeEach(() => {
+    model = buildShareCardModel({ boss: BOSS, result: winResult(), stars: ALL_STARS, coopMode: null });
+  });
 
   it('says the time, boss and stars', () => {
     expect(shareText(model)).toBe('我在《勇氣小隊:魔王討伐》用 2:41 打倒了深海巨獸 ★★★!你能更快嗎?');

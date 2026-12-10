@@ -8,6 +8,10 @@ export function hydrateBossText(boss) {
   attachText(boss, prefix, ['name']);
   attachText(boss.info, prefix, ['traits', 'tips']);
   attachKey(boss.star3, 'label', `${prefix}.star3`);
+  if (boss.phaseHints) {
+    boss.phaseHints = { ...boss.phaseHints };
+    for (const phase of Object.keys(boss.phaseHints)) attachKey(boss.phaseHints, phase, `${prefix}.phaseHint.${phase}`);
+  }
   for (const ability of boss.abilities) {
     attachText(ability, `${prefix}.ability.${ability.id}`, ['name', 'hint']);
   }

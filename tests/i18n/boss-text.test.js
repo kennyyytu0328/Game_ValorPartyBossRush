@@ -3,7 +3,7 @@ import { BOSSES } from '../../src/data/bosses.js';
 import { ENEMY_ART } from '../../src/data/art/enemies.js';
 import { setLang } from '../../src/i18n/index.js';
 
-const CH = [1, 2, 3];
+const CH = [1, 2, 3, 4, 5, 6];
 const CJK = /[一-鿿]/;
 const bosses = BOSSES.filter((b) => CH.includes(b.chapter));
 
@@ -16,10 +16,10 @@ const texts = (b) => [
   ...Object.values(b.minions).map((m) => m.name),
 ];
 
-describe('boss text (chapters 1-3)', () => {
+describe('boss text (chapters 1-6)', () => {
   it('has English text with no CJK for every boss, ability, minion and star', () => {
     setLang('en');
-    expect(bosses).toHaveLength(9);
+    expect(bosses).toHaveLength(18);
     for (const b of bosses) {
       for (const text of texts(b)) {
         expect(text, b.id).toBeTypeOf('string');
@@ -60,6 +60,15 @@ describe('boss text (chapters 1-3)', () => {
     expect(golem.info.tips).not.toEqual(enTips);
     setLang('en');
     expect(golem.name).toBe(en);
+  });
+
+  it('localizes phase hints at read time', () => {
+    const angel = BOSSES.find((b) => b.id === 'fallen-angel');
+    setLang('en');
+    expect(angel.phaseHints[2]).toMatch(/^The Fallen Angel has transformed/);
+    expect(angel.phaseHints[2]).not.toMatch(CJK);
+    setLang('zh-Hant');
+    expect(angel.phaseHints[2]).toBe('墮落天使變身了!她長出黑暗荊棘,打她的英雄都會被刺傷!');
   });
 
   it('returns a fresh tips array each read', () => {
