@@ -129,14 +129,17 @@ function reflectRatio(source, target) {
   return status + (target.thorns ?? 0);
 }
 
-// 英雄打到帶 reflect / thorns 的目標時,自己吃 dealt × 比例 的反彈傷害。
+// 英雄打到帶 reflect / thorns 的目標時,自己吃 dealt × 比例 的反彈傷害;
+// 敵人打到帶 reflect 的英雄時,敵人吃 dealt × 比例,算在該英雄頭上。
 // 反彈走 source 為空的結算,所以不會再被反彈,也不會觸發吸血
 function reflectedDamage(work, { source, target, dealt, damageType }) {
-  if (source?.kind !== 'hero' || dealt <= 0) return [];
-  const ratio = reflectRatio(source, target);
-  if (ratio <= 0) return [];
+  if (!source || dealt <= 0) return [];
+  const heroAttacker = source.kind === 'hero';
+  const ratio = heroAttacker ? reflectRatio(source, target) : statusValue(target, 'reflect');
+  if (ratio <= 0 || (!heroAttacker && target.side !== 'hero')) return [];
   return dealDamage(work, {
     target: source, atk: dealt * ratio, power: 1, damageType, cause: 'attack',
+    sourceIdOverride: heroAttacker ? null : target.id,
   }).events;
 }
 

@@ -46,6 +46,21 @@ describe('免疫與反傷', () => {
     expect(state.heroes[0].hp).toBe(1000 - 50);
     expect(state.heroes[1].hp).toBe(1000);
   });
+  it('英雄身上的 reflect 把魔王打來的傷害反彈回去,並算在該英雄的傷害上', () => {
+    const tank = hero('t', { target: 'self', effects: [{ type: 'status', kind: 'reflect', value: 0.3, duration: 20 }] }, { role: 'tank' });
+    const b = boss([], { base: { attackInterval: 2 } });
+    const { state } = run(battle({ heroes: [tank], boss: b }), 7, { 1.2: [cast('t')] });
+    const taken = 1000 - state.heroes[0].hp;
+    expect(taken).toBeGreaterThan(0);
+    expect(state.enemies[0].hp).toBe(10000 - taken * 0.3);
+    expect(state.log.heroStats.t.damage).toBe(taken * 0.3);
+  });
+  it('沒有 reflect 的英雄被打時不反彈', () => {
+    const b = boss([], { base: { attackInterval: 2 } });
+    const { state } = run(battle({ heroes: [hero('t', {}, { role: 'tank' })], boss: b }), 7);
+    expect(state.heroes[0].hp).toBeLessThan(1000);
+    expect(state.enemies[0].hp).toBe(10000);
+  });
 });
 
 describe('階段', () => {
