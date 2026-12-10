@@ -88,7 +88,7 @@ To host your own fork:
 1. In your repo go to Settings → Pages → Source, choose "Deploy from a branch", set Branch to `main` and the folder to `/ (root)`, then press Save.
 2. After a minute or two the game will be live on GitHub Pages.
 
-No build step is needed for deployment. Every asset uses a relative path, and vendor libraries (`three-slim.js`, `peerjs.js`) are pre-bundled as standalone ES modules.
+No build step is needed for deployment. Every asset uses a relative path, and vendor libraries (`three-slim.js`, `peerjs.js`, `qrcode-generator.js`) are pre-bundled as standalone ES modules.
 
 Note: once the game is published on GitHub Pages, anyone who knows the URL can open it. The project contains no personal data and no keys or passwords.
 
@@ -137,7 +137,7 @@ tools/            dev server, vendor bundlers, single-file bundler, balance simu
 docs/superpowers/ design documents and implementation plans (in Chinese)
 ```
 
-Development dependencies are Vitest (tests), esbuild (vendor & single-file bundling), Three.js (pre-bundled into `src/ui/3d/vendor/three-slim.js`), and PeerJS (pre-bundled into `src/net/vendor/peerjs.js`).
+Development dependencies are Vitest (tests), esbuild (vendor & single-file bundling), Three.js (pre-bundled into `src/ui/3d/vendor/three-slim.js`), PeerJS (pre-bundled into `src/net/vendor/peerjs.js`), qrcode-generator (pre-bundled into `src/ui/share/vendor/qrcode-generator.js` for the share card's QR code), and jsQR (tests only: decodes the QR code back to check it scans).
 
 ## License
 
