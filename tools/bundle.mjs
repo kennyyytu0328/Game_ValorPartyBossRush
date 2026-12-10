@@ -44,6 +44,21 @@ async function readStyles(rootDir) {
   return escapeStyle(parts.join('\n'));
 }
 
+// CSS 的 ../assets/x 與 JS 的 assets/x 在單檔裡都會指錯位置(itch.io 也沒有 assets 資料夾),
+// 所以把圖片換成 data URI,讓單檔真正自給自足。
+const ASSET_REF = /(?:\.\.\/)?assets\/([\w.-]+\.(webp|png|jpe?g))/gi;
+const MIME = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
+
+export async function inlineAssets(text, rootDir) {
+  const names = [...new Set([...text.matchAll(ASSET_REF)].map((m) => m[1]))];
+  const uris = new Map(await Promise.all(names.map(async (name) => {
+    const bytes = await readFile(join(rootDir, 'assets', name));
+    const mime = MIME[name.split('.').pop().toLowerCase()];
+    return [name, `data:${mime};base64,${bytes.toString('base64')}`];
+  })));
+  return text.replace(ASSET_REF, (_, name) => uris.get(name));
+}
+
 export async function buildSingleFile({ rootDir, outFile }) {
   const root = resolve(rootDir);
   const [source, css, js] = await Promise.all([
@@ -53,9 +68,9 @@ export async function buildSingleFile({ rootDir, outFile }) {
   ]);
   const stripped = STRIPPED.reduce((text, re) => text.replace(re, ''), source);
   // 用函式取代,避免內容裡的 $ 被當成取代樣式
-  const html = stripped
+  const html = await inlineAssets(stripped
     .replace('</head>', () => `<style>${css}</style>\n</head>`)
-    .replace('</body>', () => `<script>${js}</script>\n</body>`);
+    .replace('</body>', () => `<script>${js}</script>\n</body>`), root);
   await mkdir(dirname(resolve(outFile)), { recursive: true });
   await writeFile(outFile, html, 'utf8');
   return { bytes: Buffer.byteLength(html, 'utf8') };

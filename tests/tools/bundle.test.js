@@ -39,4 +39,10 @@ describe('單檔打包', () => {
     expect(STYLESHEETS.at(-1)).toBe('styles/phone.css');
   });
   it('單檔內含特效樣式', () => { expect(html).toContain('shake-heavy'); });
+  it('圖片內嵌為 data URI,不留相對路徑', () => {
+    expect(html).not.toMatch(/(\.\.\/)?assets\/[\w.-]+\.(webp|png|jpe?g)/i);
+    expect(html).toContain('url("data:image/webp;base64,');
+    const script = html.slice(html.indexOf('<script>'));
+    expect(script).toMatch(/["'`]data:image\/webp;base64,[A-Za-z0-9+/=]+["'`]/);
+  });
 });
