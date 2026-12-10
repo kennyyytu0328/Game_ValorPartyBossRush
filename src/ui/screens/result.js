@@ -9,6 +9,7 @@ import { assistsOffered } from '../../game/progression.js';
 import { clear, h } from '../dom.js';
 import { formationSection } from '../formation-view.js';
 import { portrait } from '../portrait.js';
+import { createShareButton } from '../share/share-button.js';
 import { comboUnlockLines, formationUnlockLines, star3Breakdown } from '../view-models.js';
 
 const STAR_SLOTS = [0, 1, 2];
@@ -296,6 +297,43 @@ export function startResultMusic(music, valid, params) {
   else music.enterMenu();
 }
 
+function coopButtons(app, coopMode) {
+  const backToLobby = () => {
+    if (coopMode === 'host') app.coop.hostReturnToLobby();
+    app.navigate('coop');
+  };
+  const leaveRoom = () => {
+    app.coop.leave();
+    app.navigate(app.state.slot !== null ? 'map' : 'menu');
+  };
+  const buttons = [
+    h('button', { class: 'btn', text: '離開房間', onClick: leaveRoom }),
+    h('button', { class: 'btn btn-primary', text: '👥 回到組隊房間', onClick: backToLobby }),
+  ];
+  const unsub = coopMode === 'guest' && app.coop
+    ? app.coop.subscribe((ev) => {
+      if (ev.type === 'returnToLobby') app.navigate('coop');
+      else if (ev.type === 'disconnected') {
+        app.toast(ev.text);
+        app.navigate('coop');
+      }
+    })
+    : null;
+  return { buttons, unsub };
+}
+
+function actionButtons(app, boss, coopMode, won) {
+  if (coopMode) return coopButtons(app, coopMode);
+  const toParty = () => app.navigate('party', { bossId: boss.id });
+  return {
+    buttons: [
+      h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') }),
+      h('button', { class: 'btn btn-primary', text: won ? '再打一次' : '再試一次', onClick: toParty }),
+    ],
+    unsub: null,
+  };
+}
+
 export function render(app, params) {
   const boss = BOSS_BY_ID[params?.bossId];
   const coopMode = params?.coopMode ?? null;
@@ -306,46 +344,22 @@ export function render(app, params) {
   }
   const won = params.result.outcome === 'win';
   const { save } = app.state;
-  let buttons;
-  let unsub = null;
-
-  if (coopMode) {
-    const backToLobby = () => {
-      if (coopMode === 'host') app.coop.hostReturnToLobby();
-      app.navigate('coop');
-    };
-    const leaveRoom = () => {
-      app.coop.leave();
-      app.navigate(app.state.slot !== null ? 'map' : 'menu');
-    };
-    buttons = [
-      h('button', { class: 'btn', text: '離開房間', onClick: leaveRoom }),
-      h('button', { class: 'btn btn-primary', text: '👥 回到組隊房間', onClick: backToLobby }),
-    ];
-    if (coopMode === 'guest' && app.coop) {
-      unsub = app.coop.subscribe((ev) => {
-        if (ev.type === 'returnToLobby') app.navigate('coop');
-        else if (ev.type === 'disconnected') {
-          app.toast(ev.text);
-          app.navigate('coop');
-        }
-      });
-    }
-  } else {
-    const toParty = () => app.navigate('party', { bossId: boss.id });
-    buttons = [
-      h('button', { class: 'btn', text: '回地圖', onClick: () => app.navigate('map') }),
-      h('button', { class: 'btn btn-primary', text: won ? '再打一次' : '再試一次', onClick: toParty }),
-    ];
-  }
+  const { buttons, unsub } = actionButtons(app, boss, coopMode, won);
+  const share = won ? createShareButton(app, { boss, result: params.result, stars: params.stars, coopMode }) : null;
 
   const reportPanel = buildCombatReport(app, params.result, coopMode);
   const summaryCard = h('div', { class: 'result-card' },
     h('p', { class: 'result-boss', text: `${boss.stage} ${boss.name}` }),
     ...(won ? winBody(params, boss, save) : loseBody(params, save)),
-    h('div', { class: 'result-actions' }, ...(won || coopMode ? buttons : [...buttons].reverse())));
+    h('div', { class: 'result-actions' }, share?.el, ...(won || coopMode ? buttons : [...buttons].reverse())));
 
   const el = h('section', { class: `screen result${reportPanel ? ' has-report' : ''}`, attrs: { 'data-chapter': boss.chapter } },
     h('div', { class: 'result-layout' }, summaryCard, reportPanel));
-  return { el, dispose: () => unsub?.() };
+  return {
+    el,
+    dispose: () => {
+      unsub?.();
+      share?.dispose();
+    },
+  };
 }
