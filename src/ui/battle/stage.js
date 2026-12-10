@@ -20,6 +20,11 @@ const VIGNETTE_BASE = 0.25;
 const VIGNETTE_RANGE = 0.6;
 const OPACITY_STEPS = 100;
 const PHASE_BANNER_MS = 3200;
+// The transform (5-3) and the rage (6-3) land with a heavy shake and a roar.
+const PHASE_SHAKE = 'heavy';
+const PHASE_SOUND = 'bossRoar';
+// Screen-shake pixels to 3D camera shake units.
+const SCENE_SHAKE_PER_PX = 0.032;
 
 const zoneOf = (viewEl, name) => viewEl.querySelector(`[data-fx="${name}"]`);
 
@@ -113,7 +118,7 @@ export function createStage({ viewEl, audio, loop, strong, scene3d = null, now =
     if (plan.shake !== 'none') {
       startShake(plan.shake);
       const def = SHAKES[plan.shake];
-      if (def) scene3d?.shake(def.px * 0.032, def.ms);
+      if (def) scene3d?.shake(def.px * SCENE_SHAKE_PER_PX, def.ms);
     }
     if (plan.holdMs > 0) loop.hold(plan.holdMs);
     if (plan.flash) flashNode(zoneOf(viewEl, 'arena'), h('div', { class: 'fx-flash-red' }), FLASH_MS);
@@ -146,6 +151,9 @@ export function createStage({ viewEl, audio, loop, strong, scene3d = null, now =
   // The boss transformed: change the 3D scene's look and show its hint. Not tied to formations or pause.
   function announcePhase(cue) {
     scene3d?.setPhase(cue.phase);
+    startShake(PHASE_SHAKE);
+    scene3d?.shake?.(SHAKES[PHASE_SHAKE].px * SCENE_SHAKE_PER_PX, SHAKES[PHASE_SHAKE].ms);
+    audio.play(PHASE_SOUND, { rate: 1, jitter: 0 });
     if (!cue.hint) return;
     const banner = h('div', { class: 'phase-banner', attrs: { role: 'status' } }, h('span', { class: 'phase-banner-text', text: cue.hint }));
     flashNode(zoneOf(viewEl, 'arena'), banner, PHASE_BANNER_MS);

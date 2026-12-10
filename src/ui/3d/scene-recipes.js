@@ -340,6 +340,12 @@ export const SCENE_RECIPES = Object.freeze({
     particleColor: 0xa8e8ff,
     liquidColor: 0x1a6aa0,
     ringColor: 0xff8a7a,
+    // Rage (phase 2): the trench turns red — a coral-red key, darker fill and a hot rim.
+    phase2: {
+      key: { color: 0xff7a5a, intensity: 1.7 },
+      fill: { sky: 0x8a3050, ground: 0x2a0e18, intensity: 1.6 },
+      rim: { color: 0xff4a3a, intensity: 1.6 },
+    },
   }),
   // Title, roster, party stage and turntable backdrop: arcane indigo with teal and amber glints, a nebula and stars.
   hub: freezeRecipe({

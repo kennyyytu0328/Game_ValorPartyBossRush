@@ -37,12 +37,21 @@ describe('phase lighting overrides', () => {
     expect(lights.sun.color.getHex()).toBe(keyColor);
   });
 
-  it('only the fallen angel recipe has a phase2 override, and every phase key is frozen', () => {
+  it('only the two-phase bosses (fallen angel, abyss leviathan) have a phase2 override, and every phase key is frozen', () => {
     const withPhase = Object.entries(SCENE_RECIPES).filter(([, r]) => Object.keys(r).some((k) => /^phase\d+$/.test(k)));
-    expect(withPhase.map(([id]) => id)).toEqual(['fallen-angel']);
-    const phase2 = SCENE_RECIPES['fallen-angel'].phase2;
-    expect(Object.isFrozen(phase2)).toBe(true);
-    Object.values(phase2).forEach((part) => expect(Object.isFrozen(part)).toBe(true));
+    expect(withPhase.map(([id]) => id)).toEqual(['fallen-angel', 'abyss-leviathan']);
+    for (const [, recipe] of withPhase) {
+      expect(Object.isFrozen(recipe.phase2)).toBe(true);
+      Object.values(recipe.phase2).forEach((part) => expect(Object.isFrozen(part)).toBe(true));
+    }
+  });
+
+  it('the leviathan rage turns the trench red: the key light shifts toward the coral-red accent', () => {
+    const { phase2, key } = SCENE_RECIPES['abyss-leviathan'];
+    const red = (c) => (c >> 16) & 0xff;
+    const blue = (c) => c & 0xff;
+    expect(red(phase2.key.color)).toBeGreaterThan(blue(phase2.key.color));
+    expect(red(key.color)).toBeLessThan(blue(key.color));
   });
 });
 
@@ -52,9 +61,12 @@ describe('stage phase cue', () => {
 
   function makeStage(scene3d) {
     const arena = document.createElement('div');
+    const classes = new Set();
+    arena.classList = { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) };
     const viewEl = { classList: { add() {} }, querySelector: (sel) => (sel.includes('arena') ? arena : null) };
-    const stage = createStage({ viewEl, audio: { play() {}, stopAll() {} }, loop: { isPaused: () => true, hold() {} }, strong: true, scene3d });
-    return { stage, arena };
+    const audio = { play: vi.fn(), stopAll() {} };
+    const stage = createStage({ viewEl, audio, loop: { isPaused: () => true, hold() {} }, strong: true, scene3d });
+    return { stage, arena, audio };
   }
   const state = { boss: { def: { abilities: [] } } };
 
@@ -64,6 +76,16 @@ describe('stage phase cue', () => {
     stage.present([{ kind: 'phase', phase: 2, hint: '魔王變強了' }], state);
     expect(scene3d.setPhase).toHaveBeenCalledWith(2);
     expect(arena.textContent).toContain('魔王變強了');
+    stage.dispose();
+  });
+
+  it('the transform shakes the arena and the 3D camera and plays a roar', () => {
+    const scene3d = { setPhase: vi.fn(), setThreat() {}, shake: vi.fn() };
+    const { stage, arena, audio } = makeStage(scene3d);
+    stage.present([{ kind: 'phase', phase: 2, hint: '深海巨獸暴怒了!' }], state);
+    expect(arena.classList.contains('shake-heavy')).toBe(true);
+    expect(scene3d.shake).toHaveBeenCalled();
+    expect(audio.play).toHaveBeenCalledWith('bossRoar', expect.anything());
     stage.dispose();
   });
 

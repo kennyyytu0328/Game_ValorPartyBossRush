@@ -108,6 +108,12 @@ describe('戰鬥畫面的音樂', () => {
     syncBattleMusic(music, { paused: false, ended: false, state: boss(80) });
     expect(music.setIntense.mock.calls).toEqual([[true], [true], [false]]);
   });
+  it('魔王變身或暴怒(第二階段以後)整段都維持緊張', () => {
+    const music = fakeMusic();
+    const raged = { enemies: [{ hp: 90, maxHp: 100 }], boss: { cast: null, phase: 2 } };
+    syncBattleMusic(music, { paused: false, ended: false, state: raged });
+    expect(music.setIntense.mock.calls).toEqual([[true]]);
+  });
 });
 
 describe('標題畫面套用最近存檔的音量', () => {

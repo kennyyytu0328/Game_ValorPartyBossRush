@@ -311,11 +311,13 @@ function presentStage(ctx, state, events) {
 
 const INTENSE_HP_RATIO = 0.35;
 
-// 戰鬥音樂跟著畫面狀態:暫停或結束時停,魔王血少或施法時變緊張
+// 戰鬥音樂跟著畫面狀態:暫停或結束時停,魔王血少、施法或變身(暴怒)後變緊張
 export function syncBattleMusic(music, { paused, ended, state }) {
   music.setPaused(paused || ended);
   const bossUnit = state.enemies[0];
-  if (bossUnit) music.setIntense(bossUnit.hp / bossUnit.maxHp < INTENSE_HP_RATIO || Boolean(state.boss.cast));
+  if (!bossUnit) return;
+  const transformed = (state.boss.phase ?? 1) >= 2;
+  music.setIntense(transformed || bossUnit.hp / bossUnit.maxHp < INTENSE_HP_RATIO || Boolean(state.boss.cast));
 }
 
 function makeHandlers(ctx) {
