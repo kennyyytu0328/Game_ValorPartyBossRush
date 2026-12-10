@@ -576,16 +576,6 @@ export const CHAPTER_LOOK = {
   },
 };
 
-// The title screen's scenery, on the hub recipe: pillars of lilac stone, crystals and floating lanterns round the dais.
-export const TITLE_LOOK = {
-  props: [
-    { kind: 'rocks', spots: [[-9.5, -5.5, 1.5], [9.5, -5.5, 1.5], [-11, 1.5, 1.2], [11, 1.5, 1.2]], color: 'dominant', texture: 'stone' },
-    { kind: 'ruins', spots: [[0, -11.6, 1.4, 0, 'arch'], [-6.8, -8.2, 1.1, 0.3, 'pillar'], [6.8, -8.2, 1.1, -0.3, 'pillar']] },
-    { kind: 'crystals', spots: [[-12.4, -3.4, 1.2], [12.4, -3.4, 1.2], [-8.4, 5.4, 1.0], [8.4, 5.4, 1.0]] },
-    { kind: 'lanterns', spots: [[-6.8, -1.8], [6.8, -1.8], [-6.2, 3.2], [6.2, 3.2]], color: 'secondaryA' },
-  ],
-};
-
 function lookup(table, kind, id) {
   const record = table[id];
   if (!record) throw new Error(`missing appearance: ${kind} ${id}`);

@@ -6,4 +6,3 @@ export { BOSS_THEME } from './showcase/common.js';
 export { createMapShowcase } from './showcase/map.js';
 export { createPartyShowcase } from './showcase/party.js';
 export { createTurntableShowcase } from './showcase/turntable.js';
-export { createTitleShowcase } from './showcase/title.js';

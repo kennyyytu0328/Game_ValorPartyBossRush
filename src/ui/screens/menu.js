@@ -6,7 +6,6 @@ import { shouldRemindBackup } from '../../save/code.js';
 import { SLOT_COUNT } from '../../save/storage.js';
 import { findLatestSave as findLatest, slotSummary } from '../app.js';
 import { clear, h } from '../dom.js';
-import { createTitleShowcase } from '../3d/showcase.js';
 
 const TITLE = '勇氣小隊：魔王討伐';
 const SUBTITLE = '3D 奇幻組隊・魔王討伐冒險';
@@ -77,7 +76,7 @@ export function render(app, params = {}) {
   let howtoOpen = false;
   const latest = findLatestSave(app);
 
-  const stageBg = h('div', { class: 'home-3d-bg' });
+  const stageBg = h('div', { class: 'home-art-bg', attrs: { 'aria-hidden': 'true' } });
   const content = h('div', { class: 'home-content' });
   const modalHost = h('div', { class: 'home-modal-host' });
 
@@ -129,6 +128,5 @@ export function render(app, params = {}) {
   drawModal();
 
   const el = h('section', { class: 'screen menu home-screen' }, stageBg, content, modalHost);
-  const showcase = createTitleShowcase({ container: stageBg });
-  return { el, dispose: () => showcase.dispose() };
+  return { el, dispose() {} };
 }

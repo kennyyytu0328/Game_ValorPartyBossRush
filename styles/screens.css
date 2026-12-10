@@ -33,13 +33,18 @@
   flex-direction: column;
 }
 
-.home-3d-bg {
+.home-art-bg {
   position: absolute;
   inset: 0;
   z-index: 0;
+  background: var(--color-bg) url("../assets/title-bg.webp") center 78% / cover no-repeat;
 }
 
-.home-3d-bg::after {
+@media (max-width: 1100px) {
+  .home-art-bg { background-image: url("../assets/title-bg-small.webp"); }
+}
+
+.home-art-bg::after {
   content: "";
   position: absolute;
   inset: 0;

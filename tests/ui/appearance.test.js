@@ -4,7 +4,7 @@ import { HEROES } from '../../src/data/heroes.js';
 import { CHAPTER_BY_ID, playableChapters } from '../../src/data/chapters.js';
 import { HUB_SCENE, chapterScene } from '../../src/ui/3d/palette.js';
 import {
-  BOSS_LOOK, MINION_LOOK, CHAPTER_LOOK, TITLE_LOOK, PROP_KEEP_OUT, bossLook, minionLook, chapterLook,
+  BOSS_LOOK, MINION_LOOK, CHAPTER_LOOK, PROP_KEEP_OUT, bossLook, minionLook, chapterLook,
 } from '../../src/ui/3d/appearance.js';
 import { SCENE_RECIPES, ROLE_NAMES } from '../../src/ui/3d/scene-recipes.js';
 import { ENEMY_BUILDERS } from '../../src/ui/3d/models.js';
@@ -148,10 +148,6 @@ describe('chapter maps', () => {
     expect(CHAPTER_LOOK[3].map.skyMotif).toBe('aurora');
   });
 
-  it('the title scenery uses known prop kinds', () => {
-    expect(TITLE_LOOK.props.length).toBeGreaterThanOrEqual(3);
-    for (const { kind } of TITLE_LOOK.props) expect(typeof PROP_BUILDERS[kind], kind).toBe('function');
-  });
 });
 
 describe('arena prop placement', () => {

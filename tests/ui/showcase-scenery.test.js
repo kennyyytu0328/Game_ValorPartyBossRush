@@ -3,11 +3,10 @@ import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 import { Scene } from '../../src/ui/3d/vendor/three-slim.js';
 import { BOSSES } from '../../src/data/bosses.js';
 import { HEROES } from '../../src/data/heroes.js';
-import { CHAPTER_LOOK, TITLE_LOOK, bossLook } from '../../src/ui/3d/appearance.js';
+import { CHAPTER_LOOK, bossLook } from '../../src/ui/3d/appearance.js';
 import { sceneRecipe } from '../../src/ui/3d/scene-recipes.js';
 import { applySky } from '../../src/ui/3d/sky.js';
 import { addScenery, propsOutside } from '../../src/ui/3d/showcase/scenery.js';
-import { buildProps, stepProps } from '../../src/ui/3d/scenery-parts.js';
 import { addHubFloor, hubStageRecipe, roleRecipe } from '../../src/ui/3d/showcase/hub.js';
 import { withSkyMotif } from '../../src/ui/3d/showcase/common.js';
 import { makePedestal, pedestalDepth } from '../../src/ui/3d/showcase/pedestal.js';
@@ -50,13 +49,6 @@ describe('showcase scenery helpers', () => {
     expect(countTree(scene).meshes).toBeLessThanOrEqual(SCENERY_MESH_CAP);
   });
 
-  it('the title scenery builds and animates on the hub recipe', () => {
-    const scene = new Scene();
-    const anim = buildProps(scene, TITLE_LOOK.props, sceneRecipe('hub'));
-    expect(anim.crystals.length).toBeGreaterThan(0);
-    stepProps(anim, 1);
-    expect(addHubFloor(scene, { radius: 8, y: -0.3 }).position.y).toBe(-0.3);
-  });
 
   it.each(HEROES.map((h) => [h.id, h.role]))('hero %s gets a role-tinted hub sky', (_id, role) => {
     const recipe = roleRecipe(role);
