@@ -111,7 +111,8 @@
 }
 
 .home-title {
-  margin-bottom: 4px;
+  /* Side margins keep the full-width heading box clear of the absolutely positioned language toggle. */
+  margin: 0 var(--lang-toggle-clear) 4px;
   font-size: 46px;
 }
 

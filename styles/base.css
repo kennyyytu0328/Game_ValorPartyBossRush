@@ -1,4 +1,6 @@
 :root {
+  /* Horizontal room the absolutely positioned .lang-toggle takes, so the title heading can stay clear of it. */
+  --lang-toggle-clear: 124px;
   /* Hub palette (title, saves, heroes, settings, co-op): arcane indigo. Chapter screens override these in themes.css. */
   --color-bg: #14142e;
   --color-surface: #1f2046;
