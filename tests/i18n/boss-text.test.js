@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { BOSSES } from '../../src/data/bosses.js';
 import { ENEMY_ART } from '../../src/data/art/enemies.js';
 import { HEROES } from '../../src/data/heroes.js';
-import { setLang } from '../../src/i18n/index.js';
+import { setLang, CATALOGS } from '../../src/i18n/index.js';
 
 const CH = [1, 2, 3, 4, 5, 6];
 const CJK = /[一-鿿]/;
@@ -14,11 +14,32 @@ const texts = (b) => [
   ...b.info.traits,
   ...b.info.tips,
   b.star3.label,
+  ...Object.values(b.phaseHints ?? {}),
   ...b.abilities.flatMap((a) => [a.name, a.hint]),
   ...Object.values(b.minions).map((m) => m.name),
 ];
 
+const bossKeys = (b) => {
+  const prefix = `boss.${b.id}`;
+  return [
+    `${prefix}.name`, `${prefix}.traits`, `${prefix}.tips`, `${prefix}.star3`,
+    ...Object.keys(b.phaseHints ?? {}).map((phase) => `${prefix}.phaseHint.${phase}`),
+    ...b.abilities.flatMap((a) => [`${prefix}.ability.${a.id}.name`, `${prefix}.ability.${a.id}.hint`]),
+    ...Object.keys(b.minions).map((id) => `enemy.${id}.name`),
+  ];
+};
+
 describe('boss text (chapters 1-6)', () => {
+  it('has a catalog entry in both languages for every derived key', () => {
+    for (const b of bosses) {
+      for (const key of bossKeys(b)) {
+        for (const lang of ['en', 'zh-Hant']) {
+          expect(Object.prototype.hasOwnProperty.call(CATALOGS[lang], key), `${lang}: ${key}`).toBe(true);
+        }
+      }
+    }
+  });
+
   it('has English text with no CJK for every boss, ability, minion and star', () => {
     setLang('en');
     expect(bosses).toHaveLength(18);

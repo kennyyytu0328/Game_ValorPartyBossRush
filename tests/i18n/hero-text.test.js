@@ -7,7 +7,7 @@ import { ROLES, ROLE_LABEL, ROLE_SHORT, ROLE_DESC, RESPONSE_CLASSES, RESPONSE_LA
 import {
   CHAPTER_CATALOG, chapterTitle, playableChapters, upcomingChapterBanner, chapterClearMessage,
 } from '../../src/data/chapters.js';
-import { setLang } from '../../src/i18n/index.js';
+import { setLang, CATALOGS } from '../../src/i18n/index.js';
 
 const CJK = /[一-鿿]/;
 
@@ -21,7 +21,21 @@ const allTexts = () => [
   chapterTitle(99), upcomingChapterBanner([]), chapterClearMessage(1), chapterClearMessage(6),
 ];
 
+const heroKeys = (h) => [
+  `hero.${h.id}.name`, `hero.${h.id}.passive.name`, `hero.${h.id}.passive.desc`,
+  ...h.skills.flatMap((_, i) => [`hero.${h.id}.skill.${i}.name`, `hero.${h.id}.skill.${i}.desc`]),
+];
+const namedKeys = (kind, entries) => entries.flatMap((e) => [`${kind}.${e.id}.name`, `${kind}.${e.id}.desc`]);
+const hasKey = (lang, key) => Object.prototype.hasOwnProperty.call(CATALOGS[lang], key);
+
 describe('hero, combo, formation, role and chapter text', () => {
+  it('has a catalog entry in both languages for every derived key', () => {
+    const keys = [...HEROES.flatMap(heroKeys), ...namedKeys('combo', COMBOS), ...namedKeys('formation', FORMATIONS)];
+    for (const key of keys) {
+      for (const lang of ['en', 'zh-Hant']) expect(hasKey(lang, key), `${lang}: ${key}`).toBe(true);
+    }
+  });
+
   it('is non-empty English with no CJK under en', () => {
     setLang('en');
     expect(HEROES).toHaveLength(20);
