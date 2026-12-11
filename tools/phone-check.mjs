@@ -1,5 +1,5 @@
 // Phone layout checker: opens every screen at phone sizes and reports layout violations.
-// Usage: npm run phone-check -- [--views phone|desktop] [--screens home,map,...] [--base URL] [--dump file.json] [--compare before.json] [--shots dir]
+// Usage: npm run phone-check -- [--lang en|zh-Hant|all] [--views phone|desktop] [--screens home,map,...] [--base URL] [--dump file.json] [--compare before.json] [--shots dir]
 // Needs the dev server (npm run dev) and a local Chrome.
 import { chromium } from 'playwright';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { BOSSES } from '../src/data/bosses.js';
 import { HEROES } from '../src/data/heroes.js';
 import { playableChapters } from '../src/data/chapters.js';
-import { t } from '../src/i18n/index.js';
+import { t, setLang, LANGS } from '../src/i18n/index.js';
 import {
   PHONE_VIEWS, DESKTOP_VIEWS, SCREENS, SMALL_TEXT_SELECTORS, NAME_SELECTORS,
   TOUCH_SELECTORS, UNCOVERED_SELECTORS, OVERLAP_PAIRS, FIT_RULES, findViolations, longestNameParty, diffRects,
@@ -21,19 +21,21 @@ const BATTLE_LATE_MS = 9000;
 const COMBO_PARTY = ['glacier-paladin', 'thunder-valkyrie', 'star-mage', 'frost-queen', 'starlight-bard'];
 const PHONE_DPR = 2.625;
 // Worst-case floating battle text, written into the HUD right before measuring (the render loop owns it otherwise).
-// English is the default language and the widest, so the fixtures come from the English catalog: the longest
-// boss cast hint, the longest ability name, and the coach prompt for the longest hero + skill pair.
-const longest = (items) => [...items].sort((a, b) => b.length - a.length)[0];
-const abilities = BOSSES.flatMap((b) => b.abilities);
-const heroSkillPairs = HEROES.flatMap((h) => h.skills.map((s) => ({ hero: h.name, skill: s.name })));
-const FORCED_PROMPTS = {
-  castName: longest(abilities.map((a) => a.name)),
-  castBadge: longest([t('battle.canInterrupt'), t('battle.cannotInterrupt')]),
-  castHint: longest(abilities.map((a) => a.hint)),
-  castSecs: '2.8s',
-  castPills: [['skb-interrupt', t('battle.badge.interrupt')], ['skb-aoe', t('battle.badge.aoeControl')]],
-  coach: longest(heroSkillPairs.map((p) => t('coach.press', p))),
-};
+// Built from the active language's catalog: the longest boss cast hint, the longest ability name, and the coach
+// prompt for the longest hero + skill pair. English is the default and the widest, so it is the main run.
+const longest = (items) => [...items].sort((a, b) => [...b].length - [...a].length)[0];
+function forcedPrompts() {
+  const abilities = BOSSES.flatMap((b) => b.abilities);
+  const pairs = HEROES.flatMap((h) => h.skills.map((s) => ({ hero: h.name, skill: s.name })));
+  return {
+    castName: longest(abilities.map((a) => a.name)),
+    castBadge: longest([t('battle.canInterrupt'), t('battle.cannotInterrupt')]),
+    castHint: longest(abilities.map((a) => a.hint)),
+    castSecs: t('battle.secs', { n: '2.8' }),
+    castPills: [['skb-interrupt', t('battle.badge.interrupt')], ['skb-aoe', t('battle.badge.aoeControl')]],
+    coach: longest(pairs.map((p) => t('coach.press', p))),
+  };
+}
 // A fight that switched formation at the transform: what each segment did.
 const FORMATION_SEGMENTS = [
   { formationId: 'iron-wall', from: 0, to: 60, damageBlocked: 4200, attacksLost: 12 },
@@ -43,7 +45,7 @@ const FORMATION_SEGMENTS = [
 const DESKTOP_IGNORE = ['.unit', '.fx-layer', '.bar-fill', '.bar-text', '.cast-box', '.coach-text', '.banner-box', '.overlay-host', 'canvas'];
 
 function parseArgs(argv) {
-  const opts = { views: 'phone', base: 'http://127.0.0.1:5173/', dump: null, compare: null, shots: null, screens: null };
+  const opts = { lang: 'all', views: 'phone', base: 'http://127.0.0.1:5173/', dump: null, compare: null, shots: null, screens: null };
   for (let i = 0; i < argv.length; i += 1) {
     const key = argv[i].replace(/^--/, '');
     if (key in opts) { opts[key] = argv[i + 1]; i += 1; }
@@ -266,11 +268,14 @@ async function openState(page, base, state) {
   if (state.formationPrompt) await page.evaluate(openFormationPrompt);
 }
 
-async function runView(browser, view, opts, mobile) {
+async function runView(browser, view, opts, mobile, lang) {
+  setLang(lang); // fixtures (longest names, forced prompts) come from this language's catalog
   const context = await browser.newContext({
+    locale: lang === 'en' ? 'en-US' : 'zh-TW',
     viewport: { width: view.width, height: view.height },
     ...(mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: PHONE_DPR } : {}),
   });
+  await context.addInitScript((l) => { localStorage.setItem('vpbr.lang', l); }, lang);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -287,7 +292,7 @@ async function runView(browser, view, opts, mobile) {
       const m = await page.evaluate(measureInPage, {
         smallSel: SMALL_TEXT_SELECTORS.join(','), nameSel: NAME_SELECTORS.join(','), primarySel: spec.primary, screen: state.label,
         touchSel: TOUCH_SELECTORS.join(','), uncoveredSel: UNCOVERED_SELECTORS.join(','), overlapPairs: OVERLAP_PAIRS, fitRules: FIT_RULES.filter((r) => r.screen === state.screen),
-        forced: state.forcePrompts ? FORCED_PROMPTS : null,
+        forced: state.forcePrompts ? forcedPrompts() : null,
       });
       violations.push(...findViolations(m, view));
       // The forced prompts are only in the DOM after measuring; shoot again so the picture shows them.
@@ -300,6 +305,10 @@ async function runView(browser, view, opts, mobile) {
   await context.close();
   return { violations, rects, errors };
 }
+
+// The phone run covers every language by default; the desktop rect snapshots stay in Chinese unless asked otherwise.
+const langsToRun = (opts) => (opts.lang === 'all' ? LANGS : [opts.lang]);
+const desktopLang = (opts) => (opts.lang === 'all' ? 'zh-Hant' : opts.lang);
 
 function printViolations(view, violations) {
   const tag = view.required ? 'FAIL' : 'WARN';
@@ -318,7 +327,7 @@ async function main() {
     if (opts.views === 'desktop') {
       const snapshot = {};
       for (const view of DESKTOP_VIEWS) {
-        const { rects, errors } = await runView(browser, view, opts, false);
+        const { rects, errors } = await runView(browser, view, opts, false, desktopLang(opts));
         for (const [label, r] of Object.entries(rects)) snapshot[`${view.name}/${label}`] = r;
         if (errors.length) { failed = true; process.stdout.write(`ERRORS ${view.name}: ${errors.join(' | ')}\n`); }
       }
@@ -335,11 +344,14 @@ async function main() {
         process.stdout.write(failed ? 'desktop compare: differences found\n' : 'desktop compare: no differences\n');
       }
     } else {
-      for (const view of PHONE_VIEWS) {
-        const { violations, errors } = await runView(browser, view, opts, true);
-        printViolations(view, violations);
-        if (errors.length) process.stdout.write(`ERRORS ${view.name}: ${errors.join(' | ')}\n`);
-        if (view.required && (violations.length || errors.length)) failed = true;
+      for (const lang of langsToRun(opts)) {
+        for (const phoneView of PHONE_VIEWS) {
+          const view = { ...phoneView, name: `${phoneView.name}-${lang}` };
+          const { violations, errors } = await runView(browser, view, opts, true, lang);
+          printViolations(view, violations);
+          if (errors.length) process.stdout.write(`ERRORS ${view.name}: ${errors.join(' | ')}\n`);
+          if (view.required && (violations.length || errors.length)) failed = true;
+        }
       }
     }
   } finally {
