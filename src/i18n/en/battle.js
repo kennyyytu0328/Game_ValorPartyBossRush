@@ -1,5 +1,7 @@
 // Battle screen text: HUD labels, status chips, combo buttons, cards and toasts.
 export default {
+  'battle.row.front': 'Front',
+  'battle.row.back': 'Back',
   'battle.paused': 'Paused',
   'battle.pause': 'Pause',
   'battle.resume': 'Resume',

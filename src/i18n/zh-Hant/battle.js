@@ -1,5 +1,7 @@
 // 戰鬥畫面文字:HUD、狀態標籤、連攜按鈕、提示卡與提示訊息。
 export default {
+  'battle.row.front': '前排',
+  'battle.row.back': '後排',
   'battle.paused': '暫停中',
   'battle.pause': '暫停',
   'battle.resume': '繼續',

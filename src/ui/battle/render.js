@@ -221,8 +221,8 @@ function buildCastRow(v) {
 }
 
 function buildHeroRow(v) {
-  v.frontCol = h('div', { class: 'row-group row-front' });
-  v.backCol = h('div', { class: 'row-group row-back' });
+  v.frontCol = h('div', { class: 'row-group row-front', attrs: { 'data-row-label': t('battle.row.front') } });
+  v.backCol = h('div', { class: 'row-group row-back', attrs: { 'data-row-label': t('battle.row.back') } });
   return h('div', { class: 'b-heroes' }, v.frontCol, v.backCol, fxZone('heroes'));
 }
 

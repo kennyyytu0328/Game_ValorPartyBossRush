@@ -516,7 +516,7 @@
 
 .info-side { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
 .info-side .portrait { width: var(--portrait-size-lg); height: var(--portrait-size-lg); font-size: 80px; }
-.level-line { margin: 0; font-size: var(--font-size-lg); font-weight: 700; }
+.level-line { margin: 0; font-size: var(--font-size-lg); font-weight: 700; text-wrap: balance; }
 
 .info-main {
   display: grid;
@@ -1047,6 +1047,7 @@
   border-radius: 10px;
   background: rgba(var(--well-rgb), 0.85);
   color: var(--color-text);
+  font-family: var(--font-body);
   font-size: var(--font-size-md);
   font-weight: 700;
 }
@@ -1831,5 +1832,5 @@
 .lang-toggle .btn {
   min-width: 0;
   padding: 4px 12px;
-  font-size: var(--font-size-sm);
+  font-size: max(14px, var(--font-size-sm));
 }

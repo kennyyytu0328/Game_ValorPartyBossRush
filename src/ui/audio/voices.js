@@ -127,7 +127,7 @@ const positivePair = (pair) => Array.isArray(pair) && pair.length === 2 && pair.
 
 function optionalErrors(layer) {
   const errors = [];
-  const check = (key, ok) => { if (layer[key] !== undefined && !ok(layer[key])) errors.push(`${key} 不合法`); };
+  const check = (key, ok) => { if (layer[key] !== undefined && !ok(layer[key])) errors.push(`${key} is invalid`); };
   check('attack', (v) => inRange(v, 0, layer.dur));
   check('release', (v) => inRange(v, 1e-6, layer.dur));
   check('unison', (v) => Number.isInteger(v) && v >= 1 && v <= MAX_UNISON);
@@ -142,22 +142,22 @@ function optionalErrors(layer) {
 function layerErrors(layer) {
   const errors = [];
   if (layer.kind === 'tone') {
-    if (!WAVES.includes(layer.wave)) errors.push('wave 不合法');
-    if (!positivePair(layer.freq)) errors.push('freq 不合法');
-    if (layer.filter !== undefined && (!FILTERS.includes(layer.filter) || !positivePair(layer.cutoff))) errors.push('filter 不合法');
+    if (!WAVES.includes(layer.wave)) errors.push('wave is invalid');
+    if (!positivePair(layer.freq)) errors.push('freq is invalid');
+    if (layer.filter !== undefined && (!FILTERS.includes(layer.filter) || !positivePair(layer.cutoff))) errors.push('filter is invalid');
   } else if (layer.kind === 'noise') {
-    if (!FILTERS.includes(layer.filter)) errors.push('filter 不合法');
-    if (!positivePair(layer.cutoff)) errors.push('cutoff 不合法');
+    if (!FILTERS.includes(layer.filter)) errors.push('filter is invalid');
+    if (!positivePair(layer.cutoff)) errors.push('cutoff is invalid');
   } else {
-    errors.push('kind 不合法');
+    errors.push('kind is invalid');
   }
-  if (!inRange(layer.at, 0, Infinity)) errors.push('at 不合法');
-  if (!inRange(layer.dur, 1e-6, Infinity)) errors.push('dur 不合法');
-  if (!inRange(layer.gain, 1e-6, 1)) errors.push('gain 不合法');
+  if (!inRange(layer.at, 0, Infinity)) errors.push('at is invalid');
+  if (!inRange(layer.dur, 1e-6, Infinity)) errors.push('dur is invalid');
+  if (!inRange(layer.gain, 1e-6, 1)) errors.push('gain is invalid');
   return [...errors, ...optionalErrors(layer)];
 }
 
 export function soundErrors(def) {
-  if (!def || !Array.isArray(def.layers) || def.layers.length === 0) return ['layers 不可為空'];
-  return def.layers.flatMap((layer, i) => layerErrors(layer).map((e) => `第 ${i + 1} 層 ${e}`));
+  if (!def || !Array.isArray(def.layers) || def.layers.length === 0) return ['layers must not be empty'];
+  return def.layers.flatMap((layer, i) => layerErrors(layer).map((e) => `layer ${i + 1}: ${e}`));
 }

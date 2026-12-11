@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFile, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { CATALOGS } from '../../src/i18n/index.js';
 import { buildSingleFile, STYLESHEETS } from '../../tools/bundle.mjs';
 
 let html;
@@ -24,6 +25,7 @@ describe('單檔打包', () => {
     expect(html).toMatch(/<style>[\s\S]+<\/style>/);
     expect(html).toMatch(/<script>[\s\S]+<\/script>/);
     expect(html).toContain('聖盾騎士');
+    expect(html).toContain(CATALOGS.en['hero.shield-knight.name']);
     expect(html).toContain('森林石巨人');
     expect(html).toContain('<div id="app">');
   });

@@ -1,10 +1,10 @@
-# Valor Party: Boss Rush (勇氣小隊:魔王討伐)
+# Valor Party: Boss Rush
 
 An original 3D stylized boss-rush party battler for kids aged roughly 10–15 and family co-op play. Pick five heroes, read the boss's tells, and use shields, heals and interrupts at the right moment. It is a static web app in plain HTML, CSS and JavaScript with no backend server required, designed for landscape phones, tablets, and laptops.
 
 **Play online (GitHub Pages):** https://kennyyytu0328.github.io/Game_ValorPartyBossRush/
 
-The game's interface is in Traditional Chinese. Where this README names something you see on screen, the Chinese label follows in parentheses.
+The game is **English-first** and also available in **Traditional Chinese (繁體中文)**. Use the **EN / 中文** switch on the title screen or in Settings; the choice is remembered on the device. On the first launch a browser set to Chinese opens in Chinese, and anything else opens in English. Where this README names something you see on screen, the Traditional Chinese label follows in parentheses.
 
 ## How to play
 
@@ -39,12 +39,12 @@ Up to **5 players** can team up in real time directly on GitHub Pages — no bac
 
 - **3D Stylized Arenas & Showcases**: 3D isometric battlefields with hand-painted 1024px stylized PBR textures, animated water/spore/lava effects, 3D boss & hero models, and 3D home/map/hero showcases.
 - **6 Chapters・18 Bosses**:
-  - **Chapter 1 – Mist Forest (第一章・迷霧森林)**: Forest Stone Golem (森林石巨人), Spore Mushroom King (毒孢蘑菇王), Goblin Chieftain (哥布林大酋長).
-  - **Chapter 2 – Lava Cavern (第二章・熔岩地穴)**: Lava Colossus (熔岩巨像), Flame Shaman (烈焰祭司), Magma Dragon (熔岩魔龍).
-  - **Chapter 3 – Frost Snowfield (第三章・寒霜雪原)**: Frost Yeti (寒霜雪怪), Ice Lich (冰霜巫妖), Permafrost Wyrm (永凍冰龍).
+  - **Chapter 1 – Misty Forest (第一章・迷霧森林)**: Mossback Golem (森林石巨人), Sporecap King (毒孢蘑菇王), Goblin Warchief (哥布林大酋長).
+  - **Chapter 2 – Lava Caverns (第二章・熔岩地穴)**: Magma Colossus (熔岩巨像), Ember Shaman (烈焰祭司), Magma Dragon (熔岩魔龍).
+  - **Chapter 3 – Frozen Plains (第三章・寒霜雪原)**: Frostbite Yeti (寒霜雪怪), Frost Lich (冰霜巫妖), Everfrost Wyrm (永凍冰龍).
   - **Chapter 4 – Void Abyss (第四章・虛空深淵)**: Abyss Gargoyle (深淵石像鬼), Abyss Assassin (深淵暗殺者), Void Mage (虛空法師).
-  - **Chapter 5 – Sky Temple (第五章・天空神殿)**: Temple Warden (神殿守衛石像), Storm Hawk Knight (風暴鷹騎士), Fallen Angel (墮落天使).
-  - **Chapter 6 – Deep-Sea Ruins (第六章・深海遺跡)**: Coral Crab (珊瑚巨蟹), Deep-Sea Siren (深海女妖), Abyssal Leviathan (深海巨獸).
+  - **Chapter 5 – Sky Temple (第五章・天空神殿)**: Temple Sentinel (神殿守衛石像), Stormhawk Knight (風暴鷹騎士), Fallen Angel (墮落天使).
+  - **Chapter 6 – Sunken Ruins (第六章・深海遺跡)**: Giant Coral Crab (珊瑚巨蟹), Abyssal Siren (深海女妖), Abyss Leviathan (深海巨獸).
 - **20 Heroes** covering all six roles (tank, fighter, assassin, mage, marksman, support), gender-balanced (10F / 10M).
 - **1–5 Player WebRTC Co-op** with room codes, invite links, hero claiming, smart AI teammates, and quick battle pings.
 - Each boss has 3 stars. Stars only pay out skill points; they never gate progress.

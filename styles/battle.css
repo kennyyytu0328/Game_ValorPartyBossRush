@@ -233,8 +233,7 @@
   font-weight: 700;
 }
 
-.row-front::before { content: "前排"; }
-.row-back::before { content: "後排"; }
+.row-group::before { content: attr(data-row-label); }
 
 .hero-card {
   flex: 1 1 0;
@@ -837,7 +836,9 @@
 
 .battle.is-3d .sk-name {
   font-size: 15px;
-  white-space: nowrap;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .battle.is-3d .skill-btn:not(:disabled):hover {

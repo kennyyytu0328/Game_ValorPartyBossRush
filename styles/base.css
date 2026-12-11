@@ -23,7 +23,7 @@
   --color-danger: #ff6b6b;
   --color-good: #5fd48a;
 
-  --font-body: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-body: system-ui, "Segoe UI", Roboto, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
   --font-size-sm: 14px;
   --font-size-md: 18px;
   --font-size-lg: 24px;
@@ -37,6 +37,10 @@
 
   --radius: 8px;
   --touch-min: 56px;
+}
+
+:root:lang(zh-Hant) {
+  --font-body: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
