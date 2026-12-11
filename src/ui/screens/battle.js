@@ -345,7 +345,7 @@ function makeHandlers(ctx) {
       const frameMs = frameElapsed();
       ui.state = state;
       const used = events.filter((e) => e.type === 'abilityUsed').pop();
-      if (used) ui.banner = { name: used.name, hint: used.hint, responds: used.responds, until: state.time + BANNER_SECONDS };
+      if (used) ui.banner = { abilityId: used.abilityId, until: state.time + BANNER_SECONDS };
       maybeShowSummonCard(ctx, events);
       maybeShowFormationPrompt(ctx, events, refresh);
       ui.prompt = coachOn ? getCoachPrompt(state) : null;

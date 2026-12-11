@@ -183,14 +183,14 @@ function startAbility(work, ability) {
   if (ability.trigger.type === 'interval') work.boss.timers[ability.id] = intervalOf(work, ability);
   else markFired(work, ability, pendingThreshold(work, ability));
   const targetIds = resolveAbilityTargets(work, ability.target).map((u) => u.id);
-  const { name, hint, responds } = ability;
+  const { responds } = ability;
   if (ability.castTime <= 0) {
-    return [{ type: 'abilityUsed', time: work.time, abilityId: ability.id, name, hint, responds },
+    return [{ type: 'abilityUsed', time: work.time, abilityId: ability.id, responds },
       ...resolveAbility(work, ability, targetIds)];
   }
   work.boss.cast = { abilityId: ability.id, remaining: ability.castTime, total: ability.castTime, targetIds, healedIds: [], otherIds: [], coveredIds: [] };
   return [{
-    type: 'castStart', time: work.time, abilityId: ability.id, name, hint, total: ability.castTime,
+    type: 'castStart', time: work.time, abilityId: ability.id, total: ability.castTime,
     interruptible: ability.interruptible, responds, targetIds, ...(ability.nuke ? { nuke: true } : {}),
   }];
 }

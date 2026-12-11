@@ -16,7 +16,10 @@ describe('讀條招式', () => {
   it('first 秒開始讀條,castTime 後結算', () => {
     const r1 = run(battle({ heroes: [tank()], boss: boss([ability()]) }), 5.1);
     expect(r1.state.boss.cast).toMatchObject({ abilityId: 'smash', total: 3 });
-    expect(r1.events.find((e) => e.type === 'castStart')).toMatchObject({ name: '重擊', hint: '開護盾', interruptible: false, responds: ['mitigate'] });
+    const start = r1.events.find((e) => e.type === 'castStart');
+    expect(start).toMatchObject({ abilityId: 'smash', interruptible: false, responds: ['mitigate'] });
+    expect(start).not.toHaveProperty('name'); // 事件只帶 key,文字由各端本機語言解出(co-op 線上不帶房主語言)
+    expect(start).not.toHaveProperty('hint');
     const r2 = run(r1.state, 3.0);
     expect(r2.state.boss.cast).toBeNull();
     expect(r2.state.heroes[0].hp).toBe(1000 - 300);
@@ -155,6 +158,8 @@ describe('血量門檻與小怪', () => {
   it('瞬發招式產生 abilityUsed 與 summon 事件', () => {
     const { events } = opened();
     expect(events.find((e) => e.type === 'abilityUsed')).toMatchObject({ abilityId: 'call', responds: ['aoe'] });
+    expect(events.find((e) => e.type === 'abilityUsed')).not.toHaveProperty('name');
+    expect(events.find((e) => e.type === 'abilityUsed')).not.toHaveProperty('hint');
     expect(events.find((e) => e.type === 'summon').unitIds).toHaveLength(3);
   });
   it('小怪攻擊血量比例最低的英雄,死因記為 minion', () => {

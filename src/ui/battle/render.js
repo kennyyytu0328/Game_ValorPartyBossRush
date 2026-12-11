@@ -393,18 +393,24 @@ export function castBoxClass(ability) {
   return ability.nuke ? 'cast-box is-nuke' : 'cast-box';
 }
 
+// 瞬發招式橫幅:事件只帶 abilityId,名稱與提示從本機語言的招式定義讀取
+export function bannerAbility(def, banner) {
+  if (!banner) return null;
+  return def.abilities.find((a) => a.id === banner.abilityId) ?? null;
+}
+
 function updateCast(v, state, banner) {
   const { cache } = v;
   const { cast, def } = state.boss;
   const ability = cast ? def.abilities.find((a) => a.id === cast.abilityId) : null;
   setClass(cache, 'castbox', v.castBox.el, castBoxClass(ability));
   if (ability) updateCastBox(v, cast, ability);
-  const show = Boolean(banner) && !ability;
-  setClass(cache, 'banner', v.bannerBox.el, show ? 'banner-box' : 'banner-box is-off');
-  if (show) {
-    setText(cache, 'bannername', v.bannerBox.name, banner.name);
-    paintActionBadges(cache, 'banneract', v.bannerBox.actions, banner.responds);
-    setText(cache, 'bannerhint', v.bannerBox.hint, banner.hint);
+  const instant = ability ? null : bannerAbility(def, banner);
+  setClass(cache, 'banner', v.bannerBox.el, instant ? 'banner-box' : 'banner-box is-off');
+  if (instant) {
+    setText(cache, 'bannername', v.bannerBox.name, instant.name);
+    paintActionBadges(cache, 'banneract', v.bannerBox.actions, instant.responds);
+    setText(cache, 'bannerhint', v.bannerBox.hint, instant.hint);
   }
 }
 
