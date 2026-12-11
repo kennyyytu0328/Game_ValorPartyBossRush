@@ -88,7 +88,6 @@
   .coop-slot-combo { font-size: var(--font-size-md); }
   /* Three actions share one row; the English labels are longer than the Chinese ones. */
   .result.has-report .result-actions { flex-wrap: nowrap; }
-  .result.has-report .result-actions .btn { padding-inline: var(--space-2); font-size: var(--font-size-md); }
   .result.has-report .result-card,
   .report-panel {
     min-height: 0;
@@ -114,8 +113,20 @@
   .result.has-report .chapter-clear { font-size: var(--font-size-md); }
   .result.has-report .unlock-hero { margin-top: 0; }
   .result.has-report .result-stars { margin-bottom: var(--space-1); }
-  .result.has-report .star-glyph { font-size: 30px; }
+  /* One star per line (glyph, then its condition): three narrow columns turn a long English condition into a tall strip. */
+  .result.has-report .result-stars { flex-direction: column; align-items: stretch; gap: 0; }
+  .result.has-report .result-star { flex: none; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--space-2); text-align: left; }
+  .result.has-report .star-glyph { flex: none; width: 1.2em; font-size: 22px; text-align: center; }
   .result.has-report .star-cond { min-height: 0; line-height: 1.2; }
+  .result.has-report .result-actions .btn { flex: 1 1 auto; min-width: 0; padding-inline: var(--space-1); font-size: var(--font-size-md); }
+  .report-tab { padding-inline: var(--space-1); font-size: var(--font-size-md); }
+  /* The card scrolls, so the formation report moves up under the stars; log, rewards and advice follow it. */
+  .result.has-report .result-card > * { order: 2; }
+  .result.has-report .result-boss,
+  .result.has-report .result-title,
+  .result.has-report .result-stars,
+  .result.has-report .formation-report { order: 1; }
+  .result.has-report .result-actions { order: 3; }
   .result.has-report .result-rewards { flex-flow: row wrap; justify-content: center; gap: 0 var(--space-3); }
 
   /* Formation report: one line per segment (name, then what it did). */
@@ -137,6 +148,9 @@
   .map .chapter-tabs,
   .map .node-row,
   .map .map-header-slot { flex: none; }
+  /* English chapter names ("Chapter 1: Misty Forest") need the tab's full width to stay on two lines. */
+  .map .chapter-tabs { gap: var(--space-1); }
+  .map .chapter-tab { padding-inline: var(--space-1); }
   /* 44px tap area around the same 26px dot; the negative margin keeps the map bar's layout */
   .help-dot {
     position: relative;
@@ -178,13 +192,14 @@
     align-items: center;
     justify-items: start;
     column-gap: 8px;
-    row-gap: 2px;
-    padding: 6px 10px;
+    row-gap: 0;
+    padding: 4px 10px;
+    line-height: 1.1;
     text-align: left;
   }
   .map .node-card > .portrait { grid-area: pic; }
   .map .node-stage { grid-area: stage; }
-  .map .node-stars { grid-area: stars; justify-self: end; }
+  .map .node-stars { grid-area: stars; justify-self: end; letter-spacing: 1px; }
   .map .node-name { grid-area: name; }
   .map .node-status { grid-area: status; }
   .map .node-level { grid-area: level; justify-self: end; }
@@ -238,6 +253,9 @@
     margin-top: auto;
   }
   .roster-combo-tag { font-size: var(--font-size-sm); }
+  /* Five slots share ~290px: a long English hero name must wrap inside its slot, not stretch the grid. */
+  .party-slots { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .party-slot { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
   .formation-option-desc,
   .formation-tag { font-size: var(--font-size-md); }
   .formation-option {
@@ -254,6 +272,8 @@
     font-size: var(--font-size-md);
   }
   .formation-picker .formation-picker-title { flex: none; align-self: center; }
+  /* English formation names (Balanced, Renewal) need the full row: the title gets its own line. */
+  :lang(en) .formation-picker .formation-picker-title { flex: 1 0 100%; }
   .formation-picker .formation-option { flex: 1 1 0; min-width: 0; justify-content: center; align-items: center; }
   .formation-picker { margin-bottom: var(--space-2); gap: var(--space-1); }
   /* On the team screen the picker sits right under the heading so it is on screen without scrolling. */
@@ -298,6 +318,21 @@
   .coach-text { font-size: var(--font-size-md); }
 }
 
+/* --- narrowest phones (iPhone SE, 667px): ten skill buttons share the width, so English names hyphenate instead of spilling --- */
+@media (max-height: 520px) {
+  @media (max-width: 720px) {
+    .battle.is-3d .skill-btn { padding: 1px; border-width: 2px; }
+    .battle.is-3d .sk-name {
+      hyphens: auto;
+      overflow-wrap: break-word;
+      line-height: 1.05;
+      letter-spacing: -0.2px;
+    }
+    /* two tags (Guard + Cure) are wider than the button: let the second drop to its own line */
+    .battle.is-3d .skill-btn .sk-badges { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+  }
+}
+
 /* --- battle HUD on phones: thumb-sized controls, cast bar below the top bar, hints above the taller skill bar --- */
 @media (max-height: 520px) {
   .ctl-btn,
@@ -305,6 +340,7 @@
   .battle.is-3d .b-cast {
     top: 66px; /* under the top bar, which is taller with 44px buttons */
     height: 76px; /* title row, a two-line hint and the track (the cast and banner boxes fill this box) */
+    width: 54%; /* the coach prompt starts at 62%: English hints need the room for two lines */
   }
   .battle.is-3d .cast-text { flex: 1 1 auto; }
   .battle.is-3d .cast-hint { white-space: normal; }

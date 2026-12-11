@@ -79,7 +79,7 @@ export default {
   'coop.roomCode': 'Room code',
   'coop.copyCode': '📋 Copy Code',
   'coop.copiedCode': 'Room code copied: {code}',
-  'coop.copyLink': '🔗 Copy Invite Link',
+  'coop.copyLink': '🔗 Copy Link',
   'coop.copiedLink': 'Invite link copied! Send it to a friend to jump right in',
   'coop.leaveRoom': 'Leave Room',
   'coop.players': 'Players online ({n}/5):',

@@ -46,7 +46,7 @@ export default {
   'boss.void-mage.ability.void-chant.name': 'Void Chant',
   'boss.void-mage.ability.void-chant.hint': 'The Void Mage is chanting! Use an interrupt to stop it',
   'boss.void-mage.ability.void-cage.name': 'Void Cage',
-  'boss.void-mage.ability.void-cage.hint': 'The cage is about to lock someone up! Get ready to cleanse them!',
+  'boss.void-mage.ability.void-cage.hint': 'The cage will lock someone up! Get ready to cleanse them',
 
   'boss.temple-warden.name': 'Temple Sentinel',
   'boss.temple-warden.traits': [
@@ -96,7 +96,7 @@ export default {
   'boss.fallen-angel.ability.holy-chant.name': 'Holy Chant',
   'boss.fallen-angel.ability.holy-chant.hint': 'The Fallen Angel is chanting! Use an interrupt to stop it',
   'boss.fallen-angel.ability.radiant-ward.name': 'Radiant Ward',
-  'boss.fallen-angel.ability.radiant-ward.hint': 'The Fallen Angel has a shield up! Break it fast with burst damage',
+  'boss.fallen-angel.ability.radiant-ward.hint': 'The Fallen Angel is shielded! Break it fast with burst damage',
   'boss.fallen-angel.ability.dark-ambush.name': 'Dark Ambush',
   'boss.fallen-angel.ability.dark-ambush.hint': 'Dark wings dive at the back row! Shield or heal them',
 
@@ -112,7 +112,7 @@ export default {
   ],
   'boss.coral-crab.star3': 'Block every Claw Crush with a shield or damage reduction',
   'boss.coral-crab.ability.claw-crush.name': 'Claw Crush',
-  'boss.coral-crab.ability.claw-crush.hint': 'The claw squeezes the front line! Get your tank ready to take it',
+  'boss.coral-crab.ability.claw-crush.hint': 'The claw squeezes the front line! Get your tank ready',
   'boss.coral-crab.ability.coral-ambush.name': 'Coral Spike',
   'boss.coral-crab.ability.coral-ambush.hint': 'A coral spike goes for your weakest back-row hero!',
 
@@ -128,7 +128,7 @@ export default {
   ],
   'boss.abyss-siren.star3': 'Free your teammate from every Bubble Cage with a cleanse',
   'boss.abyss-siren.ability.bubble-cage.name': 'Bubble Cage',
-  'boss.abyss-siren.ability.bubble-cage.hint': 'The bubble is about to trap someone! Get ready to cleanse them!',
+  'boss.abyss-siren.ability.bubble-cage.hint': 'The bubble will trap someone! Get ready to cleanse them',
   'boss.abyss-siren.ability.call-piranhas.name': 'Summon Piranhas',
   'boss.abyss-siren.ability.call-piranhas.hint': 'The Piranha Swarm is swimming in! Clear it with area skills',
   'enemy.piranha-swarm.name': 'Piranha Swarm',

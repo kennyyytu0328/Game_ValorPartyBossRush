@@ -58,7 +58,7 @@ export default {
   'result.btn.again': 'Fight Again',
   'result.btn.retry': 'Try Again',
 
-  'share.btn.idle': '📤 Share Result',
+  'share.btn.idle': '📤 Share',
   'share.btn.busy': 'Making card…',
   'share.btn.tap': 'Tap to share',
   'share.err.share': 'Sharing failed. Please try again.',

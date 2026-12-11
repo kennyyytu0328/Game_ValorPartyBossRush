@@ -1284,11 +1284,16 @@
 }
 
 .coop-owner-pill {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: hidden;
   padding: 3px 8px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 800;
   text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap; /* a 12-character player name stays inside its hero card */
 }
 
 .coop-owner-pill.owner-mine {

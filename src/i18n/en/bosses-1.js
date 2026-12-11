@@ -108,7 +108,7 @@ export default {
   'boss.frost-yeti.ability.avalanche-slam.name': 'Avalanche Slam',
   'boss.frost-yeti.ability.avalanche-slam.hint': 'A crushing hit on the front line! Shield your tank',
   'boss.frost-yeti.ability.frost-bite.name': 'Biting Wind',
-  'boss.frost-yeti.ability.frost-bite.hint': 'Frostbite and slow on the whole team! Get ready to heal or cleanse',
+  'boss.frost-yeti.ability.frost-bite.hint': 'Frostbite and slow on the whole team! Heal or cleanse',
 
   'boss.ice-lich.name': 'Frost Lich',
   'boss.ice-lich.traits': [
@@ -141,7 +141,7 @@ export default {
   ],
   'boss.frost-wyrm.star3': 'No hero drops below 30% health',
   'boss.frost-wyrm.ability.blizzard-breath.name': 'Blizzard Breath',
-  'boss.frost-wyrm.ability.blizzard-breath.hint': 'Freezing breath on the whole team! Shield up and get ready to heal and cleanse',
+  'boss.frost-wyrm.ability.blizzard-breath.hint': 'Freezing breath on the whole team! Shield up, heal and cleanse',
   'boss.frost-wyrm.ability.absolute-zero.name': 'Absolute Zero',
   'boss.frost-wyrm.ability.absolute-zero.hint': 'The Wyrm is about to unleash Absolute Zero! Interrupt it fast',
 };

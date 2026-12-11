@@ -32,7 +32,7 @@ function forcedPrompts() {
     castBadge: longest([t('battle.canInterrupt'), t('battle.cannotInterrupt')]),
     castHint: longest(abilities.map((a) => a.hint)),
     castSecs: t('battle.secs', { n: '2.8' }),
-    castPills: [['skb-interrupt', t('battle.badge.interrupt')], ['skb-aoe', t('battle.badge.aoeControl')]],
+    castPills: [['skb-interrupt', t('battle.badge.interrupt')], ['skb-aoe', t('battle.badge.aoe')]],
     coach: longest(pairs.map((p) => t('coach.press', p))),
   };
 }
