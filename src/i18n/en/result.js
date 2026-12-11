@@ -74,6 +74,6 @@ export default {
   'card.headline': 'Defeated {boss}!',
   'card.coop': '👥 Co-op',
   'card.dare': 'I beat it in {clock}. Can you go faster?',
-  'card.footMain': 'Free · plays on your phone',
+  'card.footMain': 'Free on your phone',
   'card.footSub': 'Up to 5 players online',
 };
