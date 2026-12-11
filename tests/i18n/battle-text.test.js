@@ -3,7 +3,7 @@ import { setLang } from '../../src/i18n/index.js';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
 import { createMinion } from '../../src/engine/state.js';
-import { statusLabel, unitName, skillButtonState } from '../../src/ui/battle/render.js';
+import { statusLabel, unitName, skillButtonState, skillBadgesFor } from '../../src/ui/battle/render.js';
 import { blockedText } from '../../src/ui/battle/plan.js';
 import { tutorialCards } from '../../src/ui/battle/tutorial.js';
 
@@ -17,6 +17,25 @@ describe('battle text', () => {
     expect(unitName(unit)).toBe('Mossback Golem');
     setLang('zh-Hant');
     expect(unitName(unit)).toBe(boss.name);
+  });
+
+  it('unitName never returns undefined for a stripped net snapshot', () => {
+    setLang('en');
+    expect(unitName({ kind: 'boss', id: 'boss', def: { name: 'Mystery' } })).toBe('Mystery');
+    expect(unitName({ kind: 'hero', id: 'ghost-hero' })).toBe('');
+    expect(unitName({ kind: 'boss', id: 'boss' })).toBe('');
+  });
+
+  it('control badges say Freeze or Slow by effect kind, in both languages', () => {
+    const skill = (kind, aoe) => ({ responds: aoe ? ['aoe'] : [], effects: [{ type: 'status', kind }] });
+    setLang('en');
+    expect(skillBadgesFor(skill('freeze', false)).map((b) => b.label)).toEqual(['Freeze']);
+    expect(skillBadgesFor(skill('slow', false)).map((b) => b.label)).toEqual(['Slow']);
+    expect(skillBadgesFor(skill('freeze', true)).map((b) => b.label)).toEqual(['Freeze All']);
+    expect(skillBadgesFor(skill('slow', true)).map((b) => b.label)).toEqual(['Slow All']);
+    setLang('zh-Hant');
+    expect(skillBadgesFor(skill('freeze', true)).map((b) => b.label)).toEqual(['群控']);
+    expect(skillBadgesFor(skill('slow', false)).map((b) => b.label)).toEqual(['控']);
   });
 
   it('unitName resolves heroes and minions from ids', () => {

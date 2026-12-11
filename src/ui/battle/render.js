@@ -23,7 +23,7 @@ export function unitName(unit) {
   const id = unit.kind === 'minion' ? unit.minionId : unit.kind === 'boss' ? unit.def?.id : (unit.def?.id ?? unit.id);
   const key = `${unit.kind === 'minion' ? 'enemy' : unit.kind}.${id}.name`;
   const text = t(key);
-  return text === key ? unit.name : text;
+  return text === key ? (unit.name ?? unit.def?.name ?? '') : text;
 }
 
 const ratioOf = (value, max) => (max > 0 ? Math.min(1, Math.max(0, value / max)) : 0);
@@ -61,18 +61,25 @@ const SKILL_BADGE_CLS = {
 
 const badgeFor = (response) => ({ label: t(`battle.badge.${response}`), cls: SKILL_BADGE_CLS[response] });
 
-function skillBadgesFor(skill) {
+// Freeze wins over slow when a skill applies both; the label names the effect that is actually applied.
+function controlKind(skill) {
+  const kinds = (skill.effects ?? []).filter((e) => e.type === 'status').map((e) => e.kind);
+  if (kinds.includes('freeze')) return 'freeze';
+  return kinds.includes('slow') ? 'slow' : null;
+}
+
+export function skillBadgesFor(skill) {
   const badges = [];
-  const hasControl = (skill.effects ?? []).some((e) => e.type === 'status' && (e.kind === 'freeze' || e.kind === 'slow'));
+  const control = controlKind(skill);
   for (const r of skill.responds ?? []) {
-    if (r === 'aoe' && hasControl) {
-      badges.push({ label: t('battle.badge.aoeControl'), cls: 'skb-ctrl' });
+    if (r === 'aoe' && control) {
+      badges.push({ label: t(`battle.badge.aoe.${control}`), cls: 'skb-ctrl' });
     } else if (SKILL_BADGE_CLS[r]) {
       badges.push(badgeFor(r));
     }
   }
-  if (badges.length === 0 && hasControl) {
-    badges.push({ label: t('battle.badge.control'), cls: 'skb-ctrl' });
+  if (badges.length === 0 && control) {
+    badges.push({ label: t(`battle.badge.${control}`), cls: 'skb-ctrl' });
   }
   return badges.slice(0, 2);
 }
