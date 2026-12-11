@@ -8,7 +8,7 @@ import { PARTY_SIZE, resolveFormationId, usableLastParty } from '../../game/part
 import { formationsUnlocked, isBossUnlocked } from '../../game/progression.js';
 import { createNewSave } from '../../save/schema.js';
 import { normalizeRoomCode } from '../../net/protocol.js';
-import { t } from '../../i18n/index.js';
+import { CATALOGS, t } from '../../i18n/index.js';
 import { clear, h } from '../dom.js';
 import { formationPicker, formationReadout } from '../formation-view.js';
 import { portrait } from '../portrait.js';
@@ -114,9 +114,14 @@ function starterParty(save) {
   return usableLastParty(save) ?? unlockedHeroIds(save).slice(0, PARTY_SIZE);
 }
 
+const DEFAULT_NAME_KEYS = ['coop.defaultName.hero', 'coop.defaultName.host', 'coop.defaultName.guest'];
+const isDefaultName = (name) => Object.values(CATALOGS).some((catalog) => DEFAULT_NAME_KEYS.some((key) => catalog[key] === name));
+
+// A saved default-name value (from any language, e.g. stored before the language switch) counts as never typed.
 function loadSavedName() {
   try {
-    return globalThis.localStorage?.getItem(NAME_STORAGE_KEY) || '';
+    const saved = globalThis.localStorage?.getItem(NAME_STORAGE_KEY) || '';
+    return isDefaultName(saved) ? '' : saved;
   } catch {
     return '';
   }

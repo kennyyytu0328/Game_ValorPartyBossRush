@@ -62,4 +62,14 @@ describe('co-op player name', () => {
     expect(coop.hostRoom.mock.calls[0][0].name).toBe('Mira');
     expect(Object.values(store.data)).toContain('Mira');
   });
+
+  it.each(['勇者', 'Hero', '房主', 'Host', '隊友', 'Teammate'])('treats a saved default name %s as not typed', (legacy) => {
+    store.data['vpbr_coop_name'] = legacy;
+    setLang('en');
+    const { app, root, coop } = setup();
+    app.state.slot = 1;
+    app.navigate('coop');
+    button(root, t('coop.host.button')).click();
+    expect(coop.hostRoom.mock.calls[0][0].name).toBe('Hero');
+  });
 });
