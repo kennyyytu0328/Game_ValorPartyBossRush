@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { BOSSES } from '../src/data/bosses.js';
 import { HEROES } from '../src/data/heroes.js';
 import { playableChapters } from '../src/data/chapters.js';
+import { t } from '../src/i18n/index.js';
 import {
   PHONE_VIEWS, DESKTOP_VIEWS, SCREENS, SMALL_TEXT_SELECTORS, NAME_SELECTORS,
   TOUCH_SELECTORS, UNCOVERED_SELECTORS, OVERLAP_PAIRS, FIT_RULES, findViolations, longestNameParty, diffRects,
@@ -20,10 +21,18 @@ const BATTLE_LATE_MS = 9000;
 const COMBO_PARTY = ['glacier-paladin', 'thunder-valkyrie', 'star-mage', 'frost-queen', 'starlight-bard'];
 const PHONE_DPR = 2.625;
 // Worst-case floating battle text, written into the HUD right before measuring (the render loop owns it otherwise).
-// Longest boss cast hint in src/data/bosses.js, and the coach prompt for the longest hero + skill name (src/game/coach.js).
+// English is the default language and the widest, so the fixtures come from the English catalog: the longest
+// boss cast hint, the longest ability name, and the coach prompt for the longest hero + skill pair.
+const longest = (items) => [...items].sort((a, b) => b.length - a.length)[0];
+const abilities = BOSSES.flatMap((b) => b.abilities);
+const heroSkillPairs = HEROES.flatMap((h) => h.skills.map((s) => ({ hero: h.name, skill: s.name })));
 const FORCED_PROMPTS = {
-  castName: '召喚號角', castBadge: '⚡ 可打斷', castHint: '小哥布林來了!點牠們集火,再放範圍技能', castSecs: '2.8 秒',
-  castPills: [['skb-interrupt', '斷'], ['skb-aoe', '群']], coach: '現在按雷霆女武神的【雷鳴重擊】!',
+  castName: longest(abilities.map((a) => a.name)),
+  castBadge: longest([t('battle.canInterrupt'), t('battle.cannotInterrupt')]),
+  castHint: longest(abilities.map((a) => a.hint)),
+  castSecs: '2.8s',
+  castPills: [['skb-interrupt', t('battle.badge.interrupt')], ['skb-aoe', t('battle.badge.aoeControl')]],
+  coach: longest(heroSkillPairs.map((p) => t('coach.press', p))),
 };
 // A fight that switched formation at the transform: what each segment did.
 const FORMATION_SEGMENTS = [
@@ -95,7 +104,7 @@ async function mountInPage({ slot, screen, params, fakeLobby, losingBattle }) {
   if (fakeLobby) {
     const { BOSSES: bosses } = await import('./src/data/bosses.js');
     const save = JSON.parse(localStorage.getItem(`vpbr.save.${slot}`));
-    const names = ['房主小明', '超級無敵冒險者', '月光下的弓箭手', '勇者', '第五位隊友名字'];
+    const names = ['HostHeroMing', 'Sir Longname III', 'MoonlitArcher', '勇者小明', 'WWWWWWWWWWWW'];
     const colors = ['#ffb23e', '#5fd48a', '#6fb7ff', '#ff6b6b', '#c084fc'];
     const players = names.map((name, i) => ({ id: `p${i}`, name, color: colors[i], isHost: i === 0 }));
     const assignments = Object.fromEntries(save.lastParty.map((id, i) => [id, `p${i}`]));
