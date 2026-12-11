@@ -155,8 +155,8 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     const pid = conn.peer;
 
     if (msg.type === 'hello') {
-      // Clients always send a name (they fill a default before `hello`); this neutral fallback only
-      // covers a missing one, so it must not be in either language's voice.
+      // Clients always send a name (they fill a default before `hello`); this numbered fallback
+      // ("Player 2" / "冒險者2", in the host's language) only covers a missing one.
       const cleanName = String(msg.name ?? '').trim().slice(0, 12)
         || t('coop.defaultName.numbered', { n: room.players.length + 1 });
       if (!room.players.some((p) => p.id === pid)) {
@@ -305,7 +305,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'error') {
       // Only our own error keys are rendered; anything else from the wire becomes the generic failure.
-      const known = typeof msg.key === 'string' && msg.key.startsWith('coop.error.');
+      const known = typeof msg.key === 'string' && msg.key.startsWith('coop.error.') && t(msg.key) !== msg.key;
       teardownPeer();
       fail(known ? msg.key : 'coop.error.joinFailed');
       return;
@@ -340,7 +340,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
       emit({ type: 'returnToLobby', state: snapshot() });
       return;
     }
-    if (msg.type === 'ping') {
+    if (msg.type === 'ping' && PING_DEFS.some((x) => x.id === msg.pingId)) {
       emit(msg);
     }
   }

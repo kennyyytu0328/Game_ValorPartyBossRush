@@ -531,6 +531,7 @@ function subscribeCoop(app, ctx, on, remote) {
   if (!ctx.coopMode || !app.coop) return null;
   return app.coop.subscribe((ev) => {
     if (ev.type === 'ping') {
+      if (!PING_DEFS.some((x) => x.id === ev.pingId)) return;
       app.toast(t('battle.ping', { from: ev.from, label: t(`coop.ping.${ev.pingId}`) }));
       return;
     }

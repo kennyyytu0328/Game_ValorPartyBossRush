@@ -165,7 +165,10 @@ function ensureHostSave(app) {
 
 export function render(app, params = {}) {
   const coop = app.coop;
-  let playerName = loadSavedName() || t('coop.defaultName.hero');
+  const savedName = loadSavedName();
+  let playerName = savedName || t('coop.defaultName.hero');
+  // Only a name the player typed (or saved earlier) is persisted, never the default shown in the active language.
+  let nameTyped = Boolean(savedName);
   let joinCode = normalizeRoomCode(params.joinCode ?? '');
   let editingParty = false;
   let inspectedHeroId = null;
@@ -185,7 +188,7 @@ export function render(app, params = {}) {
 
   function startHost() {
     const cleanName = playerName.trim() || t('coop.defaultName.host');
-    savePlayerName(cleanName);
+    if (nameTyped) savePlayerName(cleanName);
     const save = ensureHostSave(app);
     const unlockedBosses = BOSSES.filter((b) => isBossUnlocked(save, b.id));
     const defaultBoss = unlockedBosses[unlockedBosses.length - 1] ?? BOSSES[0];
@@ -202,7 +205,7 @@ export function render(app, params = {}) {
 
   function startJoin() {
     const cleanName = playerName.trim() || t('coop.defaultName.guest');
-    savePlayerName(cleanName);
+    if (nameTyped) savePlayerName(cleanName);
     coop.joinRoom({ code: joinCode, name: cleanName });
   }
 
@@ -211,7 +214,7 @@ export function render(app, params = {}) {
       class: 'coop-input',
       attrs: { type: 'text', maxlength: '12', placeholder: t('coop.namePlaceholder'), value: playerName },
     });
-    nameInput.addEventListener('input', (e) => { playerName = e.target.value; });
+    nameInput.addEventListener('input', (e) => { playerName = e.target.value; nameTyped = playerName.trim() !== ''; });
 
     const codeInput = h('input', {
       class: 'coop-input coop-code-input',

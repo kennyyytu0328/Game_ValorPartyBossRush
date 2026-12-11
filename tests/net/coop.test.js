@@ -51,6 +51,15 @@ describe('net/protocol', () => {
     expect(hydrated.heroes.length).toBe(5);
   });
 
+  it('does not carry host-language unit names on the wire', () => {
+    const state = makeSampleBattle('goblin-chief');
+    state.enemies.push(createMinion(BOSS_BY_ID['goblin-chief'].minions.goblin, 'minion-1'));
+    const wire = JSON.parse(JSON.stringify(serializeState(state)));
+    for (const unit of [...wire.heroes, ...wire.enemies, wire.boss]) expect(unit.name, unit.id).toBeUndefined();
+    const hydrated = hydrateState(wire);
+    expect(hydrated.heroes[0].def.id).toBe(state.heroes[0].def.id);
+  });
+
   it('round-trips formationId, formationSwitched and the formation ledger', () => {
     const state = makeSampleBattle('goblin-chief');
     state.formationId = 'assault';
@@ -745,6 +754,31 @@ describe('net/coop message keys', () => {
     expect(host.getState().room.players[1].name).toBe(t('coop.defaultName.guest'));
     setLang('en');
     expect(t('coop.defaultName.numbered', { n: 2 })).toBe('Player 2');
+  });
+
+  it('a guest drops pings with an unknown id and shows a generic error for an unknown error key', async () => {
+    const BasePeer = createMockPeerNetwork();
+    const conns = [];
+    class SpyPeer extends BasePeer {
+      connect(id) {
+        const conn = super.connect(id);
+        conns.push(conn);
+        return conn;
+      }
+    }
+    const host = createCoopSession({ PeerClass: BasePeer });
+    host.hostRoom({ name: 'Hosty', bossId: 'stone-golem', partyIds: PARTY5, teamLevel: 1 });
+    await flush();
+    const guest = createCoopSession({ PeerClass: SpyPeer });
+    const events = [];
+    guest.subscribe((ev) => events.push(ev));
+    guest.joinRoom({ code: host.getState().room.code, name: 'Sam' });
+    await flush();
+    conns[0].remote.send({ type: 'ping', from: 'Hosty', color: '#fff', pingId: 'made-up' });
+    conns[0].remote.send({ type: 'ping', from: 'Hosty', color: '#fff', pingId: 'nice' });
+    expect(events.filter((ev) => ev.type === 'ping').map((ev) => ev.pingId)).toEqual(['nice']);
+    conns[0].remote.send({ type: 'error', key: 'coop.error.not-a-real-key' });
+    expect(guest.getState().error.key).toBe('coop.error.joinFailed');
   });
 
   it('battle unit names built under zh-Hant read in English on an en guest', async () => {

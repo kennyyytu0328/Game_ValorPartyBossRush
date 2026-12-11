@@ -35,8 +35,9 @@ export function roomPeerId(code) {
   return `${ROOM_PREFIX}${normalizeRoomCode(code)}`;
 }
 
+// `name` is a snapshot in the host's language; receivers resolve names from ids (see unitName).
 function stripHero(hero) {
-  const { def: _def, ...rest } = hero;
+  const { def: _def, name: _name, ...rest } = hero;
   return rest;
 }
 
@@ -46,7 +47,7 @@ function findMinionKey(bossDef, unitDef) {
 }
 
 function stripEnemy(enemy, bossDef) {
-  const { def, ...rest } = enemy;
+  const { def, name: _name, ...rest } = enemy;
   if (enemy.kind === 'minion') {
     return { ...rest, minionKey: findMinionKey(bossDef, def) };
   }
@@ -56,7 +57,7 @@ function stripEnemy(enemy, bossDef) {
 // Convert a live engine state into a compact JSON-serializable snapshot (no static `.def` trees).
 export function serializeState(state) {
   const bossDef = state.boss.def;
-  const { def: _bossDef, ...bossRest } = state.boss;
+  const { def: _bossDef, name: _bossName, ...bossRest } = state.boss;
   return {
     bossId: bossDef.id,
     time: state.time,
