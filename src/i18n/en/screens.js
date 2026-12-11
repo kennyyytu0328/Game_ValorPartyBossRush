@@ -8,7 +8,7 @@ export default {
   'list.sep': ', ',
   'nav.toMap': 'Back to Map',
   'ui.skillPoints': 'Skill Points',
-  'ui.recLevel': 'Rec. Lv {level}',
+  'ui.recLevel': 'Suggested Lv {level}',
   'hero.lockedUntil': '🔒 Beat {boss} to unlock',
 
   'menu.title': 'Valor Party: Boss Rush',
