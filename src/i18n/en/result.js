@@ -34,7 +34,7 @@ export default {
 
   'result.dps.crit': '💥 Top crit {max} (×{n})',
   'result.dps.hit': 'Best hit {max}',
-  'result.dps.noCrit': 'No crits yet',
+  'result.dps.noCrit': 'No crits',
   'result.dps.combos': '⚡ Combos: {n}',
   'result.hps.heal': 'Healing {n} ({rate})',
   'result.hps.shield': 'Shields {n}',
@@ -67,7 +67,7 @@ export default {
   'share.toast.fallback': 'Result card saved',
   'share.toast.failedCopied': 'Sharing failed, saved the picture instead',
   'share.toast.failed': 'Sharing failed, saved the picture instead',
-  'share.text': 'I beat {boss} in {clock} in Valor Party: Boss Rush! {stars} Can you do it faster?',
+  'share.text': 'I took down {boss} in {clock} in Valor Party: Boss Rush! {stars} Can you beat my time?',
 
   'card.brand': 'Valor Party',
   'card.brandSub': 'Boss Rush',

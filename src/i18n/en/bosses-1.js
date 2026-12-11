@@ -6,9 +6,9 @@ export default {
     'It lifts its fist and pounds the front line.',
   ],
   'boss.stone-golem.tips': [
-    'When "Earth Smash" (cannot be interrupted) starts charging, have the tank shield up and take it.',
+    'When "Earth Smash" (can\'t be interrupted) starts charging, have the tank shield up and take it.',
     'The Golem is weak to magic, so a Star Mage speeds things up. Assassins can also hurt it with "Backstab" during a cast!',
-    'Block every smash with a shield or damage reduction and you will earn the third star.',
+    'Block every smash with a shield or damage reduction and you\'ll earn the third star.',
   ],
   'boss.stone-golem.star3': 'Block every Earth Smash with a shield or damage reduction',
   'boss.stone-golem.ability.earth-smash.name': 'Earth Smash',
@@ -36,7 +36,7 @@ export default {
   'boss.goblin-chief.tips': [
     'When the little goblins show up, focus them down, then clear the rest with area skills from a mage (Star Mage or Frost Queen).',
     'When "Battle Fury" (can be interrupted) starts charging, hurry and stop it with the Shadow Blade\'s "Blink Strike"!',
-    'Interrupt every war cry and you will earn the third star.',
+    'Interrupt every Battle Fury and you\'ll earn the third star.',
   ],
   'boss.goblin-chief.star3': 'Interrupt every Battle Fury',
   'boss.goblin-chief.ability.call-goblins.name': 'Warhorn',
@@ -47,12 +47,12 @@ export default {
 
   'boss.lava-colossus.name': 'Magma Colossus',
   'boss.lava-colossus.traits': [
-    'The Colossus raises a blazing shield. If you do not break it, it explodes.',
+    'The Colossus raises a blazing shield. If you don\'t break it, it explodes.',
     'Its Molten Slam crushes the front-line tank.',
   ],
   'boss.lava-colossus.tips': [
     'When the Colossus raises its "Magma Shield", pile on burst skills from mages and assassins to break it and stop the blast!',
-    'When "Molten Slam" (cannot be interrupted) starts charging, shield your tank or use damage reduction right away.',
+    'When "Molten Slam" (can\'t be interrupted) starts charging, shield your tank or use damage reduction right away.',
     'The Colossus is very weak to magic. A Star Mage with a Frost Queen hits especially hard!',
   ],
   'boss.lava-colossus.star3': 'Block every Molten Slam with a shield or damage reduction',
@@ -80,12 +80,12 @@ export default {
 
   'boss.magma-dragon.name': 'Magma Dragon',
   'boss.magma-dragon.traits': [
-    'The final boss of the lava caverns. Its scorching dragonfire burns the whole team.',
+    'The final boss of the Lava Caverns. Its scorching dragonfire burns the whole team.',
     'Its World-Ender Roar powers it up and raises a shield.',
   ],
   'boss.magma-dragon.tips': [
-    'When "Dragonfire Breath" (cannot be interrupted) hits, have the tank shield the team and the support get ready to heal or cleanse.',
-    'When "World-Ender Roar" (can be interrupted) starts charging, you must stop it with the Shadow Blade or Thunder Valkyrie, or it gains attack and a shield!',
+    'When "Dragonfire Breath" (can\'t be interrupted) hits, have the tank shield the team and the support get ready to heal or cleanse.',
+    'When "World-Ender Roar" (can be interrupted) starts charging, you have to stop it with the Shadow Blade or Thunder Valkyrie, or it gains attack and a shield!',
     'Your new Storm Duelist (assassin) has the highest single-target damage. Use the ultimate while the dragon is casting for a big hit.',
   ],
   'boss.magma-dragon.star3': 'No hero drops below 30% health',
@@ -100,9 +100,9 @@ export default {
     'Its bitter wind freezes the whole team and slows them down.',
   ],
   'boss.frost-yeti.tips': [
-    'When "Avalanche Slam" (cannot be interrupted) starts charging, shield your tank or use damage reduction right away.',
+    'When "Avalanche Slam" (can\'t be interrupted) starts charging, shield your tank or use damage reduction right away.',
     '"Biting Wind" frostbites and slows the whole team. Get team healing and cleanse ready!',
-    'The Yeti is weak to magic. A Star Mage and Frost Queen working together work best!',
+    'The Yeti is weak to magic. A Star Mage and Frost Queen together work best!',
   ],
   'boss.frost-yeti.star3': 'Block every Avalanche Slam with a shield or damage reduction',
   'boss.frost-yeti.ability.avalanche-slam.name': 'Avalanche Slam',
@@ -131,12 +131,12 @@ export default {
 
   'boss.frost-wyrm.name': 'Everfrost Wyrm',
   'boss.frost-wyrm.traits': [
-    'The final boss of the frozen plains. Its freezing breath chills and slows the whole team.',
+    'The final boss of the Frozen Plains. Its freezing breath chills and slows the whole team.',
     'Its Absolute Zero powers it up and raises a thick ice shield.',
   ],
   'boss.frost-wyrm.tips': [
-    'When "Blizzard Breath" (cannot be interrupted) hits, have the tank shield the team and use the Aurora Oracle to cleanse frostbite and slow!',
-    'When "Absolute Zero" (can be interrupted) starts charging, interrupt it right away so the Wyrm cannot gain attack and a shield.',
+    'When "Blizzard Breath" (can\'t be interrupted) hits, have the tank shield the team and use the Aurora Oracle to cleanse frostbite and slow!',
+    'When "Absolute Zero" (can be interrupted) starts charging, interrupt it right away so the Wyrm can\'t gain attack and a shield.',
     'The Wyrm has loads of health. Use armor break and crits to push your DPS higher!',
   ],
   'boss.frost-wyrm.star3': 'No hero drops below 30% health',

@@ -7,7 +7,7 @@ export default {
   'badge.interrupt': '⚡ Top Interrupter',
   'badge.crit': '💥 Crit King',
 
-  'advice.minion': 'The minions stayed alive way too long. Click a minion to focus it, then wipe them out with area attacks!',
+  'advice.minion': 'The minions stayed alive way too long. Tap a minion to focus it, then wipe them out with area attacks!',
   'advice.sealName': 'seal',
   'advice.sealCleanse': 'When a teammate gets locked up by "{name}", use a Cleanse skill to free them!',
   'advice.sealSwap': 'This boss\'s "{name}" needs {label}. Bring a hero who has {label}!',
@@ -21,7 +21,7 @@ export default {
   'advice.formation': 'The boss hits hard after it powers up. Could a sturdier formation hold out?',
   'advice.fallback': 'So close! Try again, or upgrade some skills first.',
 
-  'coach.focus': 'Click a minion so the whole team hits it first!',
+  'coach.focus': 'Tap a minion so the whole team hits it first!',
   'coach.press': 'Press {hero}\'s "{skill}" now!',
 
   'save.importError.format': 'That save code looks wrong. Make sure you copied all of it.',
