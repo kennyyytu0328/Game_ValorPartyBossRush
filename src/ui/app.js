@@ -136,7 +136,8 @@ export function createApp(root, { storage, now = Date.now, audio = SILENT_AUDIO,
   function toast(text) {
     if (currentToast) currentToast.remove();
     clearTimeout(toastTimer);
-    const el = h('div', { class: 'toast', text, attrs: { role: 'status' } });
+    const cls = state.screen === 'battle' ? 'toast toast-top' : 'toast';
+    const el = h('div', { class: cls, text, attrs: { role: 'status' } });
     currentToast = el;
     overlays.append(el);
     toastTimer = setTimeout(() => {
