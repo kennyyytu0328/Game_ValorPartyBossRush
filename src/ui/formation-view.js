@@ -63,12 +63,19 @@ export function formationPicker({
   if (options.length === 0) return null;
   return h('div', { class: 'formation-picker', attrs: { role: 'group', 'aria-label': t('formation.title') } },
     h('span', { class: 'formation-picker-title', text: t('formation.title') }),
-    ...options.map((f) => h('button', {
-      class: `btn formation-option${f.id === selectedId ? ' active' : ''}`,
-      attrs: { 'aria-pressed': f.id === selectedId, 'data-formation': f.id },
-      disabled: readOnly,
-      onClick: readOnly ? undefined : () => onSelect(f.id),
-    }, h('strong', { text: f.name }), h('span', { class: 'formation-option-desc dim', text: f.desc }))),
+    ...options.map((f) => {
+      const picked = f.id === selectedId;
+      return h('button', {
+        class: `btn formation-option${picked ? ' active' : ''}`,
+        attrs: { 'aria-pressed': picked, 'data-formation': f.id },
+        disabled: readOnly,
+        onClick: readOnly ? undefined : () => onSelect(f.id),
+      },
+      h('span', { class: 'formation-option-head' },
+        h('strong', { text: f.name }),
+        picked ? h('span', { class: 'formation-option-badge', text: `✓ ${t('party.picked')}` }) : null),
+      h('span', { class: 'formation-option-desc dim', text: f.desc }));
+    }),
     // Phones show names only in the row; this line carries the selected one's description there.
     h('p', { class: 'formation-picker-note dim', text: options.find((f) => f.id === selectedId)?.desc ?? '' }));
 }

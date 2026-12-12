@@ -265,7 +265,9 @@
   }
 
   /* Picker on phones: one row of names, the selected formation's description underneath. */
-  .formation-picker:not(.formation-readout) .formation-option-desc { display: none; }
+  .formation-picker:not(.formation-readout) .formation-option-desc,
+  .formation-picker:not(.formation-readout) .formation-option-badge { display: none; }
+  .formation-picker .formation-option-head { justify-content: center; }
   .formation-picker .formation-picker-note {
     display: block;
     flex: 1 0 100%;
