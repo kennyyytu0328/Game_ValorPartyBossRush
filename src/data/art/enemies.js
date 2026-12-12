@@ -111,15 +111,22 @@ const flameShaman = doc(
 <rect x="94" y="56" width="4" height="60" fill="#fbbf24"/>`);
 
 const magmaDragon = doc(
-  grad('magma-dragon-bg', '#b91c1c', '#180505') + grad('magma-dragon-scale', '#334155', '#0f172a') + grad('magma-dragon-fire', '#fef08a', '#ef4444'),
+  grad('magma-dragon-bg', '#c2410c', '#1c0707') + grad('magma-dragon-wing', '#ff6b24', '#991b1b') + grad('magma-dragon-scale', '#8c4b42', '#381a1e') + grad('magma-dragon-horn', '#fde047', '#b45309') + grad('magma-dragon-fire', '#fef08a', '#ea580c'),
   `<rect width="120" height="120" fill="url(#magma-dragon-bg)"/>
-<path d="M4 52L26 22l14 34L6 78zM116 52L94 22 80 56l34 22z" fill="#7f1d1d" stroke="#f97316" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M32 30L16 6l26 16zM88 30L104 6 78 22z" fill="#fbbf24" stroke="#7c2d12" stroke-width="2"/>
-<path d="M30 42l16-14h28l16 14-8 38-22 14-22-14z" fill="url(#magma-dragon-scale)" stroke="#f97316" stroke-width="2.5"/>
-<path d="M40 50l14 6-14 6zM80 50l-14 6 14 6z" fill="#fef08a"/>
-<path d="M44 74q16 12 32 0" stroke="#fb923c" stroke-width="4" fill="#991b1b"/>
-<path d="M50 74l4 8 4-8zM62 74l4 8 4-8z" fill="#fff"/>
-<path d="M36 96l24 14 24-14v24H36z" fill="url(#magma-dragon-fire)"/>`);
+<circle cx="60" cy="64" r="46" fill="#ff7a1f" opacity="0.22"/>
+<path d="M2 46L24 18l16 36-8 28L6 72zM118 46L96 18 80 54l8 28 26-10z" fill="url(#magma-dragon-wing)" stroke="#fb923c" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M8 50l18-20M112 50L94 30M10 66l20-12M110 66L90 54" stroke="#5a261e" stroke-width="2" fill="none"/>
+<path d="M34 34C22 22 18 10 24 4c4 10 12 16 22 20zM86 34c12-12 16-24 10-30-4 10-12 16-22 20z" fill="url(#magma-dragon-horn)" stroke="#7c2d12" stroke-width="2" stroke-linejoin="round"/>
+<path d="M26 42l-10-10 14 2zM94 42l10-10-14 2z" fill="url(#magma-dragon-horn)" stroke="#7c2d12" stroke-width="1.5"/>
+<path d="M28 120l8-28 24-8 24 8 8 28z" fill="url(#magma-dragon-scale)" stroke="#5a261e" stroke-width="2.5"/>
+<path d="M44 94l16 14 16-14-6 26H50z" fill="url(#magma-dragon-fire)"/>
+<path d="M42 106l18 10 18-10" stroke="#fef08a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M30 42l14-14h32l14 14-8 36-22 14-22-14z" fill="url(#magma-dragon-scale)" stroke="#f97316" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M60 28l-6 10h12z" fill="#fbbf24" stroke="#7c2d12" stroke-width="1.5"/>
+<path d="M34 60l10 4M86 60l-10 4M48 34l12 8 12-8" stroke="#fb923c" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M39 48l16 6-14 6zM81 48l-16 6 14 6z" fill="#fef08a" stroke="#c2410c" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M42 70q18 14 36 0l-6 12q-12 6-24 0z" fill="url(#magma-dragon-fire)" stroke="#7c2d12" stroke-width="2" stroke-linejoin="round"/>
+<path d="M48 71l3 7 3-6zM66 72l3 6 3-7zM56 80l4-6 4 6z" fill="#fff"/>`);
 
 const emberImp = doc(
   grad('ember-imp-bg', '#7c2d12', '#1c0905') + grad('ember-imp-body', '#fb923c', '#dc2626'),
