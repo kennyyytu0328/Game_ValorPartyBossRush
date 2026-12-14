@@ -117,26 +117,34 @@ function profileOptions(profile, bossId) {
 // Win rate first, three-star rate breaks a tie; the earlier candidate keeps an exact tie.
 const isBetter = (a, b) => !b || a.winRate > b.winRate || (a.winRate === b.winRate && a.threeStarRate > b.threeStarRate);
 
-export function simulateHard({ bossId, profile = 'veteran', runs, seed = DEFAULT_SEED, level, formation, partyIds }) {
+// One result per candidate party (all of them, in order).
+function partyResults({ bossId, profile, runs, seed, level, formation, partyIds }) {
   const { parties, ...rest } = profileOptions(profile, bossId);
   const teamLevel = level ?? BOSS_BY_ID[bossId].recommendedLevel;
-  let best = null;
-  for (const ids of partyIds ? [partyIds] : parties) {
-    const result = simulateMany({
-      ...rest, runs, seed, bossId, level: teamLevel, formation, partyIds: ids, difficulty: DIFFICULTY_HARD,
-    });
-    if (isBetter(result, best)) best = { ...result, partyIds: ids };
-  }
-  return best;
+  return (partyIds ? [partyIds] : parties).map((ids) => ({
+    ...simulateMany({ ...rest, runs, seed, bossId, level: teamLevel, formation, partyIds: ids, difficulty: DIFFICULTY_HARD }),
+    partyIds: ids,
+  }));
 }
 
+const pickBest = (results) => results.reduce((best, r) => (isBetter(r, best) ? r : best), null);
+
+export function simulateHard({ bossId, profile = 'veteran', runs, seed = DEFAULT_SEED, level, formation, partyIds }) {
+  return pickBest(partyResults({ bossId, profile, runs, seed, level, formation, partyIds }));
+}
+
+// Ranking stays win rate then three-star rate; maxThreeStarRate is the best three-star rate over every
+// formation and party tried, so "a third star is reachable" does not depend on which candidate won the ranking.
 function bestOver(bossId, runs, seed, formations) {
   let best = null;
+  let maxThreeStarRate = 0;
   for (const formation of formations) {
-    const result = { ...simulateHard({ bossId, profile: 'veteran', runs, seed, formation }), formation };
+    const results = partyResults({ bossId, profile: 'veteran', runs, seed, formation });
+    maxThreeStarRate = Math.max(maxThreeStarRate, ...results.map((r) => r.threeStarRate));
+    const result = { ...pickBest(results), formation };
     if (isBetter(result, best)) best = result;
   }
-  return best;
+  return { ...best, maxThreeStarRate };
 }
 
 // Best veteran result over every start -> afterTransform pair (the phase change sends the second formation).

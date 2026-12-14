@@ -17,31 +17,34 @@ export const HARD_MIN_ATTACK_INTERVAL = 1.5;
 export const HARD_BOSSES = {
   // transforms at 40% health: berserk, faster swings, and an ambush on the weakest back-line hero (the goblin call stays active)
   'goblin-chief': {
-    hpMult: 1.75, atkMult: 1.2, cooldownMult: 0.75, attackIntervalMult: 1,
+    hpMult: 1.75, atkMult: 1.2, cooldownMult: 0.8, attackIntervalMult: 1,
     phases: [1, 0.4],
     phaseStats: { 2: { atkMult: 1.75, attackInterval: 1.8 } },
     phaseHints: { 2: '' },
     abilities: [{
+      // extra ability timers are scaled by cooldownMult: really every 11.2 s, first 4.8 s
       id: 'berserk-ambush', phase: 2,
       trigger: { type: 'interval', every: 14, first: 6 },
       castTime: 3, interruptible: false, target: 'lowestHpBack',
       responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 2.0 }],
     }],
   },
-  // transforms at half health: molten scales that hurt whoever hits it, slower than the other bosses' phase 2
+  // transforms at half health: molten scales that hurt whoever hits it, swinging a little faster than in phase 1 (2.16 s)
   'magma-dragon': {
     hpMult: 1.3, atkMult: 1.25, cooldownMult: 0.85, attackIntervalMult: 0.9,
     phases: [1, 0.5],
-    phaseStats: { 2: { atkMult: 1, attackInterval: 2.4, thorns: 0.2 } },
+    phaseStats: { 2: { atkMult: 1, attackInterval: 2.1, thorns: 0.2 } },
     phaseHints: { 2: '' },
   },
-  // transforms at half health: frost seals the strongest attacker that cannot cleanse
+  // transforms at half health: frost seals the strongest attacker that cannot cleanse. Phase 2 hits as hard as phase 1:
+  // any more and nobody keeps every hero above 30% health, so the third star would vanish (it needs only the seal as the new threat)
   'frost-wyrm': {
-    hpMult: 1.7, atkMult: 1, cooldownMult: 0.85, attackIntervalMult: 1,
+    hpMult: 1.6, atkMult: 1, cooldownMult: 0.85, attackIntervalMult: 1,
     phases: [1, 0.5],
-    phaseStats: { 2: { atkMult: 2.1, attackInterval: 2.35 } },
+    phaseStats: { 2: { atkMult: 1, attackInterval: 2.35 } },
     phaseHints: { 2: '' },
     abilities: [{
+      // extra ability timers are scaled by cooldownMult: really every 15.3 s, first 5.1 s
       id: 'ice-prison', phase: 2,
       trigger: { type: 'interval', every: 18, first: 6 },
       castTime: 2.5, interruptible: false, target: 'topAtkNonCleanser',

@@ -142,10 +142,9 @@ describe('hard goblin chief row', () => {
     const hard = resolveBossDef(CHIEF, { difficulty: 'hard', teamLevel: 4 });
     expect(hard.phases).toEqual([1, 0.4]);
     const sturdy = heroDef({ base: { hp: 9999999, attackInterval: 999 } });
-    const boss0 = battle({ heroes: [sturdy], boss: hard }).enemies.find((u) => u.id === BOSS_ID);
     const state = battle({ heroes: [sturdy], boss: hard });
     const boss = state.enemies.find((u) => u.id === BOSS_ID);
-    boss.hp = Math.floor(boss0.maxHp * 0.5);
+    boss.hp = Math.floor(boss.maxHp * 0.5);
     const first = run(state, 1);
     expect(first.events.filter((e) => e.type === 'summon')).toHaveLength(1);
     const next = first.state;

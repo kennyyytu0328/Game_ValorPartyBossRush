@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { BOSSES } from '../../src/data/bosses.js';
 import { ENEMY_ART } from '../../src/data/art/enemies.js';
 import { HEROES } from '../../src/data/heroes.js';
@@ -122,6 +122,7 @@ describe('hard boss text', () => {
     ];
     return names.filter(Boolean).map((n) => n.toLowerCase());
   };
+  afterEach(() => setLang('en'));
   it('every hard string exists in both languages', () => {
     expect(hardKeys('en').length).toBeGreaterThan(0);
     expect(hardKeys('zh-Hant').sort()).toEqual(hardKeys('en').sort());
@@ -134,6 +135,5 @@ describe('hard boss text', () => {
         for (const name of names) expect(text.toLowerCase(), `${key} mentions ${name}`).not.toContain(name);
       }
     }
-    setLang('en');
   });
 });

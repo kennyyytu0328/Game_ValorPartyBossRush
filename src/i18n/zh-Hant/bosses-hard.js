@@ -10,7 +10,7 @@ export default {
 
   "boss.magma-dragon.hard.traits": [
     "困難模式下,熔岩魔龍被打到一半時鱗片會化為熔岩。",
-    "攻擊它會開始受傷。",
+    "攻擊它的人會開始受傷。",
   ],
   "boss.magma-dragon.hard.phaseHint.2": "熔岩覆上了巨龍的身體!攻擊它的人會被灼傷!",
 
