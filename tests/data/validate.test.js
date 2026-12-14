@@ -91,7 +91,7 @@ describe('validateHardBosses', () => {
   it('reports a row that sets phases on a boss that already has them', () => {
     expect(validateHardRows({ 'fallen-angel': { phases: [1, 0.2] } }).join('\n')).toContain('fallen-angel');
   });
-  it('a row attack interval below the floor is reported', () => {
+  it('a row attack interval below the floor is floored by the builder, so validation passes', () => {
     const ids = HEROES.map((h) => h.id);
     const table = { 'fallen-angel': { phaseStats: { 2: { atkMult: 1, attackInterval: 0.5 } } } };
     // the builder floors it, so the resolved definition stays valid

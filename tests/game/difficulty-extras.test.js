@@ -7,6 +7,7 @@ import { CATALOGS, setLang } from '../../src/i18n/index.js';
 import { BOSS_ID } from '../../src/engine/constants.js';
 import { heroDef, battle, run } from '../fixtures.js';
 
+const KEYS_BEFORE = Object.keys(HARD_BOSSES);
 const CHIEF = BOSS_BY_ID['goblin-chief'];
 const MAX_LEVEL = Math.max(...CHAPTER_LEVEL_CAPS);
 const AMBUSH = {
@@ -131,5 +132,5 @@ describe('hard text', () => {
       for (const k of Object.keys(keys)) { delete CATALOGS.en[k]; delete CATALOGS['zh-Hant'][k]; }
     }
   });
-  it('HARD_BOSSES stays untouched by these tests', () => { expect(Object.keys(HARD_BOSSES)).toEqual([]); });
+  it('HARD_BOSSES stays untouched by these tests', () => { expect(Object.keys(HARD_BOSSES)).toEqual(KEYS_BEFORE); });
 });

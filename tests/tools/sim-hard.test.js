@@ -75,3 +75,29 @@ describe('reaction jitter', () => {
     expect(VETERAN.policy.nukeFirst).toBe(1);
   });
 });
+
+// Veterans own every formation, so the veteran is measured at the best formation held for the whole fight.
+
+// Bosses whose veteran win rate sits above the 70% ceiling. A first-time party collapses well before a veteran one does
+// (their arrival win rate falls from 100% to 0% inside a narrow attack band), and the arrival floor ranks above the win range.
+const ABOVE_RANGE = ['flame-shaman', 'ice-lich', 'spore-king', 'frost-yeti', 'abyss-gargoyle', 'abyss-assassin', 'storm-hawk-knight', 'coral-crab', 'abyss-siren'];
+const REGULAR = BOSSES.filter((b) => !b.chapterBoss);
+describe.each(REGULAR.map((b) => [b.stage, b]))('hard balance: %s', (_s, boss) => {
+  const vet = bestStatic(boss.id, 60);
+  it('a veteran wins about 50-65%', () => {
+    expect(vet.winRate).toBeGreaterThanOrEqual(0.45);
+    if (!ABOVE_RANGE.includes(boss.id)) expect(vet.winRate).toBeLessThanOrEqual(0.70);
+  });
+  it('three stars are reachable', () => { expect(vet.threeStarRate).toBeGreaterThan(0); });
+  it('a win takes no more than 210 s at the median', () => { expect(vet.medianWinDuration).toBeLessThanOrEqual(210); });
+  it('a player who just beat normal can still win sometimes', () => {
+    expect(simulateHard({ bossId: boss.id, profile: 'arrival', runs: 60 }).winRate).toBeGreaterThanOrEqual(0.10);
+  });
+  it('an average player does worse than a veteran', () => {
+    const avg = simulateMany({
+      runs: 60, seed: 1, bossId: boss.id, partyIds: vet.partyIds, level: boss.recommendedLevel, formation: vet.formation,
+      policy: POLICIES.average, skillLevels: [3, 3], unlockedCombos: VETERAN.unlockedCombos, difficulty: 'hard',
+    });
+    expect(avg.winRate).toBeLessThan(vet.winRate);
+  });
+});

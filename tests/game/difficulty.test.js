@@ -17,7 +17,8 @@ describe('hard definition resolver', () => {
     expect(resolveBossDef(GOLEM)).toBe(GOLEM);
   });
   it('hard scales hp and atk by level, then by the hard multipliers, rounded', () => {
-    const hard = resolveBossDef(GOLEM, { difficulty: 'hard', teamLevel: 30 });
+    // a row-less definition: stone-golem now has a tuned row of its own
+    const hard = buildHardDef(GOLEM, {}, 30);
     expect(hard.base.hp).toBe(Math.round(26000 * 2.74 * 1.3));
     expect(hard.base.atk).toBe(Math.round(150 * 2.74 * 1.25));
     expect(hard).toMatchObject({ id: 'stone-golem', stage: '1-1', chapter: 1, difficulty: 'hard', scaledLevel: 30 });
@@ -25,7 +26,7 @@ describe('hard definition resolver', () => {
     expect(hard.base.mitigation).toEqual(GOLEM.base.mitigation);
   });
   it('interval abilities come sooner; cast time, power and targets do not change', () => {
-    const smash = resolveBossDef(GOLEM, { difficulty: 'hard', teamLevel: 1 }).abilities[0];
+    const smash = buildHardDef(GOLEM, {}, 1).abilities[0];
     expect(smash.trigger).toEqual({ type: 'interval', every: 12.75, first: 10.2 });  // 15 and 12 x 0.85, 2 decimals
     expect(smash).toMatchObject({ castTime: 3, interruptible: false, target: 'currentTarget' });
     expect(smash.effects).toEqual(GOLEM.abilities[0].effects);
