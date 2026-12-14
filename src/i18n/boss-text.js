@@ -1,3 +1,4 @@
+import { t } from './index.js';
 import { hasText, attachText, attachKey } from './data-text.js';
 
 // Bosses whose strings live in the catalogs read them through getters, so the text
@@ -19,4 +20,33 @@ export function hydrateBossText(boss) {
     attachKey(minion, 'name', `enemy.${minionId}.name`);
   }
   return boss;
+}
+
+const hardKey = (def, suffix) => `boss.${def.id}.hard.${suffix}`;
+
+// Normal traits stay first (live getter); Hard traits are appended when the catalog has them.
+function attachHardTraits(def) {
+  const key = hardKey(def, 'traits');
+  if (!hasText(key)) return;
+  const normal = Object.getOwnPropertyDescriptor(def.info, 'traits');
+  const read = () => (normal.get ? normal.get() : normal.value);
+  Object.defineProperty(def.info, 'traits', {
+    enumerable: true, configurable: true, get: () => [...read(), ...t(key)],
+  });
+}
+
+// Expects a Hard definition built by buildHardDef (its info, abilities and phaseHints are fresh copies).
+// Live text for the extras a Hard definition adds: extra abilities, phase hints, traits.
+// Missing keys fall back to whatever the definition already carries.
+export function hydrateHardText(def) {
+  attachHardTraits(def);
+  for (const ability of def.abilities) {
+    const prefix = hardKey(def, `ability.${ability.id}`);
+    if (hasText(`${prefix}.name`)) attachText(ability, prefix, ['name', 'hint']);
+  }
+  for (const phase of Object.keys(def.phaseHints ?? {})) {
+    const key = hardKey(def, `phaseHint.${phase}`);
+    if (hasText(key)) attachKey(def.phaseHints, phase, key);
+  }
+  return def;
 }

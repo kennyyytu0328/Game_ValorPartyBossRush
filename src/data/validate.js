@@ -4,6 +4,9 @@ import {
   ABILITY_TARGETS, CAST_TIME_RANGE, FINAL_NUKE_CAST_RANGE, STAR3_TYPES, STAR3_OUTCOMES, GUARD_MAX_SHARE,
 } from './vocab.js';
 import { FORMATION_BY_ID, DEFAULT_FORMATION_ID } from './formations.js';
+import { BOSSES, BOSS_BY_ID } from './bosses.js';
+import { HARD_BOSSES, HARD_MIN_ATTACK_INTERVAL } from './hard.js';
+import { buildHardDef } from '../game/difficulty.js';
 import { COMBO_BY_ID, DEFENSE_EFFECT_TYPES, DEFENSE_STATUS_KINDS } from './combos.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -435,5 +438,38 @@ export function validateBoss(def, heroIds) {
   abilities.forEach((a) => errors.push(...validateAbility(a, minionIds)));
   errors.push(...validatePhases(def, abilities), ...validatePhaseExtras(def), ...validateMinions(def.minions), ...validateStar3(def.star3, abilities),
     ...validateRewards(def.rewards, heroIds));
+  return errors;
+}
+
+const HARD_CHECK_LEVELS = [30, 70];
+
+function hardIntervalErrors(id, hard) {
+  const errors = [];
+  need(errors, hard.base.attackInterval >= HARD_MIN_ATTACK_INTERVAL, `${id}: Hard base.attackInterval 低於 ${HARD_MIN_ATTACK_INTERVAL}`);
+  for (const [key, stats] of Object.entries(hard.phaseStats ?? {})) {
+    need(errors, stats.attackInterval >= HARD_MIN_ATTACK_INTERVAL, `${id}: Hard phaseStats[${key}].attackInterval 低於 ${HARD_MIN_ATTACK_INTERVAL}`);
+  }
+  return errors;
+}
+
+// Rows must point at real bosses and must not give phases to a boss that already has them.
+export function validateHardRows(table = HARD_BOSSES) {
+  const errors = [];
+  for (const [id, row] of Object.entries(table)) {
+    const boss = BOSS_BY_ID[id];
+    need(errors, boss !== undefined, `HARD_BOSSES 指向不存在的魔王: ${id}`);
+    if (boss && boss.phases && row?.phases !== undefined) errors.push(`${id}: 本來就有 phases 的魔王,Hard 不可再設定 phases`);
+  }
+  return errors;
+}
+
+export function validateHardBosses(heroIds, table = HARD_BOSSES) {
+  const errors = validateHardRows(table);
+  for (const boss of BOSSES) {
+    for (const level of [boss.recommendedLevel, ...HARD_CHECK_LEVELS]) {
+      const hard = buildHardDef(boss, table[boss.id] ?? {}, level);
+      errors.push(...validateBoss(hard, heroIds).map((msg) => `${boss.id}@${level}: ${msg}`), ...hardIntervalErrors(boss.id, hard));
+    }
+  }
   return errors;
 }

@@ -1,6 +1,7 @@
 // Traditional Chinese catalog. Add an area: one import + one spread.
 import bosses1 from './bosses-1.js';
 import bosses2 from './bosses-2.js';
+import bossesHard from './bosses-hard.js';
 import heroes from './heroes.js';
 import game from './game.js';
 import world from './world.js';
@@ -15,4 +16,4 @@ const core = {
   'settings.language': 'Language / 語言',
 };
 
-export default { ...core, ...bosses1, ...bosses2, ...heroes, ...world, ...game, ...screens, ...battle, ...coop, ...result };
+export default { ...core, ...bosses1, ...bosses2, ...bossesHard, ...heroes, ...world, ...game, ...screens, ...battle, ...coop, ...result };

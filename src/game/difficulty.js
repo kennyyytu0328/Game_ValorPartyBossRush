@@ -2,6 +2,7 @@ import { CHAPTER_LEVEL_CAPS, GROWTH_PER_LEVEL } from '../data/progression.js';
 import {
   DIFFICULTY_HARD, DIFFICULTY_NORMAL, HARD_BOSSES, HARD_DEFAULTS, HARD_MIN_ATTACK_INTERVAL,
 } from '../data/hard.js';
+import { hydrateHardText } from '../i18n/boss-text.js';
 
 const MIN_LEVEL = 1;
 const MAX_LEVEL = Math.max(...CHAPTER_LEVEL_CAPS);
@@ -47,26 +48,54 @@ function scaleAbility(ability, mult) {
   return copyWith(ability, { trigger: { ...ability.trigger, ...scaleCooldowns(ability.trigger, mult) } });
 }
 
-function scalePhaseStats(phaseStats, mult) {
-  const out = {};
-  for (const [phase, stats] of Object.entries(phaseStats)) {
-    if (!stats.abilities) { out[phase] = stats; continue; }
-    const abilities = {};
+const floorInterval = (value) => Math.max(HARD_MIN_ATTACK_INTERVAL, value);
+
+function scalePhaseEntry(stats, rules) {
+  const out = { ...stats };
+  if (typeof stats.attackInterval === 'number') {
+    out.attackInterval = floorInterval(stats.attackInterval * rules.attackIntervalMult);
+  }
+  if (stats.abilities) {
+    out.abilities = {};
     for (const [id, entry] of Object.entries(stats.abilities)) {
-      abilities[id] = { ...entry, ...scaleCooldowns(entry, mult) };
+      out.abilities[id] = { ...entry, ...scaleCooldowns(entry, rules.cooldownMult) };
     }
-    out[phase] = { ...stats, abilities };
+  }
+  return out;
+}
+
+function scalePhaseStats(phaseStats, rules) {
+  const out = {};
+  for (const [phase, stats] of Object.entries(phaseStats)) out[phase] = scalePhaseEntry(stats, rules);
+  return out;
+}
+
+function mergeAbilityTables(base, row) {
+  const out = { ...base };
+  for (const [id, entry] of Object.entries(row)) out[id] = { ...base[id], ...entry };
+  return out;
+}
+
+// Row fields win per phase key; ability override tables merge by ability id. A row's own
+// attackInterval is used as given (the floor still applies).
+function mergePhaseStats(scaledBase, rowStats) {
+  const out = { ...scaledBase };
+  for (const [phase, rowEntry] of Object.entries(rowStats ?? {})) {
+    const prev = out[phase] ?? {};
+    const merged = { ...prev, ...rowEntry };
+    if (prev.abilities || rowEntry.abilities) merged.abilities = mergeAbilityTables(prev.abilities ?? {}, rowEntry.abilities ?? {});
+    if (typeof merged.attackInterval === 'number') merged.attackInterval = floorInterval(merged.attackInterval);
+    out[phase] = merged;
   }
   return out;
 }
 
 function scaleBase(base, rules, scale) {
-  const interval = base.attackInterval * rules.attackIntervalMult;
   return {
     ...base,
     hp: Math.round(base.hp * scale * rules.hpMult),
     atk: Math.round(base.atk * scale * rules.atkMult),
-    attackInterval: Math.max(Math.min(base.attackInterval, HARD_MIN_ATTACK_INTERVAL), interval),
+    attackInterval: floorInterval(base.attackInterval * rules.attackIntervalMult),
   };
 }
 
@@ -81,21 +110,45 @@ function scaleMinions(minions, rules, scale) {
   return out;
 }
 
+// A boss that gains phases from the row: its own abilities stay active in every phase.
+function phaseSpan(count) {
+  return Array.from({ length: count }, (_, i) => i + 1);
+}
+
+function baseAbilities(bossDef, rules, gainedPhases) {
+  return bossDef.abilities.map((ability) => {
+    const scaled = scaleAbility(ability, rules.cooldownMult);
+    if (!gainedPhases || ability.phase !== undefined) return scaled;
+    return copyWith(scaled, { phase: phaseSpan(gainedPhases.length) });
+  });
+}
+
+function phaseOverrides(bossDef, rules) {
+  const overrides = {};
+  const gained = !bossDef.phases && Array.isArray(rules.phases) ? rules.phases : null;
+  if (gained) overrides.phases = [...gained];
+  const scaled = bossDef.phaseStats ? scalePhaseStats(bossDef.phaseStats, rules) : {};
+  if (bossDef.phaseStats || rules.phaseStats) overrides.phaseStats = mergePhaseStats(scaled, rules.phaseStats);
+  if (bossDef.phaseHints || rules.phaseHints) overrides.phaseHints = copyWith(bossDef.phaseHints ?? {}, rules.phaseHints);
+  return { overrides, gained };
+}
+
 export function buildHardDef(bossDef, config, teamLevel) {
   const rules = { ...HARD_DEFAULTS, ...config };
   const scaledLevel = clampLevel(teamLevel);
   const scale = levelScale(scaledLevel, bossDef.recommendedLevel);
-  const overrides = {
+  const { overrides, gained } = phaseOverrides(bossDef, rules);
+  const extras = (rules.abilities ?? []).map((ability) => scaleAbility(ability, rules.cooldownMult));
+  Object.assign(overrides, {
     base: scaleBase(bossDef.base, rules, scale),
-    abilities: bossDef.abilities.map((ability) => scaleAbility(ability, rules.cooldownMult)),
+    abilities: [...baseAbilities(bossDef, rules, gained), ...extras],
     minions: scaleMinions(bossDef.minions, rules, scale),
     info: copyWith(bossDef.info),
     star3: copyWith(bossDef.star3),
     difficulty: DIFFICULTY_HARD,
     scaledLevel,
-  };
-  if (bossDef.phaseStats) overrides.phaseStats = scalePhaseStats(bossDef.phaseStats, rules.cooldownMult);
-  return copyWith(bossDef, overrides);
+  });
+  return hydrateHardText(copyWith(bossDef, overrides));
 }
 
 export function resolveBossDef(bossDef, { difficulty = DIFFICULTY_NORMAL, teamLevel = 1 } = {}) {

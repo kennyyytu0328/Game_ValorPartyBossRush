@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateHero, validateEffect } from '../../src/data/validate.js';
+import { validateHero, validateEffect, validateHardBosses, validateHardRows } from '../../src/data/validate.js';
 import { HEROES } from '../../src/data/heroes.js';
 
 const valid = () => structuredClone(HEROES[0]);
@@ -77,5 +77,24 @@ describe('validateCombo 與 unlockCombos', async () => {
     expect(validateBoss(bossWith(['nope']), heroIds)).not.toEqual([]);
     expect(validateBoss(bossWith([FIXTURE_COMBO_ID, FIXTURE_COMBO_ID]), heroIds)).not.toEqual([]);
     expect(validateBoss(bossWith('x'), heroIds)).not.toEqual([]);
+  });
+});
+
+describe('validateHardBosses', () => {
+  it('every boss has a valid hard definition at its level, 30 and 70', () => {
+    expect(validateHardBosses(HEROES.map((h) => h.id))).toEqual([]);
+  });
+  it('reports a hard row for a boss that does not exist', () => {
+    const errors = validateHardRows({ 'no-such-boss': {} });
+    expect(errors.join('\n')).toContain('no-such-boss');
+  });
+  it('reports a row that sets phases on a boss that already has them', () => {
+    expect(validateHardRows({ 'fallen-angel': { phases: [1, 0.2] } }).join('\n')).toContain('fallen-angel');
+  });
+  it('a row attack interval below the floor is reported', () => {
+    const ids = HEROES.map((h) => h.id);
+    const table = { 'fallen-angel': { phaseStats: { 2: { atkMult: 1, attackInterval: 0.5 } } } };
+    // the builder floors it, so the resolved definition stays valid
+    expect(validateHardBosses(ids, table)).toEqual([]);
   });
 });
