@@ -92,15 +92,18 @@ describe('reaction jitter', () => {
 
 // Veterans own every formation, so the veteran is measured at the best formation held for the whole fight.
 
-// Bosses whose veteran win rate stays above the 70% ceiling: pushing them harder collapses even an upgraded returning
-// party (its win rate falls from 100% to near 0% inside a narrow attack band), and the returning floor ranks above the win range.
-const ABOVE_RANGE = ['spore-king', 'ice-lich', 'abyss-gargoyle', 'abyss-assassin', 'storm-hawk-knight'];
+// Bosses whose veteran win rate stays above the 70% ceiling, with the constraint that stops a retune:
+// spore-king, abyss-gargoyle, abyss-assassin: the returning floor collapses (100% -> ~0%) above about 1.25x attack;
+// storm-hawk-knight: the third star disappears (attack 1.6x or hp 2.5x) and the median win passes 210 s (hp 2x: 236 s).
+// The returning floor and a reachable third star rank above the win range. The list must shrink when a retune fits a boss.
+const ABOVE_RANGE = ['spore-king', 'abyss-gargoyle', 'abyss-assassin', 'storm-hawk-knight'];
 const REGULAR = BOSSES.filter((b) => !b.chapterBoss);
 describe.each(REGULAR.map((b) => [b.stage, b]))('hard balance: %s', (_s, boss) => {
   const vet = bestStatic(boss.id, 60);
   it('a veteran wins about 50-65%', () => {
     expect(vet.winRate).toBeGreaterThanOrEqual(0.45);
-    if (!ABOVE_RANGE.includes(boss.id)) expect(vet.winRate).toBeLessThanOrEqual(0.70);
+    if (ABOVE_RANGE.includes(boss.id)) expect(vet.winRate).toBeGreaterThan(0.70);
+    else expect(vet.winRate).toBeLessThanOrEqual(0.70);
   });
   it('three stars are reachable', () => { expect(vet.threeStarRate).toBeGreaterThan(0); });
   it('a win takes no more than 210 s at the median', () => { expect(vet.medianWinDuration).toBeLessThanOrEqual(210); });

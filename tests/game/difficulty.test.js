@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import { buildHardDef, levelScale, resolveBossDef } from '../../src/game/difficulty.js';
+import { HARD_BOSSES } from '../../src/data/hard.js';
 
 describe('hard definition resolver', () => {
   const GOLEM = BOSS_BY_ID['stone-golem'];      // recommendedLevel 1, hp 26000, atk 150
@@ -24,6 +25,12 @@ describe('hard definition resolver', () => {
     expect(hard).toMatchObject({ id: 'stone-golem', stage: '1-1', chapter: 1, difficulty: 'hard', scaledLevel: 30 });
     expect(hard.rewards).toEqual(GOLEM.rewards);
     expect(hard.base.mitigation).toEqual(GOLEM.base.mitigation);
+  });
+  it('resolveBossDef applies the real HARD_BOSSES row', () => {
+    const row = HARD_BOSSES['stone-golem'];
+    const hard = resolveBossDef(GOLEM, { difficulty: 'hard', teamLevel: 30 });
+    expect(hard.base.hp).toBe(Math.round(26000 * 2.74 * row.hpMult));
+    expect(hard.base.atk).toBe(Math.round(150 * 2.74 * row.atkMult));
   });
   it('interval abilities come sooner; cast time, power and targets do not change', () => {
     const smash = buildHardDef(GOLEM, {}, 1).abilities[0];

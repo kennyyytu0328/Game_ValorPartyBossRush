@@ -23,18 +23,18 @@ export const HARD_BOSSES = {
   'flame-shaman': { hpMult: 1.3, atkMult: 2.2, cooldownMult: 0.7, attackIntervalMult: 0.7 },
   // the slam turns lethal above ~1.7x attack, so health and pace carry the difficulty
   'frost-yeti': { hpMult: 1.3, atkMult: 1.6, cooldownMult: 1, attackIntervalMult: 0.7 },
-  // attack and swing pace carry it; above 1.9x attack only the renewal formation can win
-  'ice-lich': { hpMult: 1, atkMult: 1.9, cooldownMult: 1, attackIntervalMult: 0.7 },
+  // attack and swing pace carry it; assault cannot win it, three other formations can
+  'ice-lich': { hpMult: 1.3, atkMult: 2.05, cooldownMult: 1, attackIntervalMult: 0.7 },
   // attack above 1.25x collapses even an upgraded returning party
   'abyss-gargoyle': { hpMult: 1.3, atkMult: 1.25, cooldownMult: 0.7, attackIntervalMult: 0.7 },
-  // the ambush damage is already at the edge for a returning party
+  // the returning floor collapses above this attack; the 0.7 interval is floored to 1.5 s (about 0.71x)
   'abyss-assassin': { hpMult: 1.3, atkMult: 1.25, cooldownMult: 1, attackIntervalMult: 0.7 },
   // long fight with heavy hits and faster hymns
   'temple-warden': { hpMult: 1.6, atkMult: 1.9, cooldownMult: 0.7, attackIntervalMult: 1 },
-  // higher attack makes the third star unreachable, so pace carries it
+  // limits: attack 1.6x or hp 2.5x leaves no third star, hp 2x pushes the median win to 236 s; the 0.7 interval is floored to 1.5 s (about 0.83x)
   'storm-hawk-knight': { hpMult: 1, atkMult: 1.25, cooldownMult: 0.7, attackIntervalMult: 0.7 },
   // attack carries the difficulty
   'coral-crab': { hpMult: 1.6, atkMult: 1.8, cooldownMult: 0.7, attackIntervalMult: 0.7 },
-  // long fight with heavy hits and faster calls
-  'abyss-siren': { hpMult: 1.6, atkMult: 2.25, cooldownMult: 0.7, attackIntervalMult: 0.7 },
+  // long fight with heavy hits and faster calls (its 1.5 s swing is already at the floor)
+  'abyss-siren': { hpMult: 1.6, atkMult: 2.25, cooldownMult: 0.7, attackIntervalMult: 1 },
 };
