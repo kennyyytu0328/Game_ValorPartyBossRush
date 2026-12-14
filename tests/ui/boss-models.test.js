@@ -462,32 +462,10 @@ describe('rig contract', () => {
   });
 });
 
-// Hero shading pass (spec 5.6): smoother and painted, but never bigger than the budget and never a part fewer.
-const HERO_BUDGET = { triangles: 3000, meshes: 18, shadowCasters: 4 };
+// Sculpted hero models: body archetypes, multi-strand hair, headgear and sculpted weapons, merged for low draw calls.
+const HERO_BUDGET = { triangles: 4000, meshes: 18, shadowCasters: 4 };
+const HERO_TRIANGLE_FLOOR = 1800;
 const HERO_HEAD_HEIGHT = 2.15;
-// Geometry types of each hero's drawn model parts before the shading pass, recorded from the old builder.
-const TODAY_HERO_GEOMETRY = Object.freeze({
-  'shield-knight': 'Box,Capsule,Cone,Cylinder,Octahedron,Sphere',
-  'flame-swordsman': 'Box,Capsule,Cone,Cylinder,Sphere',
-  'star-mage': 'Box,Capsule,Cone,Cylinder,Octahedron,Sphere',
-  'gale-ranger': 'Box,Capsule,Cylinder,Sphere,Torus',
-  'shadow-blade': 'Box,Capsule,Cone,Cylinder,Sphere,Torus',
-  'dawn-priest': 'Box,Capsule,Cylinder,Sphere,Torus',
-  'forest-guardian': 'Box,Capsule,Cone,Cylinder,Sphere',
-  'frost-queen': 'Box,Capsule,Cylinder,Octahedron,Sphere',
-  'thunder-valkyrie': 'Box,Capsule,Cylinder,Sphere',
-  'starlight-bard': 'Box,Capsule,Cylinder,Sphere,Torus',
-  'storm-duelist': 'Box,Capsule,Cone,Cylinder,Sphere',
-  'ember-gunner': 'Box,Capsule,Cylinder,Sphere',
-  'glacier-paladin': 'Box,Capsule,Cylinder,Octahedron,Sphere',
-  'aurora-oracle': 'Box,Capsule,Cylinder,Sphere,Torus',
-  'winter-berserker': 'Box,Capsule,Cone,Cylinder,Sphere',
-  'moon-mystic': 'Box,Capsule,Cone,Cylinder,Octahedron,Sphere',
-  'curse-breaker': 'Box,Capsule,Cylinder,Sphere,Torus',
-  'void-walker': 'Box,Capsule,Cylinder,Sphere,Torus',
-  'seraph-healer': 'Box,Capsule,Cylinder,Sphere,Torus',
-  'tide-warden': 'Box,Capsule,Cone,Cylinder,Sphere',
-});
 const HERO_FLASH = 0.85;
 const MEAN_TOLERANCE = 1;
 
@@ -505,21 +483,19 @@ function drawnModelMeshes(rig) {
 
 describe('hero models', () => {
   it('covers every hero', () => {
-    expect(HEROES).toHaveLength(Object.keys(TODAY_HERO_GEOMETRY).length);
+    expect(HEROES).toHaveLength(Object.keys(HERO_STYLE).length);
   });
 
-  it.each(HEROES)('$id: stays inside the hero budget and keeps its head height', (hero) => {
+  it.each(HEROES)('$id: stays inside the hero budget, is sculpted, and keeps its head height', (hero) => {
     const rig = buildHero(hero);
     const counts = countTree(rig.root, { excludeOverlays: true });
     expect(counts.triangles).toBeLessThanOrEqual(HERO_BUDGET.triangles);
+    expect(counts.triangles).toBeGreaterThanOrEqual(HERO_TRIANGLE_FLOOR);
     expect(counts.meshes).toBeLessThanOrEqual(HERO_BUDGET.meshes);
     expect(counts.shadowCasters).toBeLessThanOrEqual(HERO_BUDGET.shadowCasters);
     expect(rig.headHeight).toBe(HERO_HEAD_HEIGHT);
-  });
-
-  it.each(HEROES)('$id: no part of the old model is gone', (hero) => {
-    const types = new Set(drawnModelMeshes(buildHero(hero)).map((m) => m.geometry.type.replace('Geometry', '')));
-    for (const type of TODAY_HERO_GEOMETRY[hero.id].split(',')) expect(types, type).toContain(type);
+    expect(typeof rig.attackStyle).toBe('string');
+    expect(typeof rig.idle).toBe('function');
   });
 
   it.each(HEROES)('$id: two builds match and share no material', (hero) => {
@@ -540,9 +516,7 @@ describe('hero models', () => {
   it.each(HEROES)('$id: skin, hair and cape are smooth, painted, and average to the style colour', (hero) => {
     const painted = paintedMeans(buildHero(hero));
     const style = HERO_STYLE[hero.id];
-    // Hair is visible only under the hair-cap headgear; wizard, hood, crown, halo and antlers show none.
-    const showsHair = [undefined, 'scarf', 'wings', 'goggles'].includes(style.hat);
-    for (const key of showsHair ? ['skin', 'hair', 'cape'] : ['skin', 'cape']) {
+    for (const key of ['skin', 'hair', 'cape']) {
       const found = painted.filter(({ mean }) => channelsOf(mean).every((c, i) => Math.abs(c - channelsOf(style[key])[i]) <= MEAN_TOLERANCE));
       expect(found.length, `${hero.id} ${key}`).toBeGreaterThan(0);
       for (const { mesh } of found) expect(mesh.material.flatShading).toBe(false);

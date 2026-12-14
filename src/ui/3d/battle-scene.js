@@ -378,7 +378,8 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
         const src = units.get(ev.sourceId);
         if (src) {
           src.castAnim = 1;
-          vfx.spawnRing(src.basePos.x, src.basePos.z, src.rig.projColor, 0.3, 1.7, 0.45);
+          vfx.spawnRuneCircle(src.basePos.x, src.basePos.z, src.rig.projColor, 1.55, 0.58, 0.07);
+          vfx.spawnChargeMotes(src.basePos, src.rig.projColor, 6, 1.35, 0.42);
         }
       } else if (ev.type === 'bossShieldBroken' || (ev.type === 'statusApplied' && ev.kind === 'stagger')) {
         const dst = units.get(ev.targetId);
@@ -402,7 +403,19 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
     const targetPos = targetId ? units.get(targetId)?.basePos : null;
     const casterPos = casterId ? units.get(casterId)?.basePos : null;
     vfx.playUltimateVisual(name, { heroPositions, enemyPositions, targetPos, casterPos });
-    env.pulseSpellLight(name === 'blizzard' ? 0x8ceeff : name === 'poison-cloud' ? 0x6eff8d : 0xffb703, 3.4);
+    const spellColor = {
+      blizzard: 0x8ceeff,
+      dome: 0x5cd6ff,
+      'poison-cloud': 0x6eff8d,
+      wind: 0x69f08a,
+      'leaf-wave': 0x5cf09a,
+      slash: 0xd06bff,
+      'boss-wave': 0xff3b30,
+      shockwave: 0xff3b30,
+      'fire-sweep': 0xff5a1f,
+      meteors: 0xff7b29,
+    }[name] ?? 0xffb703;
+    env.pulseSpellLight(spellColor, 3.6);
   }
 
   function shake(intensity = 0.28, ms = 320) {
@@ -462,8 +475,18 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
     env.pulseSpellLight(caster?.rig.projColor ?? 0xffe066, 4.5);
   }
 
+  let bossCastFxAcc = 0;
   function animateUnits(dt, t) {
-    for (const u of units.values()) stepUnit(u, dt, t);
+    for (const u of units.values()) {
+      stepUnit(u, dt, t);
+      if (u.kind === 'boss' && u.alive && u.casting) {
+        bossCastFxAcc += dt;
+        if (bossCastFxAcc >= 0.36) {
+          bossCastFxAcc = 0;
+          vfx.spawnChargeMotes(u.basePos, u.rig.projColor ?? 0xff4d6d, 7, 2.4, 0.42);
+        }
+      }
+    }
   }
 
   function updateCamera(dt, t) {
