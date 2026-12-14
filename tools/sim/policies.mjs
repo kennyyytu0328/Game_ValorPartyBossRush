@@ -68,8 +68,9 @@ function nukeAnswer(state, spentHeroes, roll) {
 }
 
 // 每次巨浪讀條開始時擲骰決定應對幾次(0–2),反應時間到了才開始,一個 tick 送一個
-function createNukeResponder({ nukeFirst = 0, nukeSecond = 0, reactionDelay, roll }) {
+function createNukeResponder({ nukeFirst = 0, nukeSecond = 0, delayFor, roll }) {
   let castKey = null;
+  let reaction = 0;
   let wanted = 0;
   let spent = new Set();
   return (state) => {
@@ -79,10 +80,11 @@ function createNukeResponder({ nukeFirst = 0, nukeSecond = 0, reactionDelay, rol
     if (key !== castKey) {
       castKey = key;
       spent = new Set();
+      reaction = delayFor();
       wanted = roll() < nukeFirst ? 1 + (roll() < nukeSecond ? 1 : 0) : 0;
     }
     const elapsed = state.boss.cast.total - state.boss.cast.remaining;
-    if (wanted === 0 || elapsed + TIME_SLACK < reactionDelay) return [];
+    if (wanted === 0 || elapsed + TIME_SLACK < reaction) return [];
     const answer = nukeAnswer(state, spent, roll);
     if (!answer) return [];
     wanted -= 1;
@@ -92,8 +94,9 @@ function createNukeResponder({ nukeFirst = 0, nukeSecond = 0, reactionDelay, rol
 }
 
 // Taps a minion only `focusDelay` seconds after a living minion appears without focus; returns boss focus when none live.
-function createFocusControl({ focusDelay, neverFocus }) {
+function createFocusControl({ delayFor, neverFocus }) {
   let waitingSince = null;
+  let wait = 0;
   return (state) => {
     if (neverFocus) return [];
     const minions = state.enemies.filter((e) => e.kind === 'minion' && e.alive);
@@ -105,8 +108,11 @@ function createFocusControl({ focusDelay, neverFocus }) {
       waitingSince = null;
       return [];
     }
-    if (waitingSince === null) waitingSince = state.time;
-    if (state.time - waitingSince + TIME_SLACK < focusDelay) return [];
+    if (waitingSince === null) {
+      waitingSince = state.time;
+      wait = delayFor();
+    }
+    if (state.time - waitingSince + TIME_SLACK < wait) return [];
     waitingSince = null;
     return [{ type: 'focus', enemyId: lowestHp(minions).id }];
   };
@@ -132,7 +138,7 @@ function createRoller(seed) {
 }
 
 // 需求改變時擲骰決定要不要回應;到了反應時間,照教練提示施放技能或點小怪
-function createResponder({ respondChance, reactionDelay, neverFocus, roll }) {
+function createResponder({ respondChance, delayFor, neverFocus, roll }) {
   let lastNeeds = '';
   let pendingAt = null;
   return (state, casts, focusOut) => {
@@ -140,7 +146,7 @@ function createResponder({ respondChance, reactionDelay, neverFocus, roll }) {
     const key = getNeeds(state).join(',');
     if (key !== lastNeeds) {
       lastNeeds = key;
-      pendingAt = key !== '' && roll() < respondChance ? state.time + reactionDelay : null;
+      pendingAt = key !== '' && roll() < respondChance ? state.time + delayFor() : null;
     }
     if (pendingAt === null || state.time + TIME_SLACK < pendingAt) return;
     const prompt = getCoachPrompt(state);
@@ -155,8 +161,9 @@ function createResponder({ respondChance, reactionDelay, neverFocus, roll }) {
 }
 
 // 輸出技能就緒滿 damageSkillDelay 秒才施放;useCombos 時大招會等連攜夥伴
-function createDamageCaster({ damageSkillDelay, useCombos }) {
+function createDamageCaster({ delayFor, useCombos }) {
   const readySince = new Map();
+  const waits = new Map();
   return (state, casts) => {
     for (const hero of state.heroes) {
       hero.def.skills.forEach((skill, skillIndex) => {
@@ -166,8 +173,11 @@ function createDamageCaster({ damageSkillDelay, useCombos }) {
           readySince.delete(id);
           return;
         }
-        if (!readySince.has(id)) readySince.set(id, state.time);
-        if (state.time - readySince.get(id) + TIME_SLACK < damageSkillDelay) return;
+        if (!readySince.has(id)) {
+          readySince.set(id, state.time);
+          waits.set(id, delayFor());
+        }
+        if (state.time - readySince.get(id) + TIME_SLACK < waits.get(id)) return;
         readySince.delete(id);
         casts.set(id, { type: 'cast', heroId: hero.id, skillIndex });
       });
@@ -175,16 +185,25 @@ function createDamageCaster({ damageSkillDelay, useCombos }) {
   };
 }
 
+// reactionJitter > 0:每次等待的秒數從自己的種子亂數取 [delay - jitter/2, delay + jitter/2],不低於 0;為 0 時不抽亂數
+const JITTER_SEED_OFFSET = 7919;
+
+function createDelayMaker(seed, reactionJitter) {
+  const jitterRoll = createRoller(seed + JITTER_SEED_OFFSET);
+  return (base) => () => (reactionJitter > 0 ? Math.max(0, base + (jitterRoll() - 0.5) * reactionJitter) : base);
+}
+
 // 回傳一個有狀態的 (state) → Command[];所有隨機只來自 seed
 export function createPolicy({
   respondChance, reactionDelay, damageSkillDelay, focusDelay = 0, neverFocus = false, useCombos = false, afterTransform = null, seed,
-  nukeFirst = 0, nukeSecond = 0,
+  nukeFirst = 0, nukeSecond = 0, reactionJitter = 0,
 }) {
   const roll = createRoller(seed);
-  const respond = createResponder({ respondChance, reactionDelay, neverFocus, roll });
-  const braceForNuke = createNukeResponder({ nukeFirst, nukeSecond, reactionDelay, roll });
-  const damage = createDamageCaster({ damageSkillDelay, useCombos });
-  const focusFor = createFocusControl({ focusDelay, neverFocus });
+  const delayOf = createDelayMaker(seed, reactionJitter);
+  const respond = createResponder({ respondChance, delayFor: delayOf(reactionDelay), neverFocus, roll });
+  const braceForNuke = createNukeResponder({ nukeFirst, nukeSecond, delayFor: delayOf(reactionDelay), roll });
+  const damage = createDamageCaster({ delayFor: delayOf(damageSkillDelay), useCombos });
+  const focusFor = createFocusControl({ delayFor: delayOf(focusDelay), neverFocus });
   const switchFormation = createFormationSwitch(afterTransform);
   return (state) => {
     const casts = new Map();

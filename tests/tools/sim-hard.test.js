@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { simulateHard, bestSwitch, bestStatic, HARD_PARTIES, VETERAN } from '../../tools/sim/hard.mjs';
-import { simulateMany, DEFAULT_PARTIES } from '../../tools/sim/runner.mjs';
+import { simulateMany, simulateBattle, DEFAULT_PARTIES } from '../../tools/sim/runner.mjs';
 import { POLICIES } from '../../tools/sim/policies.mjs';
 import { BOSSES } from '../../src/data/bosses.js';
 import { COMBOS } from '../../src/data/combos.js';
@@ -51,5 +51,27 @@ describe('hard simulator', () => {
     expect(ids).toContain(sw.formation.afterTransform);
     expect(sw.formation.start).not.toBe(sw.formation.afterTransform);
     expect(ids).toContain(bestStatic('goblin-chief', 2).formation.start);
+  });
+});
+
+describe('reaction jitter', () => {
+  const base = {
+    bossId: 'goblin-chief', partyIds: DEFAULT_PARTIES['goblin-chief'], level: 4, policy: POLICIES.average,
+  };
+  it('jitter 0 changes nothing (sim.test.js pins also cover the default)', () => {
+    const plain = simulateBattle({ ...base, seed: 4 });
+    expect(simulateBattle({ ...base, policy: { ...POLICIES.average, reactionJitter: 0 }, seed: 4 })).toEqual(plain);
+  });
+  it('jitter above 0 is deterministic per seed but varies across seeds', () => {
+    const policy = { ...POLICIES.skilled, reactionJitter: 1 };
+    const run = (seed) => simulateBattle({ ...base, policy, seed });
+    expect(run(1)).toEqual(run(1));
+    const durations = new Set([1, 2, 3, 4, 5, 6].map((seed) => run(seed).duration));
+    expect(durations.size).toBeGreaterThan(1);
+  });
+  it('the veteran profile carries jitter and a missed-response chance', () => {
+    expect(VETERAN.policy.reactionJitter).toBeGreaterThan(0);
+    expect(VETERAN.policy.respondChance).toBeLessThan(1);
+    expect(VETERAN.policy.nukeFirst).toBe(1);
   });
 });

@@ -8,10 +8,13 @@ import { simulateMany, DEFAULT_PARTIES, combosUnlockedBefore } from './runner.mj
 const VETERAN_SKILL_LEVEL = 3;
 const ARRIVAL_SKILL_LEVEL = 1;
 const DEFAULT_SEED = 1;
+// Two people occasionally miss a response (95%) and react between ~0.2 and ~0.8 s (0.5 s +/- 0.3 s).
+const VETERAN_RESPOND_CHANCE = 0.95;
+const VETERAN_REACTION_JITTER = 0.6;
 
 export const VETERAN = {
   skillLevels: [VETERAN_SKILL_LEVEL, VETERAN_SKILL_LEVEL],
-  policy: { ...POLICIES.skilled, useCombos: true },
+  policy: { ...POLICIES.skilled, useCombos: true, respondChance: VETERAN_RESPOND_CHANCE, reactionJitter: VETERAN_REACTION_JITTER },
   unlockedCombos: COMBOS.filter((c) => c.requiresUnlock).map((c) => c.id),
 };
 
