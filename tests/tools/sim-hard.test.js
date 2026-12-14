@@ -133,8 +133,8 @@ describe('reaction jitter', () => {
 // Bosses whose veteran win rate stays above the 70% ceiling, with the constraint that stops a retune (200-run numbers, Task 7b):
 // spore-king (veteran 90%, owned floor 74%): the veteran's defense combo (holy-bulwark) turns its party-wide poison into a
 //   non-threat while an owner without any combo has no answer: attack 2.0x leaves the veteran at 85% and the floor at 0%;
-// storm-hawk-knight (veteran 100%, owned floor 99%, third star 43%): the third star needs every hero above 30% health and
-//   disappears at attack 1.5x (win rate still 100%), and hp 2x pushes the median win past 210 s.
+// storm-hawk-knight (veteran 100%, owned floor 99%, third star 43%): the third star needs every hero above 30% health;
+//   24-run probes: attack 1.5x or hp 2x cut it to ~8%, 1.6x removes it, and hp 2x passes the 210 s median (221 s).
 // The owned floor and a reachable third star rank above the win range. The list must shrink when a retune fits a boss.
 const ABOVE_RANGE = ['spore-king', 'storm-hawk-knight'];
 const REGULAR = BOSSES.filter((b) => !b.chapterBoss);
@@ -164,32 +164,32 @@ describe.each(REGULAR.map((b) => [b.stage, b]))('hard balance: %s', (_s, boss) =
 // A reachable third star outranks the win range and the switching gap (a Hard star nobody can earn breaks the reward design);
 // "reachable" means maxThreeStarRate, the best three-star rate over every formation and party tried.
 // Known misses, 200-run numbers (Task 7b report), each pinned on both sides so a retune that fixes one must shrink the list:
-// goblin-chief: veteran 79% (static 74%), owned floor 34%: phase-2 attack 1.8x drops the floor to ~10% while the veteran stays near 70%;
-// magma-dragon: veteran 84% (static 85%), owned floor 45%, third star 36%: above ~1.7x attack the third star is gone and the floor collapses;
-// frost-wyrm: veteran 92% (static 89%), owned floor 85%, third star 48%: phase-2 attack 2.0x leaves 85% wins but almost no third star,
-//   2.5x costs the floor too; the seal and the attack step keep the transformation a real threat (phase 2 hits 1.8x as hard as phase 1 does).
-// Switching beats a static formation by under 10 points in win and three-star rate for all three: the owned floor binds first.
+// goblin-chief: veteran 79% (static 74%), owned floor 34%: limited by the owned floor, phase-2 multiplier 1.8 drops it to ~10% while the veteran stays near 70%;
+// magma-dragon: veteran 84% (static 85%), owned floor 45%, third star 36%: limited by both, above ~1.7x attack the third star is gone and the floor collapses;
+// frost-wyrm: veteran 92% (static 89%), owned floor 85%: limited by its third star (48%), not the floor: a phase-2 multiplier of 2.0 leaves
+//   85% wins but almost no third star, 2.5 costs the floor too; phase 2 hits 1.8x as hard as phase 1.
+// Switching beats a static formation by under 10 points in win and three-star rate for all three.
 const CHAPTER_A = ['goblin-chief', 'magma-dragon', 'frost-wyrm'];
 const ABOVE_RANGE_A = ['goblin-chief', 'magma-dragon', 'frost-wyrm'];
 const NO_SWITCH_GAP = ['goblin-chief', 'magma-dragon', 'frost-wyrm'];
 describe.each(CHAPTER_A)('hard chapter boss: %s', (bossId) => {
   const vet = bestSwitch(bossId, 60);
+  const st = bestStatic(bossId, 60);
   it('a veteran wins about 40-55% with the best formation switch', () => {
     if (ABOVE_RANGE_A.includes(bossId)) { expect(vet.winRate).toBeGreaterThan(0.60); return; }
     expect(vet.winRate).toBeGreaterThanOrEqual(0.35);
     expect(vet.winRate).toBeLessThanOrEqual(0.60);
   });
   it('switching formation at the transformation clearly beats any static formation', () => {
-    const st = bestStatic(bossId, 60);
     const gap = Math.max(vet.winRate - st.winRate, vet.threeStarRate - st.threeStarRate);
     if (NO_SWITCH_GAP.includes(bossId)) expect(gap).toBeLessThan(0.10);
     else expect(gap).toBeGreaterThanOrEqual(0.10);
   });
   it('three stars are reachable and wins stay under 210 s', () => {
-    expect(Math.max(vet.maxThreeStarRate, bestStatic(bossId, 60).maxThreeStarRate)).toBeGreaterThan(0);
+    expect(Math.max(vet.maxThreeStarRate, st.maxThreeStarRate)).toBeGreaterThan(0);
     expect(vet.medianWinDuration).toBeLessThanOrEqual(210);
-  }, 180000);
-  it('a returning player without formations can still win sometimes', () => {
+  });
+  it('a player holding only the owned party and combos can still win sometimes', () => {
     expect(simulateHard({ bossId, profile: 'owned', runs: 60 }).winRate).toBeGreaterThanOrEqual(0.10);
   });
   it('an average player does worse than a veteran', () => {

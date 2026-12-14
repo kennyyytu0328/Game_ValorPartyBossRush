@@ -36,8 +36,8 @@ export const HARD_BOSSES = {
     phaseStats: { 2: { atkMult: 1, attackInterval: 2.1, thorns: 0.2 } },
     phaseHints: { 2: '' },
   },
-  // transforms at half health: frost seals the strongest attacker that cannot cleanse, and phase 2 hits far harder (1.8 vs 1.3).
-  // Phase-2 attack 2.0 and up leaves almost no third star; the seal keeps the transformation a real threat
+  // transforms at half health: frost seals the strongest attacker that cannot cleanse, and phase 2 hits 1.8x as hard as phase 1.
+  // A phase-2 multiplier of 2.0 or more leaves almost no third star; the seal keeps the transformation a real threat
   'frost-wyrm': {
     hpMult: 1.3, atkMult: 1.3, cooldownMult: 0.85, attackIntervalMult: 1,
     phases: [1, 0.5],
@@ -69,7 +69,7 @@ export const HARD_BOSSES = {
   'abyss-assassin': { hpMult: 1.3, atkMult: 2.3, cooldownMult: 1, attackIntervalMult: 0.7 },
   // long fight with heavy hits and faster hymns
   'temple-warden': { hpMult: 1.6, atkMult: 2.55, cooldownMult: 0.7, attackIntervalMult: 1 },
-  // limits: attack 1.5x or hp 2x leaves no third star (hp 2x also passes 210 s median); the 0.7 interval is floored to 1.5 s (about 0.83x)
+  // limits (24-run probes): attack 1.5x or hp 2x cuts the third star to ~8%, 1.6x removes it, and hp 2x passes the 210 s median (221 s); the 0.7 interval is floored to 1.5 s (about 0.83x)
   'storm-hawk-knight': { hpMult: 1, atkMult: 1.35, cooldownMult: 0.7, attackIntervalMult: 0.7 },
   // attack carries the difficulty
   'coral-crab': { hpMult: 1.6, atkMult: 2.7, cooldownMult: 0.7, attackIntervalMult: 0.7 },

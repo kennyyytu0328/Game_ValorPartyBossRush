@@ -106,7 +106,7 @@ export const OWNED_PARTIES = {
     ['dawn-priest', 'forest-guardian', 'gale-ranger', 'shield-knight', 'star-mage'],
     ['dawn-priest', 'forest-guardian', 'shadow-blade', 'shield-knight', 'star-mage'],
   ],
-  'spore-king': [ // heal from the priest and forest-guardian; flame-swordsman and star-mage carry the damage
+  'spore-king': [ // priest and forest-guardian heal; flame-swordsman with gale-ranger, shadow-blade or the mages carry the damage
     ['dawn-priest', 'flame-swordsman', 'forest-guardian', 'gale-ranger', 'shadow-blade'],
     ['dawn-priest', 'flame-swordsman', 'forest-guardian', 'frost-queen', 'star-mage'],
   ],
@@ -142,7 +142,7 @@ export const OWNED_PARTIES = {
     ['aurora-oracle', 'glacier-paladin', 'shadow-blade', 'shield-knight', 'storm-duelist'],
     ['aurora-oracle', 'forest-guardian', 'glacier-paladin', 'star-mage', 'storm-duelist'],
   ],
-  'abyss-assassin': [ // aurora-oracle heals, bursts from gale-ranger and thunder-valkyrie
+  'abyss-assassin': [ // aurora-oracle heals and cleanses, starlight-bard mitigates; storm-duelist, thunder-valkyrie and winter-berserker burst
     ['aurora-oracle', 'ember-gunner', 'shield-knight', 'starlight-bard', 'storm-duelist'],
     ['aurora-oracle', 'forest-guardian', 'starlight-bard', 'thunder-valkyrie', 'winter-berserker'],
   ],
@@ -166,7 +166,7 @@ export const OWNED_PARTIES = {
     ['aurora-oracle', 'forest-guardian', 'frost-queen', 'glacier-paladin', 'star-mage'],
     ['aurora-oracle', 'moon-mystic', 'shield-knight', 'starlight-bard', 'void-walker'],
   ],
-  'abyss-siren': [ // cleanse from forest-guardian or the priest, aoe from frost-queen
+  'abyss-siren': [ // cleanse from forest-guardian, the priest or glacier-paladin; aoe from frost-queen and star-mage
     ['dawn-priest', 'forest-guardian', 'frost-queen', 'seraph-healer', 'void-walker'],
     ['frost-queen', 'glacier-paladin', 'seraph-healer', 'star-mage', 'starlight-bard'],
   ],
@@ -193,7 +193,7 @@ function profileOptions(profile, bossId) {
   // The floor: the veteran's skills and policy with only what a player owns at that boss, in the balanced formation.
   if (profile === 'owned') {
     const { skillLevels, policy } = VETERAN;
-    return { skillLevels, policy, unlockedCombos: combosOwnedAt(bossId), parties: OWNED_PARTIES[bossId], ownedFormation: true };
+    return { skillLevels, policy, unlockedCombos: combosOwnedAt(bossId), parties: OWNED_PARTIES[bossId], forceDefaultFormation: true };
   }
   if (profile !== 'veteran') {
     const level = PROFILE_SKILL_LEVEL[profile];
@@ -211,10 +211,13 @@ const isBetter = (a, b) => !b || a.winRate > b.winRate || (a.winRate === b.winRa
 
 // One result per candidate party (all of them, in order).
 function partyResults({ bossId, profile, runs, seed, level, formation, partyIds }) {
-  const { parties, ownedFormation, ...rest } = profileOptions(profile, bossId);
+  const { parties, forceDefaultFormation, ...rest } = profileOptions(profile, bossId);
   const teamLevel = level ?? BOSS_BY_ID[bossId].recommendedLevel;
+  const heldFormation = forceDefaultFormation ? undefined : formation;
   return (partyIds ? [partyIds] : parties).map((ids) => ({
-    ...simulateMany({ ...rest, runs, seed, bossId, level: teamLevel, formation: ownedFormation ? undefined : formation, partyIds: ids, difficulty: DIFFICULTY_HARD }),
+    ...simulateMany({
+      ...rest, runs, seed, bossId, level: teamLevel, formation: heldFormation, partyIds: ids, difficulty: DIFFICULTY_HARD,
+    }),
     partyIds: ids,
   }));
 }
