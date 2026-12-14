@@ -7,6 +7,8 @@ import { simulateMany, DEFAULT_PARTIES, combosUnlockedBefore } from './runner.mj
 
 const VETERAN_SKILL_LEVEL = 3;
 const ARRIVAL_SKILL_LEVEL = 1;
+// A player who came back after upgrading: the arrival party, but with fully upgraded skills.
+const RETURNING_SKILL_LEVEL = 3;
 const DEFAULT_SEED = 1;
 // Two people occasionally miss a response (95%) and react between ~0.2 and ~0.8 s (0.5 s +/- 0.3 s).
 const VETERAN_RESPOND_CHANCE = 0.95;
@@ -96,13 +98,15 @@ export const HARD_PARTIES = {
   ],
 };
 
-const PROFILES = ['veteran', 'arrival'];
+const PROFILES = ['veteran', 'arrival', 'returning'];
+const PROFILE_SKILL_LEVEL = { arrival: ARRIVAL_SKILL_LEVEL, returning: RETURNING_SKILL_LEVEL };
 
 function profileOptions(profile, bossId) {
   if (!PROFILES.includes(profile)) throw new Error(`Unknown sim profile: ${profile}`);
-  if (profile === 'arrival') {
+  if (profile !== 'veteran') {
+    const level = PROFILE_SKILL_LEVEL[profile];
     return {
-      skillLevels: [ARRIVAL_SKILL_LEVEL, ARRIVAL_SKILL_LEVEL], policy: POLICIES.skilled,
+      skillLevels: [level, level], policy: POLICIES.skilled,
       unlockedCombos: combosUnlockedBefore(bossId), parties: [DEFAULT_PARTIES[bossId]],
     };
   }

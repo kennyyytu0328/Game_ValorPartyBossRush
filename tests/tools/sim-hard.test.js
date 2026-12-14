@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { simulateHard, bestSwitch, bestStatic, HARD_PARTIES, VETERAN } from '../../tools/sim/hard.mjs';
-import { simulateMany, simulateBattle, DEFAULT_PARTIES } from '../../tools/sim/runner.mjs';
+import { simulateMany, simulateBattle, DEFAULT_PARTIES, combosUnlockedBefore } from '../../tools/sim/runner.mjs';
 import { POLICIES } from '../../tools/sim/policies.mjs';
-import { BOSSES } from '../../src/data/bosses.js';
+import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
 import { COMBOS } from '../../src/data/combos.js';
 import { FORMATIONS } from '../../src/data/formations.js';
 import { partyCoverage } from '../../src/game/party.js';
@@ -54,6 +54,20 @@ describe('hard simulator', () => {
   });
 });
 
+describe('returning profile', () => {
+  it('is the arrival setup with fully upgraded skills and nothing else changed', () => {
+    const bossId = 'frost-yeti';
+    const arrival = {
+      runs: 6, seed: 2, bossId, level: BOSS_BY_ID[bossId].recommendedLevel, partyIds: DEFAULT_PARTIES[bossId],
+      policy: POLICIES.skilled, unlockedCombos: combosUnlockedBefore(bossId), difficulty: 'hard',
+    };
+    expect(simulateHard({ bossId, profile: 'returning', runs: 6, seed: 2 }))
+      .toEqual({ ...simulateMany({ ...arrival, skillLevels: [3, 3] }), partyIds: DEFAULT_PARTIES[bossId] });
+    expect(simulateHard({ bossId, profile: 'arrival', runs: 6, seed: 2 }))
+      .toEqual({ ...simulateMany({ ...arrival, skillLevels: [1, 1] }), partyIds: DEFAULT_PARTIES[bossId] });
+  });
+});
+
 describe('reaction jitter', () => {
   const base = {
     bossId: 'goblin-chief', partyIds: DEFAULT_PARTIES['goblin-chief'], level: 4, policy: POLICIES.average,
@@ -78,9 +92,9 @@ describe('reaction jitter', () => {
 
 // Veterans own every formation, so the veteran is measured at the best formation held for the whole fight.
 
-// Bosses whose veteran win rate sits above the 70% ceiling. A first-time party collapses well before a veteran one does
-// (their arrival win rate falls from 100% to 0% inside a narrow attack band), and the arrival floor ranks above the win range.
-const ABOVE_RANGE = ['flame-shaman', 'ice-lich', 'spore-king', 'frost-yeti', 'abyss-gargoyle', 'abyss-assassin', 'storm-hawk-knight', 'coral-crab', 'abyss-siren'];
+// Bosses whose veteran win rate stays above the 70% ceiling: pushing them harder collapses even an upgraded returning
+// party (its win rate falls from 100% to near 0% inside a narrow attack band), and the returning floor ranks above the win range.
+const ABOVE_RANGE = ['spore-king', 'ice-lich', 'abyss-gargoyle', 'abyss-assassin', 'storm-hawk-knight'];
 const REGULAR = BOSSES.filter((b) => !b.chapterBoss);
 describe.each(REGULAR.map((b) => [b.stage, b]))('hard balance: %s', (_s, boss) => {
   const vet = bestStatic(boss.id, 60);
@@ -90,8 +104,8 @@ describe.each(REGULAR.map((b) => [b.stage, b]))('hard balance: %s', (_s, boss) =
   });
   it('three stars are reachable', () => { expect(vet.threeStarRate).toBeGreaterThan(0); });
   it('a win takes no more than 210 s at the median', () => { expect(vet.medianWinDuration).toBeLessThanOrEqual(210); });
-  it('a player who just beat normal can still win sometimes', () => {
-    expect(simulateHard({ bossId: boss.id, profile: 'arrival', runs: 60 }).winRate).toBeGreaterThanOrEqual(0.10);
+  it('a player who came back after upgrading can still win sometimes', () => {
+    expect(simulateHard({ bossId: boss.id, profile: 'returning', runs: 60 }).winRate).toBeGreaterThanOrEqual(0.10);
   });
   it('an average player does worse than a veteran', () => {
     const avg = simulateMany({

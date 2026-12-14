@@ -70,6 +70,7 @@ function reportHardBoss(boss, runs) {
     console.log(line(`${best.formation.start}→${best.formation.afterTransform}`, best));
   }
   console.log(line('arrival', simulateHard({ ...base, profile: 'arrival' })));
+  console.log(line('returning', simulateHard({ ...base, profile: 'returning' })));
   for (const level of HARD_LEVELS) console.log(line(`veteran 等級${level}`, simulateHard({ ...base, profile: 'veteran', level })));
 }
 
