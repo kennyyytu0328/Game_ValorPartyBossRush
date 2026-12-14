@@ -4,8 +4,11 @@ import { HERO_BY_ID } from '../../src/data/heroes.js';
 import { createBattle, createMinion } from '../../src/engine/state.js';
 import { buildBattleConfig } from '../../src/game/party.js';
 import { createNewSave } from '../../src/save/schema.js';
-import { canPlayerControlHero, generateRoomCode, hydrateState, normalizeRoomCode, roomPeerId, sanitizeAssignments, serializeState } from '../../src/net/protocol.js';
+import { bossDefFromSnap, canPlayerControlHero, generateRoomCode, hydrateState, normalizeRoomCode, roomPeerId, sanitizeAssignments, serializeState } from '../../src/net/protocol.js';
 import { getCoopAiCommands } from '../../src/net/coop-ai.js';
+import { step } from '../../src/engine/step.js';
+import { validateBoss } from '../../src/data/validate.js';
+import { HEROES } from '../../src/data/heroes.js';
 import { evaluateStars } from '../../src/game/stars.js';
 import { makeSampleBattle } from './coop-helpers.js';
 
@@ -280,5 +283,55 @@ describe('net/coop-ai', () => {
       sealed(state, 'star-mage');
       expect(getCoopAiCommands(state, ['star-mage'])).toEqual([]);
     });
+  });
+});
+
+describe('hard difficulty on the wire', () => {
+  const HERO_IDS = HEROES.map((h) => h.id);
+  const partyIds = ['shield-knight', 'flame-swordsman', 'star-mage', 'gale-ranger', 'shadow-blade'];
+  const clearedLv30 = (() => {
+    const base = createNewSave(0);
+    return { ...base, teamLevel: 30, bosses: { ...base.bosses, 'goblin-chief': { ...base.bosses['goblin-chief'], cleared: true } } };
+  })();
+  const hardBattle = () => createBattle(buildBattleConfig({
+    save: clearedLv30, bossId: 'goblin-chief', partyIds, inspireStacks: 0, seed: 42, difficulty: 'hard',
+  }));
+  const roundTrip = (state) => JSON.parse(JSON.stringify(serializeState(state)));
+
+  it('a hard battle survives a snapshot round trip', () => {
+    const state = hardBattle();
+    const snap = roundTrip(state);
+    expect(snap).toMatchObject({ bossId: 'goblin-chief', difficulty: 'hard', bossLevel: 30 });
+    expect(hydrateState(snap).boss.def).toBe(state.boss.def);
+  });
+  it('hard minions keep their key through a round trip', () => {
+    let state = hardBattle();
+    const bossUnit = state.enemies[0];
+    bossUnit.hp = Math.floor(bossUnit.maxHp * 0.6); // below the 70% summon threshold
+    const maxTicks = 600;
+    for (let i = 0; i < maxTicks && !state.enemies.some((e) => e.kind === 'minion'); i += 1) {
+      state = step(state, 0.5, []).state;
+    }
+    expect(state.enemies.some((e) => e.kind === 'minion')).toBe(true);
+    const hydrated = hydrateState(roundTrip(state));
+    for (const m of hydrated.enemies.filter((e) => e.kind === 'minion')) {
+      expect(m.def).toBe(state.boss.def.minions.goblin);
+    }
+  });
+  it('a normal snapshot still hydrates to the shared definition', () => {
+    const snap = roundTrip(makeSampleBattle());
+    expect(snap).toMatchObject({ difficulty: 'normal', bossLevel: null });
+    expect(hydrateState(snap).boss.def).toBe(BOSS_BY_ID['goblin-chief']);
+  });
+  it.each([['nightmare', 30], [undefined, undefined], ['hard', -5], ['hard', NaN], ['hard', 1e9], ['hard', '30']])(
+    'garbled difficulty %s / level %s never throws and gives a valid definition', (difficulty, bossLevel) => {
+      const def = bossDefFromSnap({ bossId: 'goblin-chief', difficulty, bossLevel });
+      expect(validateBoss(def, HERO_IDS)).toEqual([]);
+      if (difficulty !== 'hard') expect(def).toBe(BOSS_BY_ID['goblin-chief']);
+    },
+  );
+  it('an unknown boss id gives null', () => {
+    expect(bossDefFromSnap({ bossId: 'nope' })).toBeNull();
+    expect(hydrateState({ bossId: 'nope' })).toBeNull();
   });
 });

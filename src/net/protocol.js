@@ -1,6 +1,8 @@
 // Pure Co-op protocol helpers: room codes, state serialization/hydration, ownership rules, and quick pings.
 import { BOSS_BY_ID } from '../data/bosses.js';
 import { HERO_BY_ID } from '../data/heroes.js';
+import { DIFFICULTY_NORMAL } from '../data/hard.js';
+import { normalizeDifficulty, resolveBossDef } from '../game/difficulty.js';
 
 export const ROOM_PREFIX = 'vpbr-';
 export const CODE_LENGTH = 5;
@@ -60,6 +62,8 @@ export function serializeState(state) {
   const { def: _bossDef, name: _bossName, ...bossRest } = state.boss;
   return {
     bossId: bossDef.id,
+    difficulty: bossDef.difficulty ?? DIFFICULTY_NORMAL,
+    bossLevel: bossDef.scaledLevel ?? null,
     time: state.time,
     seed: state.seed,
     heroes: state.heroes.map(stripHero),
@@ -76,9 +80,16 @@ export function serializeState(state) {
   };
 }
 
+// Rebuild the exact definition the host fights: unknown difficulty is Normal, a bad level is clamped.
+export function bossDefFromSnap(snap) {
+  const base = BOSS_BY_ID[snap?.bossId];
+  if (!base) return null;
+  return resolveBossDef(base, { difficulty: normalizeDifficulty(snap.difficulty), teamLevel: snap.bossLevel });
+}
+
 // Reattach static hero/boss/minion `.def` references so the snapshot works with all UI/3D/engine readers.
 export function hydrateState(snap) {
-  const bossDef = BOSS_BY_ID[snap.bossId];
+  const bossDef = bossDefFromSnap(snap);
   if (!bossDef) return null;
   return {
     time: snap.time,

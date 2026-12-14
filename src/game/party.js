@@ -2,6 +2,9 @@ import { HEROES, HERO_BY_ID } from '../data/heroes.js';
 import { BOSS_BY_ID } from '../data/bosses.js';
 import { ROLES, ROLE_ROW, ROLE_TARGET_PRIORITY } from '../data/vocab.js';
 import { GROWTH_PER_LEVEL, INSPIRE_PER_STACK } from '../data/progression.js';
+import { DIFFICULTY_HARD, DIFFICULTY_NORMAL } from '../data/hard.js';
+import { resolveBossDef } from './difficulty.js';
+import { battleDifficulty } from './progression.js';
 import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
 
 export const PARTY_SIZE = 5;
@@ -68,8 +71,10 @@ export function resolveFormationId(save, formationId) {
 
 export function buildBattleConfig({
   save, bossId, partyIds, inspireStacks, seed, formationId = DEFAULT_FORMATION_ID,
+  difficulty = DIFFICULTY_NORMAL,
 }) {
-  const inspire = 1 + INSPIRE_PER_STACK * inspireStacks;
+  const actual = battleDifficulty(save, bossId, difficulty);
+  const inspire = actual === DIFFICULTY_HARD ? 1 : 1 + INSPIRE_PER_STACK * inspireStacks;
   const heroes = orderParty(partyIds).map((id) => {
     const def = HERO_BY_ID[id];
     const stats = heroStatsAtLevel(def, save.teamLevel);
@@ -81,7 +86,9 @@ export function buildBattleConfig({
     };
   });
   return {
-    seed, heroes, boss: BOSS_BY_ID[bossId], formationId: resolveFormationId(save, formationId),
+    seed, heroes,
+    boss: resolveBossDef(BOSS_BY_ID[bossId], { difficulty: actual, teamLevel: save.teamLevel }),
+    formationId: resolveFormationId(save, formationId),
     unlockedCombos: [...(save.unlockedCombos ?? [])],
   };
 }

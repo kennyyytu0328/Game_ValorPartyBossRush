@@ -4,6 +4,7 @@ import { createNewSave } from '../../src/save/schema.js';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import { GROWTH_PER_LEVEL, INSPIRE_PER_STACK } from '../../src/data/progression.js';
+import { resolveBossDef } from '../../src/game/difficulty.js';
 
 const starters = ['shield-knight', 'flame-swordsman', 'star-mage', 'gale-ranger', 'shadow-blade'];
 const save = () => createNewSave(0);
@@ -71,5 +72,21 @@ describe('buildBattleConfig formationId', () => {
   it('an id in the save list that no longer exists still falls back', () => {
     const cfg = party.buildBattleConfig({ save: withFormations(['ghost']), ...base, formationId: 'ghost' });
     expect(cfg.formationId).toBe('balanced');
+  });
+});
+
+describe('hard battle config', () => {
+  const clearedLv30 = (() => {
+    const base = createNewSave(0);
+    return { ...base, teamLevel: 30, bosses: { ...base.bosses, 'stone-golem': { ...base.bosses['stone-golem'], cleared: true } } };
+  })();
+  it('hard config uses the hard definition at the save level', () => {
+    const cfg = party.buildBattleConfig({ save: clearedLv30, bossId: 'stone-golem', partyIds: starters, inspireStacks: 3, seed: 1, difficulty: 'hard' });
+    expect(cfg.boss).toBe(resolveBossDef(BOSS_BY_ID['stone-golem'], { difficulty: 'hard', teamLevel: 30 }));
+    expect(cfg.heroes[0].maxHp).toBe(party.heroStatsAtLevel(cfg.heroes[0].def, 30).maxHp);
+  });
+  it('hard asked for a locked boss falls back to normal', () => {
+    const cfg = party.buildBattleConfig({ save: createNewSave(0), bossId: 'stone-golem', partyIds: starters, inspireStacks: 0, seed: 1, difficulty: 'hard' });
+    expect(cfg.boss).toBe(BOSS_BY_ID['stone-golem']);
   });
 });
