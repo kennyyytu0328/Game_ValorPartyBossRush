@@ -2,6 +2,8 @@ import { BOSSES } from '../src/data/bosses.js';
 import { POLICIES } from './sim/policies.mjs';
 import { FORMATIONS } from '../src/data/formations.js';
 import { simulateMany, DEFAULT_PARTIES, expectedLevelOnArrival } from './sim/runner.mjs';
+import { resolveBossDef } from '../src/game/difficulty.js';
+import { DIFFICULTY_HARD } from '../src/data/hard.js';
 import { simulateHard, HARD_PARTIES, bestSwitch } from './sim/hard.mjs';
 
 const DEFAULT_RUNS = 200;
@@ -52,6 +54,8 @@ function reportBoss(boss, index, runs) {
 
 const HARD_LEVELS = [30, 70];
 
+const hasHardPhases = (boss) => Boolean(resolveBossDef(boss, { difficulty: DIFFICULTY_HARD, teamLevel: boss.recommendedLevel }).phases);
+
 function reportHardBoss(boss, runs) {
   const base = { bossId: boss.id, runs, seed: SIM_SEED };
   console.log(`\n${boss.stage} ${boss.name}  建議等級 ${boss.recommendedLevel}`);
@@ -61,7 +65,7 @@ function reportHardBoss(boss, runs) {
   for (const f of FORMATIONS) {
     console.log(line(`veteran ${f.id}`, simulateHard({ ...base, profile: 'veteran', formation: { start: f.id } })));
   }
-  if (boss.phases) {
+  if (hasHardPhases(boss)) {
     const best = bestSwitch(boss.id, runs, SIM_SEED);
     console.log(line(`${best.formation.start}→${best.formation.afterTransform}`, best));
   }

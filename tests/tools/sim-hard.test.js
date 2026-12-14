@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { simulateHard, HARD_PARTIES, VETERAN } from '../../tools/sim/hard.mjs';
+import { simulateHard, bestSwitch, bestStatic, HARD_PARTIES, VETERAN } from '../../tools/sim/hard.mjs';
 import { simulateMany, DEFAULT_PARTIES } from '../../tools/sim/runner.mjs';
 import { POLICIES } from '../../tools/sim/policies.mjs';
 import { BOSSES } from '../../src/data/bosses.js';
 import { COMBOS } from '../../src/data/combos.js';
+import { FORMATIONS } from '../../src/data/formations.js';
 import { partyCoverage } from '../../src/game/party.js';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -37,7 +38,18 @@ describe('hard simulator', () => {
       expect(hasPair, boss.id).toBe(true);
     }
   });
-  it('the veteran profile unlocks every defense combo', () => {
-    expect(VETERAN.unlockedCombos).toHaveLength(defensePairs.length);
+  it('the veteran profile unlocks the four defense combos by name', () => {
+    expect([...VETERAN.unlockedCombos].sort()).toEqual(['aurora-veil', 'holy-bulwark', 'seraph-guard', 'song-of-life']);
+  });
+  it('an unknown profile throws', () => {
+    expect(() => simulateHard({ bossId: 'stone-golem', profile: 'expert', runs: 1 })).toThrow();
+  });
+  it('bestSwitch returns a real switch and bestStatic one of the formations', () => {
+    const ids = FORMATIONS.map((f) => f.id);
+    const sw = bestSwitch('goblin-chief', 2);
+    expect(ids).toContain(sw.formation.start);
+    expect(ids).toContain(sw.formation.afterTransform);
+    expect(sw.formation.start).not.toBe(sw.formation.afterTransform);
+    expect(ids).toContain(bestStatic('goblin-chief', 2).formation.start);
   });
 });

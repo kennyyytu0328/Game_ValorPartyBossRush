@@ -17,7 +17,7 @@ export const VETERAN = {
 
 // Defense-combo pairs: holy-bulwark = shield-knight + dawn-priest, aurora-veil = glacier-paladin + aurora-oracle,
 // song-of-life = forest-guardian + starlight-bard, seraph-guard = seraph-healer + shield-knight.
-// The first party of each boss holds a defense pair; a second one tries the offensive combos.
+// Every boss has at least one party holding a defense pair; the other party is an alternative (another pair or offensive combos).
 export const HARD_PARTIES = {
   'stone-golem': [
     ['shield-knight', 'dawn-priest', 'flame-swordsman', 'star-mage', 'shadow-blade'],
@@ -93,7 +93,10 @@ export const HARD_PARTIES = {
   ],
 };
 
+const PROFILES = ['veteran', 'arrival'];
+
 function profileOptions(profile, bossId) {
+  if (!PROFILES.includes(profile)) throw new Error(`Unknown sim profile: ${profile}`);
   if (profile === 'arrival') {
     return {
       skillLevels: [ARRIVAL_SKILL_LEVEL, ARRIVAL_SKILL_LEVEL], policy: POLICIES.skilled,
@@ -104,42 +107,40 @@ function profileOptions(profile, bossId) {
   return { skillLevels, policy, unlockedCombos, parties: HARD_PARTIES[bossId] };
 }
 
+// Win rate first, three-star rate breaks a tie; the earlier candidate keeps an exact tie.
+const isBetter = (a, b) => !b || a.winRate > b.winRate || (a.winRate === b.winRate && a.threeStarRate > b.threeStarRate);
+
 export function simulateHard({ bossId, profile = 'veteran', runs, seed = DEFAULT_SEED, level, formation, partyIds }) {
   const { parties, ...rest } = profileOptions(profile, bossId);
   const teamLevel = level ?? BOSS_BY_ID[bossId].recommendedLevel;
-  const candidates = partyIds ? [partyIds] : parties;
   let best = null;
-  for (const ids of candidates) {
+  for (const ids of partyIds ? [partyIds] : parties) {
     const result = simulateMany({
       ...rest, runs, seed, bossId, level: teamLevel, formation, partyIds: ids, difficulty: DIFFICULTY_HARD,
     });
-    if (!best || result.winRate > best.winRate) best = { ...result, partyIds: ids };
+    if (isBetter(result, best)) best = { ...result, partyIds: ids };
   }
   return best;
 }
 
-// Best veteran result over every start -> afterTransform pair (the boss's phase change sends the second formation).
-export function bestSwitch(bossId, runs, seed = DEFAULT_SEED) {
-  const partyIds = simulateHard({ bossId, profile: 'veteran', runs, seed }).partyIds;
+function bestOver(bossId, runs, seed, formations) {
   let best = null;
-  for (const start of FORMATIONS) {
-    for (const after of FORMATIONS) {
-      if (start.id === after.id) continue;
-      const formation = { start: start.id, afterTransform: after.id };
-      const result = { ...simulateHard({ bossId, profile: 'veteran', runs, seed, partyIds, formation }), formation };
-      if (!best || result.winRate > best.winRate) best = result;
-    }
+  for (const formation of formations) {
+    const result = { ...simulateHard({ bossId, profile: 'veteran', runs, seed, formation }), formation };
+    if (isBetter(result, best)) best = result;
   }
   return best;
+}
+
+// Best veteran result over every start -> afterTransform pair (the phase change sends the second formation).
+// Each pair tries every HARD_PARTIES party, like bestStatic.
+export function bestSwitch(bossId, runs, seed = DEFAULT_SEED) {
+  const pairs = FORMATIONS.flatMap((start) => FORMATIONS
+    .filter((after) => after.id !== start.id).map((after) => ({ start: start.id, afterTransform: after.id })));
+  return bestOver(bossId, runs, seed, pairs);
 }
 
 // Best veteran result with one formation held for the whole fight.
 export function bestStatic(bossId, runs, seed = DEFAULT_SEED) {
-  let best = null;
-  for (const f of FORMATIONS) {
-    const formation = { start: f.id };
-    const result = { ...simulateHard({ bossId, profile: 'veteran', runs, seed, formation }), formation };
-    if (!best || result.winRate > best.winRate) best = result;
-  }
-  return best;
+  return bestOver(bossId, runs, seed, FORMATIONS.map((f) => ({ start: f.id })));
 }
