@@ -2,6 +2,7 @@ import { BOSSES } from '../src/data/bosses.js';
 import { POLICIES } from './sim/policies.mjs';
 import { FORMATIONS } from '../src/data/formations.js';
 import { simulateMany, DEFAULT_PARTIES, expectedLevelOnArrival } from './sim/runner.mjs';
+import { simulateHard, HARD_PARTIES, bestSwitch } from './sim/hard.mjs';
 
 const DEFAULT_RUNS = 200;
 const PERCENT = 100;
@@ -49,6 +50,31 @@ function reportBoss(boss, index, runs) {
   }
 }
 
-const runs = parseRuns(process.argv.slice(2));
-console.log(`平衡模擬(每格 ${runs} 場)`);
-BOSSES.forEach((boss, index) => reportBoss(boss, index, runs));
+const HARD_LEVELS = [30, 70];
+
+function reportHardBoss(boss, runs) {
+  const base = { bossId: boss.id, runs, seed: SIM_SEED };
+  console.log(`\n${boss.stage} ${boss.name}  建議等級 ${boss.recommendedLevel}`);
+  HARD_PARTIES[boss.id].forEach((partyIds, i) => {
+    console.log(line(`veteran 隊伍${i + 1}`, simulateHard({ ...base, profile: 'veteran', partyIds })));
+  });
+  for (const f of FORMATIONS) {
+    console.log(line(`veteran ${f.id}`, simulateHard({ ...base, profile: 'veteran', formation: { start: f.id } })));
+  }
+  if (boss.phases) {
+    const best = bestSwitch(boss.id, runs, SIM_SEED);
+    console.log(line(`${best.formation.start}→${best.formation.afterTransform}`, best));
+  }
+  console.log(line('arrival', simulateHard({ ...base, profile: 'arrival' })));
+  for (const level of HARD_LEVELS) console.log(line(`veteran 等級${level}`, simulateHard({ ...base, profile: 'veteran', level })));
+}
+
+const argv = process.argv.slice(2);
+const runs = parseRuns(argv);
+if (argv.includes('--hard')) {
+  console.log(`困難模式模擬(每格 ${runs} 場)`);
+  BOSSES.forEach((boss) => reportHardBoss(boss, runs));
+} else {
+  console.log(`平衡模擬(每格 ${runs} 場)`);
+  BOSSES.forEach((boss, index) => reportBoss(boss, index, runs));
+}

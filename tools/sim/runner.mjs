@@ -6,6 +6,8 @@ import { buildBattleConfig } from '../../src/game/party.js';
 import { evaluateStars } from '../../src/game/stars.js';
 import { applyBattleResult } from '../../src/game/progression.js';
 import { createNewSave } from '../../src/save/schema.js';
+import { resolveBossDef } from '../../src/game/difficulty.js';
+import { DIFFICULTY_NORMAL, DIFFICULTY_HARD } from '../../src/data/hard.js';
 import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
 import { FORMATIONS, DEFAULT_FORMATION_ID } from '../../src/data/formations.js';
 import { createPolicy } from './policies.mjs';
@@ -41,20 +43,23 @@ export function combosUnlockedBefore(bossId) {
   return BOSSES.slice(0, Math.max(0, index)).flatMap((b) => b.rewards.unlockCombos ?? []);
 }
 
-function buildSave({ level, partyIds, skillLevels, unlockedCombos }) {
+function buildSave({ level, partyIds, skillLevels, unlockedCombos, bossId, difficulty }) {
   const base = createNewSave(SAVE_TIME);
+  // Hard 要這隻王的一般難度已通關才會生效
+  const bosses = difficulty === DIFFICULTY_HARD
+    ? { ...base.bosses, [bossId]: { ...base.bosses[bossId], cleared: true } } : base.bosses;
   const heroes = { ...base.heroes };
   for (const id of partyIds) heroes[id] = { unlocked: true, skillLevels: [...skillLevels] };
-  return { ...base, teamLevel: level, heroes, unlockedFormations: FORMATIONS.map((f) => f.id), unlockedCombos: [...unlockedCombos] };
+  return { ...base, bosses, teamLevel: level, heroes, unlockedFormations: FORMATIONS.map((f) => f.id), unlockedCombos: [...unlockedCombos] };
 }
 
 export function simulateBattle({
   bossId, bossDef = null, partyIds, level, skillLevels = [1, 1], inspireStacks = 0, policy, seed, formation = {},
-  unlockedCombos = combosUnlockedBefore(bossId),
+  unlockedCombos = combosUnlockedBefore(bossId), difficulty = DIFFICULTY_NORMAL,
 }) {
-  const save = buildSave({ level, partyIds, skillLevels, unlockedCombos });
+  const save = buildSave({ level, partyIds, skillLevels, unlockedCombos, bossId, difficulty });
   const formationId = formation.start ?? DEFAULT_FORMATION_ID;
-  const config = buildBattleConfig({ save, bossId, partyIds, inspireStacks, seed, formationId });
+  const config = buildBattleConfig({ save, bossId, partyIds, inspireStacks, seed, formationId, difficulty });
   // bossDef 只覆寫這一場的魔王資料(敏感度測試用),不碰共用的 BOSS_BY_ID
   let state = createBattle(bossDef ? { ...config, boss: bossDef } : config);
   const decide = createPolicy({ ...policy, seed, afterTransform: formation.afterTransform });
@@ -73,7 +78,10 @@ function median(values) {
 }
 
 export function simulateMany({ runs, seed = 1, ...options }) {
-  const bossDef = options.bossDef ?? BOSS_BY_ID[options.bossId];
+  const { difficulty = DIFFICULTY_NORMAL, level } = options;
+  const bossDef = options.bossDef ?? (difficulty === DIFFICULTY_HARD
+    ? resolveBossDef(BOSS_BY_ID[options.bossId], { difficulty, teamLevel: level })
+    : BOSS_BY_ID[options.bossId]);
   const wins = [];
   let threeStars = 0;
   for (let i = 0; i < runs; i += 1) {
