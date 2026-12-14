@@ -1,4 +1,4 @@
-import { BOSS_BY_ID } from '../../src/data/bosses.js';
+import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
 import { COMBOS } from '../../src/data/combos.js';
 import { FORMATIONS } from '../../src/data/formations.js';
 import { DIFFICULTY_HARD } from '../../src/data/hard.js';
@@ -98,11 +98,103 @@ export const HARD_PARTIES = {
   ],
 };
 
-const PROFILES = ['veteran', 'arrival', 'returning'];
+// Parties a player can actually own after clearing the boss on Normal: the starters plus every first-clear hero reward up to
+// and including that boss (Hard needs Normal cleared, so the boss's own reward is already in hand). One or two per boss, each
+// covering what the boss requires; the better of the two counts. Ownership is derived from the data in the tests.
+export const OWNED_PARTIES = {
+  'stone-golem': [ // forest-guardian heals and mitigates beside the knight
+    ['dawn-priest', 'forest-guardian', 'gale-ranger', 'shield-knight', 'star-mage'],
+    ['dawn-priest', 'forest-guardian', 'shadow-blade', 'shield-knight', 'star-mage'],
+  ],
+  'spore-king': [ // heal from the priest and forest-guardian; flame-swordsman and star-mage carry the damage
+    ['dawn-priest', 'flame-swordsman', 'forest-guardian', 'gale-ranger', 'shadow-blade'],
+    ['dawn-priest', 'flame-swordsman', 'forest-guardian', 'frost-queen', 'star-mage'],
+  ],
+  'goblin-chief': [ // shadow-blade interrupts, frost-queen and the knight hold the line
+    ['dawn-priest', 'frost-queen', 'gale-ranger', 'shadow-blade', 'shield-knight'],
+    ['dawn-priest', 'flame-swordsman', 'frost-queen', 'shadow-blade', 'star-mage'],
+  ],
+  'lava-colossus': [ // knight and bard mitigate, mages burst
+    ['dawn-priest', 'frost-queen', 'shield-knight', 'star-mage', 'starlight-bard'],
+    ['dawn-priest', 'frost-queen', 'gale-ranger', 'shield-knight', 'starlight-bard'],
+  ],
+  'flame-shaman': [ // shadow-blade interrupts, bard and priest heal
+    ['dawn-priest', 'forest-guardian', 'frost-queen', 'shadow-blade', 'starlight-bard'],
+    ['dawn-priest', 'frost-queen', 'shadow-blade', 'shield-knight', 'starlight-bard'],
+  ],
+  'magma-dragon': [ // thunder-valkyrie interrupts, three supports keep everyone up
+    ['dawn-priest', 'forest-guardian', 'starlight-bard', 'storm-duelist', 'thunder-valkyrie'],
+    ['dawn-priest', 'flame-swordsman', 'forest-guardian', 'gale-ranger', 'thunder-valkyrie'],
+  ],
+  'frost-yeti': [ // forest-guardian and priest heal, three damage dealers
+    ['dawn-priest', 'flame-swordsman', 'forest-guardian', 'gale-ranger', 'star-mage'],
+    ['dawn-priest', 'flame-swordsman', 'forest-guardian', 'star-mage', 'storm-duelist'],
+  ],
+  'ice-lich': [ // aurora-oracle or forest-guardian heals; interrupts from thunder-valkyrie or shadow-blade
+    ['aurora-oracle', 'frost-queen', 'glacier-paladin', 'storm-duelist', 'thunder-valkyrie'],
+    ['flame-swordsman', 'forest-guardian', 'shadow-blade', 'starlight-bard', 'storm-duelist'],
+  ],
+  'frost-wyrm': [ // aurora-oracle cleanses and heals, thunder-valkyrie interrupts
+    ['aurora-oracle', 'dawn-priest', 'gale-ranger', 'storm-duelist', 'thunder-valkyrie'],
+    ['aurora-oracle', 'flame-swordsman', 'shadow-blade', 'starlight-bard', 'storm-duelist'],
+  ],
+  'abyss-gargoyle': [ // aurora-oracle and glacier-paladin hold the line
+    ['aurora-oracle', 'glacier-paladin', 'shadow-blade', 'shield-knight', 'storm-duelist'],
+    ['aurora-oracle', 'forest-guardian', 'glacier-paladin', 'star-mage', 'storm-duelist'],
+  ],
+  'abyss-assassin': [ // aurora-oracle heals, bursts from gale-ranger and thunder-valkyrie
+    ['aurora-oracle', 'ember-gunner', 'shield-knight', 'starlight-bard', 'storm-duelist'],
+    ['aurora-oracle', 'forest-guardian', 'starlight-bard', 'thunder-valkyrie', 'winter-berserker'],
+  ],
+  'void-mage': [ // interrupt from thunder-valkyrie, cleanse from the priest or curse-breaker
+    ['dawn-priest', 'shield-knight', 'star-mage', 'storm-duelist', 'thunder-valkyrie'],
+    ['aurora-oracle', 'curse-breaker', 'glacier-paladin', 'storm-duelist', 'thunder-valkyrie'],
+  ],
+  'temple-warden': [ // aurora-oracle and glacier-paladin hold the line; interrupt from shadow-blade or thunder-valkyrie
+    ['aurora-oracle', 'forest-guardian', 'starlight-bard', 'thunder-valkyrie', 'void-walker'],
+    ['aurora-oracle', 'frost-queen', 'glacier-paladin', 'thunder-valkyrie', 'void-walker'],
+  ],
+  'storm-hawk-knight': [ // aurora-oracle and glacier-paladin hold the line, frost-queen and flame-swordsman sweep
+    ['aurora-oracle', 'frost-queen', 'glacier-paladin', 'thunder-valkyrie', 'void-walker'],
+    ['aurora-oracle', 'flame-swordsman', 'gale-ranger', 'glacier-paladin', 'thunder-valkyrie'],
+  ],
+  'fallen-angel': [ // interrupt from thunder-valkyrie, aurora-oracle and glacier-paladin as the line
+    ['aurora-oracle', 'glacier-paladin', 'storm-duelist', 'thunder-valkyrie', 'star-mage'],
+    ['dawn-priest', 'shadow-blade', 'shield-knight', 'storm-duelist', 'thunder-valkyrie'],
+  ],
+  'coral-crab': [ // aurora-oracle with glacier-paladin (aurora-veil is unlocked by this clear)
+    ['aurora-oracle', 'forest-guardian', 'frost-queen', 'glacier-paladin', 'star-mage'],
+    ['aurora-oracle', 'moon-mystic', 'shield-knight', 'starlight-bard', 'void-walker'],
+  ],
+  'abyss-siren': [ // cleanse from forest-guardian or the priest, aoe from frost-queen
+    ['dawn-priest', 'forest-guardian', 'frost-queen', 'seraph-healer', 'void-walker'],
+    ['frost-queen', 'glacier-paladin', 'seraph-healer', 'star-mage', 'starlight-bard'],
+  ],
+  'abyss-leviathan': [ // glacier-paladin and aurora-oracle as the line, interrupt from thunder-valkyrie
+    ['aurora-oracle', 'glacier-paladin', 'shadow-blade', 'storm-duelist', 'thunder-valkyrie'],
+    ['dawn-priest', 'shadow-blade', 'shield-knight', 'storm-duelist', 'thunder-valkyrie'],
+  ],
+};
+
+// Combos a player holds once the boss is cleared on Normal: every unlock up to and including the boss's own reward.
+export function combosOwnedAt(bossId) {
+  const index = BOSSES.findIndex((b) => b.id === bossId);
+  return BOSSES.slice(0, index + 1).flatMap((b) => b.rewards.unlockCombos ?? []);
+}
+
+// A veteran owns every hero, so the owned parties are candidates too (a party another veteran would simply pick).
+const veteranParties = (bossId) => [...HARD_PARTIES[bossId], ...OWNED_PARTIES[bossId]];
+
+const PROFILES = ['veteran', 'owned', 'arrival', 'returning'];
 const PROFILE_SKILL_LEVEL = { arrival: ARRIVAL_SKILL_LEVEL, returning: RETURNING_SKILL_LEVEL };
 
 function profileOptions(profile, bossId) {
   if (!PROFILES.includes(profile)) throw new Error(`Unknown sim profile: ${profile}`);
+  // The floor: the veteran's skills and policy with only what a player owns at that boss, in the balanced formation.
+  if (profile === 'owned') {
+    const { skillLevels, policy } = VETERAN;
+    return { skillLevels, policy, unlockedCombos: combosOwnedAt(bossId), parties: OWNED_PARTIES[bossId], ownedFormation: true };
+  }
   if (profile !== 'veteran') {
     const level = PROFILE_SKILL_LEVEL[profile];
     return {
@@ -111,7 +203,7 @@ function profileOptions(profile, bossId) {
     };
   }
   const { skillLevels, policy, unlockedCombos } = VETERAN;
-  return { skillLevels, policy, unlockedCombos, parties: HARD_PARTIES[bossId] };
+  return { skillLevels, policy, unlockedCombos, parties: veteranParties(bossId) };
 }
 
 // Win rate first, three-star rate breaks a tie; the earlier candidate keeps an exact tie.
@@ -119,10 +211,10 @@ const isBetter = (a, b) => !b || a.winRate > b.winRate || (a.winRate === b.winRa
 
 // One result per candidate party (all of them, in order).
 function partyResults({ bossId, profile, runs, seed, level, formation, partyIds }) {
-  const { parties, ...rest } = profileOptions(profile, bossId);
+  const { parties, ownedFormation, ...rest } = profileOptions(profile, bossId);
   const teamLevel = level ?? BOSS_BY_ID[bossId].recommendedLevel;
   return (partyIds ? [partyIds] : parties).map((ids) => ({
-    ...simulateMany({ ...rest, runs, seed, bossId, level: teamLevel, formation, partyIds: ids, difficulty: DIFFICULTY_HARD }),
+    ...simulateMany({ ...rest, runs, seed, bossId, level: teamLevel, formation: ownedFormation ? undefined : formation, partyIds: ids, difficulty: DIFFICULTY_HARD }),
     partyIds: ids,
   }));
 }

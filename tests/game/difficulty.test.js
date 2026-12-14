@@ -41,8 +41,9 @@ describe('hard definition resolver', () => {
   it('minions are scaled copies, not the shared objects', () => {
     const hard = resolveBossDef(CHIEF, { difficulty: 'hard', teamLevel: 4 });
     expect(hard.minions.goblin).not.toBe(CHIEF.minions.goblin);
-    expect(hard.minions.goblin.hp).toBe(Math.round(550 * 1.3));
-    expect(hard.minions.goblin.atk).toBe(Math.round(55 * 1.25));
+    const row = HARD_BOSSES['goblin-chief'];
+    expect(hard.minions.goblin.hp).toBe(Math.round(550 * row.hpMult));
+    expect(hard.minions.goblin.atk).toBe(Math.round(55 * row.atkMult));
   });
   it('never mutates the normal definition', () => {
     const before = structuredClone(CHIEF);
