@@ -9,6 +9,8 @@ import { heroDef, battle, run } from '../fixtures.js';
 
 const KEYS_BEFORE = Object.keys(HARD_BOSSES);
 const CHIEF = BOSS_BY_ID['goblin-chief'];
+// a boss whose real Hard text is never authored here, so tests may add and remove catalog keys safely
+const GOLEM = BOSS_BY_ID['stone-golem'];
 const MAX_LEVEL = Math.max(...CHAPTER_LEVEL_CAPS);
 const AMBUSH = {
   id: 'test-ambush', phase: 2, trigger: { type: 'interval', every: 14, first: 6 },
@@ -104,11 +106,11 @@ describe('hard text', () => {
     expect(zh).toEqual([CHIEF.name, CHIEF.abilities[0].name, CHIEF.star3.label, CHIEF.info.traits[0]]);
   });
   it('keeps the Normal traits when there is no hard traits key', () => {
-    const hard = buildHardDef(CHIEF, {}, 4);
-    expect(hard.info.traits).toEqual(CHIEF.info.traits);
+    const hard = buildHardDef(GOLEM, {}, 1);
+    expect(hard.info.traits).toEqual(GOLEM.info.traits);
   });
   it('appends hard traits, extra ability text and phase hints from the catalog, per language', () => {
-    const id = 'goblin-chief';
+    const id = 'stone-golem';
     const keys = {
       [`boss.${id}.hard.traits`]: ['hard trait'],
       [`boss.${id}.hard.ability.test-ambush.name`]: 'Ambush',
@@ -120,10 +122,10 @@ describe('hard text', () => {
     Object.assign(CATALOGS.en, keys);
     Object.assign(CATALOGS['zh-Hant'], zhKeys);
     try {
-      const hard = buildHardDef(CHIEF, ROW, 4);
+      const hard = buildHardDef(GOLEM, ROW, 1);
       const ambush = hard.abilities.find((a) => a.id === 'test-ambush');
       setLang('en');
-      expect(hard.info.traits).toEqual([...CHIEF.info.traits, 'hard trait']);
+      expect(hard.info.traits).toEqual([...GOLEM.info.traits, 'hard trait']);
       expect([ambush.name, ambush.hint, hard.phaseHints[2]]).toEqual(['Ambush', 'ambush hint', 'phase hint']);
       setLang('zh-Hant');
       expect([ambush.name, hard.phaseHints[2]]).toEqual(['伏擊', '階段提示']);
@@ -133,4 +135,32 @@ describe('hard text', () => {
     }
   });
   it('HARD_BOSSES stays untouched by these tests', () => { expect(Object.keys(HARD_BOSSES)).toEqual(KEYS_BEFORE); });
+});
+
+describe('hard goblin chief row', () => {
+  it('still calls goblins at 35% after going berserk at 40%', () => {
+    const hard = resolveBossDef(CHIEF, { difficulty: 'hard', teamLevel: 4 });
+    expect(hard.phases).toEqual([1, 0.4]);
+    const sturdy = heroDef({ base: { hp: 9999999, attackInterval: 999 } });
+    const boss0 = battle({ heroes: [sturdy], boss: hard }).enemies.find((u) => u.id === BOSS_ID);
+    const state = battle({ heroes: [sturdy], boss: hard });
+    const boss = state.enemies.find((u) => u.id === BOSS_ID);
+    boss.hp = Math.floor(boss0.maxHp * 0.5);
+    const first = run(state, 1);
+    expect(first.events.filter((e) => e.type === 'summon')).toHaveLength(1);
+    const next = first.state;
+    const nextBoss = next.enemies.find((u) => u.id === BOSS_ID);
+    nextBoss.hp = Math.floor(nextBoss.maxHp * 0.3);
+    const { events } = run(next, 1);
+    expect(events.some((e) => e.type === 'phase' && e.phase === 2)).toBe(true);
+    expect(events.filter((e) => e.type === 'abilityUsed').map((e) => e.abilityId)).toContain('call-goblins');
+    expect(hard.abilities.map((a) => a.id)).toContain('berserk-ambush');
+  });
+  it('the chapter bosses carry their new moves only in phase 2', () => {
+    const wyrm = resolveBossDef(BOSS_BY_ID['frost-wyrm'], { difficulty: 'hard', teamLevel: 14 });
+    expect(wyrm.abilities.find((a) => a.id === 'ice-prison')).toMatchObject({ phase: 2, target: 'topAtkNonCleanser', responds: ['cleanse'] });
+    const dragon = resolveBossDef(BOSS_BY_ID['magma-dragon'], { difficulty: 'hard', teamLevel: 9 });
+    expect(dragon.phaseStats[2].thorns).toBe(0.2);
+    expect(dragon.abilities.map((a) => a.id)).toEqual(BOSS_BY_ID['magma-dragon'].abilities.map((a) => a.id));
+  });
 });

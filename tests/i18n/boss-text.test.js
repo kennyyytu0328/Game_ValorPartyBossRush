@@ -3,6 +3,8 @@ import { BOSSES } from '../../src/data/bosses.js';
 import { ENEMY_ART } from '../../src/data/art/enemies.js';
 import { HEROES } from '../../src/data/heroes.js';
 import { setLang, CATALOGS } from '../../src/i18n/index.js';
+import { COMBOS } from '../../src/data/combos.js';
+import { FORMATIONS } from '../../src/data/formations.js';
 
 const CH = [1, 2, 3, 4, 5, 6];
 const CJK = /[一-鿿]/;
@@ -105,5 +107,33 @@ describe('boss text (chapters 1-6)', () => {
     expect(ENEMY_ART.goblin).toContain('aria-label="Little Goblin"');
     setLang('zh-Hant');
     expect(ENEMY_ART['stone-golem']).toContain('aria-label="森林石巨人"');
+  });
+});
+
+describe('hard boss text', () => {
+  const HARD_KEY = /^boss\.([a-z-]+)\.hard\./;
+  const hardKeys = (lang) => Object.keys(CATALOGS[lang]).filter((k) => HARD_KEY.test(k));
+  const flat = (v) => (Array.isArray(v) ? v : [v]);
+  const forbidden = (lang) => {
+    setLang(lang);
+    const names = [
+      ...HEROES.flatMap((h) => [h.name, h.passive?.name, ...h.skills.map((s) => s.name)]),
+      ...COMBOS.map((c) => c.name), ...FORMATIONS.map((f) => f.name),
+    ];
+    return names.filter(Boolean).map((n) => n.toLowerCase());
+  };
+  it('every hard string exists in both languages', () => {
+    expect(hardKeys('en').length).toBeGreaterThan(0);
+    expect(hardKeys('zh-Hant').sort()).toEqual(hardKeys('en').sort());
+  });
+  it.each(['en', 'zh-Hant'])('no hard string names a skill, combo, formation or hero (%s)', (lang) => {
+    const names = forbidden(lang);
+    for (const key of hardKeys(lang)) {
+      if (key.endsWith('.name')) continue;
+      for (const text of flat(CATALOGS[lang][key])) {
+        for (const name of names) expect(text.toLowerCase(), `${key} mentions ${name}`).not.toContain(name);
+      }
+    }
+    setLang('en');
   });
 });
