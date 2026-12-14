@@ -5,6 +5,8 @@ import {
   SKILL_MAX_LEVEL, SKILL_UPGRADE_COST, ASSIST_LOSS_STREAK, INSPIRE_MAX_STACKS,
 } from '../data/progression.js';
 import { SKILL_COUNT } from '../data/vocab.js';
+import { DIFFICULTY_HARD, DIFFICULTY_NORMAL } from '../data/hard.js';
+import { normalizeDifficulty } from './difficulty.js';
 
 export function xpToNext(level) {
   return XP_BASE + XP_PER_LEVEL * (level - 1);
@@ -47,6 +49,7 @@ function recordBoss(prev, won, stars) {
     stars: prev.stars.map((had, i) => had || (won && Boolean(stars[i]))),
     lossStreak: won ? 0 : prev.lossStreak + 1,
     attempts: prev.attempts + 1,
+    hard: prev.hard,
   };
 }
 
@@ -67,7 +70,53 @@ export function formationsUnlocked(save) {
   return (save?.unlockedFormations?.length ?? 0) > 0;
 }
 
-export function applyBattleResult(save, bossDef, result, stars, now) {
+export function isHardUnlocked(save, bossId) {
+  return Boolean(BOSSES.some((boss) => boss.id === bossId) && save.bosses[bossId]?.cleared === true);
+}
+
+// Hard only when it was asked for and the boss's Normal is already cleared.
+export function battleDifficulty(save, bossId, requested) {
+  return normalizeDifficulty(requested) === DIFFICULTY_HARD && isHardUnlocked(save, bossId)
+    ? DIFFICULTY_HARD : DIFFICULTY_NORMAL;
+}
+
+function recordHard(prev, won, stars) {
+  return {
+    cleared: prev.cleared || won,
+    stars: prev.stars.map((had, i) => had || (won && Boolean(stars[i]))),
+    attempts: prev.attempts + 1,
+  };
+}
+
+// Hard pays xp and one skill point per new Hard star; it never touches the Normal record, unlocks or level cap.
+function applyHardResult(save, bossDef, result, stars, now) {
+  const won = result.outcome === 'win';
+  const prevBoss = save.bosses[bossDef.id];
+  const prev = prevBoss.hard;
+  const hard = recordHard(prev, won, stars);
+  const newStarCount = hard.stars.filter((s, i) => s && !prev.stars[i]).length;
+  const xpGained = won ? bossDef.rewards.xp : Math.floor(bossDef.rewards.xp * LOSS_XP_RATIO);
+  const skillPointsGained = newStarCount * STAR_SKILL_POINTS;
+  const withBoss = { ...save, bosses: { ...save.bosses, [bossDef.id]: { ...prevBoss, hard } } };
+  const grown = addXp(withBoss, xpGained);
+  return {
+    save: {
+      ...withBoss, teamLevel: grown.teamLevel, xp: grown.xp,
+      skillPoints: save.skillPoints + skillPointsGained,
+      lastParty: [...result.partyIds], updatedAt: now, dirtySinceExport: true,
+    },
+    summary: {
+      difficulty: DIFFICULTY_HARD, xpGained, levelsGained: grown.levelsGained, newStarCount, skillPointsGained,
+      firstClear: false, unlockedHeroes: [], unlockedFeatures: [],
+      unlocks: { formations: [], combos: [] }, firstFormationUnlock: false, levelCapLifted: false,
+    },
+  };
+}
+
+export function applyBattleResult(save, bossDef, result, stars, now, difficulty = DIFFICULTY_NORMAL) {
+  if (battleDifficulty(save, bossDef.id, difficulty) === DIFFICULTY_HARD) {
+    return applyHardResult(save, bossDef, result, stars, now);
+  }
   const won = result.outcome === 'win';
   const prev = save.bosses[bossDef.id];
   const firstClear = won && !prev.cleared;
@@ -94,7 +143,7 @@ export function applyBattleResult(save, bossDef, result, stars, now) {
       lastParty: [...result.partyIds], updatedAt: now, dirtySinceExport: true,
     },
     summary: {
-      xpGained, levelsGained: grown.levelsGained, newStarCount, skillPointsGained, firstClear,
+      difficulty: DIFFICULTY_NORMAL, xpGained, levelsGained: grown.levelsGained, newStarCount, skillPointsGained, firstClear,
       unlockedHeroes: unlocks.heroes, unlockedFeatures: unlocks.features,
       unlocks: { formations: unlocks.formations, combos: unlocks.combos },
       firstFormationUnlock: unlocks.formations.length > 0 && !formationsUnlocked(save),

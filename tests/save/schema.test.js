@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { createNewSave, sanitizeSave, SAVE_VERSION } from '../../src/save/schema.js';
+import { isHardUnlocked } from '../../src/game/progression.js';
+import { mapNodes } from '../../src/ui/view-models.js';
 import { CHAPTER_LEVEL_CAPS } from '../../src/data/progression.js';
 
 const fresh = () => createNewSave(100);
 const clean = (raw) => sanitizeSave(raw, 500);
+const HARD_DEFAULT = { cleared: false, stars: [false, false, false], attempts: 0 };
 
 describe('sanitizeSave', () => {
   it('合格的存檔原樣通過', () => { expect(clean(fresh())).toEqual({ ok: true, save: fresh() }); });
@@ -89,7 +92,7 @@ describe('sanitizeSave', () => {
     raw.bosses = { ...raw.bosses, 'stone-golem': { cleared: true, stars: [true, 'yes'], lossStreak: -3, attempts: 2.5 } };
     const { save } = clean(raw);
     expect(save.lastParty).toBeNull();
-    expect(save.bosses['stone-golem']).toEqual({ cleared: true, stars: [false, false, false], lossStreak: 0, attempts: 0 });
+    expect(save.bosses['stone-golem']).toEqual({ cleared: true, stars: [false, false, false], lossStreak: 0, attempts: 0, hard: HARD_DEFAULT });
   });
   it('__proto__ 與 constructor 不會污染結果', () => {
     const raw = JSON.parse('{"version":1,"__proto__":{"polluted":true},"heroes":{"__proto__":{"unlocked":true},"constructor":{"unlocked":true}}}');
@@ -186,5 +189,48 @@ describe('守護連攜存檔欄位與重新推導', async () => {
     expect(out.unlockedFormations).toEqual(['renewal']);
     expect(out.unlockedCombos).toEqual([FIXTURE_COMBO_ID]);
     expect(save).toEqual(snapshot);
+  });
+});
+
+describe('hard record', () => {
+  const withGolem = (patch) => {
+    const raw = fresh();
+    raw.bosses = { ...raw.bosses, 'stone-golem': { ...raw.bosses['stone-golem'], ...patch } };
+    return clean(raw).save;
+  };
+  const golemRow = (save) => mapNodes(save).find((n) => n.bossId === 'stone-golem');
+
+  it('a new save has the hard default and keeps SAVE_VERSION 1', () => {
+    expect(fresh().bosses['stone-golem'].hard).toEqual(HARD_DEFAULT);
+    expect(SAVE_VERSION).toBe(1);
+  });
+  it('an old save without the hard field loads with hard uncleared', () => {
+    const old = { cleared: true, stars: [true, false, true], lossStreak: 1, attempts: 7 };
+    const raw = fresh();
+    raw.bosses = { ...raw.bosses, 'stone-golem': old };
+    const record = clean(raw).save.bosses['stone-golem'];
+    expect(record.hard).toEqual(HARD_DEFAULT);
+    expect(record).toEqual({ ...old, hard: HARD_DEFAULT });
+  });
+  it('a valid hard record is kept', () => {
+    const hard = { cleared: true, stars: [true, false, true], attempts: 12 };
+    expect(withGolem({ cleared: true, hard }).bosses['stone-golem'].hard).toEqual(hard);
+  });
+  it('a garbled hard field falls back to the default', () => {
+    expect(withGolem({ hard: 'yes' }).bosses['stone-golem'].hard).toEqual(HARD_DEFAULT);
+    expect(withGolem({ hard: { stars: [true] } }).bosses['stone-golem'].hard).toEqual(HARD_DEFAULT);
+    expect(withGolem({ hard: { cleared: 1, attempts: -3 } }).bosses['stone-golem'].hard).toEqual(HARD_DEFAULT);
+    expect(withGolem({ hard: { attempts: 99999 } }).bosses['stone-golem'].hard.attempts).toBe(9999);
+  });
+  it('hard progress on a boss whose normal is not cleared is kept but stays locked', () => {
+    const hard = { cleared: true, stars: [true, true, true], attempts: 2 };
+    const save = withGolem({ cleared: false, hard });
+    expect(save.bosses['stone-golem'].hard).toEqual(hard);
+    expect(isHardUnlocked(save, 'stone-golem')).toBe(false);
+    expect(golemRow(save).hardUnlocked).toBe(false);
+  });
+  it('mapNodes reports hard unlock and stars once normal is cleared', () => {
+    const save = withGolem({ cleared: true, hard: { cleared: true, stars: [true, false, true], attempts: 1 } });
+    expect(golemRow(save)).toMatchObject({ hardUnlocked: true, hardStars: [true, false, true] });
   });
 });

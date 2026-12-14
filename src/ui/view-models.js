@@ -5,9 +5,11 @@ import { COMBO_BY_ID, activeCombosForParty, combosForHero, isComboUnlocked } fro
 import { FORMATION_BY_ID } from '../data/formations.js';
 import { HEROES, HERO_BY_ID } from '../data/heroes.js';
 import { RESPONSE_LABEL, ROLE_LABEL } from '../data/vocab.js';
+import { DIFFICULTY_HARD } from '../data/hard.js';
+import { normalizeDifficulty } from '../game/difficulty.js';
 import { SKILL_MAX_LEVEL, SKILL_UPGRADE_COST } from '../data/progression.js';
 import { PARTY_SIZE, partyCoverage, roleDistribution, validateParty } from '../game/party.js';
-import { assistsOffered, inspireStacksFor, isBossUnlocked, levelCap } from '../game/progression.js';
+import { assistsOffered, inspireStacksFor, isBossUnlocked, isHardUnlocked, levelCap } from '../game/progression.js';
 import { resolveSkill } from '../engine/skills.js';
 import { acceptedOutcomes, star3Uses } from '../game/stars.js';
 
@@ -44,6 +46,8 @@ export function mapNodes(save) {
       status,
       stars: STAR_SLOTS.map((i) => Boolean(record?.stars[i])),
       recommendedLevel: boss.recommendedLevel,
+      hardUnlocked: isHardUnlocked(save, boss.id),
+      hardStars: STAR_SLOTS.map((i) => Boolean(record?.hard?.stars[i])),
     };
   });
 }
@@ -68,7 +72,8 @@ export function partyScreenModel(save, bossDef, selectedIds) {
   };
 }
 
-export function assistOptions(save, bossId) {
+export function assistOptions(save, bossId, difficulty) {
+  if (normalizeDifficulty(difficulty) === DIFFICULTY_HARD) return { offered: false, inspireStacks: 0 };
   const lossStreak = save.bosses[bossId]?.lossStreak ?? 0;
   return { offered: assistsOffered(lossStreak), inspireStacks: inspireStacksFor(lossStreak) };
 }

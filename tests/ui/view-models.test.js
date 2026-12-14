@@ -222,3 +222,12 @@ describe('formationUnlockLines', () => {
     expect(formationUnlockLines({ unlocks: { formations: [] }, firstFormationUnlock: false })).toEqual([]);
   });
 });
+
+describe('assistOptions on hard', () => {
+  const s = createNewSave(0);
+  const streak5 = { ...s, bosses: { ...s.bosses, 'stone-golem': { ...s.bosses['stone-golem'], lossStreak: 5 } } };
+  it('hard offers no assists even on a long normal loss streak', () => {
+    expect(assistOptions(streak5, 'stone-golem', 'hard')).toEqual({ offered: false, inspireStacks: 0 });
+    expect(assistOptions(streak5, 'stone-golem').offered).toBe(true);
+  });
+});

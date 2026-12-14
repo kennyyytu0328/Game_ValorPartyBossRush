@@ -20,8 +20,12 @@ const MAX_COUNTER = 9999;
 const STAR_COUNT = 3;
 const MIN_COUNT = 0;
 
+function newHardRecord() {
+  return { cleared: false, stars: [false, false, false], attempts: 0 };
+}
+
 function newBossRecord() {
-  return { cleared: false, stars: [false, false, false], lossStreak: 0, attempts: 0 };
+  return { cleared: false, stars: [false, false, false], lossStreak: 0, attempts: 0, hard: newHardRecord() };
 }
 
 function newHeroRecord(hero) {
@@ -82,15 +86,27 @@ function sanitizeHero(raw, base) {
   return { unlocked: base.unlocked || field(raw, 'unlocked') === true, skillLevels };
 }
 
-function sanitizeBoss(raw, base) {
-  const rawStars = field(raw, 'stars');
-  const validStars = Array.isArray(rawStars) && rawStars.length === STAR_COUNT
+function sanitizeStars(rawStars, fallback) {
+  const valid = Array.isArray(rawStars) && rawStars.length === STAR_COUNT
     && rawStars.every((star) => typeof star === 'boolean');
+  return valid ? [rawStars[0], rawStars[1], rawStars[2]] : [...fallback];
+}
+
+function sanitizeHard(raw, base) {
   return {
     cleared: boolOr(field(raw, 'cleared'), base.cleared),
-    stars: validStars ? [rawStars[0], rawStars[1], rawStars[2]] : [...base.stars],
+    stars: sanitizeStars(field(raw, 'stars'), base.stars),
+    attempts: clampInt(field(raw, 'attempts'), MIN_COUNT, MAX_COUNTER, base.attempts),
+  };
+}
+
+function sanitizeBoss(raw, base) {
+  return {
+    cleared: boolOr(field(raw, 'cleared'), base.cleared),
+    stars: sanitizeStars(field(raw, 'stars'), base.stars),
     lossStreak: clampInt(field(raw, 'lossStreak'), MIN_COUNT, MAX_COUNTER, base.lossStreak),
     attempts: clampInt(field(raw, 'attempts'), MIN_COUNT, MAX_COUNTER, base.attempts),
+    hard: sanitizeHard(field(raw, 'hard'), base.hard),
   };
 }
 

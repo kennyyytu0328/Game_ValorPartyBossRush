@@ -172,3 +172,77 @@ describe('首通解鎖守護連攜', async () => {
     expect(lost.save.unlockedCombos).toEqual([]);
   });
 });
+
+describe('hard mode progression', () => {
+  const withBoss = (save, id, patch) => ({ ...save, bosses: { ...save.bosses, [id]: { ...save.bosses[id], ...patch } } });
+  const base = createNewSave(0);
+  const cleared = {
+    ...withBoss(base, 'stone-golem', { cleared: true, stars: [true, false, false], lossStreak: 2, attempts: 3 }),
+    skillPoints: 5, teamLevel: 30,
+  };
+  const hardWin = (save, stars, boss = golem) => prog.applyBattleResult(save, boss, win(boss.id), stars, 1, 'hard');
+  const hardLose = (save, boss = golem) => prog.applyBattleResult(save, boss, lose(boss.id), [false, false, false], 1, 'hard');
+
+  it('hard is locked until normal is cleared', () => {
+    expect(prog.isHardUnlocked(createNewSave(0), 'stone-golem')).toBe(false);
+    expect(prog.isHardUnlocked(cleared, 'stone-golem')).toBe(true);
+    expect(prog.isHardUnlocked(cleared, 'no-such-boss')).toBe(false);
+    expect(prog.battleDifficulty(createNewSave(0), 'stone-golem', 'hard')).toBe('normal');
+    expect(prog.battleDifficulty(cleared, 'stone-golem', 'hard')).toBe('hard');
+    expect(prog.battleDifficulty(cleared, 'stone-golem', 'nightmare')).toBe('normal');
+    expect(prog.battleDifficulty(cleared, 'stone-golem')).toBe('normal');
+  });
+  it('a hard record on a boss whose normal is not cleared stays locked', () => {
+    const crafted = withBoss(base, 'stone-golem', { hard: { cleared: true, stars: [true, true, true], attempts: 4 } });
+    expect(prog.isHardUnlocked(crafted, 'stone-golem')).toBe(false);
+    expect(prog.battleDifficulty(crafted, 'stone-golem', 'hard')).toBe('normal');
+  });
+  it('a hard win records hard stars, pays 1 point per new star and the normal xp, and nothing else', () => {
+    const { save, summary } = hardWin(cleared, [true, true, false]);
+    expect(save.bosses['stone-golem'].hard).toEqual({ cleared: true, stars: [true, true, false], attempts: 1 });
+    expect(save.skillPoints).toBe(7);
+    expect(summary).toMatchObject({ difficulty: 'hard', xpGained: 120, newStarCount: 2, skillPointsGained: 2,
+      firstClear: false, levelCapLifted: false, unlockedHeroes: [], unlockedFeatures: [] });
+    expect(save.bosses['stone-golem']).toMatchObject({ cleared: true, stars: cleared.bosses['stone-golem'].stars,
+      lossStreak: cleared.bosses['stone-golem'].lossStreak, attempts: cleared.bosses['stone-golem'].attempts });
+    expect(save.lastParty).toEqual(starters);
+    expect(save.dirtySinceExport).toBe(true);
+  });
+  it('does not mutate the input save', () => {
+    const snapshot = JSON.stringify(cleared);
+    hardWin(cleared, [true, true, true]);
+    expect(JSON.stringify(cleared)).toBe(snapshot);
+  });
+  it('normal results report difficulty normal', () => {
+    expect(apply(createNewSave(0), golem, win('stone-golem')).summary.difficulty).toBe('normal');
+  });
+  it('repeating a hard star pays nothing; a hard loss gives loss xp and leaves the normal streak alone', () => {
+    const first = hardWin(cleared, [true, true, false]).save;
+    const again = hardWin(first, [true, true, false]);
+    expect(again.summary).toMatchObject({ skillPointsGained: 0, newStarCount: 0 });
+    expect(again.save.skillPoints).toBe(first.skillPoints);
+    expect(again.save.bosses['stone-golem'].hard).toEqual({ cleared: true, stars: [true, true, false], attempts: 2 });
+    const lost = hardLose(again.save);
+    expect(lost.summary).toMatchObject({ difficulty: 'hard', xpGained: Math.floor(120 * LOSS_XP_RATIO), skillPointsGained: 0 });
+    expect(lost.save.bosses['stone-golem'].hard).toEqual({ cleared: true, stars: [true, true, false], attempts: 3 });
+    expect(lost.save.bosses['stone-golem']).toMatchObject({ lossStreak: 2, attempts: 3, cleared: true });
+  });
+  it('a hard loss never clears hard and never collects stars', () => {
+    const lost = hardLose(cleared).save.bosses['stone-golem'].hard;
+    expect(lost).toEqual({ cleared: false, stars: [false, false, false], attempts: 1 });
+  });
+  it('a hard win on a chapter boss does not lift the level cap again', () => {
+    const afterNormal = withBoss(base, 'goblin-chief', { cleared: true });
+    const { save, summary } = hardWin(afterNormal, [true, true, true], chief);
+    expect(prog.levelCap(save)).toBe(prog.levelCap(afterNormal));
+    expect(summary.levelCapLifted).toBe(false);
+    expect(save.unlockedFormations).toEqual(afterNormal.unlockedFormations);
+    expect(save.unlockedCombos).toEqual(afterNormal.unlockedCombos);
+  });
+  it('a hard result for an uncleared boss is recorded as normal', () => {
+    const { save, summary } = hardWin(createNewSave(0), [true, false, false]);
+    expect(summary.difficulty).toBe('normal');
+    expect(save.bosses['stone-golem']).toMatchObject({ cleared: true, attempts: 1 });
+    expect(save.bosses['stone-golem'].hard.attempts).toBe(0);
+  });
+});

@@ -34,6 +34,8 @@ export const SCREENS = {
 const OWN_MUSIC_SCREENS = ['battle', 'result'];
 export const wantsMenuMusic = (screen) => !OWN_MUSIC_SCREENS.includes(screen);
 
+const countStars = (stars = []) => stars.filter(Boolean).length;
+
 export function slotSummary(loadResult) {
   if (loadResult.status === 'empty') return { kind: 'empty' };
   if (loadResult.status !== 'ok') return { kind: 'corrupt' };
@@ -42,7 +44,7 @@ export function slotSummary(loadResult) {
     kind: 'save',
     level: loadResult.save.teamLevel,
     clearedCount: records.filter((r) => r.cleared).length,
-    starCount: records.reduce((sum, r) => sum + r.stars.filter(Boolean).length, 0),
+    starCount: records.reduce((sum, r) => sum + countStars(r.stars) + countStars(r.hard?.stars), 0),
   };
 }
 
