@@ -16,6 +16,7 @@ export default {
   'advice.healDeath': 'Health drops fast after "{name}". The moment the cast ends, use {hero}\'s "{skill}"!',
   'advice.healDeathSwap': 'This boss\'s "{name}" needs {label}. Bring a hero who has {label}!',
   'advice.nuke': 'When the Tidal Wave comes, is the whole team defending together?',
+  'advice.nukeNamed': 'When "{name}" comes, is the whole team defending together?',
   'advice.bossShield': 'You didn\'t break the boss\'s shield in time. When it appears, fire off your big skills together!',
   'advice.noHealing': 'Your team doesn\'t have enough healing. Try bringing a hero who can heal!',
   'advice.formation': 'The boss hits hard after it powers up. Could a sturdier formation hold out?',

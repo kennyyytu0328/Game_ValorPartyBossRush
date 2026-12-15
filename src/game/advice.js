@@ -97,17 +97,23 @@ function healDeathAdvice(ability, partyDefs) {
   return t('advice.healDeathSwap', { name: ability.name, label });
 }
 
-// 全隊必殺:只指方向(全隊一起防守),不點名技能或連攜
-export const nukeAdvice = () => t('advice.nuke');
+// 全隊必殺:只指方向(全隊一起防守),不點名技能或連攜。
+// 一般難度只有深淵巨獸的巨浪;困難模式的必殺各有名字,就點出打中的那一招
+export const nukeAdvice = (ability, bossDef) => (bossDef?.difficulty === 'hard' && ability?.name
+  ? t('advice.nukeNamed', { name: ability.name })
+  : t('advice.nuke'));
 const NUKE_DEATHS_FOR_ADVICE = 2;
 const NUKE_DEATH_WINDOW = 1;
 
-// 全隊必殺打中(hit)後 1 秒內倒下的人數
+// 全隊必殺打中(hit)後 1 秒內倒下的人數,與第一個造成倒地的必殺
 function nukeDeaths(result, bossDef) {
-  const nukeIds = new Set((bossDef?.abilities ?? []).filter((a) => a.nuke === true).map((a) => a.id));
+  const nukes = (bossDef?.abilities ?? []).filter((a) => a.nuke === true);
+  const nukeIds = new Set(nukes.map((a) => a.id));
   const hits = (result.log?.abilityUses ?? []).filter((u) => nukeIds.has(u.abilityId) && u.outcome === 'hit');
-  const soonAfter = (d) => hits.some((u) => d.time >= u.time && d.time - u.time <= NUKE_DEATH_WINDOW);
-  return (result.log?.deaths ?? []).filter(soonAfter).length;
+  const hitBefore = (d) => hits.find((u) => d.time >= u.time && d.time - u.time <= NUKE_DEATH_WINDOW);
+  const fatal = (result.log?.deaths ?? []).map(hitBefore).filter(Boolean);
+  const ability = fatal.length > 0 ? nukes.find((a) => a.id === fatal[0].abilityId) : null;
+  return { count: fatal.length, ability };
 }
 
 function baseAdvice(result, bossDef, partyDefs) {
@@ -116,7 +122,8 @@ function baseAdvice(result, bossDef, partyDefs) {
   if (mostlyMinionDeaths(safe)) return t('advice.minion');
   const found = worstUnansweredAbility(safe, bossDef);
   if (found) return abilityAdvice(found, party);
-  if (nukeDeaths(safe, bossDef) >= NUKE_DEATHS_FOR_ADVICE) return nukeAdvice();
+  const nuke = nukeDeaths(safe, bossDef);
+  if (nuke.count >= NUKE_DEATHS_FOR_ADVICE) return nukeAdvice(nuke.ability, bossDef);
   const log = safe.log ?? {};
   if (log.statusExpiries?.seal > 0) return sealAdvice(bossDef, party);
   if (log.bossShieldsExpired > 0) return t('advice.bossShield');

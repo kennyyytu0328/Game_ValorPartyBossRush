@@ -29,8 +29,8 @@ describe('全隊必殺的讀條外觀', () => {
     for (const chapter of [4, 5]) {
       const block = text.match(new RegExp(`\\[data-chapter="${chapter}"\\][^{]*\\{([^}]*)\\}`));
       expect(block, `chapter ${chapter}`).not.toBeNull();
-      expect(block[1]).toMatch(/--nuke-edge:/);
-      expect(block[1]).toMatch(/--nuke-fill:/);
+      expect(block[1]).toMatch(/--nuke-edge:\s*var\(--theme-accent\)/);
+      expect(block[1]).toMatch(/--nuke-fill:\s*var\(--theme-ink\)/);
     }
   });
 });

@@ -117,10 +117,11 @@ describe('getFailureAdvice 全隊必殺', () => {
 });
 
 describe('getFailureAdvice 困難模式的全隊必殺', () => {
-  it.each([['void-mage', 'void-collapse'], ['fallen-angel', 'final-judgment']])('%s:兩人倒在 %s 下時給全隊防守的建議', (bossId, abilityId) => {
+  it.each([['void-mage', 'void-collapse', '虛空塌縮'], ['fallen-angel', 'final-judgment', '終末審判']])('%s:兩人倒在 %s 下時,點出那一招(不是巨浪)', (bossId, abilityId, name) => {
     const hard = resolveBossDef(BOSS_BY_ID[bossId], { difficulty: 'hard', teamLevel: BOSS_BY_ID[bossId].recommendedLevel });
     const use = { abilityId, time: 30, outcome: 'hit' };
     const text = getFailureAdvice(result({ abilityUses: [use], deaths: [death(30, abilityId), death(30.2, abilityId)] }), hard, defs('shield-knight', 'dawn-priest'));
-    expect(text).toBe('巨浪來的時候,全隊有一起防守嗎?');
+    expect(text).toBe(`【${name}】來的時候,全隊有一起防守嗎?`);
+    expect(text).not.toContain('巨浪');
   });
 });

@@ -16,6 +16,7 @@ export default {
   'advice.healDeath': '【{name}】之後血掉得太快。讀條一結束,馬上用{hero}的【{skill}】!',
   'advice.healDeathSwap': '這隻王的【{name}】需要{label}。換一隻會{label}的英雄上場吧!',
   'advice.nuke': '巨浪來的時候,全隊有一起防守嗎?',
+  'advice.nukeNamed': '【{name}】來的時候,全隊有一起防守嗎?',
   'advice.bossShield': '魔王的護盾沒有及時打破。護盾出現時把大招一起放出來!',
   'advice.noHealing': '隊伍的補血不夠。帶一隻會治療的英雄試試看!',
   'advice.formation': '魔王變強後打得很痛,守一點的陣形會不會撐得住?',
