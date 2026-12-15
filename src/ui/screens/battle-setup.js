@@ -29,6 +29,9 @@ export function resultSetup(save, params) {
 
 export const isHard = (difficulty) => difficulty === DIFFICULTY_HARD;
 
+// The difficulty a resolved definition was built for (Normal definitions carry none).
+export const defDifficulty = (def) => def?.difficulty ?? DIFFICULTY_NORMAL;
+
 // The first attempt of this difficulty: Hard counts its own attempts, not the Normal ones.
 export function isFirstAttempt(save, bossId, difficulty) {
   const record = save?.bosses?.[bossId];

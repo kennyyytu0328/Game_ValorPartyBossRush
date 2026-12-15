@@ -10,6 +10,7 @@ import { clear, h } from '../dom.js';
 import { floatAnchor, floatFloor } from './float-anchor.js';
 import { formationLabelText } from '../formation-view.js';
 import { portrait } from '../portrait.js';
+import { defDifficulty, isHard } from '../screens/battle-setup.js';
 
 const PERCENT = 100;
 const SPEEDS = [1, 1.5];
@@ -259,7 +260,7 @@ function buildShell(v, handlers) {
 function buildUnits(v, state, { onCast, onFocus, onCombo }) {
   const boss = state.enemies[0];
   v.topName.textContent = unitName(boss);
-  if (boss.def?.difficulty === 'hard') v.topName.append(h('span', { class: 'difficulty-badge', text: t('difficulty.hard') }));
+  if (isHard(defDifficulty(boss.def))) v.topName.append(h('span', { class: 'difficulty-badge', text: t('difficulty.hard') }));
   v.bossCard = makeUnitCard(boss, 'enemy boss-card', onFocus);
   v.enemyArea.append(v.bossCard.el);
   for (const hero of state.heroes) {
