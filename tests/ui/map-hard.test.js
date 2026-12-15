@@ -37,6 +37,9 @@ describe('map hard stars', () => {
     const row = nodeOf(el, BOSS).all(hasClass('node-stars-hard'))[0];
     expect(row).toBeDefined();
     expect(row.attrs['aria-label']).toBe(t('map.hardStarsAria', { n: 1 }));
+    // the card button's own label is what screen readers announce, so it must carry both star counts
+    const label = nodeOf(el, BOSS).attrs['aria-label'];
+    expect(label).toBe(`${BOSS_BY_ID[BOSS].stage} ${BOSS_BY_ID[BOSS].name}, ${t('map.starsAria', { n: 2 })}, ${t('map.hardStarsAria', { n: 1 })}`);
     const stars = row.all(hasClass('star'));
     expect(stars).toHaveLength(3);
     expect(stars.filter(hasClass('on'))).toHaveLength(1);
@@ -47,7 +50,9 @@ describe('map hard stars', () => {
     const { el } = render(makeApp(save), { chapter: BOSS_BY_ID[BOSS].chapter });
     expect(nodeOf(el, BOSS).all(hasClass('node-stars-hard'))).toHaveLength(1);
     const other = nodeOf(el, NEXT);
-    if (other) expect(other.all(hasClass('node-stars-hard'))).toHaveLength(0);
+    expect(other).toBeDefined();
+    expect(other.all(hasClass('node-stars-hard'))).toHaveLength(0);
+    expect(other.attrs['aria-label']).not.toContain(t('map.hardStarsAria', { n: 0 }));
     const fresh = render(makeApp(createNewSave(0)), { chapter: BOSS_BY_ID[BOSS].chapter }).el;
     expect(fresh.all(hasClass('node-stars-hard'))).toHaveLength(0);
   });

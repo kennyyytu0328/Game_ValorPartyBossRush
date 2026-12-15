@@ -70,26 +70,34 @@ function starRow(flags, className, label) {
   return h('span', { class: className, attrs: { 'aria-label': label } }, ...stars);
 }
 
-function hardRow(node) {
+// Hard stars show only on a cleared node whose Hard is unlocked; null otherwise.
+function hardStarsLabel(node) {
   if (node.status !== 'cleared' || !node.hardUnlocked) return null;
-  const n = node.hardStars.filter(Boolean).length;
-  return starRow(node.hardStars, 'node-stars node-stars-hard', t('map.hardStarsAria', { n }));
+  return t('map.hardStarsAria', { n: node.hardStars.filter(Boolean).length });
+}
+
+// The button's label replaces its content for screen readers, so once a Hard row shows it names both star rows.
+function nodeLabel(node, starCount, hardLabel) {
+  const base = `${node.stage} ${node.name}`;
+  if (!hardLabel) return base;
+  return `${base}, ${t('map.starsAria', { n: starCount })}, ${hardLabel}`;
 }
 
 function nodeCard(app, node) {
   const locked = node.status === 'locked';
   const starCount = node.stars.filter(Boolean).length;
+  const hardLabel = hardStarsLabel(node);
   return h('button', {
     class: `node-card node-${node.status}`,
     disabled: locked,
-    attrs: { 'aria-label': `${node.stage} ${node.name}` },
+    attrs: { 'aria-label': nodeLabel(node, starCount, hardLabel) },
     onClick: () => app.navigate('bossInfo', { bossId: node.bossId }),
   },
   h('span', { class: 'node-stage', text: node.stage }),
   locked ? h('div', { class: 'portrait portrait-enemy node-lock', text: '🔒' }) : portrait('enemy', node.bossId),
   h('strong', { class: 'node-name', text: node.name }),
   starRow(node.stars, 'node-stars', t('map.starsAria', { n: starCount })),
-  hardRow(node),
+  hardLabel ? starRow(node.hardStars, 'node-stars node-stars-hard', hardLabel) : null,
   h('span', { class: `node-status status-${node.status}`, text: t(`map.status.${node.status}`) }),
   locked ? null : h('span', { class: 'dim node-level', text: t('ui.recLevel', { level: node.recommendedLevel }) }));
 }
