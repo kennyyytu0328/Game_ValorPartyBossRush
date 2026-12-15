@@ -419,7 +419,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     leave,
 
     hostSetBoss(bossId) {
-      if (role !== 'host' || !room) return;
+      if (role !== 'host' || !room || room.bossId === bossId) return;
       room.bossId = bossId;
       room.difficulty = DIFFICULTY_NORMAL;
       syncRoomToAll();

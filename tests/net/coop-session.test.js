@@ -491,11 +491,25 @@ describe('net/coop room difficulty', () => {
 
   it('changing the boss puts the room back on normal, and guests see it', async () => {
     const { host, guests: [guest] } = await openRoom(createMockPeerNetwork(), ['Sam']);
-    host.hostSetDifficulty('hard', clearedSave());
+    expect(host.hostSetDifficulty('hard', clearedSave())).toEqual({ ok: true });
+    await flush();
+    expect(guest.getState().room.difficulty).toBe('hard');
     host.hostSetBoss('spore-king');
     await flush();
     expect(host.getState().room.difficulty).toBe('normal');
     expect(guest.getState().room.difficulty).toBe('normal');
+  });
+
+  it('picking the boss that is already selected keeps hard', async () => {
+    const { host } = await openRoom(createMockPeerNetwork(), []);
+    expect(host.hostSetDifficulty('hard', clearedSave())).toEqual({ ok: true });
+    host.hostSetBoss(host.getState().room.bossId);
+    expect(host.getState().room.difficulty).toBe('hard');
+  });
+
+  it('switching to hard without a save is refused, not a crash', async () => {
+    const { host } = await openRoom(createMockPeerNetwork(), []);
+    expect(host.hostSetDifficulty('hard', null)).toEqual({ ok: false, reason: 'locked' });
   });
 
   it('a guest on the old protocol cannot join a hard room', async () => {

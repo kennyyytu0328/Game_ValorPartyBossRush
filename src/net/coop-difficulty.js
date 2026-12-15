@@ -24,7 +24,7 @@ export function joinRefusal(room, version) {
 // Hard needs the host's Normal clear of this boss and a room with only current clients.
 export function checkHostDifficulty(room, difficulty, save) {
   if (normalizeDifficulty(difficulty) !== DIFFICULTY_HARD) return { ok: true, difficulty: DIFFICULTY_NORMAL };
-  if (!isHardUnlocked(save, room.bossId)) return { ok: false, reason: 'locked' };
+  if (!save || !isHardUnlocked(save, room.bossId)) return { ok: false, reason: 'locked' };
   if (room.players.some(isOutdated)) return { ok: false, reason: 'outdatedGuest' };
   return { ok: true, difficulty: DIFFICULTY_HARD };
 }
