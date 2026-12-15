@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getNeeds, getResponseSkills, getCoachPrompt, getCoolingResponseSkills } from '../../src/game/coach.js';
+import { BOSS_BY_ID } from '../../src/data/bosses.js';
+import { resolveBossDef } from '../../src/game/difficulty.js';
 import { heroDef, bossDef, battle, run } from '../fixtures.js';
 
 const skill = (over) => ({ name: 's', desc: '', cooldown: 8, target: 'self', auto: false, responds: [], effects: [], upgrades: [{}, {}], ...over });
@@ -169,5 +171,20 @@ describe('全隊必殺時的教練', async () => {
       const text = getCoachPrompt(state)?.text ?? '';
       for (const c of COMBOS) expect(text).not.toContain(c.name);
     }
+  });
+});
+
+describe('困難模式全隊必殺時的教練', async () => {
+  const { HERO_BY_ID } = await import('../../src/data/heroes.js');
+  const party = ['shield-knight', 'dawn-priest', 'tide-warden', 'seraph-healer', 'forest-guardian'].map((id) => HERO_BY_ID[id]);
+  it.each([['void-mage', 'void-collapse'], ['fallen-angel', 'final-judgment']])('%s:%s 讀條時提示全隊防守技能', (bossId, abilityId) => {
+    const boss = resolveBossDef(BOSS_BY_ID[bossId], { difficulty: 'hard', teamLevel: BOSS_BY_ID[bossId].recommendedLevel });
+    const state = battle({ heroes: party, boss });
+    state.boss.phase = 2;
+    state.boss.cast = { abilityId, remaining: 2, total: 3, targetIds: state.heroes.map((h) => h.id), healedIds: [], otherIds: [], coveredIds: [] };
+    const prompt = getCoachPrompt(state);
+    expect(prompt).not.toBeNull();
+    expect(state.heroes.find((h) => h.id === prompt.heroId).def.skills[prompt.skillIndex].target).toBe('allAllies');
+    expect(['mitigate', 'heal']).toContain(prompt.need);
   });
 });

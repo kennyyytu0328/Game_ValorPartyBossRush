@@ -68,9 +68,9 @@ export const HARD_PARTIES = {
     ['shield-knight', 'dawn-priest', 'shadow-blade', 'storm-duelist', 'star-mage'],
     ['seraph-healer', 'shield-knight', 'shadow-blade', 'storm-duelist', 'star-mage'],
   ],
-  'void-mage': [
-    ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'storm-duelist', 'star-mage'],
-    ['forest-guardian', 'starlight-bard', 'thunder-valkyrie', 'curse-breaker', 'storm-duelist'],
+  'void-mage': [ // both answer the blast with a defense pair (aurora-oracle with glacier-paladin, seraph-healer with shield-knight)
+    ['aurora-oracle', 'curse-breaker', 'glacier-paladin', 'storm-duelist', 'thunder-valkyrie'],
+    ['seraph-healer', 'shield-knight', 'curse-breaker', 'thunder-valkyrie', 'storm-duelist'],
   ],
   'temple-warden': [
     ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'star-mage', 'storm-duelist'],
@@ -80,9 +80,9 @@ export const HARD_PARTIES = {
     ['shield-knight', 'dawn-priest', 'star-mage', 'frost-queen', 'thunder-valkyrie'],
     ['glacier-paladin', 'aurora-oracle', 'star-mage', 'frost-queen', 'thunder-valkyrie'],
   ],
-  'fallen-angel': [
+  'fallen-angel': [ // both answer the judgment with aurora-oracle and glacier-paladin as the line
     ['glacier-paladin', 'aurora-oracle', 'thunder-valkyrie', 'storm-duelist', 'star-mage'],
-    ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'shadow-blade', 'storm-duelist'],
+    ['glacier-paladin', 'aurora-oracle', 'thunder-valkyrie', 'shadow-blade', 'star-mage'],
   ],
   'coral-crab': [
     ['shield-knight', 'dawn-priest', 'star-mage', 'frost-queen', 'thunder-valkyrie'],
@@ -93,7 +93,7 @@ export const HARD_PARTIES = {
     ['glacier-paladin', 'aurora-oracle', 'star-mage', 'frost-queen', 'storm-duelist'],
   ],
   'abyss-leviathan': [
-    ['glacier-paladin', 'aurora-oracle', 'thunder-valkyrie', 'storm-duelist', 'shadow-blade'],
+    ['glacier-paladin', 'aurora-oracle', 'thunder-valkyrie', 'shadow-blade', 'star-mage'],
     ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'storm-duelist', 'shadow-blade'],
   ],
 };

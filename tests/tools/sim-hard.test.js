@@ -169,7 +169,9 @@ describe.each(REGULAR.map((b) => [b.stage, b]))('hard balance: %s', (_s, boss) =
 // frost-wyrm: veteran 92% (static 89%), owned floor 85%: limited by its third star (48%), not the floor: a phase-2 multiplier of 2.0 leaves
 //   85% wins but almost no third star, 2.5 costs the floor too; phase 2 hits 1.8x as hard as phase 1.
 // Switching beats a static formation by under 10 points in win and three-star rate for all three.
-const CHAPTER_A = ['goblin-chief', 'magma-dragon', 'frost-wyrm'];
+// void-mage (4-3) and fallen-angel (5-3) fit every target (200-run numbers, Task 8): void-mage switch 56%, third star 48%, owned floor 19%;
+// fallen-angel switch 45%, third star 27%, owned floor 18%; neither is on an exemption list.
+const CHAPTER_A = ['goblin-chief', 'magma-dragon', 'frost-wyrm', 'void-mage', 'fallen-angel'];
 const ABOVE_RANGE_A = ['goblin-chief', 'magma-dragon', 'frost-wyrm'];
 const NO_SWITCH_GAP = ['goblin-chief', 'magma-dragon', 'frost-wyrm'];
 describe.each(CHAPTER_A)('hard chapter boss: %s', (bossId) => {
@@ -198,5 +200,16 @@ describe.each(CHAPTER_A)('hard chapter boss: %s', (bossId) => {
       policy: POLICIES.average, skillLevels: [3, 3], unlockedCombos: VETERAN.unlockedCombos, difficulty: 'hard',
     });
     expect(avg.winRate).toBeLessThan(vet.winRate);
+  });
+});
+
+// The team-wide blasts of 4-3 and 5-3 are answered by mitigating or healing together, so more than one veteran party must do it.
+describe.each(['void-mage', 'fallen-angel'])('hard blast: %s', (bossId) => {
+  it('the blast can be answered by more than one veteran party', () => {
+    const capable = HARD_PARTIES[bossId].filter((partyIds) => {
+      const rates = FORMATIONS.map((f) => simulateHard({ bossId, profile: 'veteran', runs: 60, partyIds, formation: { start: f.id } }));
+      return rates.some((r) => Math.max(r.winRate, r.threeStarRate) >= 0.10);
+    });
+    expect(capable.length).toBeGreaterThanOrEqual(2);
   });
 });

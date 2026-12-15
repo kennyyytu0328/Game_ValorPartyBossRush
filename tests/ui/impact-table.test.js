@@ -59,4 +59,12 @@ describe('招式對應表', () => {
     expect(abilityFx(ability({ target: 'self', effects: [{ type: 'summon', unitId: 'x', count: 2 }] }))).toEqual(ABILITY_FX['call-goblins']);
     expect(abilityFx(ability({ target: 'allEnemies', effects: [{ type: 'status', kind: 'atkUp', value: 1, duration: 5 }] }))).toEqual(ABILITY_FX['war-cry']);
   });
+  it('困難模式的全隊必殺有自己的畫面,不是浪潮', () => {
+    for (const id of ['void-collapse', 'final-judgment']) {
+      expect(ABILITY_FX[id], id).toBeDefined();
+      expectValid(ABILITY_FX[id]);
+      expect(ABILITY_FX[id].zone).toBe('heroes');
+      expect(ABILITY_FX[id].visual).not.toBe('boss-wave');
+    }
+  });
 });

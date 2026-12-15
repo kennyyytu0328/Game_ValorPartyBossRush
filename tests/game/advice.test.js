@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getFailureAdvice } from '../../src/game/advice.js';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
+import { resolveBossDef } from '../../src/game/difficulty.js';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
 import { FORMATIONS } from '../../src/data/formations.js';
 
@@ -112,5 +113,14 @@ describe('getFailureAdvice 全隊必殺', () => {
     const plain = { ...nukeBoss, abilities: [{ ...nukeBoss.abilities[0], nuke: undefined }] };
     const text = getFailureAdvice(result({ abilityUses: [wave(15, 'hit')], deaths: [death(15, 'wave'), death(15, 'wave')] }), plain, defs('shield-knight'));
     expect(text).not.toBe(NUKE_LINE);
+  });
+});
+
+describe('getFailureAdvice 困難模式的全隊必殺', () => {
+  it.each([['void-mage', 'void-collapse'], ['fallen-angel', 'final-judgment']])('%s:兩人倒在 %s 下時給全隊防守的建議', (bossId, abilityId) => {
+    const hard = resolveBossDef(BOSS_BY_ID[bossId], { difficulty: 'hard', teamLevel: BOSS_BY_ID[bossId].recommendedLevel });
+    const use = { abilityId, time: 30, outcome: 'hit' };
+    const text = getFailureAdvice(result({ abilityUses: [use], deaths: [death(30, abilityId), death(30.2, abilityId)] }), hard, defs('shield-knight', 'dawn-priest'));
+    expect(text).toBe('巨浪來的時候,全隊有一起防守嗎?');
   });
 });

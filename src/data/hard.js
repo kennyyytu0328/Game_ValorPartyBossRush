@@ -51,6 +51,32 @@ export const HARD_BOSSES = {
       responds: ['cleanse'], effects: [status('seal', 0, 8, { cleansable: true })],
     }],
   },
+  // transforms at half health: a team-wide void blast that the whole party must weather together (the chant and cage stay active)
+  'void-mage': {
+    hpMult: 1.4, atkMult: 1.8, cooldownMult: 0.85, attackIntervalMult: 1,
+    phases: [1, 0.5],
+    phaseStats: { 2: { atkMult: 1.1, attackInterval: 2.35 } },
+    phaseHints: { 2: '' },
+    abilities: [{
+      // extra ability timers are scaled by cooldownMult
+      id: 'void-collapse', nuke: true, phase: 2,
+      trigger: { type: 'interval', every: 24, first: 10 },
+      castTime: 3, interruptible: false, target: 'allHeroes',
+      responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 3.8, damageType: 'magic' }],
+    }],
+  },
+  // already transforms at half health (thorns); phase 2 adds a team-wide judgment on top of the dark ambush
+  'fallen-angel': {
+    hpMult: 1.7, atkMult: 1.3, cooldownMult: 0.85, attackIntervalMult: 1,
+    phaseStats: { 2: { atkMult: 1.1 } },
+    phaseHints: { 2: '' },
+    abilities: [{
+      id: 'final-judgment', nuke: true, phase: 2,
+      trigger: { type: 'interval', every: 26, first: 14 },
+      castTime: 3, interruptible: false, target: 'allHeroes',
+      responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 5, damageType: 'magic' }],
+    }],
+  },
   // slow, heavy hits: attack carries the difficulty (health stays modest so wins finish in time)
   'stone-golem': { hpMult: 1.3, atkMult: 2.8, cooldownMult: 1, attackIntervalMult: 1 },
   // its party-wide poison is the cliff: a party without a defense combo falls apart above ~2x attack while a veteran with one barely notices

@@ -21,4 +21,20 @@ export default {
   "boss.frost-wyrm.hard.phaseHint.2": "永凍冰龍的寒氣更深了!",
   "boss.frost-wyrm.hard.ability.ice-prison.name": "冰封牢籠",
   "boss.frost-wyrm.hard.ability.ice-prison.hint": "冰正在包住最強的戰士!想辦法把他解救出來",
+
+  "boss.void-mage.hard.traits": [
+    "困難模式下,虛空法師在血量過半時會開始積蓄虛空之力。",
+    "它會對全隊發出一記毀滅性的塌縮。",
+  ],
+  "boss.void-mage.hard.phaseHint.2": "虛空法師的力量暴走了!空間正在塌縮!",
+  "boss.void-mage.hard.ability.void-collapse.name": "虛空塌縮",
+  "boss.void-mage.hard.ability.void-collapse.hint": "虛空正在塌縮!全隊準備!",
+
+  "boss.fallen-angel.hard.traits": [
+    "困難模式下,墮落天使變身後會降下審判。",
+    "那一擊會落在全隊身上。",
+  ],
+  "boss.fallen-angel.hard.phaseHint.2": "墮落天使變身了!她長出黑暗荊棘,打她的英雄都會被刺傷!天空傳來審判的光!",
+  "boss.fallen-angel.hard.ability.final-judgment.name": "終末審判",
+  "boss.fallen-angel.hard.ability.final-judgment.hint": "審判之光要降下了!全隊準備!",
 };

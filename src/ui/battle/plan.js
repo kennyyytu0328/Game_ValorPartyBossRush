@@ -2,11 +2,11 @@
 import { t } from '../../i18n/index.js';
 import { COMBO_BY_ID } from '../../data/combos.js';
 import { BOSS_ID } from '../../engine/constants.js';
-import { CUTIN_MS, HIT_STOP_MS, abilityFx, ultimateFx } from './impact-table.js';
+import { ABILITY_FX, CUTIN_MS, HIT_STOP_MS, abilityFx, ultimateFx } from './impact-table.js';
 
 export const blockedText = () => t('battle.fx.blocked');
 
-// 全隊必殺打中:浪潮畫面、專屬音效、重震
+// 全隊必殺打中:有自己的招式設定就用那一列,否則浪潮畫面;專屬音效、重震
 const NUKE_FX = { visual: 'boss-wave', zone: 'heroes', sound: 'nukeCrash', shake: 'heavy' };
 
 const PULSE_SLOW_MS = 600;
@@ -63,7 +63,7 @@ function landingPlan(cue, ctx) {
     return { sound: 'bossBlock', shake: 'light', callout: blockedText(), sparks: cue.targetIds };
   }
   const def = ctx.abilityDef(cue.abilityId);
-  const fx = def?.nuke ? NUKE_FX : abilityFx(def);
+  const fx = def?.nuke ? (ABILITY_FX[def.id] ?? NUKE_FX) : abilityFx(def);
   if (cue.damaging) {
     return fxPlan(fx, null, cue.targetIds, { holdMs: HIT_STOP_MS, flash: true });
   }

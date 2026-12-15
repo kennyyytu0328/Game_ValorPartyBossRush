@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BOSSES } from '../../src/data/bosses.js';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
+import { ABILITY_FX } from '../../src/ui/battle/impact-table.js';
 import { blockedText, planCue, planUltimateTap, windupPulse } from '../../src/ui/battle/plan.js';
 
 const ABILITY_BY_ID = Object.fromEntries(BOSSES.flatMap((b) => b.abilities).map((a) => [a.id, a]));
@@ -84,5 +85,17 @@ describe('全隊必殺的演出', () => {
     const p = planCue({ kind: 'landing', abilityId: 'wave', outcome: 'hit', damaging: true, targetIds: ['h1'] }, nukeCtx(true));
     expect(p).toMatchObject({ sound: 'nukeCrash', shake: 'heavy' });
     expect(p.visual.name).toBe('boss-wave');
+  });
+  it('有專屬招式設定的全隊必殺用那一列,沒有的退回浪潮', () => {
+    const own = (id) => ({ ...ctx(true), abilityDef: () => ({ id, nuke: true, target: 'allHeroes', effects: [{ type: 'damage', power: 3 }] }) });
+    const land = (id) => planCue({ kind: 'landing', abilityId: id, outcome: 'hit', damaging: true, targetIds: ['h1'] }, own(id));
+    const collapse = land('void-collapse');
+    expect(collapse.visual.name).not.toBe('boss-wave');
+    expect(collapse.visual.name).toBe(ABILITY_FX['void-collapse'].visual);
+    expect(collapse).toMatchObject({ sound: 'nukeCrash', shake: 'heavy' });
+    expect(land('final-judgment').visual.name).toBe(ABILITY_FX['final-judgment'].visual);
+    expect(land('tidal-wave')).toMatchObject({ sound: 'nukeCrash', shake: 'heavy' });
+    expect(land('tidal-wave').visual.name).toBe('boss-wave');
+    expect(land('wave').visual.name).toBe('boss-wave');
   });
 });

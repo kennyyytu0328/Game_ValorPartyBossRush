@@ -91,6 +91,9 @@ export const ABILITY_FX = {
   'abyss-chant': fx('boss-wave', 'heroes', 'bossBoom', 'heavy'),
   'tidal-wave': fx('boss-wave', 'heroes', 'nukeCrash', 'heavy'),
   'final-wave': fx('boss-wave', 'heroes', 'nukeCrash', 'heavy'),
+  // Hard blasts of the chapter bosses: chapter 4 reuses the purple-green cloud, chapter 5 the gold wave of its holy chant
+  'void-collapse': fx('poison-cloud', 'heroes', 'nukeCrash', 'heavy'),
+  'final-judgment': fx('light-wave', 'heroes', 'nukeCrash', 'heavy'),
 };
 
 const hasEffect = (def, type) => (def.effects ?? []).some((e) => e.type === type);

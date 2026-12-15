@@ -21,4 +21,16 @@ describe('全隊必殺的讀條外觀', () => {
     expect(text).toMatch(/\.cast-box\.is-nuke::before/);
     expect(text).toContain('prefers-reduced-motion');
   });
+  it('顏色來自 --nuke-edge / --nuke-fill,預設是水藍,第 4、5 章各自換色', () => {
+    const text = css();
+    expect(text).toMatch(/--nuke-edge:\s*#38bdf8/);
+    expect(text).toMatch(/--nuke-fill:\s*#0b3a5c/);
+    expect(text).toMatch(/border-color:\s*var\(--nuke-edge\)/);
+    for (const chapter of [4, 5]) {
+      const block = text.match(new RegExp(`\\[data-chapter="${chapter}"\\][^{]*\\{([^}]*)\\}`));
+      expect(block, `chapter ${chapter}`).not.toBeNull();
+      expect(block[1]).toMatch(/--nuke-edge:/);
+      expect(block[1]).toMatch(/--nuke-fill:/);
+    }
+  });
 });

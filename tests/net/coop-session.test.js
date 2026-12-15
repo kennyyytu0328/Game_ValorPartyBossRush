@@ -8,6 +8,9 @@ import { getCoopAiCommands } from '../../src/net/coop-ai.js';
 import { createCoopSession } from '../../src/net/coop.js';
 import { setLang, t } from '../../src/i18n/index.js';
 import { unitName } from '../../src/ui/battle/render.js';
+import { resolveBossDef } from '../../src/game/difficulty.js';
+import { HERO_BY_ID } from '../../src/data/heroes.js';
+import { battle } from '../fixtures.js';
 import { createMockPeerNetwork, flush, makeSampleBattle } from './coop-helpers.js';
 
 describe('net/coop session', () => {
@@ -258,6 +261,15 @@ describe('co-op AI 與全隊必殺', async () => {
       state = step(state, 0.1, getCoopAiCommands(state, PARTY)).state;
     }
     expect(state.log.abilityUses.find((u) => u.abilityId === 'final-wave')).toMatchObject({ outcome: 'mitigated' });
+  });
+  it.each([['void-mage', 'void-collapse'], ['fallen-angel', 'final-judgment']])('困難的 %s:%s 讀條中,AI 放出全隊防守', (bossId, abilityId) => {
+    const hard = resolveBossDef(BOSS_BY_ID[bossId], { difficulty: 'hard', teamLevel: BOSS_BY_ID[bossId].recommendedLevel });
+    const state = battle({ heroes: PARTY.map((id) => HERO_BY_ID[id]), boss: hard });
+    expect(state.boss.def.difficulty).toBe('hard');
+    for (const h of state.heroes) h.cooldowns = [0, 0];
+    state.boss.phase = 2;
+    state.boss.cast = { abilityId, remaining: 2, total: 3, targetIds: state.heroes.map((h) => h.id), healedIds: [], otherIds: [], coveredIds: [] };
+    expect(getCoopAiCommands(state, PARTY).filter((c) => teamSupport(state, c)).length).toBeGreaterThan(0);
   });
   it('第三階段一般巨浪不會再來:凍結的巨浪計時不會讓 AI 一直留著大招', () => {
     const state = leviathanBattle(['holy-bulwark']);

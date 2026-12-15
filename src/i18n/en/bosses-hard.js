@@ -21,4 +21,20 @@ export default {
   'boss.frost-wyrm.hard.phaseHint.2': 'The Everfrost Wyrm\'s cold deepens!',
   'boss.frost-wyrm.hard.ability.ice-prison.name': 'Ice Prison',
   'boss.frost-wyrm.hard.ability.ice-prison.hint': 'Ice is closing around your strongest fighter! Break them free',
+
+  'boss.void-mage.hard.traits': [
+    'In Hard, the Void Mage gathers power once it is half beaten.',
+    'It unleashes a crushing collapse on the whole party.',
+  ],
+  'boss.void-mage.hard.phaseHint.2': 'The Void Mage\'s power runs wild! Space is collapsing!',
+  'boss.void-mage.hard.ability.void-collapse.name': 'Void Collapse',
+  'boss.void-mage.hard.ability.void-collapse.hint': 'The void is collapsing! Everyone get ready!',
+
+  'boss.fallen-angel.hard.traits': [
+    'In Hard, the Fallen Angel passes judgment after she transforms.',
+    'The blow lands on the whole party.',
+  ],
+  'boss.fallen-angel.hard.phaseHint.2': 'The Fallen Angel transforms! Dark thorns cover her and hurt anyone who strikes her! A light of judgment gathers above!',
+  'boss.fallen-angel.hard.ability.final-judgment.name': 'Final Judgment',
+  'boss.fallen-angel.hard.ability.final-judgment.hint': 'The light of judgment is falling! Everyone get ready!',
 };
