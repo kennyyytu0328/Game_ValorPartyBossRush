@@ -6,6 +6,7 @@ import { createNewSave } from '../../src/save/schema.js';
 import { hydrateState, serializeState } from '../../src/net/protocol.js';
 import { getCoopAiCommands } from '../../src/net/coop-ai.js';
 import { createCoopSession } from '../../src/net/coop.js';
+import { PROTOCOL_VERSION } from '../../src/net/protocol.js';
 import { setLang, t } from '../../src/i18n/index.js';
 import { unitName } from '../../src/ui/battle/render.js';
 import { resolveBossDef } from '../../src/game/difficulty.js';
@@ -446,3 +447,112 @@ describe('net/coop message keys', () => {
   });
 });
 
+
+describe('net/coop room difficulty', () => {
+  const clearedSave = () => {
+    const save = createNewSave(0);
+    save.bosses['stone-golem'].cleared = true;
+    return save;
+  };
+
+  // A host room with one raw connection that says hello with the given payload (null = no hello).
+  async function openWithRaw(hello, { hostDifficulty = 'normal' } = {}) {
+    const BasePeer = createMockPeerNetwork();
+    const host = createCoopSession({ PeerClass: BasePeer });
+    host.hostRoom({ name: 'Hosty', bossId: 'stone-golem', partyIds: PARTY5, teamLevel: 1, difficulty: hostDifficulty });
+    await flush();
+    const raw = new BasePeer();
+    const received = [];
+    let closed = false;
+    const conn = raw.connect(`vpbr-${host.getState().room.code}`);
+    conn.on('data', (msg) => received.push(msg));
+    conn.on('close', () => { closed = true; });
+    conn.on('open', () => { if (hello) conn.send(hello); });
+    await flush();
+    await new Promise((r) => setTimeout(r, 200));
+    return { host, received, isClosed: () => closed };
+  }
+
+  it('the host can pick hard only for a boss cleared on normal', async () => {
+    const { host, guests: [guest] } = await openRoom(createMockPeerNetwork(), ['Sam']);
+    expect(host.hostSetDifficulty('hard', createNewSave(0))).toEqual({ ok: false, reason: 'locked' });
+    expect(host.hostSetDifficulty('hard', clearedSave())).toEqual({ ok: true });
+    await flush();
+    expect(guest.getState().room.difficulty).toBe('hard');
+    expect(host.hostSetDifficulty('normal', createNewSave(0))).toEqual({ ok: true });
+    expect(host.getState().room.difficulty).toBe('normal');
+  });
+
+  it('a garbled difficulty asked for by the host is treated as normal', async () => {
+    const { host } = await openRoom(createMockPeerNetwork(), []);
+    expect(host.hostSetDifficulty('nightmare', clearedSave())).toEqual({ ok: true });
+    expect(host.getState().room.difficulty).toBe('normal');
+  });
+
+  it('changing the boss puts the room back on normal, and guests see it', async () => {
+    const { host, guests: [guest] } = await openRoom(createMockPeerNetwork(), ['Sam']);
+    host.hostSetDifficulty('hard', clearedSave());
+    host.hostSetBoss('spore-king');
+    await flush();
+    expect(host.getState().room.difficulty).toBe('normal');
+    expect(guest.getState().room.difficulty).toBe('normal');
+  });
+
+  it('a guest on the old protocol cannot join a hard room', async () => {
+    const { host, received, isClosed } = await openWithRaw({ type: 'hello', name: 'Old' }, { hostDifficulty: 'hard' });
+    expect(received).toContainEqual({ type: 'error', key: 'coop.error.outdated' });
+    expect(isClosed()).toBe(true);
+    expect(host.getState().room.players.map((p) => p.name)).toEqual(['Hosty']);
+  });
+
+  it('a non-integer protocol version counts as the old protocol', async () => {
+    const { host, received } = await openWithRaw({ type: 'hello', name: 'Odd', v: '2' }, { hostDifficulty: 'hard' });
+    expect(received).toContainEqual({ type: 'error', key: 'coop.error.outdated' });
+    expect(host.getState().room.players).toHaveLength(1);
+  });
+
+  it('a guest on the old protocol can still join a normal room', async () => {
+    const { host, received } = await openWithRaw({ type: 'hello', name: 'Old' });
+    expect(received.some((m) => m.type === 'error')).toBe(false);
+    expect(host.getState().room.players.map((p) => p.name)).toEqual(['Hosty', 'Old']);
+    expect(host.getState().room.players[1].v).toBe(1);
+  });
+
+  it('the host cannot switch to hard while an old-protocol guest is in the room', async () => {
+    const { host } = await openWithRaw({ type: 'hello', name: 'Old' });
+    expect(host.hostSetDifficulty('hard', clearedSave())).toEqual({ ok: false, reason: 'outdatedGuest' });
+    expect(host.getState().room.difficulty).toBe('normal');
+  });
+
+  it('a current guest sends its protocol version in hello and the host records it', async () => {
+    const { host } = await openRoom(createMockPeerNetwork(), ['Sam']);
+    const [me, guest] = host.getState().room.players;
+    expect(me.v).toBe(PROTOCOL_VERSION);
+    expect(guest.v).toBe(PROTOCOL_VERSION);
+  });
+
+  it('battle end tells guests the difficulty; a garbled value becomes normal', async () => {
+    const BasePeer = createMockPeerNetwork();
+    const conns = [];
+    class SpyPeer extends BasePeer {
+      connect(id) {
+        const conn = super.connect(id);
+        conns.push(conn);
+        return conn;
+      }
+    }
+    const host = createCoopSession({ PeerClass: BasePeer });
+    host.hostRoom({ name: 'Hosty', bossId: 'stone-golem', partyIds: PARTY5, teamLevel: 1 });
+    await flush();
+    const guest = createCoopSession({ PeerClass: SpyPeer });
+    const ends = [];
+    guest.subscribe((ev) => { if (ev.type === 'battleEnd') ends.push(ev); });
+    guest.joinRoom({ code: host.getState().room.code, name: 'Sam' });
+    await flush();
+    host.hostSendBattleEnd({ snap: {}, result: {}, stars: [], bossId: 'stone-golem', difficulty: 'hard' });
+    host.hostSendBattleEnd({ snap: {}, result: {}, stars: [], bossId: 'stone-golem', difficulty: 'nightmare' });
+    conns[0].remote.send({ type: 'battleEnd', snap: {}, result: {}, stars: [], bossId: 'stone-golem', difficulty: { x: 1 } });
+    conns[0].remote.send({ type: 'battleEnd', snap: {}, result: {}, stars: [], bossId: 'stone-golem' });
+    expect(ends.map((e) => e.difficulty)).toEqual(['hard', 'normal', 'normal', 'normal']);
+  });
+});

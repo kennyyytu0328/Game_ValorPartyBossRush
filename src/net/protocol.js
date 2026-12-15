@@ -6,6 +6,9 @@ import { normalizeDifficulty, resolveBossDef } from '../game/difficulty.js';
 
 export const ROOM_PREFIX = 'vpbr-';
 export const CODE_LENGTH = 5;
+// v2 adds the room difficulty; a guest below MIN_HARD_PROTOCOL cannot play Hard.
+export const PROTOCOL_VERSION = 2;
+export const MIN_HARD_PROTOCOL = 2;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export const PLAYER_COLORS = [

@@ -13,6 +13,7 @@ import { clear, h } from '../dom.js';
 import { formationPicker, formationReadout } from '../formation-view.js';
 import { portrait } from '../portrait.js';
 import { activeComboModel } from '../view-models.js';
+import { hardBadge, hostDifficultyToggle, roomIsHard } from './coop-hard.js';
 
 const NAME_STORAGE_KEY = 'vpbr_coop_name';
 const rowLabel = (row) => (row ? t(`coop.row.${row}`) : '');
@@ -49,7 +50,7 @@ function renderBossBrief(boss, room) {
   const roles = info.recommendedRoles.map((r) => ROLE_LABEL[r]).join(t('list.sep'));
   const required = info.required.map((r) => RESPONSE_LABEL[r]).join(t('list.sep'));
   const missing = missingRequiredForParty(boss, room.partyIds).map((r) => RESPONSE_LABEL[r]);
-  const lowLv = (room.hostTeamLevel ?? 1) < boss.recommendedLevel;
+  const lowLv = !roomIsHard(room) && (room.hostTeamLevel ?? 1) < boss.recommendedLevel;
   return h('div', { class: 'coop-boss-brief' },
     h('div', { class: 'coop-boss-brief-head' },
       h('strong', { text: t('coop.brief.title', { stage: boss.stage, name: boss.name, level: boss.recommendedLevel }) }),
@@ -273,6 +274,7 @@ export function render(app, params = {}) {
           portrait('enemy', currentBoss.id),
           h('div', {},
             h('strong', { text: `${currentBoss.stage} ${currentBoss.name}` }),
+            roomIsHard(room) ? hardBadge() : null,
             h('p', { class: 'dim', text: currentBoss.info?.traits?.[0] ?? '' }))),
         renderBossBrief(currentBoss, room));
     }
@@ -289,6 +291,7 @@ export function render(app, params = {}) {
     return h('div', { class: 'coop-section' },
       h('h3', { class: 'coop-section-title', text: t('coop.pickBoss') }),
       h('div', { class: 'coop-boss-chips' }, ...chips),
+      hostDifficultyToggle({ room, hostSave, coop, toast: (msg) => app.toast(msg) }),
       renderBossBrief(currentBoss, room));
   }
 
@@ -436,6 +439,7 @@ export function render(app, params = {}) {
         bossId: room.bossId,
         partyIds: [...room.partyIds],
         formationId: room.formationId,
+        difficulty: room.difficulty,
         coopMode: 'host',
       });
     };

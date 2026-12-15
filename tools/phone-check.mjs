@@ -112,7 +112,7 @@ async function mountInPage({ slot, screen, params, fakeLobby, losingBattle }) {
     const colors = ['#ffb23e', '#5fd48a', '#6fb7ff', '#ff6b6b', '#c084fc'];
     const players = names.map((name, i) => ({ id: `p${i}`, name, color: colors[i], isHost: i === 0 }));
     const assignments = Object.fromEntries(save.lastParty.map((id, i) => [id, `p${i}`]));
-    const room = { code: 'VP7K3', hostId: 'p0', players, bossId: bosses[bosses.length - 1].id, partyIds: save.lastParty, assignments, status: 'lobby', hostTeamLevel: save.teamLevel };
+    const room = { code: 'VP7K3', hostId: 'p0', players, bossId: bosses[bosses.length - 1].id, partyIds: save.lastParty, assignments, status: 'lobby', hostTeamLevel: save.teamLevel, difficulty: 'hard' };
     const state = { role: 'host', status: 'connected', errorText: '', myId: 'p0', myName: names[0], isHost: true, isGuest: false, active: true, room };
     coop = new Proxy({ getState: () => state, subscribe: () => noop }, { get: (t, k) => (k in t ? t[k] : noop) });
   }

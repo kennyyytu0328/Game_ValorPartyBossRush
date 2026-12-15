@@ -10,6 +10,9 @@ export default {
 
   'coop.error.roomFull': 'This room is full (5 players max)',
   'coop.error.joinFailed': "Couldn't join the room",
+  'coop.error.outdated': "The host picked Hard and your game is out of date. Reload the page, then join again",
+  'coop.hard.guestOutdated': 'Someone in the room has an out-of-date game, so Hard is unavailable',
+  'coop.hard.locked': 'Clear this boss on Normal first to unlock Hard',
   'coop.error.webrtc': "Couldn't start the connection service",
   'coop.error.signalTimeout': 'The matchmaking server timed out. Check your network and try again',
   'coop.error.server': "Couldn't reach the matchmaking server. Try again in a bit",

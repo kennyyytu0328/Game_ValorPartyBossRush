@@ -4,10 +4,14 @@ import { t } from '../i18n/index.js';
 import { COMBO_BY_ID } from '../data/combos.js';
 import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
 import { resolveFormationId } from '../game/party.js';
+import { DIFFICULTY_NORMAL } from '../data/hard.js';
+import { normalizeDifficulty } from '../game/difficulty.js';
+import { checkHostDifficulty, helloVersion, joinRefusal } from './coop-difficulty.js';
 import { Peer } from './vendor/peerjs.js';
 import {
   PLAYER_COLORS,
   PING_DEFS,
+  PROTOCOL_VERSION,
   canPlayerControlHero,
   generateRoomCode,
   normalizeRoomCode,
@@ -15,7 +19,6 @@ import {
   sanitizeAssignments,
 } from './protocol.js';
 
-const MAX_PLAYERS = 5;
 // The only engine commands a guest may send; anything else (setFormation, unknown types) is dropped.
 const GUEST_CMD_TYPES = new Set(['cast', 'combo', 'comboPrep', 'comboCancel', 'focus']);
 const CONNECT_TIMEOUT_MS = 12000;
@@ -160,12 +163,13 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
       const cleanName = String(msg.name ?? '').trim().slice(0, 12)
         || t('coop.defaultName.numbered', { n: room.players.length + 1 });
       if (!room.players.some((p) => p.id === pid)) {
-        if (room.players.length >= MAX_PLAYERS) {
-          try { conn.send({ type: 'error', key: 'coop.error.roomFull' }); } catch { /* ignore */ }
+        const refusal = joinRefusal(room, helloVersion(msg));
+        if (refusal) {
+          try { conn.send({ type: 'error', key: refusal }); } catch { /* ignore */ }
           setTimeout(() => { try { conn.close(); } catch { /* ignore */ } }, 150);
           return;
         }
-        room.players.push({ id: pid, name: cleanName, color: pickColor(room.players), isHost: false });
+        room.players.push({ id: pid, name: cleanName, color: pickColor(room.players), isHost: false, v: helloVersion(msg) });
         const freeHero = firstUnclaimedHero(room.partyIds, room.assignments);
         if (freeHero) room.assignments[freeHero] = pid;
         emit({ type: 'notice', key: 'coop.joined', params: { name: cleanName } });
@@ -232,6 +236,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
 
   function hostRoom({
     name, bossId, partyIds, teamLevel = 1, formationId = DEFAULT_FORMATION_ID, unlockedCombos = [], attempt = 0,
+    difficulty = DIFFICULTY_NORMAL,
   }) {
     leave(true);
     role = 'host';
@@ -266,8 +271,9 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
       room = {
         code,
         hostId: id,
-        players: [{ id, name: myName, color: PLAYER_COLORS[0], isHost: true }],
+        players: [{ id, name: myName, color: PLAYER_COLORS[0], isHost: true, v: PROTOCOL_VERSION }],
         bossId,
+        difficulty: normalizeDifficulty(difficulty),
         partyIds: [...partyIds],
         assignments,
         status: 'lobby',
@@ -291,7 +297,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     p.on('error', (err) => {
       if (err?.type === 'unavailable-id' && attempt < 3) {
         hostRoom({
-          name: myName, bossId, partyIds, teamLevel, formationId, unlockedCombos, attempt: attempt + 1,
+          name: myName, bossId, partyIds, teamLevel, formationId, unlockedCombos, difficulty, attempt: attempt + 1,
         });
         return;
       }
@@ -332,7 +338,9 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     }
     if (msg.type === 'battleEnd') {
       if (room) room.status = 'result';
-      emit({ type: 'battleEnd', snap: msg.snap, result: msg.result, stars: msg.stars, bossId: msg.bossId });
+      emit({
+        type: 'battleEnd', snap: msg.snap, result: msg.result, stars: msg.stars, bossId: msg.bossId, difficulty: normalizeDifficulty(msg.difficulty),
+      });
       return;
     }
     if (msg.type === 'returnToLobby') {
@@ -378,7 +386,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
       const conn = p.connect(roomPeerId(cleanCode), { reliable: true });
       hostConn = conn;
       conn.on('open', () => {
-        conn.send({ type: 'hello', name: myName });
+        conn.send({ type: 'hello', name: myName, v: PROTOCOL_VERSION });
       });
       conn.on('data', handleHostMessage);
       conn.on('close', () => {
@@ -413,7 +421,17 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     hostSetBoss(bossId) {
       if (role !== 'host' || !room) return;
       room.bossId = bossId;
+      room.difficulty = DIFFICULTY_NORMAL;
       syncRoomToAll();
+    },
+
+    hostSetDifficulty(difficulty, save) {
+      if (role !== 'host' || !room) return { ok: false, reason: 'locked' };
+      const check = checkHostDifficulty(room, difficulty, save);
+      if (!check.ok) return check;
+      room.difficulty = check.difficulty;
+      syncRoomToAll();
+      return { ok: true };
     },
 
     // Resolved against the host's save, exactly as the battle will: an id the save does not own becomes balanced.
@@ -464,10 +482,10 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
       broadcast({ type: 'battleControl', paused, speed });
     },
 
-    hostSendBattleEnd({ snap, result, stars, bossId }) {
+    hostSendBattleEnd({ snap, result, stars, bossId, difficulty }) {
       if (role !== 'host' || !room) return;
       room.status = 'result';
-      broadcast({ type: 'battleEnd', snap, result, stars, bossId });
+      broadcast({ type: 'battleEnd', snap, result, stars, bossId, difficulty: normalizeDifficulty(difficulty) });
     },
 
     hostReturnToLobby() {

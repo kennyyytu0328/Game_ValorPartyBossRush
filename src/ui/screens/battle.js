@@ -493,7 +493,7 @@ function guestBattleEnd(app, ctx, boss, ev) {
   ctx.endTimer = setTimeout(() => {
     app.navigate('result', {
       bossId: ev.bossId ?? boss.id,
-      difficulty: defDifficulty(boss),
+      difficulty: ev.difficulty ?? defDifficulty(boss),
       result: ev.result,
       stars: ev.stars,
       summary: null,
