@@ -57,6 +57,14 @@ describe('boss info difficulty', () => {
     expect(hardView.textContent).toContain(BOSS_BY_ID[BOSS].star3.label);
   });
 
+  it('below the recommended level, normal warns but hard (which matches the team level) does not', () => {
+    const low = { ...cleared(createNewSave(0)), teamLevel: 1 };
+    expect(BOSS_BY_ID[BOSS].recommendedLevel).toBeGreaterThan(1);
+    const app = makeApp(low);
+    expect(find(renderInfo(app, { bossId: BOSS }).el, hasClass('warn')).length).toBeGreaterThan(0);
+    expect(find(renderInfo(app, { bossId: BOSS, difficulty: 'hard' }).el, hasClass('warn'))).toHaveLength(0);
+  });
+
   it('keeps hard locked and renders normal for a crafted hard param', () => {
     const app = makeApp(createNewSave(0));
     const { el } = renderInfo(app, { bossId: BOSS, difficulty: 'hard' });
