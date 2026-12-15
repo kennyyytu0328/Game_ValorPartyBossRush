@@ -66,7 +66,9 @@ function screenStates() {
   ];
   for (const c of playableChapters()) states.push({ screen: 'map', label: `map-ch${c.id}`, mount: { screen: 'map', params: { chapter: c.id } } });
   for (const b of BOSSES) states.push({ screen: 'info', label: `info-${b.id}`, mount: { screen: 'bossInfo', params: { bossId: b.id } } });
+  for (const b of BOSSES) states.push({ screen: 'info', label: `info-hard-${b.id}`, mount: { screen: 'bossInfo', params: { bossId: b.id, difficulty: 'hard' } } });
   states.push({ screen: 'party', mount: { screen: 'party', params: { bossId: lastBoss.id } } });
+  states.push({ screen: 'party', label: 'party-hard', mount: { screen: 'party', params: { bossId: lastBoss.id, difficulty: 'hard' } } });
   states.push({ screen: 'battle', mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party } }, settle: BATTLE_SETTLE_MS });
   // Later in the fight the combo button is up: star-mage + frost-queen are a combo pair.
   states.push({ screen: 'battle', label: 'battle-combo', mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: COMBO_PARTY } }, settle: BATTLE_LATE_MS });

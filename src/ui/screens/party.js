@@ -14,6 +14,8 @@ import {
   activeComboModel, assistOptions, bossNameUnlocking, partyScreenModel, rosterComboTagModel,
 } from '../view-models.js';
 import { createPartyShowcase } from '../3d/showcase.js';
+import { DIFFICULTY_HARD } from '../../data/hard.js';
+import { battleDifficulty } from '../../game/progression.js';
 
 const PERCENT = 100;
 
@@ -163,7 +165,9 @@ export function render(app, params) {
   const boss = BOSS_BY_ID[params.bossId];
   const save = app.state.save;
   let state = initialState(save);
-  const assist = assistOptions(save, params.bossId);
+  const difficulty = battleDifficulty(save, params.bossId, params.difficulty);
+  const hard = difficulty === DIFFICULTY_HARD;
+  const assist = assistOptions(save, params.bossId, difficulty);
   const body = h('div', { class: 'party-body' });
 
   const onToggle = (id) => {
@@ -173,6 +177,7 @@ export function render(app, params) {
 
   const start = () => app.navigate('battle', {
     bossId: boss.id,
+    difficulty,
     partyIds: [...state.selected],
     formationId: state.formationId,
     useInspire: assist.offered && state.useInspire,
@@ -194,10 +199,14 @@ export function render(app, params) {
   }
 
   draw();
-  const el = h('section', { class: 'screen party', attrs: { 'data-chapter': boss.chapter } },
+  const el = h('section', {
+    class: 'screen party',
+    attrs: hard ? { 'data-chapter': boss.chapter, 'data-difficulty': DIFFICULTY_HARD } : { 'data-chapter': boss.chapter },
+  },
     h('div', { class: 'screen-head' },
-      h('button', { class: 'btn', text: t('party.backInfo'), onClick: () => app.navigate('bossInfo', { bossId: boss.id }) }),
-      h('h1', { text: t('party.heading', { name: boss.name }) })),
+      h('button', { class: 'btn', text: t('party.backInfo'), onClick: () => app.navigate('bossInfo', { bossId: boss.id, difficulty }) }),
+      h('h1', { text: t('party.heading', { name: boss.name }) },
+        hard ? h('span', { class: 'difficulty-badge', text: t('difficulty.hard') }) : null)),
     stageBox,
     body);
   return { el, dispose: () => showcase.dispose() };

@@ -371,3 +371,11 @@
   }
   .formation-prompt .btn { min-height: var(--touch-min); }
 }
+
+/* --- difficulty switch: stays in the head row, buttons keep their 44px height --- */
+@media (max-height: 520px) {
+  .screen-head .difficulty-toggle { flex: none; gap: var(--space-1); }
+  .screen-head .difficulty-toggle .btn { min-height: 44px; padding-inline: var(--space-2); }
+  .difficulty-locked { max-width: 9em; font-size: var(--font-size-sm, 0.8em); line-height: 1.2; }
+  .screen-head .difficulty-badge { margin-left: var(--space-1); }
+}

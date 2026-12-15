@@ -94,6 +94,10 @@ export default {
 
   'boss.dragBadge': 'Drag to rotate 3D',
   'boss.pickParty': 'Pick Team',
+  'difficulty.normal': 'Normal',
+  'difficulty.hard': 'Hard',
+  'boss.hardLocked': 'Beat Normal first',
+  'boss.hardLevel': 'Matches your team level (Lv {level})',
   'boss.levelNote': 'Try reaching Lv {level} first (replay earlier bosses to earn XP).',
   'boss.traits': 'Traits',
   'boss.weakness': 'Boss Weakness',

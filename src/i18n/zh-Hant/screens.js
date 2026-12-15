@@ -94,6 +94,10 @@ export default {
 
   'boss.dragBadge': '拖曳旋轉 3D',
   'boss.pickParty': '選隊伍',
+  'difficulty.normal': '一般',
+  'difficulty.hard': '困難',
+  'boss.hardLocked': '先打贏一般難度',
+  'boss.hardLevel': '配合你的隊伍等級(Lv {level})',
   'boss.levelNote': '建議先升到 {level} 級（可重打前面的魔王賺經驗練等）',
   'boss.traits': '特色',
   'boss.weakness': '魔王弱點',
