@@ -77,6 +77,18 @@ export const HARD_BOSSES = {
       responds: ['mitigate', 'heal'], effects: [{ type: 'damage', power: 5, damageType: 'magic' }],
     }],
   },
+  // already enrages at 40% health; its rage now also seals the strongest attacker that cannot cleanse (the waves, chant and 3-star stay as they were); attack 3.2x or more cuts the owned floor to ~12%
+  'abyss-leviathan': {
+    hpMult: 1.3, atkMult: 2.8, cooldownMult: 0.85, attackIntervalMult: 1,
+    phaseHints: { 2: '' },
+    abilities: [{
+      // extra ability timers are scaled by cooldownMult: really every 17 s, first 7.65 s
+      id: 'bubble-prison', phase: 2,
+      trigger: { type: 'interval', every: 20, first: 9 },
+      castTime: 2.5, interruptible: false, target: 'topAtkNonCleanser',
+      responds: ['cleanse'], effects: [status('seal', 0, 8, { cleansable: true })],
+    }],
+  },
   // slow, heavy hits: attack carries the difficulty (health stays modest so wins finish in time)
   'stone-golem': { hpMult: 1.3, atkMult: 2.8, cooldownMult: 1, attackIntervalMult: 1 },
   // its party-wide poison is the cliff: a party without a defense combo falls apart above ~2x attack while a veteran with one barely notices

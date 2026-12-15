@@ -7,6 +7,8 @@ import { HEROES } from '../../src/data/heroes.js';
 import { COMBOS } from '../../src/data/combos.js';
 import { FORMATIONS } from '../../src/data/formations.js';
 import { partyCoverage } from '../../src/game/party.js';
+import { resolveBossDef } from '../../src/game/difficulty.js';
+import { star3AbilityIds } from '../../src/game/stars.js';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -171,7 +173,7 @@ describe.each(REGULAR.map((b) => [b.stage, b]))('hard balance: %s', (_s, boss) =
 // Switching beats a static formation by under 10 points in win and three-star rate for all three.
 // void-mage (4-3) and fallen-angel (5-3) fit every target (200-run numbers, Task 8): void-mage switch 56%, third star 48%, owned floor 19%;
 // fallen-angel switch 45%, third star 27%, owned floor 18%; neither is on an exemption list.
-const CHAPTER_A = ['goblin-chief', 'magma-dragon', 'frost-wyrm', 'void-mage', 'fallen-angel'];
+const CHAPTER_A = ['goblin-chief', 'magma-dragon', 'frost-wyrm', 'void-mage', 'fallen-angel', 'abyss-leviathan'];
 const ABOVE_RANGE_A = ['goblin-chief', 'magma-dragon', 'frost-wyrm'];
 const NO_SWITCH_GAP = ['goblin-chief', 'magma-dragon', 'frost-wyrm'];
 describe.each(CHAPTER_A)('hard chapter boss: %s', (bossId) => {
@@ -211,5 +213,40 @@ describe.each(['void-mage', 'fallen-angel'])('hard blast: %s', (bossId) => {
       return rates.some((r) => Math.max(r.winRate, r.threeStarRate) >= 0.10);
     });
     expect(capable.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+// 6-3 gains bubble prisons only in its rage; each cast must sit clear of the waves.
+describe('hard bubble prison: abyss-leviathan', () => {
+  const BATTLES = 20;
+  const CAST_EPSILON = 0.05;
+  const castWindow = (use, castTime) => ({ start: use.time - castTime, end: use.time });
+  it('bubble prison only fires in the rage phase and never while a wave is casting', () => {
+    const def = resolveBossDef(BOSS_BY_ID['abyss-leviathan'], { difficulty: 'hard', teamLevel: 29 });
+    const castTimeOf = Object.fromEntries(def.abilities.map((a) => [a.id, a.castTime]));
+    let prisons = 0;
+    for (let seed = 1; seed <= BATTLES; seed += 1) {
+      const { log } = simulateBattle({
+        bossId: 'abyss-leviathan', partyIds: HARD_PARTIES['abyss-leviathan'][0], level: 29, skillLevels: VETERAN.skillLevels,
+        policy: VETERAN.policy, unlockedCombos: VETERAN.unlockedCombos, difficulty: 'hard', seed,
+      });
+      const rageStart = log.phaseTimes[2];
+      const rageEnd = log.phaseTimes[3] ?? Infinity;
+      const waves = log.abilityUses.filter((u) => ['tidal-wave', 'final-wave'].includes(u.abilityId) && u.outcome !== 'interrupted')
+        .map((u) => castWindow(u, castTimeOf[u.abilityId]));
+      for (const use of log.abilityUses.filter((u) => u.abilityId === 'bubble-prison')) {
+        prisons += 1;
+        const { start, end } = castWindow(use, castTimeOf['bubble-prison']);
+        expect(rageStart, `seed ${seed}`).toBeDefined();
+        expect(start).toBeGreaterThanOrEqual(rageStart - CAST_EPSILON);
+        expect(end).toBeLessThanOrEqual(rageEnd + CAST_EPSILON);
+        for (const w of waves) expect(start >= w.end - CAST_EPSILON || end <= w.start + CAST_EPSILON, `seed ${seed}`).toBe(true);
+      }
+    }
+    expect(prisons).toBeGreaterThan(0);
+  });
+  it('6-3 hard third star is still about the waves only', () => {
+    expect(star3AbilityIds(resolveBossDef(BOSS_BY_ID['abyss-leviathan'], { difficulty: 'hard', teamLevel: 29 }).star3))
+      .toEqual(['tidal-wave', 'final-wave']);
   });
 });

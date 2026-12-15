@@ -37,4 +37,12 @@ export default {
   "boss.fallen-angel.hard.phaseHint.2": "墮落天使變身了!她長出黑暗荊棘,打她的英雄都會被刺傷!天空傳來審判的光!",
   "boss.fallen-angel.hard.ability.final-judgment.name": "終末審判",
   "boss.fallen-angel.hard.ability.final-judgment.hint": "審判之光要降下了!全隊準備!",
+
+  "boss.abyss-leviathan.hard.traits": [
+    "困難模式下,深海巨獸暴怒後不只是讓巨浪來得更快。",
+    "氣泡會開始困住最強的戰士。",
+  ],
+  "boss.abyss-leviathan.hard.phaseHint.2": "深海巨獸暴怒了!巨浪會來得更快,深海中浮起了氣泡!",
+  "boss.abyss-leviathan.hard.ability.bubble-prison.name": "氣泡牢籠",
+  "boss.abyss-leviathan.hard.ability.bubble-prison.hint": "氣泡正吞沒最強的戰士!想辦法把他解救出來",
 };

@@ -37,4 +37,12 @@ export default {
   'boss.fallen-angel.hard.phaseHint.2': 'The Fallen Angel transforms! Dark thorns cover her and hurt anyone who strikes her! A light of judgment gathers above!',
   'boss.fallen-angel.hard.ability.final-judgment.name': 'Final Judgment',
   'boss.fallen-angel.hard.ability.final-judgment.hint': 'The light of judgment is falling! Everyone get ready!',
+
+  'boss.abyss-leviathan.hard.traits': [
+    'In Hard, the Abyss Leviathan\'s rage does more than speed up the waves.',
+    'Bubbles begin to trap your strongest fighter.',
+  ],
+  'boss.abyss-leviathan.hard.phaseHint.2': 'The Abyss Leviathan is enraged! The Tidal Waves come faster, and bubbles swell around the deep!',
+  'boss.abyss-leviathan.hard.ability.bubble-prison.name': 'Bubble Prison',
+  'boss.abyss-leviathan.hard.ability.bubble-prison.hint': 'A bubble is swallowing your strongest fighter! Break them free',
 };
