@@ -7,8 +7,9 @@ import { attachSharedOverlays, ROLE_RING } from './shared-overlays.js';
 
 export { createHeroModel } from './hero-model.js';
 
-// The minion id is the key of unit.def inside the boss's minions table (matched by identity).
+// The unit carries its own key in the boss's minions table; identity matching is the fallback for old units.
 function minionIdOf(unit, bossId) {
+  if (unit.minionId) return unit.minionId;
   const minions = BOSS_BY_ID[bossId]?.minions ?? {};
   const found = Object.keys(minions).find((id) => minions[id] === unit.def);
   if (!found) throw new Error(`missing appearance: minion of ${bossId}`);

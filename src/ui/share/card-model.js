@@ -2,6 +2,7 @@
 import { t } from '../../i18n/index.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
 import { buildBattleReport } from '../../engine/result.js';
+import { DIFFICULTY_HARD } from '../../data/hard.js';
 
 // The public address; local dev and the single-file build have addresses nobody else can open.
 export const GAME_URL = 'https://kennyyytu0328.github.io/Game_ValorPartyBossRush/';
@@ -39,7 +40,7 @@ function heroRows(report) {
     }));
 }
 
-export function buildShareCardModel({ boss, result, stars, coopMode }) {
+export function buildShareCardModel({ boss, result, stars, coopMode, difficulty }) {
   const report = reportFor(result);
   return {
     bossId: boss.id,
@@ -48,13 +49,14 @@ export function buildShareCardModel({ boss, result, stars, coopMode }) {
     clock: formatClock(report?.duration ?? result?.duration),
     starText: starGlyphs(stars),
     coop: Boolean(coopMode),
+    hard: difficulty === DIFFICULTY_HARD,
     mvpId: report?.mvpId ?? null,
     heroes: heroRows(report),
   };
 }
 
 export function shareText(model) {
-  return t('share.text', { clock: model.clock, boss: model.bossName, stars: model.starText });
+  return t(model.hard ? 'share.text.hard' : 'share.text', { clock: model.clock, boss: model.bossName, stars: model.starText });
 }
 
 // Every fixed line of the card, resolved in the language active at draw time.
@@ -64,6 +66,7 @@ export function cardStrings(model) {
     brandSub: t('card.brandSub'),
     headline: t('card.headline', { boss: model.bossName }),
     coopChip: t('card.coop'),
+    hardChip: t('difficulty.hard'),
     dare: t('card.dare', { clock: model.clock }),
     footMain: t('card.footMain'),
     footSub: t('card.footSub'),

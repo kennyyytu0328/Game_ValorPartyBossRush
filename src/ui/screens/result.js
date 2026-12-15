@@ -1,12 +1,12 @@
 // Result screen: rewards, stars, advice, and WoW Recount-style per-hero combat analytics & MVP awards.
 import { t } from '../../i18n/index.js';
-import { BOSS_BY_ID } from '../../data/bosses.js';
 import { chapterClearMessage } from '../../data/chapters.js';
 import { COMBO_BY_ID, activeCombosForParty, availableCombos } from '../../data/combos.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
 import { ROLE_LABEL } from '../../data/vocab.js';
 import { buildBattleReport } from '../../engine/result.js';
 import { assistsOffered } from '../../game/progression.js';
+import { isHard, resultSetup } from './battle-setup.js';
 import { clear, h } from '../dom.js';
 import { formationSection } from '../formation-view.js';
 import { portrait } from '../portrait.js';
@@ -83,7 +83,7 @@ function winBody(params, boss, save) {
   ];
 }
 
-function loseBody(params, save) {
+function loseBody(params, save, hard) {
   const lossStreak = save?.bosses?.[params.bossId]?.lossStreak ?? 0;
   return [
     h('h1', { class: 'result-title lose', text: t('result.defeat') }),
@@ -92,7 +92,7 @@ function loseBody(params, save) {
       : h('div', { class: 'result-rewards' }, h('p', { class: 'reward-line', text: t('result.retryHint') })),
     formationSection(params.result?.formation),
     params.advice ? h('p', { class: 'advice', text: params.advice }) : null,
-    save && assistsOffered(lossStreak) ? h('p', { class: 'assist-hint', text: t('result.assistHint') }) : null,
+    save && !hard && assistsOffered(lossStreak) ? h('p', { class: 'assist-hint', text: t('result.assistHint') }) : null,
   ];
 }
 
@@ -330,9 +330,9 @@ function coopButtons(app, coopMode) {
   return { buttons, unsub };
 }
 
-function actionButtons(app, boss, coopMode, won) {
+function actionButtons(app, boss, coopMode, won, difficulty) {
   if (coopMode) return coopButtons(app, coopMode);
-  const toParty = () => app.navigate('party', { bossId: boss.id });
+  const toParty = () => app.navigate('party', { bossId: boss.id, difficulty });
   return {
     buttons: [
       h('button', { class: 'btn', text: t('nav.toMap'), onClick: () => app.navigate('map') }),
@@ -343,7 +343,9 @@ function actionButtons(app, boss, coopMode, won) {
 }
 
 export function render(app, params) {
-  const boss = BOSS_BY_ID[params?.bossId];
+  const { save } = app.state;
+  const { boss, difficulty } = resultSetup(save, params);
+  const hard = isHard(difficulty);
   const coopMode = params?.coopMode ?? null;
   const valid = Boolean(boss && (params.summary || coopMode));
   startResultMusic(app.music, valid, params);
@@ -351,14 +353,16 @@ export function render(app, params) {
     return { el: h('section', { class: 'screen result' }, h('button', { class: 'btn', text: t('nav.toMap'), onClick: () => app.navigate('map') })) };
   }
   const won = params.result.outcome === 'win';
-  const { save } = app.state;
-  const { buttons, unsub } = actionButtons(app, boss, coopMode, won);
-  const share = won ? createShareButton(app, { boss, result: params.result, stars: params.stars, coopMode }) : null;
+  const { buttons, unsub } = actionButtons(app, boss, coopMode, won, difficulty);
+  const share = won ? createShareButton(app, {
+    boss, result: params.result, stars: params.stars, coopMode, difficulty,
+  }) : null;
 
   const reportPanel = buildCombatReport(app, params.result, coopMode);
   const summaryCard = h('div', { class: 'result-card' },
-    h('p', { class: 'result-boss', text: `${boss.stage} ${boss.name}` }),
-    ...(won ? winBody(params, boss, save) : loseBody(params, save)),
+    h('p', { class: 'result-boss', text: `${boss.stage} ${boss.name}` },
+      hard ? h('span', { class: 'difficulty-badge', text: t('difficulty.hard') }) : null),
+    ...(won ? winBody(params, boss, save) : loseBody(params, save, hard)),
     h('div', { class: 'result-actions' }, share?.el, ...(won || coopMode ? buttons : [...buttons].reverse())));
 
   const el = h('section', { class: `screen result${reportPanel ? ' has-report' : ''}`, attrs: { 'data-chapter': boss.chapter } },

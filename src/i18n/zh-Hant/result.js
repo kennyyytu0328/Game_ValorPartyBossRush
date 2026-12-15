@@ -67,6 +67,7 @@ export default {
   'share.toast.fallback': '已下載戰績圖',
   'share.toast.failedCopied': '分享失敗,已改為下載圖片',
   'share.toast.failed': '分享失敗,已改為下載圖片',
+  'share.text.hard': '我在《勇氣小隊:魔王討伐》用 {clock} 打倒了困難版的{boss} {stars}!你能更快嗎?',
   'share.text': '我在《勇氣小隊:魔王討伐》用 {clock} 打倒了{boss} {stars}!你能更快嗎?',
 
   'card.brand': '勇氣小隊',

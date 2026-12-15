@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { t } from '../../src/i18n/index.js';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import { buildBattleReport } from '../../src/engine/result.js';
 import {
@@ -84,5 +85,20 @@ describe('share text and file name', () => {
 
   it('points at the public game URL', () => {
     expect(GAME_URL).toBe('https://kennyyytu0328.github.io/Game_ValorPartyBossRush/');
+  });
+});
+
+describe('hard share card', () => {
+  it('a hard win is marked on the card and in the share text', () => {
+    const model = buildShareCardModel({ boss: BOSS, result: winResult(), stars: ALL_STARS, coopMode: null, difficulty: 'hard' });
+    expect(model.hard).toBe(true);
+    expect(shareText(model)).toContain(t('difficulty.hard'));
+    expect(shareText(model)).toContain(model.bossName);
+  });
+
+  it('a normal win has no hard mark and the same text as before', () => {
+    const model = buildShareCardModel({ boss: BOSS, result: winResult(), stars: ALL_STARS, coopMode: null });
+    expect(model.hard).toBe(false);
+    expect(shareText(model)).toBe(t('share.text', { clock: model.clock, boss: model.bossName, stars: model.starText }));
   });
 });

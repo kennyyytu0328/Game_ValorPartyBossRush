@@ -259,6 +259,7 @@ function buildShell(v, handlers) {
 function buildUnits(v, state, { onCast, onFocus, onCombo }) {
   const boss = state.enemies[0];
   v.topName.textContent = unitName(boss);
+  if (boss.def?.difficulty === 'hard') v.topName.append(h('span', { class: 'difficulty-badge', text: t('difficulty.hard') }));
   v.bossCard = makeUnitCard(boss, 'enemy boss-card', onFocus);
   v.enemyArea.append(v.bossCard.el);
   for (const hero of state.heroes) {

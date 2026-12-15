@@ -1,6 +1,5 @@
 // Battle screen: wires the loop, the view, effects, coach and auto-pause to the app.
 import { t } from '../../i18n/index.js';
-import { BOSS_BY_ID } from '../../data/bosses.js';
 import { COMBO_BY_ID } from '../../data/combos.js';
 import { HERO_BY_ID } from '../../data/heroes.js';
 import { createBattle } from '../../engine/state.js';
@@ -32,6 +31,7 @@ import { createCueTracker } from '../battle/cues.js';
 import { ULTIMATE_INDEX } from '../battle/impact-table.js';
 import { prefersReducedMotion, resolveStrongFx } from '../fx-settings.js';
 import { assistOptions } from '../view-models.js';
+import { battleSetup, isFirstAttempt } from './battle-setup.js';
 
 const TUTORIAL_BOSS_ID = 'stone-golem';
 const BANNER_SECONDS = 2.5;
@@ -104,23 +104,24 @@ function createCoachControl(setSlow) {
 
 
 function finishBattle(app, boss, state, coopMode = null) {
+  const difficulty = boss.difficulty ?? 'normal';
   const result = summarize(state);
   const stars = evaluateStars(result, boss);
   let summary = null;
   if (app.state.save && app.state.slot !== null) {
-    const applied = applyBattleResult(app.state.save, boss, result, stars, app.now());
+    const applied = applyBattleResult(app.state.save, boss, result, stars, app.now(), difficulty);
     app.updateSave(() => applied.save);
     summary = applied.summary;
   }
   if (coopMode === 'host') {
-    app.coop.hostSendBattleEnd({ snap: serializeState(state), result, stars, bossId: boss.id });
+    app.coop.hostSendBattleEnd({ snap: serializeState(state), result, stars, bossId: boss.id, difficulty });
   }
   const advice = result.outcome === 'win' ? null
     : getFailureAdvice(result, boss, result.partyIds.map((id) => HERO_BY_ID[id]), {
       formationsUnlocked: formationsUnlocked(app.state.save), formationId: state.formationId,
     });
   app.navigate('result', {
-    bossId: boss.id, result, stars, summary, advice, coopMode,
+    bossId: boss.id, difficulty, result, stars, summary, advice, coopMode,
   });
 }
 
@@ -405,15 +406,15 @@ function rememberFormation(app, formationId) {
   app.updateSave((current) => ({ ...current, lastFormation: formationId }));
 }
 
-function createContext(app, boss, params) {
+function createContext(app, boss, difficulty, params) {
   const coopMode = params.coopMode ?? null;
   const save = app.state.save;
-  const assist = save ? assistOptions(save, boss.id) : { offered: false, inspireStacks: 0 };
+  const assist = save ? assistOptions(save, boss.id, difficulty) : { offered: false, inspireStacks: 0 };
   const inspireStacks = !coopMode && params.useInspire ? assist.inspireStacks : 0;
   const initial = coopMode === 'guest'
     ? hydrateState(params.initialSnap)
     : createBattle(buildBattleConfig({
-      save, bossId: boss.id, partyIds: params.partyIds, inspireStacks, seed: Math.floor(Date.now()), formationId: params.formationId,
+      save, bossId: boss.id, partyIds: params.partyIds, inspireStacks, seed: Math.floor(Date.now()), formationId: params.formationId, difficulty,
     }));
   if (coopMode !== 'guest') rememberFormation(app, initial.formationId);
   const ctx = {
@@ -421,7 +422,7 @@ function createContext(app, boss, params) {
     strong: resolveStrongFx(save?.settings?.strongFx ?? 'auto', prefersReducedMotion()),
     tracker: createCueTracker(),
     pendingCues: [],
-    firstAttempt: !coopMode && (save?.bosses?.[boss.id]?.attempts ?? 0) === 0,
+    firstAttempt: !coopMode && isFirstAttempt(save, boss.id, difficulty),
     coachOn: !coopMode && Boolean(params.useCoach) && assist.offered,
     ui: {
       state: initial, banner: null, prompt: null, queued: new Set(), pendingFocus: null,
@@ -492,6 +493,7 @@ function guestBattleEnd(app, ctx, boss, ev) {
   ctx.endTimer = setTimeout(() => {
     app.navigate('result', {
       bossId: ev.bossId ?? boss.id,
+      difficulty: boss.difficulty ?? 'normal',
       result: ev.result,
       stars: ev.stars,
       summary: null,
@@ -563,13 +565,13 @@ function startBattle(app, ctx, boss, el) {
 
 export function render(app, params) {
   const coopMode = params.coopMode ?? null;
-  const boss = BOSS_BY_ID[params.bossId];
+  const { boss, difficulty } = battleSetup(app.state.save, params);
   if (coopMode === 'guest') {
     if (!boss || !params.initialSnap) return bounceToMap(app);
   } else if (!canStart(app.state.save, boss, params.partyIds)) {
     return bounceToMap(app);
   }
-  const ctx = createContext(app, boss, params);
+  const ctx = createContext(app, boss, difficulty, params);
   if (!ctx.ui.state) return bounceToMap(app);
   const on = makeHandlers(ctx);
   ctx.view = createBattleView({

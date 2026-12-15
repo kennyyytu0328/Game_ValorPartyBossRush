@@ -112,7 +112,7 @@ function drawBrand(ctx, text) {
 }
 
 function chipLabels(model, text) {
-  return [model.stage, `⏱ ${model.clock}`, ...(model.coop ? [text.coopChip] : [])];
+  return [model.stage, ...(model.hard ? [text.hardChip] : []), `⏱ ${model.clock}`, ...(model.coop ? [text.coopChip] : [])];
 }
 
 function drawChips(ctx, labels) {

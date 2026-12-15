@@ -67,6 +67,7 @@ export default {
   'share.toast.fallback': 'Result card saved',
   'share.toast.failedCopied': 'Sharing failed, saved the picture instead',
   'share.toast.failed': 'Sharing failed, saved the picture instead',
+  'share.text.hard': 'I took down {boss} on Hard in {clock} in Valor Party: Boss Rush! {stars} Can you beat my time?',
   'share.text': 'I took down {boss} in {clock} in Valor Party: Boss Rush! {stars} Can you beat my time?',
 
   'card.brand': 'Valor Party',
