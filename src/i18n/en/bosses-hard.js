@@ -43,6 +43,6 @@ export default {
     'Bubbles begin to trap your strongest fighter.',
   ],
   'boss.abyss-leviathan.hard.phaseHint.2': 'The Abyss Leviathan is enraged! The Tidal Waves come faster, and bubbles swell around the deep!',
-  'boss.abyss-leviathan.hard.ability.bubble-prison.name': 'Bubble Prison',
+  'boss.abyss-leviathan.hard.ability.bubble-prison.name': 'Bubble Cage',
   'boss.abyss-leviathan.hard.ability.bubble-prison.hint': 'A bubble is swallowing your strongest fighter! Break them free',
 };

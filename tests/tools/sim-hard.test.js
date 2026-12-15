@@ -173,6 +173,7 @@ describe.each(REGULAR.map((b) => [b.stage, b]))('hard balance: %s', (_s, boss) =
 // Switching beats a static formation by under 10 points in win and three-star rate for all three.
 // void-mage (4-3) and fallen-angel (5-3) fit every target (200-run numbers, Task 8): void-mage switch 56%, third star 48%, owned floor 19%;
 // fallen-angel switch 45%, third star 27%, owned floor 18%; neither is on an exemption list.
+// abyss-leviathan (6-3) fits every target (60-run numbers, Task 9): switch 43%, third star 35%, static 27%, owned floor 27%; no exemption.
 const CHAPTER_A = ['goblin-chief', 'magma-dragon', 'frost-wyrm', 'void-mage', 'fallen-angel', 'abyss-leviathan'];
 const ABOVE_RANGE_A = ['goblin-chief', 'magma-dragon', 'frost-wyrm'];
 const NO_SWITCH_GAP = ['goblin-chief', 'magma-dragon', 'frost-wyrm'];
