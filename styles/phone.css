@@ -188,7 +188,8 @@
     grid-template-areas:
       "pic stage stars"
       "pic name name"
-      "pic status level";
+      "pic status level"
+      "pic hard hard";
     align-items: center;
     justify-items: start;
     column-gap: 8px;
@@ -199,8 +200,9 @@
   }
   .map .node-card > .portrait { grid-area: pic; }
   .map .node-stage { grid-area: stage; }
-  .map .node-stars { grid-area: stars; justify-self: end; letter-spacing: 1px; }
+  .map .node-stars { grid-area: stars; justify-self: end; letter-spacing: 0; }
   .map .node-name { grid-area: name; }
+  .map .node-stars-hard { grid-area: hard; justify-self: start; letter-spacing: 0; line-height: 1; }
   .map .node-status { grid-area: status; }
   .map .node-level { grid-area: level; justify-self: end; }
   .map .chapter-locked { flex: none; padding: 4px 8px; }

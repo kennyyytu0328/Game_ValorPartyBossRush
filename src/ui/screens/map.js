@@ -65,10 +65,20 @@ function levelHelpBox(save, onClose) {
     h('button', { class: 'btn', text: t('map.gotIt'), onClick: onClose }));
 }
 
+function starRow(flags, className, label) {
+  const stars = flags.map((on) => h('span', { class: on ? 'star on' : 'star', text: on ? STAR_FULL : STAR_EMPTY }));
+  return h('span', { class: className, attrs: { 'aria-label': label } }, ...stars);
+}
+
+function hardRow(node) {
+  if (node.status !== 'cleared' || !node.hardUnlocked) return null;
+  const n = node.hardStars.filter(Boolean).length;
+  return starRow(node.hardStars, 'node-stars node-stars-hard', t('map.hardStarsAria', { n }));
+}
+
 function nodeCard(app, node) {
   const locked = node.status === 'locked';
   const starCount = node.stars.filter(Boolean).length;
-  const stars = node.stars.map((on) => h('span', { class: on ? 'star on' : 'star', text: on ? STAR_FULL : STAR_EMPTY }));
   return h('button', {
     class: `node-card node-${node.status}`,
     disabled: locked,
@@ -78,7 +88,8 @@ function nodeCard(app, node) {
   h('span', { class: 'node-stage', text: node.stage }),
   locked ? h('div', { class: 'portrait portrait-enemy node-lock', text: '🔒' }) : portrait('enemy', node.bossId),
   h('strong', { class: 'node-name', text: node.name }),
-  h('span', { class: 'node-stars', attrs: { 'aria-label': t('map.starsAria', { n: starCount }) } }, ...stars),
+  starRow(node.stars, 'node-stars', t('map.starsAria', { n: starCount })),
+  hardRow(node),
   h('span', { class: `node-status status-${node.status}`, text: t(`map.status.${node.status}`) }),
   locked ? null : h('span', { class: 'dim node-level', text: t('ui.recLevel', { level: node.recommendedLevel }) }));
 }

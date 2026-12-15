@@ -88,7 +88,7 @@ async function seedSlot(page, party) {
     const { createNewSave } = await import('./src/save/schema.js');
     const save = createNewSave(Date.now());
     for (const id of Object.keys(save.heroes)) save.heroes[id].unlocked = true;
-    for (const id of Object.keys(save.bosses)) save.bosses[id] = { cleared: true, stars: [true, true, false], lossStreak: 0, attempts: 1 };
+    for (const id of Object.keys(save.bosses)) save.bosses[id] = { cleared: true, stars: [true, true, false], lossStreak: 0, attempts: 1, hard: { cleared: true, stars: [true, false, false], attempts: 1 } };
     save.unlockedFormations = ['iron-wall', 'assault', 'renewal'];
     save.teamLevel = 20;
     save.lastParty = party;

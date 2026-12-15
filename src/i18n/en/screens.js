@@ -90,6 +90,7 @@ export default {
   'map.help.3': 'Level cap: you can reach Lv {cap} for now. Beat a chapter boss to raise the cap!',
   'map.gotIt': 'Got it',
   'map.starsAria': 'Stars: {n}',
+  'map.hardStarsAria': 'Hard stars: {n}',
   'map.showcaseBadge': '3D map · tap a boss to fight',
 
   'boss.dragBadge': 'Drag to rotate 3D',

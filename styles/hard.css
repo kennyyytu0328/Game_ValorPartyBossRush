@@ -25,3 +25,7 @@
   border-color: var(--color-danger);
   color: #2b0505;
 }
+
+/* Map: the second star row under a node's Normal stars. */
+.node-stars-hard .star.on { color: var(--color-danger); }
+.node-stars-hard { color: var(--color-text-dim); }

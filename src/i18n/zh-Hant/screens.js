@@ -90,6 +90,7 @@ export default {
   'map.help.3': '等級上限：目前最高可升到 {cap} 級，打贏章節魔王就能再提高上限！',
   'map.gotIt': '知道了',
   'map.starsAria': '{n} 顆星',
+  'map.hardStarsAria': '困難 {n} 顆星',
   'map.showcaseBadge': '3D 地圖・點魔王直接挑戰',
 
   'boss.dragBadge': '拖曳旋轉 3D',
