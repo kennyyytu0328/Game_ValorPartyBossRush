@@ -68,6 +68,16 @@ describe('resultSetup with an inherited boss id', () => {
   });
 });
 
+describe('battleSetup with an inherited boss id', () => {
+  it('treats it as an unknown boss instead of throwing', () => {
+    for (const bossId of ['constructor', '__proto__', 'toString']) {
+      const expected = { difficulty: 'normal', boss: undefined };
+      expect(battleSetup(clearedLv30(), { bossId, difficulty: 'hard' })).toEqual(expected);
+      expect(battleSetup(null, { bossId, difficulty: 'hard' })).toEqual(expected);
+    }
+  });
+});
+
 describe('isFirstAttempt', () => {
   it('keys on the Normal attempts, so a first Hard attempt is never a first attempt', () => {
     const save = clearedLv30();
