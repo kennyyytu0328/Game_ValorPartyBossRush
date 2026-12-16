@@ -11,7 +11,7 @@ export default {
   'coop.error.joinFailed': '無法加入房間',
   'coop.error.outdated': '房主開的是困難模式，你的遊戲版本太舊，請重新整理頁面後再加入',
   'coop.hard.guestOutdated': '房內有人的遊戲版本太舊，無法玩困難模式',
-  'coop.hard.locked': '這隻首領還沒用普通難度通關，無法選困難模式',
+  'coop.hard.locked': '這隻魔王還沒打贏一般難度，不能選困難',
   'coop.error.webrtc': '無法啟動 WebRTC 連線服務',
   'coop.error.signalTimeout': '連線信令伺服器逾時，請確認網路狀態後重試',
   'coop.error.server': '無法連上配對伺服器，請稍後再試',
