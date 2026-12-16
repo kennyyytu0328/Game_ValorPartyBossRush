@@ -19,8 +19,8 @@ export function battleSetup(save, params) {
 
 // The result screen only needs names, labels and star conditions; a guest never needs the Hard numbers.
 export function resultSetup(save, params) {
-  const base = BOSS_BY_ID[params?.bossId];
-  if (!base) return { difficulty: DIFFICULTY_NORMAL, boss: undefined };
+  if (!Object.hasOwn(BOSS_BY_ID, params?.bossId)) return { difficulty: DIFFICULTY_NORMAL, boss: undefined };
+  const base = BOSS_BY_ID[params.bossId];
   if (params.coopMode === 'guest' || !save) {
     return { difficulty: normalizeDifficulty(params.difficulty), boss: base };
   }

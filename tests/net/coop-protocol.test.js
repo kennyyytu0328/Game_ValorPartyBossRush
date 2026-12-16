@@ -332,6 +332,9 @@ describe('hard difficulty on the wire', () => {
   );
   it('an unknown boss id gives null', () => {
     expect(bossDefFromSnap({ bossId: 'nope' })).toBeNull();
+    for (const bossId of ['constructor', '__proto__', 'toString']) {
+      expect(bossDefFromSnap({ bossId, difficulty: 'hard' })).toBeNull();
+    }
     expect(hydrateState({ bossId: 'nope' })).toBeNull();
   });
 });
