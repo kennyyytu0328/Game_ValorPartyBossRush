@@ -1,6 +1,7 @@
 import { t } from '../i18n/index.js';
 import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
 import { RESPONSE_LABEL, SEAL_TARGET } from '../data/vocab.js';
+import { DIFFICULTY_HARD } from '../data/hard.js';
 
 export const ADVICE_MINION_SECONDS = 30;
 
@@ -99,7 +100,7 @@ function healDeathAdvice(ability, partyDefs) {
 
 // 全隊必殺:只指方向(全隊一起防守),不點名技能或連攜。
 // 一般難度只有深淵巨獸的巨浪;困難模式的必殺各有名字,就點出打中的那一招
-export const nukeAdvice = (ability, bossDef) => (bossDef?.difficulty === 'hard' && ability?.name
+export const nukeAdvice = (ability, bossDef) => (bossDef?.difficulty === DIFFICULTY_HARD && ability?.name
   ? t('advice.nukeNamed', { name: ability.name })
   : t('advice.nuke'));
 const NUKE_DEATHS_FOR_ADVICE = 2;
