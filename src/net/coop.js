@@ -234,9 +234,15 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     return Array.isArray(ids) ? [...new Set(ids.filter((id) => typeof id === 'string'))] : [];
   }
 
+  // Hard at room creation follows the same rule as switching later: it needs the host's save and a Normal clear.
+  function openingDifficulty(bossId, difficulty, save) {
+    const check = checkHostDifficulty({ bossId, players: [] }, difficulty, save);
+    return check.ok ? check.difficulty : DIFFICULTY_NORMAL;
+  }
+
   function hostRoom({
     name, bossId, partyIds, teamLevel = 1, formationId = DEFAULT_FORMATION_ID, unlockedCombos = [], attempt = 0,
-    difficulty = DIFFICULTY_NORMAL,
+    difficulty = DIFFICULTY_NORMAL, save = null,
   }) {
     leave(true);
     role = 'host';
@@ -273,7 +279,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
         hostId: id,
         players: [{ id, name: myName, color: PLAYER_COLORS[0], isHost: true, v: PROTOCOL_VERSION }],
         bossId,
-        difficulty: normalizeDifficulty(difficulty),
+        difficulty: openingDifficulty(bossId, difficulty, save),
         partyIds: [...partyIds],
         assignments,
         status: 'lobby',
@@ -297,7 +303,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     p.on('error', (err) => {
       if (err?.type === 'unavailable-id' && attempt < 3) {
         hostRoom({
-          name: myName, bossId, partyIds, teamLevel, formationId, unlockedCombos, difficulty, attempt: attempt + 1,
+          name: myName, bossId, partyIds, teamLevel, formationId, unlockedCombos, difficulty, save, attempt: attempt + 1,
         });
         return;
       }

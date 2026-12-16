@@ -456,10 +456,10 @@ describe('net/coop room difficulty', () => {
   };
 
   // A host room with one raw connection that says hello with the given payload (null = no hello).
-  async function openWithRaw(hello, { hostDifficulty = 'normal' } = {}) {
+  async function openWithRaw(hello, { hostDifficulty = 'normal', hostSave = hostDifficulty === 'hard' ? clearedSave() : undefined } = {}) {
     const BasePeer = createMockPeerNetwork();
     const host = createCoopSession({ PeerClass: BasePeer });
-    host.hostRoom({ name: 'Hosty', bossId: 'stone-golem', partyIds: PARTY5, teamLevel: 1, difficulty: hostDifficulty });
+    host.hostRoom({ name: 'Hosty', bossId: 'stone-golem', partyIds: PARTY5, teamLevel: 1, difficulty: hostDifficulty, save: hostSave });
     await flush();
     const raw = new BasePeer();
     const received = [];
@@ -472,6 +472,21 @@ describe('net/coop room difficulty', () => {
     await new Promise((r) => setTimeout(r, 200));
     return { host, received, isClosed: () => closed };
   }
+
+  it('hostRoom runs the same Hard check: no clear, no save or a garbled value gives a normal room', async () => {
+    for (const [difficulty, save] of [['hard', createNewSave(0)], ['hard', undefined], ['nightmare', clearedSave()]]) {
+      const BasePeer = createMockPeerNetwork();
+      const host = createCoopSession({ PeerClass: BasePeer });
+      host.hostRoom({ name: 'Hosty', bossId: 'stone-golem', partyIds: PARTY5, teamLevel: 1, difficulty, save });
+      await flush();
+      expect(host.getState().room.difficulty).toBe('normal');
+    }
+    const BasePeer = createMockPeerNetwork();
+    const host = createCoopSession({ PeerClass: BasePeer });
+    host.hostRoom({ name: 'Hosty', bossId: 'stone-golem', partyIds: PARTY5, teamLevel: 1, difficulty: 'hard', save: clearedSave() });
+    await flush();
+    expect(host.getState().room.difficulty).toBe('hard');
+  });
 
   it('the host can pick hard only for a boss cleared on normal', async () => {
     const { host, guests: [guest] } = await openRoom(createMockPeerNetwork(), ['Sam']);
