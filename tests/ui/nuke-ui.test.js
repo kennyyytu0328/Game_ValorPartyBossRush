@@ -32,7 +32,13 @@ describe('全隊必殺的讀條外觀', () => {
     expect(root).toMatch(/--nuke-bar-from:\s*#0ea5e9/);
     expect(root).toMatch(/--nuke-bar-to:\s*#7dd3fc/);
     expect(root).toMatch(/--nuke-ripple:\s*rgba\(125, 211, 252, 0\.8\)/);
-    expect(text).toMatch(/border-color:\s*var\(--nuke-edge\)/);
+    // Every variable drives the look, and the nuke rules themselves hold no colour literals.
+    const rules = text.replace(/:root\s*\{[^}]*\}/, '').replace(/\.screen\[data-chapter="\d"\]\s*\{[^}]*\}/g, '');
+    for (const name of ['edge', 'fill', 'fill-dark', 'glow', 'bar-from', 'bar-to', 'ripple']) {
+      expect(rules, name).toMatch(new RegExp(`var\\(--nuke-${name}\\)`));
+    }
+    const ruleBodies = [...rules.matchAll(/\.cast-box\.is-nuke[^{]*\{([^}]*)\}/g)].map((m) => m[1]).join('\n');
+    expect(ruleBodies).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
     for (const chapter of [4, 5]) {
       const block = text.match(new RegExp(`\\[data-chapter="${chapter}"\\][^{]*\\{([^}]*)\\}`));
       expect(block, `chapter ${chapter}`).not.toBeNull();
