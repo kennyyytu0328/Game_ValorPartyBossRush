@@ -21,16 +21,24 @@ describe('全隊必殺的讀條外觀', () => {
     expect(text).toMatch(/\.cast-box\.is-nuke::before/);
     expect(text).toContain('prefers-reduced-motion');
   });
-  it('顏色來自 --nuke-edge / --nuke-fill,預設是水藍,第 4、5 章各自換色', () => {
+  it('顏色來自 --nuke-* 變數,預設與原本水藍完全相同,第 4、5 章各自換成寫死色值', () => {
     const text = css();
-    expect(text).toMatch(/--nuke-edge:\s*#38bdf8/);
-    expect(text).toMatch(/--nuke-fill:\s*#0b3a5c/);
+    expect(text).not.toContain('color-mix');
+    const root = text.match(/:root\s*\{([^}]*)\}/)[1];
+    expect(root).toMatch(/--nuke-edge:\s*#38bdf8/);
+    expect(root).toMatch(/--nuke-fill:\s*#0b3a5c/);
+    expect(root).toMatch(/--nuke-fill-dark:\s*#061c33/);
+    expect(root).toMatch(/--nuke-glow:\s*rgba\(56, 189, 248, 0\.26\)/);
+    expect(root).toMatch(/--nuke-bar-from:\s*#0ea5e9/);
+    expect(root).toMatch(/--nuke-bar-to:\s*#7dd3fc/);
+    expect(root).toMatch(/--nuke-ripple:\s*rgba\(125, 211, 252, 0\.8\)/);
     expect(text).toMatch(/border-color:\s*var\(--nuke-edge\)/);
     for (const chapter of [4, 5]) {
       const block = text.match(new RegExp(`\\[data-chapter="${chapter}"\\][^{]*\\{([^}]*)\\}`));
       expect(block, `chapter ${chapter}`).not.toBeNull();
-      expect(block[1]).toMatch(/--nuke-edge:\s*var\(--theme-accent\)/);
-      expect(block[1]).toMatch(/--nuke-fill:\s*var\(--theme-ink\)/);
+      for (const name of ['edge', 'fill', 'fill-dark', 'glow', 'bar-from', 'bar-to', 'ripple']) {
+        expect(block[1]).toMatch(new RegExp(`--nuke-${name}:\\s*(#[0-9a-f]{6}|rgba\\()`));
+      }
     }
   });
 });

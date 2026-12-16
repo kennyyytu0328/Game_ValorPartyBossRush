@@ -1,35 +1,54 @@
 /* 全隊必殺(巨浪)的讀條:深海藍的讀條條,外框一圈往外擴的水波。
-   顏色來自 --nuke-edge(邊與讀條條)與 --nuke-fill(底色),第 4、5 章換成該章主題色 */
+   顏色全是 --nuke-* 變數,預設是第 1–3 章的水藍(與原本完全相同),第 4、5 章換成該章主題色的寫死色值(不用 color-mix,舊瀏覽器也看得到) */
 :root {
   --nuke-edge: #38bdf8;
   --nuke-fill: #0b3a5c;
+  --nuke-fill-dark: #061c33;
+  --nuke-glow: rgba(56, 189, 248, 0.26);
+  --nuke-bar-from: #0ea5e9;
+  --nuke-bar-to: #7dd3fc;
+  --nuke-ripple: rgba(125, 211, 252, 0.8);
 }
 
-.screen[data-chapter="4"],
+.screen[data-chapter="4"] {
+  --nuke-edge: #e08cf5;
+  --nuke-fill: #1e0838;
+  --nuke-fill-dark: #11041f;
+  --nuke-glow: rgba(224, 140, 245, 0.26);
+  --nuke-bar-from: #e08cf5;
+  --nuke-bar-to: #eec0fa;
+  --nuke-ripple: #e6a3f7;
+}
+
 .screen[data-chapter="5"] {
-  --nuke-edge: var(--theme-accent);
-  --nuke-fill: var(--theme-ink);
+  --nuke-edge: #f2d27a;
+  --nuke-fill: #2a1d00;
+  --nuke-fill-dark: #171000;
+  --nuke-glow: rgba(242, 210, 122, 0.26);
+  --nuke-bar-from: #f2d27a;
+  --nuke-bar-to: #f8e6b6;
+  --nuke-ripple: #f5db95;
 }
 
 .cast-box.is-nuke {
   border-color: var(--nuke-edge);
-  background: linear-gradient(180deg, var(--nuke-fill), color-mix(in srgb, var(--nuke-fill) 55%, #000));
+  background: linear-gradient(180deg, var(--nuke-fill), var(--nuke-fill-dark));
 }
 
 .cast-box.is-nuke::after {
-  background-color: color-mix(in srgb, var(--nuke-edge) 26%, transparent);
+  background-color: var(--nuke-glow);
 }
 
 .cast-box.is-nuke .cast-fill {
   background-color: var(--nuke-edge);
-  background-image: linear-gradient(90deg, var(--nuke-edge), color-mix(in srgb, var(--nuke-edge) 55%, #fff));
+  background-image: linear-gradient(90deg, var(--nuke-bar-from), var(--nuke-bar-to));
 }
 
 .cast-box.is-nuke::before {
   content: "";
   position: absolute;
   inset: -6px;
-  border: 3px solid color-mix(in srgb, var(--nuke-edge) 80%, #fff);
+  border: 3px solid var(--nuke-ripple);
   border-radius: 14px;
   pointer-events: none;
   animation: nuke-ripple 0.9s ease-out infinite;
