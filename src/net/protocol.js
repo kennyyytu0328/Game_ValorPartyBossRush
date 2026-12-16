@@ -85,7 +85,7 @@ export function serializeState(state) {
 
 // Rebuild the exact definition the host fights: unknown difficulty is Normal, a bad level is clamped.
 export function bossDefFromSnap(snap) {
-  if (!Object.hasOwn(BOSS_BY_ID, snap?.bossId)) return null;
+  if (!Object.prototype.hasOwnProperty.call(BOSS_BY_ID, snap?.bossId)) return null;
   const base = BOSS_BY_ID[snap.bossId];
   return resolveBossDef(base, { difficulty: normalizeDifficulty(snap.difficulty), teamLevel: snap.bossLevel });
 }

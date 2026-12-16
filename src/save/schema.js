@@ -132,7 +132,7 @@ function sanitizeUnlockedFormations(raw) {
 
 function sanitizeUnlockedCombos(raw) {
   if (!Array.isArray(raw)) return [];
-  const known = raw.filter((id) => typeof id === 'string' && Object.hasOwn(COMBO_BY_ID, id) && COMBO_BY_ID[id].requiresUnlock === true);
+  const known = raw.filter((id) => typeof id === 'string' && has(COMBO_BY_ID, id) && COMBO_BY_ID[id].requiresUnlock === true);
   return [...new Set(known)];
 }
 

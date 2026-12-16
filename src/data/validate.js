@@ -369,7 +369,7 @@ function validateUnlockCombos(ids) {
   if (!Array.isArray(ids)) return ['unlockCombos 必須是陣列'];
   const errors = [];
   for (const id of ids) {
-    need(errors, typeof id === 'string' && Object.hasOwn(COMBO_BY_ID, id) && COMBO_BY_ID[id].requiresUnlock === true,
+    need(errors, typeof id === 'string' && Object.prototype.hasOwnProperty.call(COMBO_BY_ID, id) && COMBO_BY_ID[id].requiresUnlock === true,
       `unlockCombos 必須是需解鎖的連攜: ${String(id)}`);
   }
   need(errors, new Set(ids).size === ids.length, 'unlockCombos 有重複');
