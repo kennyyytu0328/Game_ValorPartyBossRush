@@ -58,10 +58,10 @@ describe('resultSetup', () => {
 });
 
 describe('isFirstAttempt', () => {
-  it('reads hard attempts in hard and normal attempts otherwise', () => {
+  it('keys on the Normal attempts, so a first Hard attempt is never a first attempt', () => {
     const save = clearedLv30();
     save.bosses[ID] = { ...save.bosses[ID], attempts: 3, hard: { cleared: false, stars: [false, false, false], attempts: 0 } };
-    expect(isFirstAttempt(save, ID, 'hard')).toBe(true);
+    expect(isFirstAttempt(save, ID, 'hard')).toBe(false);
     expect(isFirstAttempt(save, ID, 'normal')).toBe(false);
   });
 });

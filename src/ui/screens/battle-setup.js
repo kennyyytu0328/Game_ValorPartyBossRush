@@ -32,9 +32,9 @@ export const isHard = (difficulty) => difficulty === DIFFICULTY_HARD;
 // The difficulty a resolved definition was built for (Normal definitions carry none).
 export const defDifficulty = (def) => def?.difficulty ?? DIFFICULTY_NORMAL;
 
-// The first attempt of this difficulty: Hard counts its own attempts, not the Normal ones.
+// First attempt means the first Normal attempt: Hard is only reachable after a Normal win, and its
+// own attempt counter must not replay the one-time tutorial cards.
 export function isFirstAttempt(save, bossId, difficulty) {
-  const record = save?.bosses?.[bossId];
-  const attempts = isHard(difficulty) ? record?.hard?.attempts : record?.attempts;
-  return (attempts ?? 0) === 0;
+  if (isHard(difficulty)) return false;
+  return (save?.bosses?.[bossId]?.attempts ?? 0) === 0;
 }
