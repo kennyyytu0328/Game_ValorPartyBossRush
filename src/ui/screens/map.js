@@ -80,7 +80,7 @@ function hardStarsLabel(node) {
 function nodeLabel(node, starCount, hardLabel) {
   const base = `${node.stage} ${node.name}`;
   if (!hardLabel) return base;
-  return `${base}, ${t('map.starsAria', { n: starCount })}, ${hardLabel}`;
+  return [base, t('map.starsAria', { n: starCount }), hardLabel].join(t('list.sep'));
 }
 
 function nodeCard(app, node) {

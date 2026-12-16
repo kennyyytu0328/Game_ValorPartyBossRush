@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubDom, unstubDom } from './fake-dom.js';
 import { render } from '../../src/ui/screens/map.js';
 import { createNewSave } from '../../src/save/schema.js';
-import { t } from '../../src/i18n/index.js';
+import { getLang, setLang, t } from '../../src/i18n/index.js';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 
 const BOSS = 'goblin-chief';
@@ -31,6 +31,22 @@ beforeEach(() => {
 afterEach(unstubDom);
 
 describe('map hard stars', () => {
+  it('joins the card label with the language list separator', () => {
+    const before = getLang();
+    try {
+      for (const lang of ['en', 'zh-Hant']) {
+        setLang(lang);
+        const save = saveWith({ cleared: true, stars: [true, false, false], attempts: 1 });
+        const { el } = render(makeApp(save), { chapter: BOSS_BY_ID[BOSS].chapter });
+        const label = nodeOf(el, BOSS).attrs['aria-label'];
+        expect(label.split(t('list.sep'))).toHaveLength(3);
+        if (lang === 'zh-Hant') expect(label).toContain('、');
+      }
+    } finally {
+      setLang(before);
+    }
+  });
+
   it('a cleared node shows a second star row for hard with its own label', () => {
     const save = saveWith({ cleared: true, stars: [true, false, false], attempts: 1 });
     const { el } = render(makeApp(save), { chapter: BOSS_BY_ID[BOSS].chapter });
@@ -39,7 +55,7 @@ describe('map hard stars', () => {
     expect(row.attrs['aria-label']).toBe(t('map.hardStarsAria', { n: 1 }));
     // the card button's own label is what screen readers announce, so it must carry both star counts
     const label = nodeOf(el, BOSS).attrs['aria-label'];
-    expect(label).toBe(`${BOSS_BY_ID[BOSS].stage} ${BOSS_BY_ID[BOSS].name}, ${t('map.starsAria', { n: 2 })}, ${t('map.hardStarsAria', { n: 1 })}`);
+    expect(label).toBe(`${BOSS_BY_ID[BOSS].stage} ${BOSS_BY_ID[BOSS].name}${t('list.sep')}${t('map.starsAria', { n: 2 })}${t('list.sep')}${t('map.hardStarsAria', { n: 1 })}`);
     const stars = row.all(hasClass('star'));
     expect(stars).toHaveLength(3);
     expect(stars.filter(hasClass('on'))).toHaveLength(1);
