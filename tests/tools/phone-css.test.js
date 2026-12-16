@@ -56,7 +56,11 @@ describe('手機斷點樣式', () => {
 describe('手機上的陣形說明', () => {
   it('選陣形時藏說明,但客人的唯讀陣形說明不藏', () => {
     const block = phoneBlocks(readFileSync(join(STYLES, 'phone.css'), 'utf8')).join('\n');
-    expect(block).toContain('.formation-picker:not(.formation-readout) .formation-option-desc { display: none; }');
-    expect(block).not.toMatch(/\.formation-picker \.formation-option-desc \{ display: none; \}/);
+    // Selectors of every rule that hides something; a rule may list several selectors.
+    const hidden = [...block.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{\s*display:\s*none;\s*\}/g)]
+      .flatMap((m) => m[1].split(',').map((s) => s.trim()));
+    expect(hidden).toContain('.formation-picker:not(.formation-readout) .formation-option-desc');
+    expect(hidden).not.toContain('.formation-picker .formation-option-desc');
+    expect(hidden).not.toContain('.formation-option-desc');
   });
 });
