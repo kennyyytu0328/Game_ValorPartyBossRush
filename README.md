@@ -73,7 +73,10 @@ Open http://127.0.0.1:5173/. The server binds to this machine only; to let a tab
 ```
 npm test
 npm run test:coverage
+npm run test:balance
 ```
+
+`npm test` runs in seconds. The balance simulations (win-rate targets for Normal and Hard) live in `tests/balance/` and run only with `npm run test:balance`, on two workers; it takes a long time, so run it after balance tuning or before merging a balance change.
 
 ## Bundle into a single file
 
@@ -123,7 +126,7 @@ All the data is in `src/data/`:
 - Bosses and minions: `src/data/bosses.js`; their art is in `src/data/art/enemies.js`.
 - Enumerations such as roles, effects and statuses are in `src/data/vocab.js`; experience and growth constants are in `src/data/progression.js`.
 
-After a change, run `npm test` first (`src/data/validate.js` checks the data structure, and there are also tests for skill cooldowns and hero gender balance), then run `npm run sim` for a balance simulation.
+After a change, run `npm test` first (`src/data/validate.js` checks the data structure, and there are also tests for skill cooldowns and hero gender balance), then run `npm run sim` for a balance simulation, and `npm run test:balance` after a balance change.
 
 ## Project structure
 

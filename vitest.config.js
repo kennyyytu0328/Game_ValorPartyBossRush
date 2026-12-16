@@ -4,6 +4,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.js'],
+    // Heavy balance sims run separately: npm run test:balance (vitest.balance.config.js)
+    exclude: ['tests/balance/**', 'node_modules/**'],
     setupFiles: ['tests/setup-lang.js'],
     coverage: {
       provider: 'v8',

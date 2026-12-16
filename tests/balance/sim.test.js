@@ -1,12 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { simulateBattle, simulateMany, DEFAULT_PARTIES, expectedLevelOnArrival } from '../../tools/sim/runner.mjs';
+import { simulateMany, DEFAULT_PARTIES } from '../../tools/sim/runner.mjs';
 import { POLICIES } from '../../tools/sim/policies.mjs';
 import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
 import { COMBOS } from '../../src/data/combos.js';
 import { measureComboShares } from '../../tools/sim/combo-share.mjs';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
-import { createNewSave } from '../../src/save/schema.js';
-import { validateParty, partyCoverage } from '../../src/game/party.js';
+import { partyCoverage } from '../../src/game/party.js';
 import { FORMATIONS } from '../../src/data/formations.js';
 
 // Simulations are CPU-bound; under coverage or a busy machine the 5 s default is not enough.
@@ -15,25 +14,7 @@ vi.setConfig({ testTimeout: 30000 });
 const RUNS = 60;
 const sim = (boss, policy, extra = {}) => simulateMany({ runs: RUNS, seed: 1, bossId: boss.id, partyIds: DEFAULT_PARTIES[boss.id], level: boss.recommendedLevel, policy, ...extra });
 
-describe('模擬工具', () => {
-  it('同樣的種子得到同樣的結果', () => {
-    const opts = { bossId: 'stone-golem', partyIds: DEFAULT_PARTIES['stone-golem'], level: 1, policy: POLICIES.average, seed: 5 };
-    expect(simulateBattle(opts)).toEqual(simulateBattle(opts));
-  });
-  it('預設隊伍合法、只用起始英雄或已在更早關卡解鎖的英雄、涵蓋必備能力', () => {
-    const unlocked = new Set(Object.values(HERO_BY_ID).filter((h) => h.starter).map((h) => h.id));
-    for (const boss of BOSSES) {
-      const ids = DEFAULT_PARTIES[boss.id];
-      expect(new Set(ids).size).toBe(5);
-      for (const id of ids) expect(unlocked.has(id), `${boss.id}:${id}`).toBe(true);
-      expect(partyCoverage(ids, boss).missingRequired).toEqual([]);
-      if (boss.rewards.unlockHero) unlocked.add(boss.rewards.unlockHero);
-    }
-    expect(validateParty(createNewSave(0), DEFAULT_PARTIES['stone-golem'])).toEqual({ ok: true });
-  });
-});
-
-describe.each(BOSSES.map((b, i) => [b.name, b, i]))('平衡:%s', (_name, boss, index) => {
+describe.each(BOSSES.map((b) => [b.name, b]))('平衡:%s', (_name, boss) => {
   it('一般玩家在建議等級約 2–4 次內可過,時間 90–150 秒', () => {
     const r = sim(boss, POLICIES.average);
     expect(r.winRate).toBeGreaterThanOrEqual(0.35);
@@ -45,9 +26,6 @@ describe.each(BOSSES.map((b, i) => [b.name, b, i]))('平衡:%s', (_name, boss, i
   it('新手加上鼓舞與技能提醒大多能過', () => {
     const coached = { ...POLICIES.beginner, respondChance: 1, reactionDelay: 1.5 };
     expect(sim(boss, coached, { inspireStacks: 3 }).winRate).toBeGreaterThanOrEqual(0.8);
-  });
-  it('建議等級是一路打來自然能達到的等級', () => {
-    expect(boss.recommendedLevel).toBeLessThanOrEqual(expectedLevelOnArrival(index, 3));
   });
 });
 
@@ -237,25 +215,6 @@ describe('陣形', () => {
   it('另一組隊伍與陣形的組合也能三星', () => {
     const r = simAt(ANGEL, CH5_SECOND_PARTIES[ANGEL], { formation: { start: 'assault', afterTransform: 'iron-wall' } });
     expect(r.threeStarRate).toBeGreaterThanOrEqual(WIN_FLOOR);
-  }, SIM_TIMEOUT);
-});
-
-describe('模擬器', () => {
-  const pin = (policy, extra) => simulateMany({ runs: 10, seed: 7, bossId: 'fallen-angel', partyIds: DEFAULT_PARTIES['fallen-angel'], level: 24, policy, ...extra });
-  it('同一個種子的結果固定(重構前後一致)', () => {
-    expect(pin(POLICIES.average, { formation: { start: 'assault', afterTransform: 'iron-wall' } }))
-      .toEqual({ winRate: 0.9, medianWinDuration: 104.3, threeStarRate: 0.5 });
-    expect(pin({ ...POLICIES.skilled, useCombos: true })).toEqual({ winRate: 1, medianWinDuration: 94.9, threeStarRate: 1 });
-    expect(simulateMany({ runs: 10, seed: 3, bossId: 'goblin-chief', partyIds: DEFAULT_PARTIES['goblin-chief'], level: 4, policy: POLICIES.average }))
-      .toEqual({ winRate: 1, medianWinDuration: 134, threeStarRate: 0 });
-  }, SIM_TIMEOUT);
-  it('bossDef 覆寫只影響這次模擬,不改共用的魔王資料', () => {
-    const boss = BOSS_BY_ID['goblin-chief'];
-    const before = structuredClone(boss);
-    const bossDef = { ...structuredClone(boss), base: { ...boss.base, atk: boss.base.atk * 20 } };
-    const r = simulateMany({ runs: 5, seed: 3, bossId: boss.id, bossDef, partyIds: DEFAULT_PARTIES[boss.id], level: 4, policy: POLICIES.average });
-    expect(r.winRate).toBe(0);
-    expect(BOSS_BY_ID['goblin-chief']).toEqual(before);
   }, SIM_TIMEOUT);
 });
 

@@ -6,6 +6,7 @@
   "scripts": {
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:balance": "vitest run --config vitest.balance.config.js",
     "dev": "node tools/dev-server.mjs",
     "bundle": "node tools/bundle.mjs",
     "sim": "node tools/balance-sim.mjs",
