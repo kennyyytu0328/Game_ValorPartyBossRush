@@ -14,6 +14,11 @@ export function normalizeDifficulty(value) {
   return value === DIFFICULTY_HARD ? DIFFICULTY_HARD : DIFFICULTY_NORMAL;
 }
 
+export const isHard = (difficulty) => difficulty === DIFFICULTY_HARD;
+
+// The difficulty a resolved definition was built for (Normal definitions carry none).
+export const defDifficulty = (def) => def?.difficulty ?? DIFFICULTY_NORMAL;
+
 function clampLevel(level) {
   if (!Number.isInteger(level)) return MIN_LEVEL;
   return Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, level));

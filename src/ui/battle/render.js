@@ -10,7 +10,7 @@ import { clear, h } from '../dom.js';
 import { floatAnchor, floatFloor } from './float-anchor.js';
 import { formationLabelText } from '../formation-view.js';
 import { portrait } from '../portrait.js';
-import { defDifficulty, isHard } from '../screens/battle-setup.js';
+import { defDifficulty, isHard } from '../../game/difficulty.js';
 
 const PERCENT = 100;
 const SPEEDS = [1, 1.5];

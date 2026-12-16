@@ -31,7 +31,8 @@ import { createCueTracker } from '../battle/cues.js';
 import { ULTIMATE_INDEX } from '../battle/impact-table.js';
 import { prefersReducedMotion, resolveStrongFx } from '../fx-settings.js';
 import { assistOptions } from '../view-models.js';
-import { battleSetup, defDifficulty, isFirstAttempt } from './battle-setup.js';
+import { defDifficulty } from '../../game/difficulty.js';
+import { battleSetup, isFirstAttempt } from './battle-setup.js';
 
 const TUTORIAL_BOSS_ID = 'stone-golem';
 const BANNER_SECONDS = 2.5;

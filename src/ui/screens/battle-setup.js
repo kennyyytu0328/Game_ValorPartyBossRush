@@ -1,7 +1,7 @@
 // Picks the difficulty and the boss definition a battle or result screen works with.
 import { BOSS_BY_ID } from '../../data/bosses.js';
-import { DIFFICULTY_HARD, DIFFICULTY_NORMAL } from '../../data/hard.js';
-import { normalizeDifficulty, resolveBossDef } from '../../game/difficulty.js';
+import { DIFFICULTY_NORMAL } from '../../data/hard.js';
+import { isHard, normalizeDifficulty, resolveBossDef } from '../../game/difficulty.js';
 import { battleDifficulty } from '../../game/progression.js';
 import { bossDefFromSnap } from '../../net/protocol.js';
 
@@ -26,11 +26,6 @@ export function resultSetup(save, params) {
   }
   return battleSetup(save, { bossId: base.id, difficulty: params.difficulty });
 }
-
-export const isHard = (difficulty) => difficulty === DIFFICULTY_HARD;
-
-// The difficulty a resolved definition was built for (Normal definitions carry none).
-export const defDifficulty = (def) => def?.difficulty ?? DIFFICULTY_NORMAL;
 
 // First attempt means the first Normal attempt: Hard is only reachable after a Normal win, and its
 // own attempt counter must not replay the one-time tutorial cards.
