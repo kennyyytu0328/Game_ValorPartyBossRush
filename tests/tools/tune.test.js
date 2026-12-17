@@ -1,0 +1,100 @@
+import { describe, it, expect, vi } from 'vitest';
+import { applyKnobs } from '../../tools/sim/knobs.mjs';
+import { tune, PROFILE_RUNNERS } from '../../tools/sim/tune.mjs';
+import { BOSS_BY_ID } from '../../src/data/bosses.js';
+
+const CRAB = BOSS_BY_ID['coral-crab'];
+const HP_UP = 1.1;
+const CONFIRM_RUNS = 200;
+const GOOD_RATE = 0.7;
+const BAD_RATE = 0.3;
+const MAX_CANDIDATES = 4;
+
+describe('applyKnobs', () => {
+  it('scales base hp into a new object and leaves shared data alone', () => {
+    const snapshot = JSON.parse(JSON.stringify(CRAB));
+    const out = applyKnobs(CRAB, { hpMult: HP_UP });
+    expect(out).not.toBe(CRAB);
+    expect(out.base.hp).toBe(Math.round(CRAB.base.hp * HP_UP));
+    expect(JSON.parse(JSON.stringify(BOSS_BY_ID['coral-crab']))).toEqual(snapshot);
+  });
+
+  it('scales atk and attack interval', () => {
+    const out = applyKnobs(CRAB, { atkMult: 2, attackIntervalMult: 0.5 });
+    expect(out.base.atk).toBe(CRAB.base.atk * 2);
+    expect(out.base.attackInterval).toBeCloseTo(CRAB.base.attackInterval * 0.5);
+  });
+
+  it('power knob scales only damage effects of that ability', () => {
+    const out = applyKnobs(CRAB, { 'power:claw-crush': 2 });
+    const claw = out.abilities.find((a) => a.id === 'claw-crush');
+    const ambush = out.abilities.find((a) => a.id === 'coral-ambush');
+    expect(claw.effects[0].power).toBeCloseTo(13.2);
+    expect(ambush.effects[0].power).toBe(1.9);
+  });
+
+  it('every, first and star3Threshold set their fields', () => {
+    const out = applyKnobs(CRAB, { 'every:claw-crush': 20, 'first:claw-crush': 5 });
+    const claw = out.abilities.find((a) => a.id === 'claw-crush');
+    expect(claw.trigger).toMatchObject({ every: 20, first: 5 });
+    expect(CRAB.abilities[0].trigger.every).toBe(15);
+    expect(applyKnobs(BOSS_BY_ID['coral-crab'], { star3Threshold: 0.5 }).star3.threshold).toBe(0.5);
+  });
+
+  it('scales minions', () => {
+    const withMinions = Object.values(BOSS_BY_ID).find((b) => Object.keys(b.minions).length > 0);
+    const id = Object.keys(withMinions.minions)[0];
+    const out = applyKnobs(withMinions, { minionHpMult: 2, minionAtkMult: 3 });
+    expect(out.minions[id].hp).toBe(Math.round(withMinions.minions[id].hp * 2));
+    expect(out.minions[id].atk).toBe(Math.round(withMinions.minions[id].atk * 3));
+  });
+
+  it('throws on an unknown knob', () => {
+    expect(() => applyKnobs(CRAB, { bogus: 1 })).toThrow('Unknown knob: bogus');
+  });
+
+  it('keeps getters such as the boss name', () => {
+    expect(applyKnobs(CRAB, { hpMult: 1 }).name).toBe(CRAB.name);
+  });
+});
+
+const stubSim = (rates = {}) => vi.fn((profile, options) => ({
+  winRate: options.values.hpMult === 1 ? GOOD_RATE : BAD_RATE,
+  medianWinDuration: 60,
+  threeStarRate: 0.1,
+  ...rates,
+}));
+
+describe('tune', () => {
+  const base = {
+    bossId: 'coral-crab', difficulty: 'normal', profile: 'average',
+    knobs: { hpMult: [0.9, 1, 1.1] }, targets: { winRate: [0.6, 0.75] },
+  };
+
+  it('picks the candidate inside the band and confirms it once at confirmRuns', () => {
+    const runSim = stubSim();
+    const report = tune({ ...base, runSim });
+    expect(report.candidates).toHaveLength(3);
+    expect(report.best.values).toEqual({ hpMult: 1 });
+    expect(report.best.misses).toEqual([]);
+    const confirmCalls = runSim.mock.calls.filter(([, o]) => o.runs === CONFIRM_RUNS);
+    expect(confirmCalls).toHaveLength(1);
+  });
+
+  it('reports a missed target with its actual number', () => {
+    const report = tune({ ...base, targets: { winRate: [0.8, 0.9] }, runSim: stubSim() });
+    expect(report.best.misses).toEqual([{ metric: 'winRate', actual: GOOD_RATE, band: [0.8, 0.9] }]);
+  });
+
+  it('throws before running anything above maxCandidates', () => {
+    const runSim = stubSim();
+    expect(() => tune({ ...base, knobs: { hpMult: [1, 2, 3], atkMult: [1, 2] }, maxCandidates: MAX_CANDIDATES, runSim })).toThrow();
+    expect(runSim).not.toHaveBeenCalled();
+  });
+});
+
+describe('PROFILE_RUNNERS', () => {
+  it('has the profiles of this slice', () => {
+    expect(Object.keys(PROFILE_RUNNERS).sort()).toEqual(['average', 'coached', 'owned', 'veteran']);
+  });
+});

@@ -210,13 +210,13 @@ function profileOptions(profile, bossId) {
 const isBetter = (a, b) => !b || a.winRate > b.winRate || (a.winRate === b.winRate && a.threeStarRate > b.threeStarRate);
 
 // One result per candidate party (all of them, in order).
-function partyResults({ bossId, profile, runs, seed, level, formation, partyIds }) {
+function partyResults({ bossId, profile, runs, seed, level, formation, partyIds, bossDef }) {
   const { parties, forceDefaultFormation, ...rest } = profileOptions(profile, bossId);
   const teamLevel = level ?? BOSS_BY_ID[bossId].recommendedLevel;
   const heldFormation = forceDefaultFormation ? undefined : formation;
   return (partyIds ? [partyIds] : parties).map((ids) => ({
     ...simulateMany({
-      ...rest, runs, seed, bossId, level: teamLevel, formation: heldFormation, partyIds: ids, difficulty: DIFFICULTY_HARD,
+      ...rest, runs, seed, bossId, level: teamLevel, formation: heldFormation, partyIds: ids, difficulty: DIFFICULTY_HARD, bossDef,
     }),
     partyIds: ids,
   }));
@@ -224,8 +224,8 @@ function partyResults({ bossId, profile, runs, seed, level, formation, partyIds 
 
 const pickBest = (results) => results.reduce((best, r) => (isBetter(r, best) ? r : best), null);
 
-export function simulateHard({ bossId, profile = 'veteran', runs, seed = DEFAULT_SEED, level, formation, partyIds }) {
-  return pickBest(partyResults({ bossId, profile, runs, seed, level, formation, partyIds }));
+export function simulateHard({ bossId, profile = 'veteran', runs, seed = DEFAULT_SEED, level, formation, partyIds, bossDef }) {
+  return pickBest(partyResults({ bossId, profile, runs, seed, level, formation, partyIds, bossDef }));
 }
 
 // Ranking stays win rate then three-star rate; maxThreeStarRate is the best three-star rate over every
