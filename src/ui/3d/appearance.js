@@ -4,6 +4,7 @@ import { STREAM_ARC } from './stream-arc.js';
 import {
   CRAB_POND, LEVIATHAN_POND, SIREN_POND, crabProps, leviathanProps, seaMapProps, seaWater, sirenProps,
 } from './appearance-ch6.js';
+import { CROCODILE_POND, bogWater, crocodileProps, mireMapProps } from './appearance-ch7.js';
 
 const PROJ_DEFAULT = 0xff7043;
 const PROJ_SPORE = 0x52ffc8;
@@ -461,6 +462,7 @@ export const BOSS_LOOK = {
   'coral-crab': bossRecord('coral-crab', false, PROJ_DEFAULT, seaWater(CRAB_POND), crabProps()),
   'abyss-siren': bossRecord('abyss-siren', true, PROJ_SEA, seaWater(SIREN_POND), sirenProps()),
   'abyss-leviathan': bossRecord('abyss-leviathan', false, PROJ_DEFAULT, seaWater(LEVIATHAN_POND), leviathanProps()),
+  'bog-crocodile': bossRecord('bog-crocodile', false, PROJ_DEFAULT, bogWater(CROCODILE_POND), crocodileProps()),
 };
 
 export const MINION_LOOK = {
@@ -469,6 +471,7 @@ export const MINION_LOOK = {
   'frost-wisp': { model: 'frost-wisp', ranged: true, projColor: PROJ_FROST },
   'storm-hawk': { model: 'storm-hawk', ranged: false, projColor: PROJ_DEFAULT },
   'piranha-swarm': { model: 'piranha-swarm', ranged: false, projColor: PROJ_DEFAULT },
+  'leech-swarm': { model: 'leech-swarm', ranged: false, projColor: PROJ_DEFAULT },
 };
 
 // Chapter maps: three pedestals at x -6.2, 0 and 6.2 on the ground of one scene (`recipe` names it: its recipe, painted
@@ -572,6 +575,14 @@ export const CHAPTER_LOOK = {
       skyMotif: 'deep-water',
       particleColor: 0xbff6ff,
       props: seaMapProps(),
+    },
+  },
+  7: {
+    map: {
+      recipe: 'bog-crocodile',
+      skyMotif: 'miasma',
+      particleColor: 0xc8ff6a,
+      props: mireMapProps(),
     },
   },
 };

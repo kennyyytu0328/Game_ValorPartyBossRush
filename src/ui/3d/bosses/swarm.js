@@ -1,10 +1,14 @@
+// Swarms: several small creatures in one model, built from the same rig. The piranha swarm (the siren's minion) is six
+// small orange fish; the leech swarm (the bog crocodile's minion) is six wet black leeches arching over the mud.
+//
 // Piranha Swarm (the siren's minion): six small orange fish swimming in a tight loose school, one model. Two fish swim
 // in the body group, two in each arm group (so they dart forward when it attacks). Each fish is a flat ellipsoid with a
 // forked tail, a back fin, white eyes and a few white teeth; the two in the middle glow red-eyed.
 import { ConeGeometry, Group, SphereGeometry } from '../vendor/three-slim.js';
-import { vertexMesh } from '../model-kit.js';
+import { tube, vertexMesh } from '../model-kit.js';
 import { settle } from '../merge.js';
 import { SEA_COLORS as C } from './sea-ruins-parts.js';
+import { BOG_COLORS as B } from './bog-parts.js';
 
 // Measured top of the model at rest (the highest fish fin); the rig contract wants it within 0.15.
 const HEAD_HEIGHT = 1.55;
@@ -49,4 +53,49 @@ export function buildPiranhaSwarm(body, flashMeshes) {
   const rightArm = buildArm(body, flashMeshes, RIGHT);
   const idle = (t) => { school.rotation.y = Math.sin(t * IDLE.turn) * IDLE.turnAmp; };
   return { leftArm, rightArm, headHeight: HEAD_HEIGHT, radius: RADIUS, idle };
+}
+
+// ---------------------------------------------------------------- leech swarm
+
+const LEECH_HEAD_HEIGHT = 1.0;
+const LEECH_RADIUS = 0.95;
+const LEECH_IDLE = { turn: 0.7, turnAmp: 0.3, rear: 1.3, rearAmp: 0.05 };
+const LEECH_LOOK = { baseColor: B.leech, flat: true, roughness: 0.35, metalness: 0.1 };
+// The body of one leech seen from the side, nose to +x: tail on the mud, an arch, the head and mouth lifted.
+const LEECH_PATH = [[-0.55, 0.07, 0], [-0.3, 0.38, 0.05], [0.0, 0.5, 0], [0.3, 0.36, -0.05], [0.52, 0.66, 0]];
+const LEECH_LEFT = [[0.5, 0, 0.3, 0.3, 0.9], [0.7, 0, -0.1, -0.5, 0.75]];
+const LEECH_RIGHT = [[-0.5, 0, 0.35, -0.2, 0.9], [-0.7, 0, -0.15, 0.6, 0.75]];
+const LEECH_SCHOOL = [[0.0, 0, 0.15, 0.2, 1.1], [-0.05, 0, -0.45, -0.6, 0.9]];
+
+// One leech built around the origin, then turned to `heading` and moved to (x, z).
+function leechParts([x, , z, heading, s]) {
+  const path = LEECH_PATH.map(([px, py, pz]) => [px * s, py * s, pz * s]);
+  const head = path[path.length - 1];
+  const pieces = [
+    { geo: tube(path, 0.13 * s, { tubular: 10, radial: 6, endScale: 0.45 }), color: B.leech },
+    { geo: new SphereGeometry(0.1 * s, 7, 4), x: head[0], y: head[1], z: head[2], color: B.leechBelly },
+    { geo: new ConeGeometry(0.06 * s, 0.14 * s, 4), x: head[0] + 0.07 * s, y: head[1] + 0.06 * s, z: head[2], rz: -1.1, color: B.leechMouth },
+  ];
+  return pieces.map((piece) => settle(piece, x, z, heading));
+}
+
+const leechGroup = (leeches) => leeches.flatMap(leechParts);
+
+export function buildLeechSwarm(body, flashMeshes) {
+  const school = new Group();
+  vertexMesh(school, leechGroup(LEECH_SCHOOL), LEECH_LOOK, flashMeshes);
+  body.add(school);
+  const arm = (leeches) => {
+    const group = new Group();
+    vertexMesh(group, leechGroup(leeches), LEECH_LOOK, flashMeshes).castShadow = false;
+    body.add(group);
+    return group;
+  };
+  const leftArm = arm(LEECH_LEFT);
+  const rightArm = arm(LEECH_RIGHT);
+  const idle = (t) => {
+    school.rotation.y = Math.sin(t * LEECH_IDLE.turn) * LEECH_IDLE.turnAmp;
+    school.position.y = Math.sin(t * LEECH_IDLE.rear) * LEECH_IDLE.rearAmp;
+  };
+  return { leftArm, rightArm, headHeight: LEECH_HEAD_HEIGHT, radius: LEECH_RADIUS, idle };
 }

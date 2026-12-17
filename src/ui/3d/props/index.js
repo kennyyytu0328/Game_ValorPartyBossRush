@@ -5,6 +5,7 @@ import { addBanners, addBones } from './camp.js';
 import { addStalagmites } from './lava.js';
 import { addIcicles, addPines } from './frost.js';
 import { addCoral, addKelp } from './sea.js';
+import { addBogFog, addDeadTrees, addReeds } from './swamp.js';
 import { addBackdrop } from './backdrop.js';
 import { addLanterns, addBraziers } from './lights.js';
 import { requireRecipe } from '../scene-recipes.js';
@@ -30,6 +31,9 @@ const BUILDERS = {
   pines: addPines,
   coral: addCoral,
   kelp: addKelp,
+  deadTrees: addDeadTrees,
+  reeds: addReeds,
+  bogFog: addBogFog,
 };
 
 // Prop kinds usable in BOSS_LOOK[*].props; each takes (root, params, anim, recipe). anim is

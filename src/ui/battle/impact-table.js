@@ -90,6 +90,9 @@ export const ABILITY_FX = {
   'call-piranhas': fx('none', 'none', 'bossHorn', 'light'),
   'abyss-chant': fx('boss-wave', 'heroes', 'bossBoom', 'heavy'),
   'tidal-wave': fx('boss-wave', 'heroes', 'nukeCrash', 'heavy'),
+  'jaw-crush': fx('fist', 'target', 'bossBoom', 'heavy'),
+  'mud-ambush': fx('slash', 'target', 'bossBoom', 'heavy-v'),
+  'call-leeches': fx('none', 'none', 'bossHorn', 'light'),
   'final-wave': fx('boss-wave', 'heroes', 'nukeCrash', 'heavy'),
   // Hard blasts of the chapter bosses: 4-3 borrows the purple-green cloud of the spore king (chapter 4's only party-wide look is the
   // ocean wave, which these must not use); 5-3 reuses the gold light wave

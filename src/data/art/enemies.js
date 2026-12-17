@@ -316,6 +316,42 @@ const piranhaSwarm = doc(
 <circle cx="30" cy="38" r="2.5" fill="#fff"/><circle cx="60" cy="72" r="2.5" fill="#fff"/><circle cx="22" cy="94" r="2" fill="#fff"/>
 <path d="M26 44l4-3 4 3 4-3M56 78l4-3 4 3 4-3" stroke="#fff" stroke-width="1.5" fill="none"/>`);
 
+const bogCrocodile = doc(
+  grad('bog-crocodile-bg', '#4d5a24', '#1a2010') + grad('bog-crocodile-hide', '#7d8f4a', '#3a4522') + grad('bog-crocodile-jaw', '#e2d9a8', '#a89a64'),
+  `<rect width="120" height="120" fill="url(#bog-crocodile-bg)"/>
+<path d="M6 120c2-20 0-34 6-48M20 120c0-14 4-26 2-40M104 120c2-18 0-32 6-46M114 120c-2-10 0-22-4-32" stroke="#6b7a34" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+<ellipse cx="60" cy="108" rx="54" ry="10" fill="#2a3318"/>
+<path d="M18 84c-4-30 14-52 42-52s46 22 42 52c-10 14-24 22-42 22S28 98 18 84z" fill="url(#bog-crocodile-hide)" stroke="#232b12" stroke-width="2.5"/>
+<path d="M36 40l4-12 6 10M52 34l5-12 5 11M70 34l5-11 5 12M86 40l6-10 3 12" fill="#3f2f1c" stroke="#231a0e" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="38" cy="50" r="10" fill="#5b6b3a" stroke="#232b12" stroke-width="2"/><circle cx="82" cy="50" r="10" fill="#5b6b3a" stroke="#232b12" stroke-width="2"/>
+<circle cx="38" cy="50" r="6" fill="#b8f030"/><circle cx="82" cy="50" r="6" fill="#b8f030"/>
+<ellipse cx="38" cy="50" rx="1.8" ry="5" fill="#1a2010"/><ellipse cx="82" cy="50" rx="1.8" ry="5" fill="#1a2010"/>
+<circle cx="52" cy="66" r="2.4" fill="#232b12"/><circle cx="68" cy="66" r="2.4" fill="#232b12"/>
+<circle cx="30" cy="76" r="3" fill="#a6ff3a" opacity="0.85"/><circle cx="92" cy="72" r="2.4" fill="#a6ff3a" opacity="0.85"/><circle cx="60" cy="38" r="2.2" fill="#a6ff3a" opacity="0.85"/>
+<path d="M24 84c12 6 24 8 36 8s24-2 36-8c-2 12-16 22-36 22S26 96 24 84z" fill="#7a2f3a" stroke="#4a1a22" stroke-width="2"/>
+<path d="M28 84l4 10 4-10 4 10 4-10 4 10 4-10 4 10 4-10 4 10 4-10 4 10 4-10 4 10 4-10 4 10 4-10" stroke="#e9e2c0" stroke-width="3.2" fill="none" stroke-linejoin="round"/>
+<path d="M32 100l5-9 5 9 5-9 5 9 5-9 5 9 5-9 5 9 5-9 5 9 5-9 4 8" fill="#e9e2c0" stroke="#a89a64" stroke-width="1" stroke-linejoin="round"/>`);
+
+const leechSwarm = doc(
+  grad('leech-swarm-bg', '#3a4a22', '#141a0c') + grad('leech-swarm-body', '#573a24', '#2e2218'),
+  `<rect width="120" height="120" fill="url(#leech-swarm-bg)"/>
+<ellipse cx="60" cy="104" rx="52" ry="12" fill="#232b12"/>
+<circle cx="20" cy="22" r="4" fill="none" stroke="#b8f030" stroke-width="1.6" opacity="0.6"/><circle cx="102" cy="30" r="5" fill="none" stroke="#b8f030" stroke-width="1.6" opacity="0.5"/>
+<g fill="none" stroke="url(#leech-swarm-body)" stroke-width="11" stroke-linecap="round">
+<path d="M14 96c14-34 32-34 44-6s20 6 26-20"/>
+<path d="M34 100c8-26 26-30 36-16"/>
+<path d="M62 100c12-12 30-6 40 2"/>
+</g>
+<g fill="none" stroke="#9a7a2c" stroke-width="2.5" stroke-linecap="round" opacity="0.8">
+<path d="M20 86c12-26 26-28 38-6s20 4 26-14"/>
+</g>
+<circle cx="84" cy="62" r="7" fill="#a3573a" stroke="#2e2218" stroke-width="2"/>
+<circle cx="84" cy="62" r="3" fill="#d8cfa8"/><circle cx="84" cy="62" r="1.2" fill="#5b1020"/>
+<circle cx="70" cy="76" r="5.5" fill="#a3573a" stroke="#2e2218" stroke-width="2"/>
+<circle cx="70" cy="76" r="2.2" fill="#d8cfa8"/>
+<circle cx="76" cy="84" r="4.5" fill="#a3573a" stroke="#2e2218" stroke-width="2"/>
+<circle cx="76" cy="84" r="1.8" fill="#d8cfa8"/>`);
+
 const ART_DEFS = {
   'stone-golem': stoneGolem,
   'spore-king': sporeKing,
@@ -339,6 +375,8 @@ const ART_DEFS = {
   'abyss-siren': abyssSiren,
   'piranha-swarm': piranhaSwarm,
   'abyss-leviathan': abyssLeviathan,
+  'bog-crocodile': bogCrocodile,
+  'leech-swarm': leechSwarm,
   'frost-wisp': frostWisp,
 };
 

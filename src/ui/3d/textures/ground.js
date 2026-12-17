@@ -29,6 +29,7 @@ export const GROUND_THEMES = {
   'coral-crab': { seed: 1616, slabSeed: 4616, layout: 'reef' },
   'abyss-siren': { seed: 1717, slabSeed: 4717, layout: 'reef' },
   'abyss-leviathan': { seed: 1818, slabSeed: 4818, layout: 'reef' },
+  'bog-crocodile': { seed: 1919, slabSeed: 4919, layout: 'bog' },
 };
 
 function groundTheme(id) {

@@ -347,6 +347,25 @@ export const SCENE_RECIPES = Object.freeze({
       rim: { color: 0xff4a3a, intensity: 1.6 },
     },
   }),
+  // Chapter 7: the poison mire (tone dark) on one murky olive-brown mud dominant under a low green-black sky. Moss green
+  // is the stone and bark colour, the cold teal of standing water the cool secondary, and toxic lime is only an accent
+  // (spores, venom, glints). The ring is a pale lime so it reads on dark mud. Slices 2 and 3 add their scenes below.
+  'bog-crocodile': freezeRecipe({
+    tone: 'dark',
+    dominant: 0x5a4e2e,
+    secondaryA: 0x5c8a56,
+    secondaryB: 0x3a8c84,
+    accent: 0x86f02e,
+    skyTop: 0x0e1408,
+    skyHorizon: 0x2c3a1c,
+    key: { color: 0xd8d49a, intensity: 1.7 },
+    fill: { sky: 0x6a9a96, ground: 0x2e3a20, intensity: 2.0 },
+    rim: { color: 0x9be82a, intensity: 0.9 },
+    fogDensity: 0.032,
+    particleColor: 0xc8ff6a,
+    liquidColor: 0x4a5a22,
+    ringColor: 0xc8e65a,
+  }),
   // Title, roster, party stage and turntable backdrop: arcane indigo with teal and amber glints, a nebula and stars.
   hub: freezeRecipe({
     tone: 'dark',

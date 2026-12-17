@@ -12,6 +12,7 @@ const GROUND_BUMP_SCALE = 0.14;
 const GROUND_ROUGHNESS = 0.86;
 const GROUND_METALNESS = 0.06;
 const FLOATER_SPEED = 0.8;
+const FLOATER_DRIFT_RATIO = 0.35; // a drifting floater sways slower than it bobs
 const CRYSTAL_BOB_SPEED = 2.4;
 const CRYSTAL_BOB_PHASE = 1.4;
 const CRYSTAL_BOB_AMP = 0.12;
@@ -56,5 +57,6 @@ export function stepProps(anim, t) {
   });
   anim.floaters.forEach((f) => {
     f.object.position.y = f.baseY + Math.sin(t * FLOATER_SPEED + f.phase) * f.bob;
+    if (f.drift) f.object.position.x = Math.sin(t * FLOATER_SPEED * FLOATER_DRIFT_RATIO + f.phase) * f.drift;
   });
 }

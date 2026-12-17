@@ -16,4 +16,6 @@ export const AMBIENCES = {
   5: { layers: [layer('bandpass', 1400, 1.2, 0.08, 0.08, 0.45), layer('bandpass', 3200, 10, 0.05, 0.12, 0.15)] },
   // 深海遺跡:水下的低沉洋流與遠處的氣泡
   6: { layers: [layer('lowpass', 220, 1.5, 0.16, 0.06, 0.4), layer('bandpass', 1800, 6, 0.04, 0.15, 0.3)] },
+  // Poison mire: a low swampy drone, gurgling bubbles (a narrow band swept quickly) and sparse thin frog-like chirps
+  7: { layers: [layer('lowpass', 110, 2, 0.14, 0.05, 0.3), layer('bandpass', 650, 14, 0.05, 1.4, 0.5), layer('bandpass', 2600, 18, 0.03, 0.9, 0.6)] },
 };

@@ -14,6 +14,7 @@ const TREE_COUNT = 22;
 const PEAK_COUNT = 14;
 const PILLAR_COUNT = 14;
 const ISLAND_COUNT = 7;
+const SNAG_COUNT = 24;
 
 function slots(rand, count, rMin, rMax) {
   return Array.from({ length: count }, (_, i) => {
@@ -61,6 +62,24 @@ function pillarRing(rand, recipe) {
   return { layers: [[mergeParts(parts), { roughness: 0.9 }]], halos: [] };
 }
 
+// Leafless trunks of a drowned forest, each with two bare limbs and a pale crooked tip, in mist-dimmed bark.
+function snagLine(rand, recipe) {
+  const [low, high] = farGreen(recipe);
+  const bark = [mixHex(recipe.dominant, BLACK, 0.7), mixHex(high, recipe.dominant, 0.3)];
+  const parts = slots(rand, SNAG_COUNT, 17, 26).flatMap(({ x, z, size, turn }) => {
+    const height = (3.4 + rand() * 2.2) * size;
+    const limb = (side) => ({
+      geo: new ConeGeometry(0.1, 1, 4), x: x + side * 0.4 * size, y: FLOOR_Y + height * 0.7, z, ry: turn, rz: -side * (0.9 + rand() * 0.3),
+      sx: size, sy: 1.6 * size, sz: size, gradient: [bark[0], low],
+    });
+    return [
+      { geo: new CylinderGeometry(0.09 * size, 0.3 * size, height, 5), x, y: FLOOR_Y + height / 2, z, gradient: bark },
+      limb(1), limb(-1),
+    ];
+  });
+  return { layers: [[mergeParts(parts), { roughness: 1 }]], halos: [] };
+}
+
 const ISLAND_PROFILE = [[0.001, -2.4], [0.5, -1.8], [1.5, -0.9], [2.1, -0.3], [2.2, 0], [1.9, 0.14], [0.001, 0.16]];
 const ISLAND_SPIKES = 3;
 const ISLAND_GLOW = 5.5;
@@ -96,7 +115,7 @@ function islandSet(rand, recipe) {
   };
 }
 
-const SHAPES = { trees: treeLine, peaks: peakRing, pillars: pillarRing, islands: islandSet };
+const SHAPES = { trees: treeLine, peaks: peakRing, pillars: pillarRing, islands: islandSet, snags: snagLine };
 
 export function addBackdrop(root, params, _anim, recipe) {
   const build = SHAPES[params.shape];

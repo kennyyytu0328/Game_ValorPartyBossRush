@@ -140,6 +140,21 @@ function deepWater(ctx, rand) {
   stars(ctx, rand, BUBBLE_COUNT, SKY_SIZE * 0.85, 0.5);
 }
 
+// Poison haze: layered bands of green-grey mist lying low, a few pale spore lights and dim drifting motes.
+const MIST_BANDS = 9;
+const SPORE_COUNT = 34;
+
+function miasma(ctx, rand) {
+  for (let i = 0; i < MIST_BANDS; i += 1) {
+    const y = SKY_SIZE * (0.35 + (i / MIST_BANDS) * 0.5);
+    blob(ctx, rand() * SKY_SIZE, y, 110 + rand() * 90, 'rgba(150,175,90,0.16)');
+  }
+  for (let i = 0; i < SPORE_COUNT; i += 1) {
+    blob(ctx, rand() * SKY_SIZE, SKY_SIZE * (0.2 + rand() * 0.65), 4 + rand() * 6, 'rgba(190,255,110,0.55)');
+  }
+  stars(ctx, rand, BUBBLE_COUNT, SKY_SIZE * 0.85, 0.2);
+}
+
 function nebula(ctx, rand) {
   const tints = ['rgba(120,90,255,0.22)', 'rgba(60,190,255,0.18)', 'rgba(255,100,170,0.14)'];
   for (let i = 0; i < 14; i += 1) {
@@ -161,6 +176,7 @@ const MOTIF_PAINTERS = {
   nebula,
   'cloud-sea': cloudSea,
   'deep-water': deepWater,
+  miasma,
   stars: starfield,
 };
 

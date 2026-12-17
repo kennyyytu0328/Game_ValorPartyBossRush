@@ -11,13 +11,14 @@ import { ENEMY_BUILDERS } from '../../src/ui/3d/models.js';
 import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
 import * as environments from '../../src/ui/3d/environments.js';
 import { arcToWorld, riverArc } from '../../src/ui/3d/stream-arc.js';
+import { liquidStyle } from '../../src/ui/3d/textures/liquid.js';
 import { SKY_MOTIFS } from '../../src/ui/3d/textures/sky.js';
 import {
   GROUND_THEMES, GROUND_PAINTERS, SURFACE_KINDS, LIQUID_KINDS, createArenaGroundTexture, createLiquidTexture, liquidPalette,
 } from '../../src/ui/3d/textures.js';
 import { buildSlabs } from '../../src/ui/3d/textures/ground/slabs.js';
 import { paintGround, paintGroundBump } from '../../src/ui/3d/textures/ground/index.js';
-import { chromaOf, hueOf, luminanceOf, mixHex } from '../../src/ui/3d/palette.js';
+import { chromaOf, hueDistance, hueOf, luminanceOf, mixHex, saturationOf } from '../../src/ui/3d/palette.js';
 import { PROJ_STYLE } from '../../src/ui/3d/battle-scene.js';
 import { BOSS_THEME } from '../../src/ui/3d/showcase.js';
 import { MUSIC_TRACKS } from '../../src/ui/audio/music/tracks/index.js';
@@ -30,6 +31,8 @@ const CHAPTER_3 = ['frost-yeti', 'ice-lich', 'frost-wyrm'];
 const CHAPTER_4 = ['abyss-gargoyle', 'abyss-assassin', 'void-mage'];
 const CHAPTER_5 = ['temple-warden', 'storm-hawk-knight', 'fallen-angel'];
 const CHAPTER_6 = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
+// Chapter 7 grows by one boss per slice; its arena rows are listed here as they are built.
+const CHAPTER_7 = ['bog-crocodile'];
 const MINION_IDS = [...new Set(BOSSES.flatMap((b) => Object.keys(b.minions ?? {})))];
 
 describe('boss appearance tables', () => {
@@ -162,7 +165,7 @@ describe('arena prop placement', () => {
     }
   });
 
-  const SCENES = ['stone-golem', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, ...CHAPTER_4, ...CHAPTER_5, ...CHAPTER_6];
+  const SCENES = ['stone-golem', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, ...CHAPTER_4, ...CHAPTER_5, ...CHAPTER_6, ...CHAPTER_7];
   // A pond reaches about 3 x 1.27 out and its shore 1.25 further; a solid prop must stand clear of both.
   const POND_CLEARANCE = 5.2;
   const GROUND_COVER = ['grass', 'flowers', 'backdrop', 'shafts'];
@@ -178,7 +181,7 @@ describe('arena prop placement', () => {
     else expect(Object.keys(arc).sort()).toEqual(['from', 'radius', 'to']);
   });
 
-  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, 'abyss-gargoyle', 'abyss-assassin', ...CHAPTER_5, ...CHAPTER_6])('%s keeps solid props off its pond and shore', (id) => {
+  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, 'abyss-gargoyle', 'abyss-assassin', ...CHAPTER_5, ...CHAPTER_6, ...CHAPTER_7])('%s keeps solid props off its pond and shore', (id) => {
     const { at } = BOSS_LOOK[id].liquid;
     for (const prop of BOSS_LOOK[id].props.filter((p) => !GROUND_COVER.includes(p.kind))) {
       for (const [x, z] of prop.spots) {
@@ -447,6 +450,83 @@ describe('chapter 6 arenas', () => {
     expect(trackErrors(MUSIC_TRACKS.battle[6])).toEqual([]);
     expect(MUSIC_TRACKS.battle[6].bars.length).toBeGreaterThanOrEqual(MIN_TRACK_BARS);
     expect(MUSIC_TRACKS.battle[6].id).not.toBe(MUSIC_TRACKS.battle[5].id);
+  });
+});
+
+describe('chapter 7 arenas', () => {
+  const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
+  const FOG_MAX_DENSITY = 0.04;
+
+  it.each(CHAPTER_7)('%s has a slow, opaque bog-water pond on the recipe path', (id) => {
+    const { kind, shape, style, flowSpeed } = BOSS_LOOK[id].liquid;
+    expect([kind, shape, style]).toEqual(['bogWater', 'pond', 'bogWater']);
+    expect(flowSpeed, id).toBeLessThanOrEqual(0.04);
+    expect(liquidStyle('bogWater').opacity).toBeGreaterThanOrEqual(0.97);
+    expect(liquidStyle('bogWater').pattern).not.toBe('billows');
+  });
+
+  it.each(CHAPTER_7)('%s has dead trees, reeds and drifting fog among at least four prop kinds', (id) => {
+    expect(new Set(kindsOf(id)).size).toBeGreaterThanOrEqual(4);
+    ['deadTrees', 'reeds', 'bogFog'].forEach((kind) => {
+      expect(kindsOf(id), id).toContain(kind);
+      expect(typeof PROP_BUILDERS[kind], kind).toBe('function');
+    });
+  });
+
+  it.each(CHAPTER_7)('%s has its own backdrop, ground seeds and a mud ground', (id) => {
+    expect(BOSS_LOOK[id].props.find((p) => p.kind === 'backdrop').shape).toBe('snags');
+    const row = GROUND_THEMES[id];
+    expect(row.layout).toBe('bog');
+    for (const other of [...CHAPTER_6, ...CHAPTER_5]) {
+      expect([row.seed, row.slabSeed]).not.toContain(GROUND_THEMES[other].seed);
+      expect([row.seed, row.slabSeed]).not.toContain(GROUND_THEMES[other].slabSeed);
+    }
+  });
+
+  it('the arena tables take more rows later: every row is a plain object with a look', () => {
+    CHAPTER_7.forEach((id) => {
+      expect(BOSS_LOOK[id].ranged).toBe(false);
+      expect(BOSS_THEME[id]).toBeDefined();
+    });
+    expect(MINION_LOOK['leech-swarm'].ranged).toBe(false);
+  });
+
+  it('the mire is murky olive and bog brown, with toxic lime only as an accent', () => {
+    CHAPTER_7.forEach((id) => {
+      const r = SCENE_RECIPES[id];
+      expect(r.tone, id).toBe('dark');
+      expect(hueOf(r.dominant), id).toBeGreaterThanOrEqual(30);
+      expect(hueOf(r.dominant), id).toBeLessThanOrEqual(60);
+      expect(hueOf(r.accent), id).toBeGreaterThanOrEqual(75);
+      expect(hueOf(r.accent), id).toBeLessThanOrEqual(110);
+      expect(saturationOf(r.accent), id).toBeGreaterThanOrEqual(0.7);
+      expect(saturationOf(r.dominant), id).toBeLessThan(saturationOf(r.accent));
+      expect(r.fogDensity, id).toBeLessThanOrEqual(FOG_MAX_DENSITY);
+    });
+  });
+
+  it('no chapter 7 role colour matches chapter 1 green or chapter 4 purple', () => {
+    const near = (a, b) => hueDistance(a, b) < 25 && Math.abs(luminanceOf(a) - luminanceOf(b)) < 0.1;
+    CHAPTER_7.forEach((id) => {
+      const mire = SCENE_RECIPES[id];
+      ['dominant', 'secondaryA', 'secondaryB'].forEach((role) => {
+        ['stone-golem', 'void-mage'].forEach((other) => expect(near(mire[role], SCENE_RECIPES[other][role]), `${id} ${role} vs ${other}`).toBe(false));
+      });
+    });
+  });
+
+  it('chapter 7 has a slow battle track and a bog ambience, and the track passes the track check', () => {
+    expect(trackErrors(MUSIC_TRACKS.battle[7])).toEqual([]);
+    expect(MUSIC_TRACKS.battle[7].bars.length).toBeGreaterThanOrEqual(MIN_TRACK_BARS);
+    expect(MUSIC_TRACKS.battle[7].id).not.toBe(MUSIC_TRACKS.battle[6].id);
+    expect(MUSIC_TRACKS.battle[7].bpm).toBeLessThan(MUSIC_TRACKS.battle[6].bpm);
+    expect(MUSIC_TRACKS.ambiences[7].layers.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('the chapter 7 map and theme are distinct from every other chapter', () => {
+    const skies = [1, 2, 3, 4, 5, 6, 7].map((id) => chapterScene(id).sky);
+    expect(new Set([...skies, HUB_SCENE.sky]).size).toBe(8);
+    expect(CHAPTER_LOOK[7].map.recipe).toBe('bog-crocodile');
   });
 });
 

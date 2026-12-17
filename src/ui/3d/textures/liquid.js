@@ -51,6 +51,9 @@ const BILLOW_REPEAT = 1.5;
 const SEA_SHADE = 0.55;
 const SEA_LIGHT = 0.5;
 const SEA_SPARKLE_COUNT = 60;
+const BOG_SHADE = 0.45;
+const BOG_LIGHT = 0.22;
+const BOG_SPARKLE_COUNT = 14;
 
 // How a recipe scene's liquid is drawn and lit, named by a liquid row's `style` (absent means 'default'). 'lava' is
 // glowing molten rock: opaque, matte, a warm highlight instead of a white one, no sparkles, and a hotter shore.
@@ -79,6 +82,11 @@ export const LIQUID_STYLES = Object.freeze({
   // rim; glossy and nearly opaque so it reads as a pool of water over the sandy floor.
   seaWater: Object.freeze({
     shade: SEA_SHADE, light: SEA_LIGHT, sparkle: true, sparkleCount: SEA_SPARKLE_COUNT, roughness: 0.12, metalness: 0.15, opacity: 0.95, shoreGlow: 0.2, scorched: false, frosted: false,
+  }),
+  // 'bogWater' is the poison mire's standing pool: thick, dull and fully opaque, a few pale bubbles breaking the surface
+  // and a faint sickly rim. Barely lit, so it reads as sludge rather than water.
+  bogWater: Object.freeze({
+    shade: BOG_SHADE, light: BOG_LIGHT, sparkle: true, sparkleCount: BOG_SPARKLE_COUNT, roughness: 0.9, metalness: 0, opacity: 1, shoreGlow: 0.12, scorched: false, frosted: false,
   }),
 });
 

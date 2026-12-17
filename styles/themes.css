@@ -124,6 +124,26 @@
   --battle-bg-bottom: #070c0e;
 }
 
+/* Chapter 7, Poison Mire: toxic lime on olive mud */
+.screen[data-chapter="7"],
+.chapter-tab[data-chapter="7"] {
+  --color-bg: #171811;
+  --color-surface: #1f2219;
+  --color-surface-raised: #2b2e24;
+  --color-border: #86983c;
+  --color-text-dim: #d2deaa;
+  --theme-accent: #b4e84a;
+  --theme-accent-hi: #d0f27a;
+  --theme-accent-lo: #8fcf2a;
+  --theme-ink: #1a2606;
+  --theme-rgb: 180, 232, 74;
+  --well-rgb: 10, 11, 7;
+  --card-a: rgba(43, 46, 36, 0.92);
+  --card-b: rgba(23, 24, 17, 0.96);
+  --battle-bg-top: #1f2219;
+  --battle-bg-bottom: #0a0b07;
+}
+
 /* Page backdrop follows the chapter on screen. Kept as separate rules: a browser without :has() drops only these. */
 body:has(.screen[data-chapter="1"]) {
   --page-top: #2a5248;
@@ -159,6 +179,12 @@ body:has(.screen[data-chapter="6"]) {
   --page-top: #3a5558;
   --page-mid: #1a2a2d;
   --page-bottom: #0c1315;
+}
+
+body:has(.screen[data-chapter="7"]) {
+  --page-top: #4a5232;
+  --page-mid: #262a1a;
+  --page-bottom: #11130b;
 }
 
 /* Tabs sit on the neutral panel; their chapter border and accent keep the row readable as a legend. */
