@@ -83,5 +83,7 @@ export function strikeValor(work, { playerId } = {}) {
   work.valor.used = true;
   work.valor.prep = null;
   work.log.valorStrike = { time: work.time, damage: amount, shieldAbsorbed: shieldBefore - shieldAfter };
-  return [{ type: 'valorStrike', time: work.time, amount }, ...damageEvents];
+  // the damage events carry the cause so the UI floats one number (the valor one), not two
+  const tagged = damageEvents.map((e) => (e.type === 'damage' ? { ...e, cause: 'valor' } : e));
+  return [{ type: 'valorStrike', time: work.time, amount }, ...tagged];
 }

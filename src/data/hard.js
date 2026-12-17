@@ -115,6 +115,7 @@ export const HARD_BOSSES = {
   'abyss-siren': { hpMult: 1, atkMult: 3.0, cooldownMult: 1, attackIntervalMult: 1 },
   // tuned with the balance tuner (ch7Hard profile, final fix pass): swings at the Normal pace (interval 1), so the party answers more
   // casts and the Valor gauge fills for an average player. The tuner scaled the boss by 1.15 / 0.75 on top of the old row and left
-  // the leeches at the old 1.3 / 2.3, so the leeches keep those as their own multipliers. Not a chapter boss, so no transformation
+  // the leeches at the old 1.3 / 2.3, so the leeches keep those as their own multipliers.
+  // Veteran win rate: 62% at 60 runs (test settings) but 49.5% at the spec's 200-run confirm (spec §3: a miss is written down with its real number). Not a chapter boss, so no transformation
   'bog-crocodile': { hpMult: 1.495, atkMult: 1.725, minionHpMult: 1.3, minionAtkMult: 2.3, cooldownMult: 0.85, attackIntervalMult: 1 },
 };
