@@ -147,7 +147,7 @@ async function mountInPage({ slot, screen, params, fakeLobby, losingBattle }) {
   const stars = evaluateStars(result, boss);
   const applied = applyBattleResult(app.state.save, boss, result, stars, Date.now()).summary;
   const summary = won ? { ...applied, firstClear: true, levelsGained: 1, skillPointsGained: 1, unlocks: { formations: ['renewal'] }, firstFormationUnlock: true, ...(valorUnlock ? { unlockedFeatures: ['valorStrike'] } : {}) } : applied;
-  const advice = getFailureAdvice(result, boss, result.partyIds.map((id) => HERO_BY_ID[id]));
+  const advice = getFailureAdvice(result, boss, result.partyIds.map((id) => st.heroes.find((h) => h.id === id)?.def ?? HERO_BY_ID[id]));
   app.navigate('result', { bossId: boss.id, result, stars, summary, advice, coopMode: null });
 }
 

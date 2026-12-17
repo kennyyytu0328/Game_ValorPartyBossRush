@@ -6,7 +6,7 @@ import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
 import { resolveFormationId } from '../game/party.js';
 import { DIFFICULTY_NORMAL } from '../data/hard.js';
 import { normalizeDifficulty } from '../game/difficulty.js';
-import { checkHostDifficulty, helloVersion, joinRefusal } from './coop-difficulty.js';
+import { checkHostDifficulty, cleanVariantIds, helloVersion, joinRefusal, variantIdsFor, variantsRefusal } from './coop-difficulty.js';
 import { Peer } from './vendor/peerjs.js';
 import {
   PLAYER_COLORS,
@@ -296,6 +296,8 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
         formationId: formationId === null || FORMATION_BY_ID[formationId] ? formationId : DEFAULT_FORMATION_ID,
         // 房主解鎖的守護連攜:大廳顯示用;戰鬥中以房主引擎的狀態為準
         unlockedCombos: cleanComboIds(unlockedCombos),
+        // 房主選了替代小技能的英雄:客人用這份清單顯示,戰鬥中以房主引擎的狀態為準
+        variantHeroIds: variantIdsFor(save, partyIds),
       };
       emit({ type: 'roomUpdate', state: snapshot() });
     });
@@ -333,7 +335,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     if (msg.type === 'roomSync' && msg.room) {
       clearTimer();
       status = 'connected';
-      room = msg.room;
+      room = { ...msg.room, variantHeroIds: cleanVariantIds(msg.room.variantHeroIds) };
       emit({ type: 'roomUpdate', state: snapshot() });
       return;
     }
@@ -468,6 +470,19 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
       room.partyIds = [...partyIds];
       room.assignments = sanitizeAssignments(room.partyIds, room.assignments, room.players.map((p) => p.id));
       syncRoomToAll();
+    },
+
+    // Recomputed from the host's save after a lobby pick or a party change; refused if it would strand an old client.
+    hostSetVariants(save) {
+      if (role !== 'host' || !room) return { ok: false, reason: 'locked' };
+      const next = variantIdsFor(save, room.partyIds);
+      const refusal = variantsRefusal(next, room.players);
+      if (refusal) return { ok: false, reason: refusal };
+      if (next.join() !== (room.variantHeroIds ?? []).join()) {
+        room.variantHeroIds = next;
+        syncRoomToAll();
+      }
+      return { ok: true };
     },
 
     claimHero(heroId, forceClear = false) {

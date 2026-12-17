@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { getFailureAdvice } from '../../src/game/advice.js';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import { resolveBossDef } from '../../src/game/difficulty.js';
-import { HERO_BY_ID } from '../../src/data/heroes.js';
+import { HERO_BY_ID, heroDefFor } from '../../src/data/heroes.js';
 import { FORMATIONS } from '../../src/data/formations.js';
 
 const log = (over = {}) => ({ abilityUses: [], deaths: [], minHeroHpRatio: 0, minionSeconds: 0, bossShieldsExpired: 0, bossShieldsBroken: 0, healingDone: 0, ...over });
@@ -123,5 +123,22 @@ describe('getFailureAdvice 困難模式的全隊必殺', () => {
     const text = getFailureAdvice(result({ abilityUses: [use], deaths: [death(30, abilityId), death(30.2, abilityId)] }), hard, defs('shield-knight', 'dawn-priest'));
     expect(text).toBe(`【${name}】來的時候,全隊有一起防守嗎?`);
     expect(text).not.toContain('巨浪');
+  });
+});
+
+describe('getFailureAdvice reads the skills actually used', () => {
+  const goo = { id: 'goo', name: '黏液', responds: ['cleanse'] };
+  const gooBoss = { id: 'goo-boss', abilities: [goo] };
+  const gooResult = () => result({ deaths: [death(30, 'dot'), death(40, 'dot')] });
+  const knight = (variant) => [heroDefFor('shield-knight', variant)];
+
+  it('names the variant skill the party had', () => {
+    const text = getFailureAdvice(gooResult(), gooBoss, knight(true));
+    expect(text).toContain(heroDefFor('shield-knight', true).skills[0].name);
+  });
+  it('names no knight skill for the base knight', () => {
+    const text = getFailureAdvice(gooResult(), gooBoss, knight(false));
+    expect(text).not.toContain(heroDefFor('shield-knight', true).skills[0].name);
+    for (const skill of heroDefFor('shield-knight', false).skills) expect(text).not.toContain(skill.name);
   });
 });

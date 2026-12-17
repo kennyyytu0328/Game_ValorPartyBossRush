@@ -1,6 +1,6 @@
 // Pure Co-op protocol helpers: room codes, state serialization/hydration, ownership rules, and quick pings.
 import { BOSS_BY_ID } from '../data/bosses.js';
-import { HERO_BY_ID } from '../data/heroes.js';
+import { heroDefFor } from '../data/heroes.js';
 import { DIFFICULTY_NORMAL } from '../data/hard.js';
 import { normalizeDifficulty, resolveBossDef } from '../game/difficulty.js';
 
@@ -8,8 +8,10 @@ export const ROOM_PREFIX = 'vpbr-';
 export const CODE_LENGTH = 5;
 // v2 adds the room difficulty; a guest below MIN_HARD_PROTOCOL cannot play Hard.
 // v3 adds Valor Strike commands.
-export const PROTOCOL_VERSION = 3;
+// v4 adds skill variants: heroes carry `skillVariant` and the room lists `variantHeroIds`.
+export const PROTOCOL_VERSION = 4;
 export const MIN_HARD_PROTOCOL = 3;
+export const MIN_VARIANT_PROTOCOL = 4;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export const PLAYER_COLORS = [
@@ -107,7 +109,7 @@ export function hydrateState(snap) {
   return {
     time: snap.time,
     seed: snap.seed,
-    heroes: snap.heroes.map((h) => ({ ...h, def: HERO_BY_ID[h.id] })),
+    heroes: snap.heroes.map((h) => ({ ...h, def: heroDefFor(h.id, h.skillVariant === true) })),
     enemies: snap.enemies.map((e) => {
       if (e.kind === 'boss') return { ...e, def: bossDef };
       const { minionKey, ...rest } = e;

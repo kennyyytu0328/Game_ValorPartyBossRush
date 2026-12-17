@@ -105,6 +105,11 @@ function createCoachControl(setSlow) {
 }
 
 
+// The defs the battle actually ran with (a chosen variant included), so advice names skills the player had.
+function usedDefs(partyIds, state) {
+  return partyIds.map((id) => state.heroes.find((h) => h.id === id)?.def ?? HERO_BY_ID[id]);
+}
+
 function finishBattle(app, boss, state, coopMode = null) {
   const difficulty = defDifficulty(boss);
   const result = summarize(state);
@@ -119,7 +124,7 @@ function finishBattle(app, boss, state, coopMode = null) {
     app.coop.hostSendBattleEnd({ snap: serializeState(state), result, stars, bossId: boss.id, difficulty });
   }
   const advice = result.outcome === 'win' ? null
-    : getFailureAdvice(result, boss, result.partyIds.map((id) => HERO_BY_ID[id]), {
+    : getFailureAdvice(result, boss, usedDefs(result.partyIds, state), {
       formationsUnlocked: formationsUnlocked(app.state.save), formationId: state.formationId,
     });
   app.navigate('result', {

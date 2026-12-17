@@ -649,7 +649,7 @@ describe('net/coop valor commands', () => {
 describe('net/coop valor protocol gate', () => {
   it('a protocol 2 guest is refused in a hard room, protocol 3 is let in', () => {
     const hardRoom = { difficulty: 'hard', players: [{ id: 'h', v: PROTOCOL_VERSION }] };
-    expect(PROTOCOL_VERSION).toBe(3);
+    expect(PROTOCOL_VERSION).toBe(4);
     expect(joinRefusal(hardRoom, 2)).toBe('coop.error.outdated');
     expect(joinRefusal(hardRoom, 3)).toBeNull();
   });
