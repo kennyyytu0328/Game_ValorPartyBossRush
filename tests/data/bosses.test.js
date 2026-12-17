@@ -441,7 +441,7 @@ describe('第七章魔王', async () => {
     expect(b.info.required).toEqual(['mitigate', 'heal', 'aoe']);
     expect(b.info.recommendedRoles).toEqual(['tank', 'support', 'mage']);
     expect(b.rewards).toEqual({ xp: 2800, skillPoints: 2, unlockFeature: 'valorStrike' });
-    expect(b.star3).toMatchObject({ type: 'minHeroHpRatioAtLeast', threshold: 0.3 });
+    expect(b.star3).toMatchObject({ type: 'minHeroHpRatioAtLeast', threshold: 0.1 });
     expect(validateBoss(b, heroIds)).toEqual([]);
   });
   it('7-1 的三個招式:巨顎重咬、泥沼偷襲、喚來水蛭', () => {
@@ -456,7 +456,7 @@ describe('第七章魔王', async () => {
     for (const text of [...b.info.tips, ...b.abilities.map((a) => a.hint)]) expect(text).not.toMatch(/勇氣一擊|連攜/);
   });
   it('7-1 有困難列,但沒有變身', () => {
-    expect(HARD_BOSSES['bog-crocodile']).toEqual({ hpMult: 1.3, atkMult: 1.25, cooldownMult: 0.85, attackIntervalMult: 1 });
+    expect(HARD_BOSSES['bog-crocodile']).toEqual({ hpMult: 1.3, atkMult: 2.3, cooldownMult: 0.85, attackIntervalMult: 2 });
   });
   it('7-1 的模擬隊伍只用打到這裡擁有的英雄', () => {
     const owned = ownedBefore();

@@ -11,7 +11,7 @@ export default {
     "別讓後排的血掉太低。",
     "水蛭越積越多就麻煩了。",
   ],
-  "boss.bog-crocodile.star3": "沒有英雄的血量低於 30%",
+  "boss.bog-crocodile.star3": "沒有英雄的血量低於 10%",
   "boss.bog-crocodile.ability.jaw-crush.name": "巨顎重咬",
   "boss.bog-crocodile.ability.jaw-crush.hint": "巨顎咬向前排!",
   "boss.bog-crocodile.ability.mud-ambush.name": "泥沼偷襲",

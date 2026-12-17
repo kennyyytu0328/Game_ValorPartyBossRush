@@ -7,6 +7,7 @@ import { DIFFICULTY_HARD } from '../../src/data/hard.js';
 import { POLICIES } from './policies.mjs';
 import { simulateMany, DEFAULT_PARTIES } from './runner.mjs';
 import { simulateHard } from './hard.mjs';
+import { simulateCh7Skilled } from './ch7.mjs';
 import { applyKnobs, splitKnobs } from './knobs.mjs';
 
 const DEFAULT_RUNS = 40;
@@ -31,12 +32,12 @@ const coachedRun = (options) => simulateMany({
 
 const hardRun = (profile) => (options) => simulateHard({ ...options, profile });
 
-// A later task adds `ch7Skilled` here.
 export const PROFILE_RUNNERS = {
   average: averageRun,
   coached: coachedRun,
   veteran: hardRun('veteran'),
   owned: hardRun('owned'),
+  ch7Skilled: simulateCh7Skilled,
 };
 
 function runProfile(profile, options) {

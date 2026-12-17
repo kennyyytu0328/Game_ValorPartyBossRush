@@ -3,7 +3,7 @@
 export const CHAPTER_7_BOSS_DEFS = [
   {
     id: 'bog-crocodile', stage: '7-1', chapter: 7, chapterBoss: false, recommendedLevel: 31,
-    base: { hp: 64000, atk: 365, attackInterval: 2.4, mitigation: { physical: 0.35, magic: 0.05 }, damageType: 'physical' },
+    base: { hp: 76800, atk: 365, attackInterval: 2.4, mitigation: { physical: 0.35, magic: 0.05 }, damageType: 'physical' },
     info: {
       recommendedRoles: ['tank', 'support', 'mage'],
       required: ['mitigate', 'heal', 'aoe'],
@@ -29,9 +29,9 @@ export const CHAPTER_7_BOSS_DEFS = [
       },
     ],
     minions: {
-      'leech-swarm': { hp: 950, atk: 125, attackInterval: 1.8, damageType: 'physical' },
+      'leech-swarm': { hp: 950, atk: 313, attackInterval: 1.8, damageType: 'physical' },
     },
-    star3: { type: 'minHeroHpRatioAtLeast', threshold: 0.3 },
+    star3: { type: 'minHeroHpRatioAtLeast', threshold: 0.1 },
     rewards: { xp: 2800, skillPoints: 2, unlockFeature: 'valorStrike' },
   },
 ];

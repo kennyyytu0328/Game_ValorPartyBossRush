@@ -124,6 +124,6 @@ describe('splitKnobs', () => {
 
 describe('PROFILE_RUNNERS', () => {
   it('has the profiles of this slice', () => {
-    expect(Object.keys(PROFILE_RUNNERS).sort()).toEqual(['average', 'coached', 'owned', 'veteran']);
+    expect(Object.keys(PROFILE_RUNNERS).sort()).toEqual(['average', 'ch7Skilled', 'coached', 'owned', 'veteran']);
   });
 });

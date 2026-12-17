@@ -102,7 +102,7 @@ export const HARD_BOSSES = {
   // health and swing pace carry it; assault cannot win it, only iron-wall and renewal can
   'ice-lich': { hpMult: 2.3, atkMult: 2.05, cooldownMult: 1, attackIntervalMult: 0.7 },
   // heavy hits and faster calls; health stays modest so wins finish in time
-  'abyss-gargoyle': { hpMult: 1.45, atkMult: 2.4, cooldownMult: 0.7, attackIntervalMult: 0.7 },
+  'abyss-gargoyle': { hpMult: 1.45, atkMult: 2.3, cooldownMult: 0.7, attackIntervalMult: 0.7 },
   // the owned floor collapses above this attack; the 0.7 interval is floored to 1.5 s (about 0.71x)
   'abyss-assassin': { hpMult: 1.3, atkMult: 2.3, cooldownMult: 1, attackIntervalMult: 0.7 },
   // long fight with heavy hits and faster hymns
@@ -113,6 +113,6 @@ export const HARD_BOSSES = {
   'coral-crab': { hpMult: 1.6, atkMult: 2.7, cooldownMult: 0.7, attackIntervalMult: 0.7 },
   // attack carries it; seals keep their base pace so the third star stays reachable (its 1.5 s swing is already at the floor)
   'abyss-siren': { hpMult: 1, atkMult: 3.0, cooldownMult: 1, attackIntervalMult: 1 },
-  // starting numbers (the Hard defaults); not a chapter boss, so no transformation
-  'bog-crocodile': { hpMult: 1.3, atkMult: 1.25, cooldownMult: 0.85, attackIntervalMult: 1 },
+  // tuned with the balance tuner (Task 9); not a chapter boss, so no transformation
+  'bog-crocodile': { hpMult: 1.3, atkMult: 2.3, cooldownMult: 0.85, attackIntervalMult: 2 },
 };

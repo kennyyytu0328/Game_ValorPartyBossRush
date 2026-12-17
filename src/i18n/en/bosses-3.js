@@ -11,7 +11,7 @@ export default {
     'Don\'t let your back row\'s health run too low.',
     'It gets bad when the leeches pile up.',
   ],
-  'boss.bog-crocodile.star3': 'No hero drops below 30% health',
+  'boss.bog-crocodile.star3': 'No hero drops below 10% health',
   'boss.bog-crocodile.ability.jaw-crush.name': 'Jaw Crush',
   'boss.bog-crocodile.ability.jaw-crush.hint': 'The jaws snap at the front line!',
   'boss.bog-crocodile.ability.mud-ambush.name': 'Mud Ambush',
