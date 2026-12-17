@@ -45,6 +45,20 @@ function runProfile(profile, options) {
   return runner(options);
 }
 
+function assertBands(targets) {
+  for (const [metric, band] of Object.entries(targets)) {
+    const ok = Array.isArray(band) && band.length === HALF && band.every(Number.isFinite) && band[0] <= band[1];
+    if (!ok) throw new Error(`Malformed target band for ${metric}: expected [min, max] with min <= max`);
+  }
+}
+
+function assertMetrics(result, targets) {
+  for (const metric of Object.keys(targets)) {
+    if (!Number.isFinite(result[metric])) throw new Error(`Unknown target metric: ${metric}`);
+  }
+  return result;
+}
+
 function bandDistance(actual, [min, max]) {
   if (actual < min) return min - actual;
   if (actual > max) return actual - max;
@@ -91,12 +105,13 @@ export function tune({
   confirmRuns = DEFAULT_CONFIRM_RUNS, seed = DEFAULT_SEED, maxCandidates = DEFAULT_MAX_CANDIDATES,
   runSim = runProfile,
 }) {
+  assertBands(targets);
   const grid = product(knobs);
   if (grid.length > maxCandidates) throw new Error(`Grid has ${grid.length} candidates, over the limit of ${maxCandidates}`);
   const def = baseDef(bossId, difficulty);
-  const run = (values, runCount) => runSim(profile, {
+  const run = (values, runCount) => assertMetrics(runSim(profile, {
     bossId, difficulty, values, runs: runCount, seed, bossDef: applyKnobs(def, values),
-  });
+  }), targets);
   const candidates = grid.map((values) => {
     const result = run(values, runs);
     return { values, result, miss: missOf(result, targets) };

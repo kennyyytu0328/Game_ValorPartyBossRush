@@ -86,6 +86,17 @@ describe('tune', () => {
     expect(report.best.misses).toEqual([{ metric: 'winRate', actual: GOOD_RATE, band: [0.8, 0.9] }]);
   });
 
+  it('rejects a target metric the runner does not return', () => {
+    expect(() => tune({ ...base, targets: { winrate: [0.6, 0.75] }, runSim: stubSim() })).toThrow('Unknown target metric: winrate');
+  });
+
+  it('rejects a malformed band before running anything', () => {
+    const runSim = stubSim();
+    expect(() => tune({ ...base, targets: { winRate: [NaN] }, runSim })).toThrow('Malformed target band');
+    expect(() => tune({ ...base, targets: { winRate: [0.8, 0.6] }, runSim })).toThrow('Malformed target band');
+    expect(runSim).not.toHaveBeenCalled();
+  });
+
   it('throws before running anything above maxCandidates', () => {
     const runSim = stubSim();
     expect(() => tune({ ...base, knobs: { hpMult: [1, 2, 3], atkMult: [1, 2] }, maxCandidates: MAX_CANDIDATES, runSim })).toThrow();
