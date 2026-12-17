@@ -174,6 +174,11 @@ describe('守護連攜存檔欄位與重新推導', async () => {
     expect(save.heroes['forest-guardian'].unlocked).toBe(true);
     expect(save.features.skillUpgrade).toBe(true);
   });
+  it('通關 7-1 但沒有勇氣旗標:補回勇氣一擊', () => {
+    const old = cleared(fresh(), 'bog-crocodile');
+    old.features = { skillUpgrade: false };
+    expect(clean(old).save.features.valorStrike).toBe(true);
+  });
   it('通關 5-1 但陣形不見了:補回陣形', () => {
     expect(clean(cleared(fresh(), 'temple-warden')).save.unlockedFormations).toEqual(['iron-wall', 'assault']);
   });
