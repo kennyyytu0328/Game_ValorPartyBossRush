@@ -1,7 +1,11 @@
 // Balance knobs: a pure way to turn one boss definition into a tweaked copy for the tuner.
 // Copies keep property descriptors, because boss text is attached as getters by src/i18n/boss-text.js.
 
+import { HERO_BY_ID, smallSkill } from '../../src/data/heroes.js';
+import { SMALL_SKILL_COOLDOWN } from '../../src/data/vocab.js';
+
 const KNOB_SEPARATOR = ':';
+const VARIANT_KNOBS = ['vpower', 'vcd'];
 
 function copyWith(src, overrides = {}) {
   const copy = Object.defineProperties({}, Object.getOwnPropertyDescriptors(src));
@@ -71,16 +75,57 @@ function applyOne(def, name, value) {
   throw new Error(`Unknown knob: ${name}`);
 }
 
+const POWER_FIELDS = ['power', 'percentMaxHp', 'value'];
+
+function scaleVariantEffect(effect, mult) {
+  const next = { ...effect };
+  for (const field of POWER_FIELDS) if (typeof effect[field] === 'number') next[field] = effect[field] * mult;
+  return next;
+}
+
+function variantOf(heroId) {
+  const variant = HERO_BY_ID[heroId]?.variant;
+  if (!variant) throw new Error(`Hero has no variant for knob: ${heroId}`);
+  return variant;
+}
+
+function withCooldown(skill, cooldown) {
+  const { min, max } = SMALL_SKILL_COOLDOWN;
+  if (!Number.isInteger(cooldown) || cooldown < min || cooldown > max) {
+    throw new Error(`Variant cooldown must be an integer from ${min} to ${max} (got ${cooldown})`);
+  }
+  const { upgrades, ...spec } = skill;
+  return smallSkill({ ...spec, cooldown });
+}
+
+// { 'vpower:<heroId>': mult, 'vcd:<heroId>': seconds } -> { [heroId]: variant skill }. New objects; HERO_BY_ID is untouched.
+export function applyVariantKnobs(values) {
+  const skills = {};
+  for (const [name, value] of Object.entries(values)) {
+    const [kind, heroId] = name.split(KNOB_SEPARATOR);
+    const skill = skills[heroId] ?? { ...variantOf(heroId), effects: variantOf(heroId).effects.map((e) => ({ ...e })) };
+    if (kind === 'vpower') skills[heroId] = { ...skill, effects: skill.effects.map((e) => scaleVariantEffect(e, value)) };
+    else if (kind === 'vcd') skills[heroId] = withCooldown(skill, value);
+    else throw new Error(`Unknown variant knob: ${name}`);
+  }
+  return skills;
+}
+
+const isVariantKnob = (name) => VARIANT_KNOBS.includes(name.split(KNOB_SEPARATOR)[0]) && name.includes(KNOB_SEPARATOR);
+
 // Knobs that change the simulated battle, not the boss definition; the tuner passes them to the runner.
 export const SIM_KNOBS = ['valorMax'];
 
 export function splitKnobs(values) {
   const bossValues = {};
   const simOptions = {};
+  const variantValues = {};
   for (const [name, value] of Object.entries(values)) {
     if (SIM_KNOBS.includes(name)) simOptions[name] = value;
+    else if (isVariantKnob(name)) variantValues[name] = value;
     else bossValues[name] = value;
   }
+  if (Object.keys(variantValues).length > 0) simOptions.variantDefs = applyVariantKnobs(variantValues);
   return { bossValues, simOptions };
 }
 

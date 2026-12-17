@@ -10,6 +10,7 @@ import { resolveBossDef } from '../../src/game/difficulty.js';
 import { DIFFICULTY_NORMAL, DIFFICULTY_HARD } from '../../src/data/hard.js';
 import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
 import { FORMATIONS, DEFAULT_FORMATION_ID } from '../../src/data/formations.js';
+import { heroDefFor } from '../../src/data/heroes.js';
 import { createPolicy } from './policies.mjs';
 
 export const MAX_SIM_SECONDS = 600;
@@ -46,25 +47,38 @@ export function combosUnlockedBefore(bossId) {
   return BOSSES.slice(0, Math.max(0, index)).flatMap((b) => b.rewards.unlockCombos ?? []);
 }
 
-function buildSave({ level, partyIds, skillLevels, unlockedCombos, bossId, difficulty, valorStrike }) {
+function buildSave({ level, partyIds, skillLevels, unlockedCombos, bossId, difficulty, valorStrike, skillVariants }) {
   const base = createNewSave(SAVE_TIME);
   // Hard 要這隻王的一般難度已通關才會生效
   const bosses = difficulty === DIFFICULTY_HARD
     ? { ...base.bosses, [bossId]: { ...base.bosses[bossId], cleared: true } } : base.bosses;
   const heroes = { ...base.heroes };
-  for (const id of partyIds) heroes[id] = { unlocked: true, skillLevels: [...skillLevels] };
-  const features = { ...base.features, valorStrike };
+  for (const id of partyIds) heroes[id] = { unlocked: true, skillLevels: [...skillLevels], useVariant: skillVariants.includes(id) };
+  const features = { ...base.features, valorStrike, skillVariants: skillVariants.length > 0 };
   return { ...base, features, bosses, teamLevel: level, heroes, unlockedFormations: FORMATIONS.map((f) => f.id), unlockedCombos: [...unlockedCombos] };
+}
+
+// A variant hero def with this battle's own variant skill; built like heroDefFor does and never stored.
+function withVariantSkill(config, skillVariants, variantDefs) {
+  const heroes = config.heroes.map((entry) => {
+    const skill = variantDefs[entry.def.id];
+    if (!skill || !skillVariants.includes(entry.def.id)) return entry;
+    const def = Object.defineProperties({}, Object.getOwnPropertyDescriptors(heroDefFor(entry.def.id, true)));
+    def.skills = [skill, entry.def.skills[1]];
+    return { ...entry, def };
+  });
+  return { ...config, heroes };
 }
 
 export function simulateBattle({
   bossId, bossDef = null, partyIds, level, skillLevels = [1, 1], inspireStacks = 0, policy, seed, formation = {},
   unlockedCombos = combosUnlockedBefore(bossId), difficulty = DIFFICULTY_NORMAL,
-  valorStrike = false, valorMax,
+  valorStrike = false, valorMax, skillVariants = [], variantDefs = {},
 }) {
-  const save = buildSave({ level, partyIds, skillLevels, unlockedCombos, bossId, difficulty, valorStrike });
+  const save = buildSave({ level, partyIds, skillLevels, unlockedCombos, bossId, difficulty, valorStrike, skillVariants });
   const formationId = formation.start ?? DEFAULT_FORMATION_ID;
-  const config = buildBattleConfig({ save, bossId, partyIds, inspireStacks, seed, formationId, difficulty });
+  const built = buildBattleConfig({ save, bossId, partyIds, inspireStacks, seed, formationId, difficulty });
+  const config = withVariantSkill(built, skillVariants, variantDefs);
   // bossDef 只覆寫這一場的魔王資料(敏感度測試用),不碰共用的 BOSS_BY_ID
   const withValorMax = valorMax === undefined ? config : { ...config, valor: { ...config.valor, max: valorMax } };
   let state = createBattle(bossDef ? { ...withValorMax, boss: bossDef } : withValorMax);

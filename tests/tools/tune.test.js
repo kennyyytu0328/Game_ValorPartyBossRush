@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { applyKnobs, splitKnobs, SIM_KNOBS } from '../../tools/sim/knobs.mjs';
-import { tune, PROFILE_RUNNERS } from '../../tools/sim/tune.mjs';
+import { applyKnobs, splitKnobs, SIM_KNOBS, applyVariantKnobs } from '../../tools/sim/knobs.mjs';
+import { tune, PROFILE_RUNNERS, parseArgs } from '../../tools/sim/tune.mjs';
+import { VARIANT_SHOWCASES } from '../../tools/sim/ch7.mjs';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
+import { HERO_BY_ID } from '../../src/data/heroes.js';
 import { bestStatic } from '../../tools/sim/hard.mjs';
 
 const CRAB = BOSS_BY_ID['coral-crab'];
@@ -157,7 +159,7 @@ describe('splitKnobs', () => {
 
 describe('PROFILE_RUNNERS', () => {
   it('has the profiles of this slice', () => {
-    expect(Object.keys(PROFILE_RUNNERS).sort()).toEqual(['average', 'ch7Hard', 'ch7Skilled', 'coached', 'owned', 'veteran']);
+    expect(Object.keys(PROFILE_RUNNERS).sort()).toEqual(['average', 'ch7Hard', 'ch7Skilled', 'coached', 'owned', 'variantShowcase', 'veteran']);
   });
 
   it('the veteran runner measures what the balance tests measure: the best of the four formations', () => {
@@ -176,4 +178,74 @@ describe('PROFILE_RUNNERS', () => {
     const out = PROFILE_RUNNERS.veteran({ bossId, difficulty: 'hard', runs: 2, seed: 1, bossDef: weak });
     expect(out.winRate).toBe(1);
   }, SLOW_TEST_MS);
+});
+
+describe('applyVariantKnobs', () => {
+  const GUNNER = 'ember-gunner';
+
+  it('vpower scales the variant effects into a new skill and leaves HERO_BY_ID alone', () => {
+    const snapshot = JSON.parse(JSON.stringify(HERO_BY_ID[GUNNER].variant));
+    const out = applyVariantKnobs({ [`vpower:${GUNNER}`]: 1.2 });
+    expect(out[GUNNER].effects[0].power).toBeCloseTo(3.6);
+    expect(out[GUNNER]).not.toBe(HERO_BY_ID[GUNNER].variant);
+    expect(JSON.parse(JSON.stringify(HERO_BY_ID[GUNNER].variant))).toEqual(snapshot);
+  });
+
+  it('vpower also scales shield percentMaxHp and status values', () => {
+    const out = applyVariantKnobs({ 'vpower:winter-berserker': 2, 'vpower:tide-warden': 2 });
+    const slow = out['winter-berserker'].effects.find((e) => e.type === 'status');
+    expect(slow.value).toBeCloseTo(0.4);
+    const base = HERO_BY_ID['tide-warden'].variant.effects;
+    out['tide-warden'].effects.forEach((e, i) => {
+      if (base[i].percentMaxHp !== undefined) expect(e.percentMaxHp).toBeCloseTo(base[i].percentMaxHp * 2);
+    });
+  });
+
+  it('vcd sets the cooldown and rebuilds the upgrades', () => {
+    const out = applyVariantKnobs({ [`vcd:${GUNNER}`]: 8 });
+    expect(out[GUNNER].cooldown).toBe(8);
+    expect(out[GUNNER].upgrades[1]).toEqual({ powerScale: 1.3, cooldownDelta: -1 });
+    const floor = applyVariantKnobs({ [`vcd:${GUNNER}`]: 7 });
+    expect(floor[GUNNER].upgrades[1]).toEqual({ powerScale: 1.3 });
+  });
+
+  it.each([13, 6])('vcd=%i is rejected', (cd) => {
+    expect(() => applyVariantKnobs({ [`vcd:${GUNNER}`]: cd })).toThrow(/cooldown/);
+  });
+
+  it('rejects a hero without a variant', () => {
+    expect(() => applyVariantKnobs({ 'vpower:star-mage': 1.1 })).toThrow(/variant/);
+  });
+
+  it('splitKnobs routes vpower and vcd to variantDefs', () => {
+    const split = splitKnobs({ hpMult: 1, [`vpower:${GUNNER}`]: 1.2, [`vcd:${GUNNER}`]: 9 });
+    expect(split.bossValues).toEqual({ hpMult: 1 });
+    expect(split.simOptions.variantDefs[GUNNER].cooldown).toBe(9);
+    expect(split.simOptions.variantDefs[GUNNER].effects[0].power).toBeCloseTo(3.6);
+    expect(splitKnobs({ hpMult: 1 }).simOptions.variantDefs).toBeUndefined();
+  });
+});
+
+describe('tune: variantShowcase', () => {
+  it('uses the showcase boss, passes the hero and variant knobs to the runner', () => {
+    const runSim = vi.fn(() => ({ variantGain: 0.1 }));
+    const report = tune({
+      heroId: 'winter-berserker', profile: 'variantShowcase', knobs: { 'vpower:winter-berserker': [1, 1.2] },
+      targets: { variantGain: [0.05, 1] }, runSim,
+    });
+    expect(report.candidates).toHaveLength(2);
+    const options = runSim.mock.calls[0][1];
+    expect(options.heroId).toBe('winter-berserker');
+    expect(options.bossId).toBe(VARIANT_SHOWCASES['winter-berserker'].bossId);
+    expect(options.variantDefs['winter-berserker']).toBeDefined();
+  });
+
+  it('requires a hero', () => {
+    expect(() => tune({ profile: 'variantShowcase', knobs: {}, targets: { variantGain: [0, 1] }, runSim: vi.fn() })).toThrow(/--hero/);
+  });
+
+  it('parseArgs reads --hero and --confirm-runs', () => {
+    const opts = parseArgs(['--profile', 'variantShowcase', '--hero', 'ember-gunner', '--confirm-runs', '20']);
+    expect(opts).toMatchObject({ heroId: 'ember-gunner', confirmRuns: 20 });
+  });
 });

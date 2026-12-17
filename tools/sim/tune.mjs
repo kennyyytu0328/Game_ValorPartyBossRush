@@ -7,7 +7,7 @@ import { DIFFICULTY_HARD } from '../../src/data/hard.js';
 import { POLICIES } from './policies.mjs';
 import { simulateMany, DEFAULT_PARTIES } from './runner.mjs';
 import { simulateHard, bestStatic } from './hard.mjs';
-import { simulateCh7Skilled, simulateCh7Hard } from './ch7.mjs';
+import { simulateCh7Skilled, simulateCh7Hard, simulateVariantShowcase, VARIANT_SHOWCASES } from './ch7.mjs';
 import { applyKnobs, splitKnobs } from './knobs.mjs';
 
 const DEFAULT_RUNS = 40;
@@ -45,7 +45,10 @@ export const PROFILE_RUNNERS = {
   owned: hardRun('owned'),
   ch7Skilled: simulateCh7Skilled,
   ch7Hard: simulateCh7Hard,
+  variantShowcase: ({ heroId, runs, seed, bossDef, variantDefs }) => simulateVariantShowcase({ heroId, runs, seed, bossDef, variantDefs }),
 };
+
+const SHOWCASE_PROFILE = 'variantShowcase';
 
 function runProfile(profile, options) {
   const runner = PROFILE_RUNNERS[profile];
@@ -99,6 +102,15 @@ function baseDef(bossId, difficulty) {
     ? resolveBossDef(def, { difficulty, teamLevel: def.recommendedLevel }) : def;
 }
 
+// The showcase profile fights the showcase boss of --hero; every other profile needs --boss.
+function resolveBossId(profile, bossId, heroId) {
+  if (profile !== SHOWCASE_PROFILE) return bossId;
+  if (!heroId) throw new Error('Profile variantShowcase needs --hero <id>');
+  const showcase = VARIANT_SHOWCASES[heroId];
+  if (!showcase) throw new Error(`No variant showcase for ${heroId}`);
+  return showcase.bossId;
+}
+
 function missesOf(result, targets) {
   return Object.entries(targets)
     .filter(([metric, band]) => bandDistance(result[metric], band) > 0)
@@ -109,11 +121,12 @@ const isBetter = (a, b, targets) => !b || a.miss < b.miss
   || (a.miss === b.miss && centreDistance(a.result, targets) < centreDistance(b.result, targets));
 
 export function tune({
-  bossId, difficulty = 'normal', profile, knobs, targets, runs = DEFAULT_RUNS,
+  bossId: givenBossId, heroId, difficulty = 'normal', profile, knobs, targets, runs = DEFAULT_RUNS,
   confirmRuns = DEFAULT_CONFIRM_RUNS, seed = DEFAULT_SEED, maxCandidates = DEFAULT_MAX_CANDIDATES,
   runSim = runProfile,
 }) {
   assertBands(targets);
+  const bossId = resolveBossId(profile, givenBossId, heroId);
   if (HARD_PROFILES.includes(profile) && difficulty !== DIFFICULTY_HARD) {
     throw new Error(`Profile ${profile} needs --difficulty hard (got ${difficulty})`);
   }
@@ -123,7 +136,7 @@ export function tune({
   const run = (values, runCount) => {
     const { bossValues, simOptions } = splitKnobs(values);
     return assertMetrics(runSim(profile, {
-      bossId, difficulty, values, runs: runCount, seed, bossDef: applyKnobs(def, bossValues), ...simOptions,
+      bossId, heroId, difficulty, values, runs: runCount, seed, bossDef: applyKnobs(def, bossValues), ...simOptions,
     }), targets);
   };
   const candidates = grid.map((values) => {
@@ -149,13 +162,14 @@ export function parseArgs(argv) {
     else if (flag === '--difficulty') opts.difficulty = value;
     else if (flag === '--profile') opts.profile = value;
     else if (flag === '--runs') opts.runs = Number(value);
-    else if (flag === '--confirm') opts.confirmRuns = Number(value);
+    else if (flag === '--hero') opts.heroId = value;
+    else if (flag === '--confirm' || flag === '--confirm-runs') opts.confirmRuns = Number(value);
     else throw new Error(`Unknown option: ${flag}`);
   }
   return opts;
 }
 
-const fmt = (key, v) => (key.endsWith('Rate') ? `${(v * PERCENT).toFixed(0)}%` : v.toFixed(1));
+const fmt = (key, v) => (/Rate$|Gain$|VsDefault$/.test(key) ? `${(v * PERCENT).toFixed(0)}%` : v.toFixed(1));
 const describe = (r) => Object.entries(r).filter(([, v]) => typeof v === 'number').map(([k, v]) => `${k} ${fmt(k, v)}`).join('  ');
 
 export function formatReport(report) {

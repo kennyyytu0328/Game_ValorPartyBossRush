@@ -3,6 +3,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { simulateBattle, simulateMany, DEFAULT_PARTIES, expectedLevelOnArrival } from '../../tools/sim/runner.mjs';
 import { simulateHard, HARD_PARTIES, VETERAN } from '../../tools/sim/hard.mjs';
+import { simulateCh7Skilled, simulateVariantShowcase, VARIANT_SHOWCASES } from '../../tools/sim/ch7.mjs';
+import { VARIANT_HERO_IDS } from '../../src/data/heroes.js';
 import { POLICIES } from '../../tools/sim/policies.mjs';
 import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
 import { COMBOS } from '../../src/data/combos.js';
@@ -125,5 +127,65 @@ describe('simulator: valor strike', () => {
     expect(POLICIES.skilled.valorHold).toBe(10);
     expect(POLICIES.average.valorHold).toBe(0);
     expect(POLICIES.beginner.valorHold).toBe(0);
+  });
+});
+
+describe('simulator: skill variants', () => {
+  const BOG = 'bog-crocodile';
+  const COLD_HEROES = ['void-walker', 'tide-warden', 'winter-berserker', 'forest-guardian', 'moon-mystic', 'ember-gunner'];
+  const PIN = { runs: 6, seed: 7 };
+  // Pinned before variants existed: a run with no variants must not move.
+  const PINNED_NO_VARIANT = { winRate: 1, medianWinDuration: 105.6, threeStarRate: 1 };
+
+  it('no variants keeps the pinned skilled numbers', () => {
+    expect(simulateCh7Skilled({ bossId: BOG, ...PIN })).toMatchObject(PINNED_NO_VARIANT);
+    expect(simulateCh7Skilled({ bossId: BOG, ...PIN, skillVariants: [] })).toMatchObject(PINNED_NO_VARIANT);
+  });
+
+  it('a variant on changes the battle, and the shared hero data stays as it was', () => {
+    const before = structuredClone(HERO_BY_ID['winter-berserker'].skills[0]);
+    const partyIds = ['shield-knight', 'dawn-priest', 'winter-berserker', 'frost-queen', 'thunder-valkyrie'];
+    const run = (skillVariants) => simulateBattle({
+      bossId: BOG, partyIds, level: BOSS_BY_ID[BOG].recommendedLevel, skillLevels: [3, 3], policy: { ...POLICIES.skilled, useCombos: true },
+      seed: 7, skillVariants,
+    });
+    const plain = run([]);
+    const variant = run(['winter-berserker']);
+    expect(run(['winter-berserker'])).toEqual(variant);
+    expect(variant).not.toEqual(plain);
+    expect(HERO_BY_ID['winter-berserker'].skills[0]).toEqual(before);
+  });
+
+  it('variantDefs replaces the variant skill for this battle only', () => {
+    const weak = { ...HERO_BY_ID['ember-gunner'].variant, effects: [{ type: 'damage', power: 0.01, damageType: 'physical' }] };
+    const partyIds = DEFAULT_PARTIES['sticky-slime'].slice(0, 4).concat('ember-gunner');
+    const opts = { bossId: 'sticky-slime', partyIds, level: 33, skillLevels: [3, 3], policy: POLICIES.skilled, seed: 3, skillVariants: ['ember-gunner'] };
+    expect(simulateBattle({ ...opts, variantDefs: { 'ember-gunner': weak } })).not.toEqual(simulateBattle(opts));
+    expect(HERO_BY_ID['ember-gunner'].variant.effects[0].power).toBe(3);
+  });
+
+  it('VARIANT_SHOWCASES covers exactly the six cold heroes with legal parties', () => {
+    expect(Object.keys(VARIANT_SHOWCASES).sort()).toEqual([...COLD_HEROES].sort());
+    for (const id of COLD_HEROES) expect(VARIANT_HERO_IDS).toContain(id);
+    for (const [heroId, { bossId, partyIds }] of Object.entries(VARIANT_SHOWCASES)) {
+      const index = BOSSES.findIndex((b) => b.id === bossId);
+      expect(index, bossId).toBeGreaterThanOrEqual(BOSSES.findIndex((b) => b.id === 'temple-warden'));
+      const owned = new Set(Object.values(HERO_BY_ID).filter((h) => h.starter).map((h) => h.id));
+      BOSSES.slice(0, index).forEach((b) => { if (b.rewards.unlockHero) owned.add(b.rewards.unlockHero); });
+      expect(new Set(partyIds).size, heroId).toBe(5);
+      expect(partyIds, heroId).toContain(heroId);
+      for (const id of partyIds) expect(owned.has(id), `${bossId}:${id}`).toBe(true);
+    }
+  });
+
+  it('simulateVariantShowcase reports the five numbers', () => {
+    const out = simulateVariantShowcase({ heroId: 'ember-gunner', runs: 2 });
+    expect(Object.keys(out).sort()).toEqual(['baseWinRate', 'defaultWinRate', 'variantGain', 'variantVsDefault', 'variantWinRate']);
+    expect(out.variantGain).toBeCloseTo(out.variantWinRate - out.baseWinRate);
+    expect(out.variantVsDefault).toBeCloseTo(out.variantWinRate - out.defaultWinRate);
+  });
+
+  it('simulateVariantShowcase rejects a hero with no showcase', () => {
+    expect(() => simulateVariantShowcase({ heroId: 'star-mage', runs: 1 })).toThrow(/showcase/);
   });
 });
