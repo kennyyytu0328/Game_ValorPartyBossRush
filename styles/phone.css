@@ -386,3 +386,8 @@
   .difficulty-locked { max-width: 9em; font-size: var(--font-size-sm); line-height: 1.2; }
   .screen-head .difficulty-badge { margin-left: var(--space-1); }
 }
+
+/* --- minion mark: tighter tag so the hero name stays readable under it --- */
+@media (max-height: 520px) {
+  .battle.is-3d .hero-card .minion-mark { right: 2px; padding: 0 3px; border-width: 1px; pointer-events: none; }
+}

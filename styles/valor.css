@@ -64,17 +64,18 @@
   .valor-fill { transition: none; }
 }
 
-/* Minion target mark: top-left of a hero card, an amber outlined tag that stays apart from the red boss mark. */
+/* Minion target mark: a cyan outlined tag stacked under the red boss mark on the right edge of a hero card.
+   The left edge is taken by the row label, and amber belongs to the Valor gauge. */
 .minion-mark {
   position: absolute;
-  top: -12px;
-  left: 6px;
+  top: 8px;
+  right: 6px;
   z-index: 2;
   padding: 0 7px;
-  border: 2px solid #ffd166;
+  border: 2px solid #6fe3ff;
   border-radius: 2px;
   background-color: #05081a;
-  color: #ffd166;
+  color: #6fe3ff;
   font-size: var(--font-size-sm);
   font-weight: 800;
   line-height: 1.2;
@@ -82,8 +83,8 @@
 .minion-mark.is-off { display: none; }
 
 .battle.is-3d .hero-card .minion-mark {
-  top: -17px;
-  left: 4px;
+  top: 3px;
+  right: 4px;
   padding: 0 4px;
   font-size: 11px;
 }
