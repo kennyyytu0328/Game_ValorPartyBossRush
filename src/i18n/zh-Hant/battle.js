@@ -11,6 +11,7 @@ export default {
   'battle.sealed': '被封印',
   'battle.comboSealed': '搭檔被封印',
   'battle.targeted': '被盯上',
+  'battle.minionTargeted': '被追打',
   'battle.respondLabel': '快按',
   'battle.formationTag': '陣形:{name}',
   'battle.shieldBar': '護盾 {n}',

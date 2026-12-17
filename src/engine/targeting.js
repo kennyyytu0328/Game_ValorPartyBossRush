@@ -84,3 +84,9 @@ export function resolveAbilityTargets(state, target) {
     default: return [];
   }
 }
+
+// 畫面上「小怪正追打誰」:沒有活著的小怪時為 null,否則就是 getMinionTarget
+export function displayedMinionTarget(state) {
+  const hasMinion = state.enemies.some((e) => e.kind === 'minion' && e.alive);
+  return hasMinion ? getMinionTarget(state) : null;
+}

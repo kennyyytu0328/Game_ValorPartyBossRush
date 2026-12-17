@@ -4,7 +4,7 @@ import { t } from '../../i18n/index.js';
 import { availableCombos } from '../../data/combos.js';
 import { canCastCombo } from '../../engine/skills.js';
 import { isSealed } from '../../engine/statuses.js';
-import { displayedBossTarget, getFocus } from '../../engine/targeting.js';
+import { displayedBossTarget, displayedMinionTarget, getFocus } from '../../engine/targeting.js';
 import { canPlayerControlHero, comboControlForPlayer } from '../../net/protocol.js';
 import { clear, h } from '../dom.js';
 import { floatAnchor, floatFloor } from './float-anchor.js';
@@ -47,14 +47,15 @@ function makeUnitCard(unit, tag, onClick, minionId) {
   const shield = makeBar('shield-bar is-off');
   const statuses = makeStatusRow();
   const mark = unit.kind === 'hero' ? h('div', { class: 'target-mark', text: t('battle.targeted') }) : null;
+  const minionMark = unit.kind === 'hero' ? h('div', { class: 'minion-mark is-off', text: t('battle.minionTargeted') }) : null;
   const pic = unit.kind === 'hero' ? portrait('hero', unit.id)
     : unit.kind === 'minion' ? portrait('enemy', minionId, unitName(unit)) : portrait('boss', unit.def.id ?? '');
   const attrs = unit.kind === 'hero' ? { 'data-unit': unit.id, 'data-role': unit.role } : { 'data-unit': unit.id };
-  const body = [mark, pic, h('div', { class: 'unit-name', text: unitName(unit) }), hp.el, shield.el, statuses, fx];
+  const body = [mark, minionMark, pic, h('div', { class: 'unit-name', text: unitName(unit) }), hp.el, shield.el, statuses, fx];
   const el = onClick
     ? h('button', { class: `unit ${tag}`, attrs, onClick: () => onClick(unit.id) }, ...body)
     : h('div', { class: `unit ${tag}`, attrs }, ...body);
-  return { el, hp, shield, statuses, mark };
+  return { el, hp, shield, statuses, mark, minionMark };
 }
 
 const SKILL_BADGE_CLS = {
@@ -498,7 +499,7 @@ function patchCoopOwner(cache, view, hero, coopInfo) {
   return !controllable;
 }
 
-function updateHeroes(v, state, extras, bossTarget) {
+function updateHeroes(v, state, extras, bossTarget, minionTarget) {
   const respond = new Set((extras.responseSkills ?? []).map((r) => `${r.heroId}:${r.skillIndex}`));
   const prompt = extras.coachPrompt;
   const coach = prompt && prompt.kind !== 'focus' ? `${prompt.heroId}:${prompt.skillIndex}` : '';
@@ -508,6 +509,7 @@ function updateHeroes(v, state, extras, bossTarget) {
     const view = v.heroViews.get(hero.id);
     patchUnit(v.cache, view.card, hero, null);
     setClass(v.cache, `mark:${hero.id}`, view.card.mark, bossTarget === hero.id ? 'target-mark' : 'target-mark is-off');
+    setClass(v.cache, `mmark:${hero.id}`, view.card.minionMark, minionTarget === hero.id ? 'minion-mark' : 'minion-mark is-off');
     const lockedByOther = patchCoopOwner(v.cache, view, hero, extras.coopInfo);
     view.skills.buttons.forEach((btn, i) => patchSkillButton(v.cache, btn, hero, i, ctx, lockedByOther));
   }
@@ -625,7 +627,7 @@ export function createBattleView(handlers) {
     updateFormationTag(v, state);
     updateEnemies(v, state, focusId, handlers.onFocus, prompt?.kind === 'focus' ? prompt.enemyId : null, extras.scene3d);
     updateCast(v, state, extras.banner);
-    updateHeroes(v, state, extras, displayedBossTarget(state)?.id ?? null);
+    updateHeroes(v, state, extras, displayedBossTarget(state)?.id ?? null, displayedMinionTarget(state)?.id ?? null);
     updateCombos(v, state, extras);
     patchValorHud(v.cache, v.valor, state, { myId: extras.coopInfo?.myId ?? null });
     updateControls(v, extras);

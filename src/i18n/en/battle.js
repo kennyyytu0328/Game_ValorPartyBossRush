@@ -11,6 +11,7 @@ export default {
   'battle.sealed': 'Sealed',
   'battle.comboSealed': 'Partner sealed',
   'battle.targeted': 'Targeted',
+  'battle.minionTargeted': 'Chased',
   'battle.respondLabel': 'Use',
   'battle.formationTag': 'Formation: {name}',
   'battle.shieldBar': 'Shield {n}',

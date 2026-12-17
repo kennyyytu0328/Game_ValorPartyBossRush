@@ -18,6 +18,21 @@ class FakeNode {
 
   get textContent() { return this.ownText + this.children.map((c) => c.textContent).join(''); }
 
+  set classList(value) { this.ownClassList = value; }
+
+  get classList() {
+    if (this.ownClassList) return this.ownClassList;
+    const node = this;
+    const names = () => node.className.split(' ').filter(Boolean);
+    return {
+      toggle(name, force) {
+        const on = force ?? !names().includes(name);
+        node.className = [...names().filter((n) => n !== name), ...(on ? [name] : [])].join(' ');
+        return on;
+      },
+    };
+  }
+
   get firstChild() { return this.children[0] ?? null; }
 
   removeChild(child) { this.children = this.children.filter((c) => c !== child); }
