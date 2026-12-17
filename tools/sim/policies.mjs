@@ -187,16 +187,23 @@ function createDamageCaster({ delayFor, useCombos }) {
   };
 }
 
-// Valor Strike (spec §6.5, simplified): fire at once when the boss has a shield (the strike lands on it first, so it is never
-// wasted) or when it would kill; otherwise wait `valorHold` seconds after the gauge filled. The real player's "save it for
-// the right moment" judgement is reduced to that fixed hold. The sim never needs a co-op confirm.
+// Valor Strike (spec §6.5, simplified): a skilled player (valorHold > 0) does not trigger a transformation early, so the strike
+// is held while the boss still has a later phase to enter. Once the boss is in its last phase (or has no phases) it fires at once
+// when the boss has a shield (the strike lands on it first, so it is never wasted) or when it would kill; otherwise it fires
+// `valorHold` seconds after that moment (gauge full AND last phase). valorHold 0 (average, beginner) fires as soon as the gauge
+// is full. The sim never needs a co-op confirm.
+const inLastPhase = (state) => !state.boss.def.phases || state.boss.phase >= state.boss.def.phases.length;
+
 function createValorCaster({ valorHold = 0 }) {
+  let readySince = null;
   return (state) => {
     if (!canStrike(state)) return [];
+    if (valorHold > 0 && !inLastPhase(state)) return [];
+    if (readySince === null) readySince = state.time;
     const boss = findUnit(state, BOSS_ID);
     const shieldHp = state.boss.shield?.hp ?? 0;
     const kills = boss.hp + shieldHp <= Math.round(boss.maxHp * VALOR_DAMAGE_RATIO);
-    const held = state.time - state.valor.fullAt + TIME_SLACK >= valorHold;
+    const held = state.time - readySince + TIME_SLACK >= valorHold;
     return shieldHp > 0 || kills || held ? [{ type: 'valorStrike' }] : [];
   };
 }
