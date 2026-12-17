@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { simulateCh7Skilled, simulateVariantShowcase, VARIANT_SHOWCASES, CH7_SKILLED_PARTIES } from '../../tools/sim/ch7.mjs';
-import { DEFAULT_PARTIES } from '../../tools/sim/runner.mjs';
+import { simulateCh7Skilled, simulateVariantShowcase, simulateVariantTradeoff, VARIANT_SHOWCASES, CH7_SKILLED_PARTIES } from '../../tools/sim/ch7.mjs';
 import { HEROES, HERO_BY_ID, VARIANT_HERO_IDS } from '../../src/data/heroes.js';
 import { BOSSES } from '../../src/data/bosses.js';
 import { ROLE_ROW } from '../../src/data/vocab.js';
@@ -9,7 +8,8 @@ vi.setConfig({ testTimeout: 600000 });
 
 // Spec §7.4 and §2: the cold variant heroes earn a place, no variant is a plain upgrade, and the starters' cleanse variants answer the goo.
 const SHOWCASE_RUNS = 60;
-const ANTI_GOAL_RUNS = 40;
+const ANTI_GOAL_RUNS = 100;
+const MIN_TRADE = 0.05;
 const SEED = 1;
 const MIN_VS_DEFAULT = -0.05;
 const MIN_GAIN = 0.05;
@@ -50,6 +50,13 @@ function withoutNativeCleansers(partyIds, starterId) {
 // cleansing is not decisive for it. The gain is pinned at 0; a retune that makes the cleanse matter must delete the exemption.
 const CLEANSE_GAIN_KNOWN_MISSES = new Set(STARTER_CLEANSE_VARIANTS);
 
+// KNOWN MISSES (spec §3: written down with the real number, left for the play-test; delete an entry on retune). Worst on-minus-off
+// win rate over the eight bosses (average policy, 100 runs, seed 1). The mystic's heal is never worse than its small shield:
+// stepping vpower down to 0.9, 0.8 and 0.7 left the worst at 0.00 (the showcase still passed). The warden's ally shield
+// is worse only by 0.04 on 7-1 (0.74 against 0.77).
+const TRADE_KNOWN_MISSES = { 'moon-mystic': 0, 'tide-warden': -0.04 };
+const EPSILON = 1e-9;
+
 describe('skill variant balance', () => {
   const coldHeroes = Object.keys(VARIANT_SHOWCASES);
   it.each(coldHeroes)('%s earns a place in its showcase', (heroId) => {
@@ -59,13 +66,20 @@ describe('skill variant balance', () => {
   });
 
   const bossIds = BOSSES.slice(BOSSES.findIndex((b) => b.id === FIRST_VARIANT_BOSS), BOSSES.findIndex((b) => b.id === LAST_VARIANT_BOSS) + 1).map((b) => b.id);
+  // Anti-goal (spec §2): the variant must cost something on at least one boss, by 0.05 or more of the win rate. Measured with the
+  // average player, not the skilled profile: the skilled profile saturates (it wins nearly every run with either skill), so a
+  // variant could never look worse under it. See simulateVariantTradeoff for the setup.
   it.each(VARIANT_HERO_IDS)('%s is not a plain upgrade on every boss', (heroId) => {
-    const rows = bossIds.map((bossId) => {
-      const partyIds = swapIn(DEFAULT_PARTIES[bossId], heroId);
-      const run = (skillVariants) => simulateCh7Skilled({ bossId, runs: ANTI_GOAL_RUNS, seed: SEED, partyIds, skillVariants }).winRate;
-      return { bossId, on: run([heroId]), off: run([]) };
-    });
-    expect(rows.some((r) => r.on <= r.off), JSON.stringify(rows)).toBe(true);
+    const rows = bossIds.map((bossId) => simulateVariantTradeoff({ heroId, bossId, runs: ANTI_GOAL_RUNS, seed: SEED }));
+    const worst = Math.min(...rows.map((r) => r.on - r.off));
+    const detail = JSON.stringify(rows);
+    if (!(heroId in TRADE_KNOWN_MISSES)) {
+      expect(worst, detail).toBeLessThanOrEqual(-MIN_TRADE + EPSILON);
+      return;
+    }
+    // Two-sided pin: the miss must stay a miss at its recorded number; a retune that fixes it fails here, so delete the exemption.
+    expect(worst, detail).toBeGreaterThan(-MIN_TRADE + EPSILON);
+    expect(worst, detail).toBeCloseTo(TRADE_KNOWN_MISSES[heroId], 2);
   });
 
   it.each(STARTER_CLEANSE_VARIANTS)('the %s cleanse variant answers the goo', (starterId) => {

@@ -1,6 +1,7 @@
 // Chapter 7 "realistic skilled" Normal profile (spec §5.1): the skilled policy with combos, skills at 3,
 // the combos unlocked before the boss, level = recommendedLevel, and the best of the candidate parties.
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
+import { HERO_BY_ID } from '../../src/data/heroes.js';
 import { POLICIES } from './policies.mjs';
 import { simulateMany, combosUnlockedBefore, DEFAULT_PARTIES } from './runner.mjs';
 import { simulateHard, bestStatic, OWNED_PARTIES, combosOwnedAt } from './hard.mjs';
@@ -43,22 +44,33 @@ export function simulateCh7Skilled({
   return results.reduce((best, r) => (isBetter(r, best) ? r : best), null);
 }
 
-// One showcase per cold variant hero (spec §7.4): a boss whose need the variant fills, and a party that holds the hero and
-// has no other quick-skill answer to that need. Every hero is owned at that boss (checked by the smoke test).
+// One showcase per cold variant hero (spec §7.4): a boss and a party where the variant wins and the original loses. Every hero is
+// owned at that boss (checked by the smoke test). Each party was found by a random party search (10 runs, then 60) under the
+// all-or-nothing skilled profile; it proves the variant can answer a need, not that players would field the party. The comments
+// say what each party really holds, including what it lacks.
 export const VARIANT_SHOWCASES = {
-  // 5-1's hymn is interruptible; the skilled profile is all-or-nothing, so each party below was found by a random party search
-  // (10 runs, then 60) as one that wins with the variant and loses without it. No other interrupt sits in this party.
+  // 5-1 (mitigate, interrupt): the hymn is interruptible. The only interrupt in this party is the void-snap variant (the walker's
+  // original quick skill is damage with no interrupt). Paladin and bard cover mitigation and healing; no second interrupter.
   'void-walker': { bossId: 'temple-warden', partyIds: ['glacier-paladin', 'void-walker', 'starlight-bard', 'flame-swordsman', 'curse-breaker'] },
-  // 7-1's ambush: no knight, paladin or bard here, so the warden's ward is the only mitigation
+  // 7-1 (mitigate, heal, aoe), the ambush boss: the warden is the party's only tank and its only quick mitigation (no knight, paladin
+  // or bard); there is no healer at all. The variant moves the shield from the warden himself to the lowest-HP ally. The mage's
+  // sweep is her ultimate; the valkyrie interrupts.
   'tide-warden': { bossId: 'bog-crocodile', partyIds: ['tide-warden', 'frost-queen', 'storm-duelist', 'gale-ranger', 'thunder-valkyrie'] },
-  // 7-1's leeches need a sweep; the berserker's cleave is the only aoe quick skill (the mage's sweep is her ultimate), found by the same search
+  // 5-2 (storm-hawk-knight; mitigate, heal, aoe): the berserker trades his interrupt for an aoe cleave that slows. The party keeps a
+  // second interrupter (the valkyrie), and the gunner and mage already sweep (the gunner's quick skill is aoe), so the cleave is
+  // an extra sweep, not the only one. No tank and no dedicated healer: the bard's shield-and-heal is all the sustain.
   'winter-berserker': { bossId: 'storm-hawk-knight', partyIds: ['winter-berserker', 'thunder-valkyrie', 'ember-gunner', 'starlight-bard', 'star-mage'] },
-  // 6-3's wave needs a party guard; no knight, paladin or bard-guard here, so the grove's shelter is the only quick party guard
+  // 6-3 (interrupt, mitigate): the guardian's original quick skill guards only himself; the variant gives the whole party mitigation.
+  // The bard's team shield is the only other party-wide quick answer; there is no knight or paladin, and two interrupters
+  // (the blade and the valkyrie).
   'forest-guardian': { bossId: 'abyss-leviathan', partyIds: ['forest-guardian', 'curse-breaker', 'starlight-bard', 'shadow-blade', 'thunder-valkyrie'] },
-  // 7-1 needs healing besides the priest and the bard; the knight guards, the mystic's tide is the only heal
+  // 7-1 (mitigate, heal, aoe): the mystic's original quick skill is a small team shield; the variant is the only heal in the
+  // party (no priest or bard); the knight guards. Three mages in all; the valkyrie interrupts.
   'moon-mystic': { bossId: 'bog-crocodile', partyIds: ['moon-mystic', 'shield-knight', 'thunder-valkyrie', 'star-mage', 'frost-queen'] },
-  // 7-2 re-picked: the old party (with shadow-blade) won 100% without the piercer, because the blade's ultimate also answers the shell.
-  // Here the priest cleanses, the paladin guards, and the gunner's piercer is the only burst the party has.
+  // 7-2 (interrupt, cleanse, burst), re-picked: the old party (with shadow-blade) won 100% without the piercer, because the blade's
+  // ultimate also answers the shell. Here the priest cleanses (and heals), the paladin guards, the ranger cleanses too and nothing
+  // else but the gunner's piercer is a burst quick skill. The original aoe quick skill is lost, and no hero here has an
+  // interrupt skill (the frost-queen only freezes).
   'ember-gunner': { bossId: 'sticky-slime', partyIds: ['ember-gunner', 'gale-ranger', 'dawn-priest', 'glacier-paladin', 'frost-queen'] },
 };
 
@@ -100,4 +112,25 @@ export function simulateCh7Hard({ bossId, runs, seed = DEFAULT_SEED, bossDef, va
     winRate: veteran.winRate, maxThreeStarRate: veteran.maxThreeStarRate, medianWinDuration: veteran.medianWinDuration,
     valorEarlyRate: balanced.valorEarlyRate, ownedWinRate: owned.winRate, averageFillRate: Math.max(...fills),
   };
+}
+
+// Anti-goal check (spec §2): is the variant a real trade? Measured with the average policy, because the skilled profile saturates
+// (it wins nearly every boss with either skill, so a variant could never look worse). Skills 3/3, the recommended level, the
+// combos unlocked before the boss, the default party with the hero taking the first damage dealer's place.
+const TRADEOFF_ROLES = ['fighter', 'assassin', 'mage', 'marksman'];
+
+export function variantTradeoffParty(bossId, heroId) {
+  const party = DEFAULT_PARTIES[bossId];
+  if (party.includes(heroId)) return party;
+  const at = party.findIndex((id) => TRADEOFF_ROLES.includes(HERO_BY_ID[id].role));
+  return party.map((id, i) => (i === at ? heroId : id));
+}
+
+export function simulateVariantTradeoff({ heroId, bossId, runs, seed = DEFAULT_SEED, variantDefs }) {
+  const partyIds = variantTradeoffParty(bossId, heroId);
+  const run = (skillVariants) => simulateMany({
+    runs, seed, bossId, partyIds, level: BOSS_BY_ID[bossId].recommendedLevel, policy: POLICIES.average,
+    skillLevels: [AVERAGE_SKILL_LEVEL, AVERAGE_SKILL_LEVEL], unlockedCombos: combosUnlockedBefore(bossId), skillVariants, variantDefs,
+  }).winRate;
+  return { bossId, on: run([heroId]), off: run([]) };
 }
