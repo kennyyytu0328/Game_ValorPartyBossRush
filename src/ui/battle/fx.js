@@ -3,7 +3,9 @@ import { t } from '../../i18n/index.js';
 import { BOSS_ID } from '../../engine/constants.js';
 import { h } from '../dom.js';
 
-const FLOAT_MS = 900;
+export const FLOAT_MS = 900;
+// Matches the 1.1 s animation of .float-valor in styles/valor.css
+export const VALOR_FLOAT_MS = 1100;
 const FLASH_MS = 260;
 const MAX_FLOATS_PER_UNIT = 6;
 const STEP_PX = 24;
@@ -29,9 +31,9 @@ function spawn(layer, className, text, ms) {
   return node;
 }
 
-function floatText(layer, count, className, text) {
+function floatText(layer, count, className, text, ms = FLOAT_MS) {
   if (count >= MAX_FLOATS_PER_UNIT) return;
-  const node = spawn(layer, `float ${className}`, text, FLOAT_MS);
+  const node = spawn(layer, `float ${className}`, text, ms);
   node.style.left = `calc(${PCT_CENTER}% + ${offsetFor(count)}px + var(--fx-dx, 0px))`;
 }
 
@@ -47,6 +49,11 @@ function onDamage(layer, event, count) {
     return;
   }
   if (!(event.amount > 0)) return;
+  // A Valor Strike already floats its own number; its damage event only flashes
+  if (event.cause === 'valor') {
+    flash(layer, 'flash-hit');
+    return;
+  }
   const tone = layer.parentElement.classList.contains('hero-card') ? 'float-hurt' : 'float-dmg';
   floatText(layer, count, event.crit ? `${tone} float-crit` : tone, `${event.amount}${event.crit ? '!' : ''}`);
   flash(layer, 'flash-hit');
@@ -61,7 +68,7 @@ function dispatch(layer, event, count) {
       flash(layer, 'flash-shield');
       break;
     case 'unitDown': floatText(layer, count, 'float-info', t('battle.down')); break;
-    case 'valorStrike': floatText(layer, count, 'float-valor', `${event.amount}!`); break;
+    case 'valorStrike': floatText(layer, count, 'float-valor', `${event.amount}!`, VALOR_FLOAT_MS); break;
     case 'skillUsed': flash(layer, 'flash-cast'); break;
     case 'bossShieldBroken': floatText(layer, count, 'float-info', t('battle.fx.shieldBroken')); break;
     case 'enrage': floatText(layer, count, 'float-info', t('battle.fx.enrage')); break;
