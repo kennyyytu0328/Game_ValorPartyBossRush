@@ -68,8 +68,8 @@ export const VARIANT_SHOWCASES = {
   // party (no priest or bard); the knight guards. Three mages in all; the valkyrie interrupts.
   'moon-mystic': { bossId: 'bog-crocodile', partyIds: ['moon-mystic', 'shield-knight', 'thunder-valkyrie', 'star-mage', 'frost-queen'] },
   // 7-2 (interrupt, cleanse, burst), re-picked: the old party (with shadow-blade) won 100% without the piercer, because the blade's
-  // ultimate also answers the shell. Here the priest is the only hero whose quick skill cleanses (and heals); the paladin guards and
-  // her ultimate also cleanses; the ranger plays her original Triple Shot (only the gunner's variant is on), which does not cleanse.
+  // ultimate also answers the shell. Here no quick skill cleanses (the priest heals); the priest's and the paladin's ultimates do, and the paladin guards;
+  // the ranger plays her original Triple Shot (only the gunner's variant is on), which does not cleanse.
   // Nothing else but the gunner's piercer is a burst quick skill. The original aoe quick skill is lost, and no hero here has an
   // interrupt skill (the frost-queen only freezes).
   'ember-gunner': { bossId: 'sticky-slime', partyIds: ['ember-gunner', 'gale-ranger', 'dawn-priest', 'glacier-paladin', 'frost-queen'] },
