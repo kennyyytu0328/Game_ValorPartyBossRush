@@ -1,10 +1,10 @@
 // Co-op Multiplayer Lobby screen: Host/Join via WebRTC (PeerJS), pick boss & party, claim heroes.
 import { BOSSES, BOSS_BY_ID } from '../../data/bosses.js';
 import { availableCombos, combosForHero } from '../../data/combos.js';
-import { HEROES, HERO_BY_ID } from '../../data/heroes.js';
+import { HEROES, HERO_BY_ID, heroDefFor } from '../../data/heroes.js';
 import { RESPONSE_LABEL, ROLE_LABEL, ROLE_ROW } from '../../data/vocab.js';
 import { DEFAULT_FORMATION_ID } from '../../data/formations.js';
-import { PARTY_SIZE, resolveFormationId, usableLastParty } from '../../game/party.js';
+import { PARTY_SIZE, chooseVariant, resolveFormationId, usableLastParty } from '../../game/party.js';
 import { formationsUnlocked, isBossUnlocked } from '../../game/progression.js';
 import { createNewSave } from '../../save/schema.js';
 import { normalizeRoomCode } from '../../net/protocol.js';
@@ -12,9 +12,11 @@ import { CATALOGS, t } from '../../i18n/index.js';
 import { clear, h } from '../dom.js';
 import { formationPicker, formationReadout } from '../formation-view.js';
 import { portrait } from '../portrait.js';
+import { variantPicker } from '../variant-picker.js';
 import { activeComboModel } from '../view-models.js';
 import { hardBadge, hostDifficultyToggle, roomIsHard } from './coop-hard.js';
 
+const VARIANT_REFUSAL_KEY = { outdatedGuest: 'coop.variant.guestOutdated' };
 const NAME_STORAGE_KEY = 'vpbr_coop_name';
 const rowLabel = (row) => (row ? t(`coop.row.${row}`) : '');
 
@@ -29,9 +31,12 @@ function weaknessText(boss) {
   return t('coop.weak.mixed');
 }
 
-function missingRequiredForParty(boss, partyIds) {
+const roomUsesVariant = (room, heroId) => (room?.variantHeroIds ?? []).includes(heroId);
+
+// The room list is the battle's truth, so both host and guests read the chosen skills from it.
+function missingRequiredForParty(boss, room) {
   const have = new Set(
-    partyIds.flatMap((id) => (HERO_BY_ID[id]?.skills ?? []).flatMap((s) => s.responds ?? [])),
+    room.partyIds.flatMap((id) => (heroDefFor(id, roomUsesVariant(room, id))?.skills ?? []).flatMap((s) => s.responds ?? [])),
   );
   return (boss.info?.required ?? []).filter((r) => !have.has(r));
 }
@@ -49,7 +54,7 @@ function renderBossBrief(boss, room) {
   if (!info) return null;
   const roles = info.recommendedRoles.map((r) => ROLE_LABEL[r]).join(t('list.sep'));
   const required = info.required.map((r) => RESPONSE_LABEL[r]).join(t('list.sep'));
-  const missing = missingRequiredForParty(boss, room.partyIds).map((r) => RESPONSE_LABEL[r]);
+  const missing = missingRequiredForParty(boss, room).map((r) => RESPONSE_LABEL[r]);
   const lowLv = !roomIsHard(room) && (room.hostTeamLevel ?? 1) < boss.recommendedLevel;
   return h('div', { class: 'coop-boss-brief' },
     h('div', { class: 'coop-boss-brief-head' },
@@ -89,12 +94,14 @@ function renderComboSummary(room) {
       : null);
 }
 
-function renderHeroTip(heroId) {
+function renderHeroTip(heroId, room, picker) {
   const hero = HERO_BY_ID[heroId];
   if (!hero) return null;
+  const chosen = heroDefFor(heroId, roomUsesVariant(room, heroId));
   const tags = [...new Set(hero.skills.flatMap((s) => s.responds))].map((r) => RESPONSE_LABEL[r]).filter(Boolean);
   const tagText = tags.length > 0 ? t('party.tip.skilled', { tags: tags.join(t('list.sep')) }) : '';
-  const [small, ult] = hero.skills;
+  const [small] = chosen.skills;
+  const ult = hero.skills[1];
   const comboLines = combosForHero(hero.id).map((c) => {
     const partnerId = c.heroes.find((id) => id !== hero.id);
     const partnerName = HERO_BY_ID[partnerId]?.name ?? partnerId;
@@ -103,6 +110,7 @@ function renderHeroTip(heroId) {
   return h('div', { class: 'party-role-tip coop-hero-tip' },
     h('strong', { text: t('party.tip.hero', { name: hero.name, role: ROLE_LABEL[hero.role], tags: tagText }) }),
     h('p', { text: t('party.tip.small', { name: small.name, desc: small.desc }) }),
+    picker,
     h('p', { text: t('party.tip.ult', { name: ult.name, desc: ult.desc }) }),
     ...comboLines);
 }
@@ -295,6 +303,25 @@ export function render(app, params = {}) {
       renderBossBrief(currentBoss, room));
   }
 
+  // Host: pick from the save and push the list; guests only read the room's choice.
+  function heroVariantPicker(st, hostSave, heroId) {
+    const { room, isHost } = st;
+    if (!isHost) return variantPicker({ heroId, save: null, readOnlyChosen: roomUsesVariant(room, heroId), onChoose() {} });
+    return variantPicker({
+      heroId,
+      save: hostSave,
+      onChoose: (useVariant) => {
+        app.updateSave((s) => {
+          const outcome = chooseVariant(s, heroId, useVariant);
+          return outcome.ok ? outcome.save : s;
+        });
+        const outcome = coop.hostSetVariants(app.state.save);
+        if (!outcome.ok) app.toast(t(VARIANT_REFUSAL_KEY[outcome.reason] ?? VARIANT_REFUSAL_KEY.outdatedGuest));
+        draw();
+      },
+    });
+  }
+
   function renderPartyEditor(st, hostSave) {
     const { room } = st;
     const selected = new Set(room.partyIds);
@@ -341,7 +368,7 @@ export function render(app, params = {}) {
     return h('div', { class: 'coop-roster-panel' },
       h('p', { class: 'dim', text: t('coop.rosterHint', { n: selected.size, max: PARTY_SIZE }) }),
       h('div', { class: 'coop-roster-grid' }, ...cards),
-      renderHeroTip(inspectedHeroId));
+      renderHeroTip(inspectedHeroId, room, heroVariantPicker(st, hostSave, inspectedHeroId)));
   }
 
   // 房主用自己的存檔選陣形;房客只看房主的選擇(唯讀)
@@ -411,7 +438,7 @@ export function render(app, params = {}) {
         headActions),
       h('div', { class: 'coop-slots-grid' }, ...cards),
       renderComboSummary(room),
-      !editingParty ? renderHeroTip(inspectedHeroId) : null,
+      !editingParty ? renderHeroTip(inspectedHeroId, room, heroVariantPicker(st, hostSave, inspectedHeroId)) : null,
       isHost && editingParty ? renderPartyEditor(st, hostSave) : null);
   }
 

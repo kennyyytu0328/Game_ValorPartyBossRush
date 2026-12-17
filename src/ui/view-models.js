@@ -8,7 +8,7 @@ import { RESPONSE_LABEL, ROLE_LABEL } from '../data/vocab.js';
 import { DIFFICULTY_HARD } from '../data/hard.js';
 import { normalizeDifficulty } from '../game/difficulty.js';
 import { SKILL_MAX_LEVEL, SKILL_UPGRADE_COST } from '../data/progression.js';
-import { PARTY_SIZE, partyCoverage, roleDistribution, validateParty } from '../game/party.js';
+import { PARTY_SIZE, partyCoverage, roleDistribution, usesVariant, validateParty } from '../game/party.js';
 import { assistsOffered, inspireStacksFor, isBossUnlocked, isHardUnlocked, levelCap } from '../game/progression.js';
 import { resolveSkill } from '../engine/skills.js';
 import { acceptedOutcomes, star3Uses } from '../game/stars.js';
@@ -61,12 +61,13 @@ export function partyScreenModel(save, bossDef, selectedIds) {
     roleLabel: ROLE_LABEL[hero.role],
     unlocked: Boolean(save.heroes[hero.id]?.unlocked),
     selected: selected.has(hero.id),
+    variant: usesVariant(save, hero.id),
   }));
   const missing = PARTY_SIZE - selectedIds.length;
   return {
     roster,
     distribution: roleDistribution(selectedIds),
-    missingRequired: partyCoverage(selectedIds, bossDef).missingRequired,
+    missingRequired: partyCoverage(selectedIds, bossDef, save).missingRequired,
     canStart: validateParty(save, selectedIds).ok,
     startBlockedText: missing > 0 ? t('vm.startBlocked', { n: missing }) : '',
   };

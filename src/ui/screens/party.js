@@ -4,12 +4,13 @@ import { HERO_BY_ID } from '../../data/heroes.js';
 import { ROLES, ROLE_LABEL, ROLE_SHORT, RESPONSE_LABEL } from '../../data/vocab.js';
 import { INSPIRE_PER_STACK } from '../../data/progression.js';
 import {
-  PARTY_SIZE, orderParty, resolveFormationId, usableLastParty,
+  PARTY_SIZE, battleHeroDef, chooseVariant, orderParty, resolveFormationId, usableLastParty,
 } from '../../game/party.js';
 import { t } from '../../i18n/index.js';
 import { clear, h } from '../dom.js';
 import { formationPicker } from '../formation-view.js';
 import { portrait } from '../portrait.js';
+import { variantPicker } from '../variant-picker.js';
 import {
   activeComboModel, assistOptions, bossNameUnlocking, partyScreenModel, rosterComboTagModel,
 } from '../view-models.js';
@@ -33,6 +34,7 @@ function rosterCard(row, selected, onToggle, unlockedIds) {
     h('span', { class: `role-tag role-${row.role}`, text: row.roleLabel }),
     h('span', { class: 'role-short', text: ROLE_SHORT[row.role] }),
     row.unlocked ? rosterComboTag(row.heroId, selected, unlockedIds) : null,
+    row.variant ? h('span', { class: 'roster-variant-tag', text: t('party.variant.tag') }) : null,
   ];
   if (!row.unlocked) {
     const boss = bossNameUnlocking('unlockHero', row.heroId);
@@ -97,7 +99,8 @@ function activeCombosBox(selected, unlockedIds) {
     ...items);
 }
 
-function roleTipBox(lastHeroId, unlockedIds) {
+function roleTipBox(lastHeroId, save, onChoose) {
+  const unlockedIds = unlockedOf(save);
   const hero = HERO_BY_ID[lastHeroId];
   if (!hero) {
     return h('div', { class: 'party-role-tip' },
@@ -106,7 +109,8 @@ function roleTipBox(lastHeroId, unlockedIds) {
   }
   const tags = heroTags(hero);
   const tagText = tags.length > 0 ? t('party.tip.skilled', { tags: tags.join(t('list.sep')) }) : '';
-  const [small, ult] = hero.skills;
+  const [small] = battleHeroDef(save, hero.id).skills;
+  const ult = hero.skills[1];
   const comboLines = combosForHero(hero.id).map((c) => {
     const partnerId = c.heroes.find((id) => id !== hero.id);
     const partnerName = HERO_BY_ID[partnerId]?.name ?? partnerId;
@@ -116,11 +120,12 @@ function roleTipBox(lastHeroId, unlockedIds) {
   return h('div', { class: 'party-role-tip' },
     h('strong', { text: t('party.tip.hero', { name: hero.name, role: ROLE_LABEL[hero.role], tags: tagText }) }),
     h('p', { text: t('party.tip.small', { name: small.name, desc: small.desc }) }),
+    variantPicker({ heroId: hero.id, save, onChoose }),
     h('p', { text: t('party.tip.ult', { name: ult.name, desc: ult.desc }) }),
     ...comboLines);
 }
 
-function sidePanel(boss, model, state, assist, draw, start) {
+function sidePanel(boss, model, state, assist, draw, start, onChooseVariant) {
   const missing = model.missingRequired.map((r) => RESPONSE_LABEL[r]);
   return h('div', { class: 'party-side' },
     h('h2', { text: t('party.squad', { n: state.selected.length, max: PARTY_SIZE }) }),
@@ -133,7 +138,7 @@ function sidePanel(boss, model, state, assist, draw, start) {
       selectedId: state.formationId,
       onSelect: (id) => { state.formationId = id; draw(); },
     }),
-    roleTipBox(state.lastClicked, unlockedOf(state.save)),
+    roleTipBox(state.lastClicked, state.save, onChooseVariant),
     state.hint ? h('p', { class: 'warn', text: state.hint }) : null,
     missing.length > 0 ? h('p', { class: 'warn', text: t('party.missing', { list: missing.join(t('list.sep')) }) }) : null,
     assistPanel(assist, state, draw),
@@ -175,6 +180,16 @@ export function render(app, params) {
     draw();
   };
 
+  const onChooseVariant = (useVariant) => {
+    const id = state.lastClicked;
+    app.updateSave((s) => {
+      const outcome = chooseVariant(s, id, useVariant);
+      return outcome.ok ? outcome.save : s;
+    });
+    state = { ...state, save: app.state.save };
+    draw();
+  };
+
   const start = () => app.navigate('battle', {
     bossId: boss.id,
     difficulty,
@@ -190,11 +205,11 @@ export function render(app, params) {
   if (!showcase.active) stageBox.style.display = 'none';
 
   function draw() {
-    const model = partyScreenModel(save, boss, state.selected);
+    const model = partyScreenModel(state.save, boss, state.selected);
     clear(body);
     body.append(
-      h('div', { class: 'roster-grid' }, ...model.roster.map((row) => rosterCard(row, state.selected, onToggle, unlockedOf(save)))),
-      sidePanel(boss, model, state, assist, draw, start));
+      h('div', { class: 'roster-grid' }, ...model.roster.map((row) => rosterCard(row, state.selected, onToggle, unlockedOf(state.save)))),
+      sidePanel(boss, model, state, assist, draw, start, onChooseVariant));
     showcase.setParty(state.selected);
   }
 

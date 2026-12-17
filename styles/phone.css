@@ -266,6 +266,12 @@
     padding: var(--space-1) var(--space-2);
   }
 
+  /* Variant picker: two compact buttons that fit the 300px side panel. */
+  .variant-picker { gap: var(--space-1); margin: var(--space-1) 0; }
+  .variant-option { flex: 1 1 0; min-width: 0; min-height: var(--touch-min); padding: var(--space-1) var(--space-2); }
+  .variant-option-desc { font-size: var(--font-size-md); overflow-wrap: anywhere; }
+  .roster-variant-tag { font-size: var(--font-size-sm); }
+
   /* Picker on phones: one row of names, the selected formation's description underneath. */
   .formation-picker:not(.formation-readout) .formation-option-desc,
   .formation-picker:not(.formation-readout) .formation-option-badge { display: none; }

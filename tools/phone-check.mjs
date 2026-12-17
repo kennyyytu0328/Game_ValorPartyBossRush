@@ -70,6 +70,8 @@ function screenStates() {
   for (const b of BOSSES) states.push({ screen: 'info', label: `info-hard-${b.id}`, mount: { screen: 'bossInfo', params: { bossId: b.id, difficulty: 'hard' } } });
   states.push({ screen: 'party', mount: { screen: 'party', params: { bossId: lastBoss.id } } });
   states.push({ screen: 'party', label: 'party-hard', mount: { screen: 'party', params: { bossId: lastBoss.id, difficulty: 'hard' } } });
+  // The variant picker: the first roster card is the shield knight, which has a variant, so its tip shows the two buttons.
+  states.push({ screen: 'party', label: 'party-variant', mount: { screen: 'party', params: { bossId: lastBoss.id } }, click: '.roster-card' });
   states.push({ screen: 'battle', mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party } }, settle: BATTLE_SETTLE_MS });
   // Later in the fight the combo button is up: star-mage + frost-queen are a combo pair.
   states.push({ screen: 'battle', label: 'battle-combo', mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: COMBO_PARTY } }, settle: BATTLE_LATE_MS });
@@ -99,7 +101,7 @@ async function seedSlot(page, party) {
     const save = createNewSave(Date.now());
     for (const id of Object.keys(save.heroes)) save.heroes[id].unlocked = true;
     for (const id of Object.keys(save.bosses)) save.bosses[id] = { cleared: true, stars: [true, true, false], lossStreak: 0, attempts: 1, hard: { cleared: true, stars: [true, false, false], attempts: 1 } };
-    save.features = { ...save.features, valorStrike: true };
+    save.features = { ...save.features, valorStrike: true, skillVariants: true };
     save.unlockedFormations = ['iron-wall', 'assault', 'renewal'];
     save.teamLevel = 20;
     save.lastParty = party;
