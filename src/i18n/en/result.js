@@ -4,6 +4,7 @@ export default {
   'result.defeat': 'So close!',
   'result.star2': 'No hero falls',
   'result.feature.skillUpgrade': 'Skill upgrades unlocked!',
+  'result.feature.valorStrike': 'Valor Strike unlocked! (Hard battles)',
   'result.assistHint': 'Next time, try turning on Inspire or Skill Hints',
   'result.xp': 'XP +{n}',
   'result.levelUp': 'Level up! Team Lv {level}',

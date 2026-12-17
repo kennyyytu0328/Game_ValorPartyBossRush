@@ -113,4 +113,6 @@ export const HARD_BOSSES = {
   'coral-crab': { hpMult: 1.6, atkMult: 2.7, cooldownMult: 0.7, attackIntervalMult: 0.7 },
   // attack carries it; seals keep their base pace so the third star stays reachable (its 1.5 s swing is already at the floor)
   'abyss-siren': { hpMult: 1, atkMult: 3.0, cooldownMult: 1, attackIntervalMult: 1 },
+  // starting numbers (the Hard defaults); not a chapter boss, so no transformation
+  'bog-crocodile': { hpMult: 1.3, atkMult: 1.25, cooldownMult: 0.85, attackIntervalMult: 1 },
 };

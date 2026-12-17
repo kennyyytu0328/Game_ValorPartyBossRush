@@ -6,7 +6,7 @@ import { setLang, CATALOGS } from '../../src/i18n/index.js';
 import { COMBOS } from '../../src/data/combos.js';
 import { FORMATIONS } from '../../src/data/formations.js';
 
-const CH = [1, 2, 3, 4, 5, 6];
+const CH = [1, 2, 3, 4, 5, 6, 7];
 const CJK = /[一-鿿]/;
 const bosses = BOSSES.filter((b) => CH.includes(b.chapter));
 const heroSkillNames = () => HEROES.flatMap((h) => h.skills.map((s) => s.name));
@@ -31,7 +31,7 @@ const bossKeys = (b) => {
   ];
 };
 
-describe('boss text (chapters 1-6)', () => {
+describe('boss text (chapters 1-7)', () => {
   it('has a catalog entry in both languages for every derived key', () => {
     for (const b of bosses) {
       for (const key of bossKeys(b)) {
@@ -44,7 +44,7 @@ describe('boss text (chapters 1-6)', () => {
 
   it('has English text with no CJK for every boss, ability, minion and star', () => {
     setLang('en');
-    expect(bosses).toHaveLength(18);
+    expect(bosses).toHaveLength(19);
     for (const b of bosses) {
       for (const text of texts(b)) {
         expect(text, b.id).toBeTypeOf('string');

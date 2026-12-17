@@ -55,7 +55,7 @@ describe('hero, combo, formation, role and chapter text', () => {
     expect(chapterTitle(99)).toBe('第99章');
     expect(HERO_ART['shield-knight']).toContain('aria-label="聖盾騎士"');
     expect(chapterClearMessage(1)).toBe('第一章・迷霧森林通關！第二章・熔岩地穴已解鎖！');
-    expect(chapterClearMessage(6)).toBe('第六章・深海遺跡通關！更多章節製作中，先回去挑戰三星吧！');
+    expect(chapterClearMessage(7)).toBe('第七章・毒沼通關！更多章節製作中，先回去挑戰三星吧！');
     expect(upcomingChapterBanner()).toBe('更多章節・製作中');
   });
 

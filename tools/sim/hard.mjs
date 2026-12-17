@@ -96,6 +96,10 @@ export const HARD_PARTIES = {
     ['glacier-paladin', 'aurora-oracle', 'thunder-valkyrie', 'shadow-blade', 'star-mage'],
     ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'storm-duelist', 'shadow-blade'],
   ],
+  'bog-crocodile': [
+    ['shield-knight', 'dawn-priest', 'star-mage', 'frost-queen', 'thunder-valkyrie'],
+    ['glacier-paladin', 'aurora-oracle', 'star-mage', 'frost-queen', 'thunder-valkyrie'],
+  ],
 };
 
 // Parties a player can actually own after clearing the boss on Normal: the starters plus every first-clear hero reward up to
@@ -173,6 +177,10 @@ export const OWNED_PARTIES = {
   'abyss-leviathan': [ // glacier-paladin and aurora-oracle as the line, interrupt from thunder-valkyrie
     ['aurora-oracle', 'glacier-paladin', 'shadow-blade', 'storm-duelist', 'thunder-valkyrie'],
     ['dawn-priest', 'shadow-blade', 'shield-knight', 'storm-duelist', 'thunder-valkyrie'],
+  ],
+  'bog-crocodile': [ // every hero is owned by now; aurora-oracle with glacier-paladin, or the priest with the knight; frost-queen and star-mage sweep the leeches
+    ['aurora-oracle', 'frost-queen', 'glacier-paladin', 'star-mage', 'thunder-valkyrie'],
+    ['dawn-priest', 'frost-queen', 'shield-knight', 'star-mage', 'storm-duelist'],
   ],
 };
 

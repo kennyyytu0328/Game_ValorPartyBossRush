@@ -62,6 +62,7 @@ export default {
   'chapter.4.title': 'Chapter 4: Void Abyss',
   'chapter.5.title': 'Chapter 5: Sky Temple',
   'chapter.6.title': 'Chapter 6: Sunken Ruins',
+  'chapter.7.title': 'Chapter 7: Poison Mire',
   'chapter.fallback': 'Chapter {n}',
   'chapter.comingSoon': '{title}: Coming Soon',
   'chapter.moreComingSoon': 'More Chapters: Coming Soon',

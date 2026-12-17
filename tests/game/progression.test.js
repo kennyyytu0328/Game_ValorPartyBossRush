@@ -246,3 +246,20 @@ describe('hard mode progression', () => {
     expect(save.bosses['stone-golem'].hard.attempts).toBe(0);
   });
 });
+
+describe('Valor Strike unlock', () => {
+  const crocodile = BOSS_BY_ID['bog-crocodile'];
+  const clear = (difficulty, save = createNewSave(0)) =>
+    prog.applyBattleResult(save, crocodile, win('bog-crocodile'), [true, false, false], 1, difficulty);
+  it('the first Normal clear of 7-1 unlocks Valor Strike', () => {
+    const { save, summary } = clear('normal');
+    expect(save.features.valorStrike).toBe(true);
+    expect(summary.unlockedFeatures).toContain('valorStrike');
+  });
+  it('a Hard clear never grants it', () => {
+    const cleared = { ...createNewSave(0), bosses: { ...createNewSave(0).bosses, 'bog-crocodile': { ...createNewSave(0).bosses['bog-crocodile'], cleared: true } } };
+    const { save, summary } = clear('hard', cleared);
+    expect(save.features.valorStrike).toBe(false);
+    expect(summary.unlockedFeatures).toEqual([]);
+  });
+});

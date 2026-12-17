@@ -15,7 +15,7 @@ import { createShareButton } from '../share/share-button.js';
 import { comboUnlockLines, formationUnlockLines, star3Breakdown } from '../view-models.js';
 
 const STAR_SLOTS = [0, 1, 2];
-const FEATURE_KEYS = { skillUpgrade: 'result.feature.skillUpgrade' };
+const FEATURE_KEYS = { skillUpgrade: 'result.feature.skillUpgrade', valorStrike: 'result.feature.valorStrike' };
 // 第三顆星紀錄的標記:算數 / 不算 / 不影響
 const LOG_MARK = { true: { cls: 'ok', text: '✓' }, false: { cls: 'miss', text: '✗' }, null: { cls: 'neutral', text: '–' } };
 

@@ -1,4 +1,5 @@
 import { hydrateBossText } from '../i18n/boss-text.js';
+import { CHAPTER_7_BOSS_DEFS } from './bosses-ch7.js';
 
 const status = (kind, value, duration, extra = {}) => ({ type: 'status', kind, value, duration, ...extra });
 
@@ -576,6 +577,7 @@ const BOSS_DEFS = [
     },
     rewards: { xp: 2600, skillPoints: 3, unlockHero: 'tide-warden', liftsLevelCap: true },
   },
+  ...CHAPTER_7_BOSS_DEFS,
 ];
 
 export const BOSSES = BOSS_DEFS.map(hydrateBossText);

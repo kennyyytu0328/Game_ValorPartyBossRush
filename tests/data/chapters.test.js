@@ -10,13 +10,14 @@ import {
 describe('chapters data helpers', () => {
   it('derives playable chapters from boss data in ascending order', () => {
     const chapters = playableChapters();
-    expect(chapters.map((c) => c.id)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(chapters.map((c) => c.id)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(chapters[0].title).toBe('第一章・迷霧森林');
     expect(chapters[1].title).toBe('第二章・熔岩地穴');
     expect(chapters[2].title).toBe('第三章・寒霜雪原');
     expect(chapters[3].title).toBe('第四章・虛空深淵');
     expect(chapters[4].title).toBe('第五章・天空神殿');
     expect(chapters[5].title).toBe('第六章・深海遺跡');
+    expect(chapters[6].title).toBe('第七章・毒沼');
   });
 
   it('announces next chapter unlock when next chapter exists, and upcoming when at the last chapter', () => {
@@ -25,7 +26,8 @@ describe('chapters data helpers', () => {
     expect(chapterClearMessage(3)).toBe('第三章・寒霜雪原通關！第四章・虛空深淵已解鎖！');
     expect(chapterClearMessage(4)).toBe('第四章・虛空深淵通關！第五章・天空神殿已解鎖！');
     expect(chapterClearMessage(5)).toBe('第五章・天空神殿通關！第六章・深海遺跡已解鎖！');
-    expect(chapterClearMessage(6)).toBe('第六章・深海遺跡通關！更多章節製作中，先回去挑戰三星吧！');
+    expect(chapterClearMessage(6)).toBe('第六章・深海遺跡通關！第七章・毒沼已解鎖！');
+    expect(chapterClearMessage(7)).toBe('第七章・毒沼通關！更多章節製作中，先回去挑戰三星吧！');
   });
 
   it('scales cleanly to arbitrary future chapters without hardcoded strings', () => {

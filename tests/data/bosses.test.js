@@ -16,12 +16,12 @@ const heroIds = HEROES.map((h) => h.id);
 const valid = () => structuredClone(BOSSES[2]);
 
 describe('BOSSES', () => {
-  it('十八隻王依 1-1..6-3 排列,每章最後一隻是章節王', () => {
+  it('十九隻王依 1-1..7-1 排列,每章最後一隻是章節王(第七章還沒打完)', () => {
     expect(BOSSES.map((b) => b.stage)).toEqual([
-      '1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-3', '5-1', '5-2', '5-3', '6-1', '6-2', '6-3']);
+      '1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-3', '5-1', '5-2', '5-3', '6-1', '6-2', '6-3', '7-1']);
     expect(BOSSES.map((b) => b.chapterBoss)).toEqual([
-      false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true]);
-    expect(Object.keys(BOSS_BY_ID)).toHaveLength(18);
+      false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false]);
+    expect(Object.keys(BOSS_BY_ID)).toHaveLength(19);
   });
   it('每一隻都通過資料檢查', () => {
     for (const boss of BOSSES) expect(validateBoss(boss, heroIds), boss.id).toEqual([]);
@@ -422,5 +422,56 @@ describe('第六章魔王', async () => {
       }
     }
     expect(Math.min(...leftRatios)).toBeLessThanOrEqual(0.5);
+  });
+});
+
+describe('第七章魔王', async () => {
+  const { OWNED_PARTIES } = await import('../../tools/sim/hard.mjs');
+  const { HARD_BOSSES } = await import('../../src/data/hard.js');
+  const { chapterTitle } = await import('../../src/data/chapters.js');
+  const { setLang } = await import('../../src/i18n/index.js');
+  const b = BOSS_BY_ID['bog-crocodile'];
+  const ownedBefore = () => {
+    const upTo = BOSSES.slice(0, BOSSES.findIndex((x) => x.id === 'bog-crocodile') + 1);
+    return new Set([...HEROES.filter((h) => h.starter).map((h) => h.id), ...upTo.map((x) => x.rewards.unlockHero).filter(Boolean)]);
+  };
+
+  it('7-1 沼澤巨鱷:章節、等級、獎勵與資料檢查', () => {
+    expect(b).toMatchObject({ stage: '7-1', chapter: 7, chapterBoss: false, recommendedLevel: 31 });
+    expect(b.info.required).toEqual(['mitigate', 'heal', 'aoe']);
+    expect(b.info.recommendedRoles).toEqual(['tank', 'support', 'mage']);
+    expect(b.rewards).toEqual({ xp: 2800, skillPoints: 2, unlockFeature: 'valorStrike' });
+    expect(b.star3).toMatchObject({ type: 'minHeroHpRatioAtLeast', threshold: 0.3 });
+    expect(validateBoss(b, heroIds)).toEqual([]);
+  });
+  it('7-1 的三個招式:巨顎重咬、泥沼偷襲、喚來水蛭', () => {
+    const [crush, ambush, leeches] = b.abilities;
+    expect(crush).toMatchObject({ id: 'jaw-crush', name: '巨顎重咬', castTime: 3, interruptible: false, target: 'currentTarget', responds: ['mitigate'] });
+    expect(ambush).toMatchObject({ id: 'mud-ambush', name: '泥沼偷襲', castTime: 3, interruptible: false, target: 'lowestHpBack', responds: ['mitigate', 'heal'] });
+    expect(leeches).toMatchObject({ id: 'call-leeches', name: '喚來水蛭', castTime: 0, target: 'self', responds: ['aoe'] });
+    expect(leeches.effects).toEqual([{ type: 'summon', unitId: 'leech-swarm', count: 3 }]);
+    expect(b.minions['leech-swarm'].name).toBe('水蛭群');
+  });
+  it('7-1 的提示不提勇氣一擊、技能或連攜', () => {
+    for (const text of [...b.info.tips, ...b.abilities.map((a) => a.hint)]) expect(text).not.toMatch(/勇氣一擊|連攜/);
+  });
+  it('7-1 有困難列,但沒有變身', () => {
+    expect(HARD_BOSSES['bog-crocodile']).toEqual({ hpMult: 1.3, atkMult: 1.25, cooldownMult: 0.85, attackIntervalMult: 1 });
+  });
+  it('7-1 的模擬隊伍只用打到這裡擁有的英雄', () => {
+    const owned = ownedBefore();
+    const parties = [DEFAULT_PARTIES['bog-crocodile'], ...OWNED_PARTIES['bog-crocodile']];
+    expect(OWNED_PARTIES['bog-crocodile']).toHaveLength(2);
+    for (const ids of parties) {
+      expect(new Set(ids).size).toBe(5);
+      for (const id of ids) expect(owned.has(id), id).toBe(true);
+    }
+  });
+  it('第七章名稱兩種語言都有', () => {
+    expect(chapterTitle(7)).toBe('第七章・毒沼');
+    setLang('en');
+    expect(chapterTitle(7)).toBe('Chapter 7: Poison Mire');
+    expect(b.name).toBe('Bog Crocodile');
+    setLang('zh-Hant');
   });
 });

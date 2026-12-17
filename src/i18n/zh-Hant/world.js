@@ -62,6 +62,7 @@ export default {
   'chapter.4.title': '第四章・虛空深淵',
   'chapter.5.title': '第五章・天空神殿',
   'chapter.6.title': '第六章・深海遺跡',
+  'chapter.7.title': '第七章・毒沼',
   'chapter.fallback': '第{n}章',
   'chapter.comingSoon': '{title}・製作中',
   'chapter.moreComingSoon': '更多章節・製作中',
