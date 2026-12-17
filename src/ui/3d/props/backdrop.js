@@ -15,6 +15,7 @@ const PEAK_COUNT = 14;
 const PILLAR_COUNT = 14;
 const ISLAND_COUNT = 7;
 const SNAG_COUNT = 24;
+const HUMMOCK_COUNT = 20;
 
 function slots(rand, count, rMin, rMax) {
   return Array.from({ length: count }, (_, i) => {
@@ -80,6 +81,21 @@ function snagLine(rand, recipe) {
   return { layers: [[mergeParts(parts), { roughness: 1 }]], halos: [] };
 }
 
+// Low mossy mounds of a sodden meadow, each with a tuft of pale grass on top, in mist-dimmed green.
+function hummockRing(rand, recipe) {
+  const [low, high] = farGreen(recipe);
+  const moss = mixHex(recipe.secondaryA, BLACK, 0.55);
+  const parts = slots(rand, HUMMOCK_COUNT, 17, 27).flatMap(({ x, z, size, turn }) => {
+    const mound = {
+      geo: jitter(new IcosahedronGeometry(1, 1), 0.14, Math.floor(rand() * SEED_RANGE)),
+      x, y: FLOOR_Y + 0.5 * size, z, ry: turn, sx: 2.6 * size, sy: 1.5 * size, sz: 2.2 * size, gradient: [low, mixHex(moss, high, 0.4)],
+    };
+    const tuft = { geo: new ConeGeometry(0.2, 1, 4), x, y: FLOOR_Y + 1.9 * size, z, sx: size, sy: 1.5 * size, sz: size, gradient: [moss, mixHex(high, WHITE, 0.15)] };
+    return [mound, tuft];
+  });
+  return { layers: [[mergeParts(parts), { roughness: 1 }]], halos: [] };
+}
+
 const ISLAND_PROFILE = [[0.001, -2.4], [0.5, -1.8], [1.5, -0.9], [2.1, -0.3], [2.2, 0], [1.9, 0.14], [0.001, 0.16]];
 const ISLAND_SPIKES = 3;
 const ISLAND_GLOW = 5.5;
@@ -115,7 +131,7 @@ function islandSet(rand, recipe) {
   };
 }
 
-const SHAPES = { trees: treeLine, peaks: peakRing, pillars: pillarRing, islands: islandSet, snags: snagLine };
+const SHAPES = { trees: treeLine, peaks: peakRing, pillars: pillarRing, islands: islandSet, snags: snagLine, hummocks: hummockRing };
 
 export function addBackdrop(root, params, _anim, recipe) {
   const build = SHAPES[params.shape];

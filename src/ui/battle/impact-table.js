@@ -94,6 +94,9 @@ export const ABILITY_FX = {
   'jaw-crush': fx('fist', 'target', 'bossBoom', 'heavy'),
   'mud-ambush': fx('slash', 'target', 'bossBoom', 'heavy-v'),
   'call-leeches': fx('none', 'none', 'bossHorn', 'light'),
+  gulp: fx('boss-wave', 'heroes', 'bossBoom', 'heavy'),
+  'sticky-goo': fx('burst', 'target', 'bossRoar', 'light'),
+  'jelly-shell': fx('shockwave', 'boss', 'bossRoar', 'light'),
   'final-wave': fx('boss-wave', 'heroes', 'nukeCrash', 'heavy'),
   // Hard blasts of the chapter bosses: 4-3 borrows the purple-green cloud of the spore king (chapter 4's only party-wide look is the
   // ocean wave, which these must not use); 5-3 reuses the gold light wave

@@ -12,11 +12,13 @@ export const bogWater = (at) => ({
 });
 
 export const CROCODILE_POND = [-10.2, -6.4];
+export const SLIME_POND = [10.4, -6.0];
 
 const mossRocks = (spots) => ({ kind: 'rocks', spots, color: 'secondaryA', texture: 'moss-stone' });
 const deadTrees = (spots) => ({ kind: 'deadTrees', spots });
 const reeds = (spots) => ({ kind: 'reeds', spots });
 const fog = (spots) => ({ kind: 'bogFog', spots });
+const puddles = (spots) => ({ kind: 'slimePuddles', spots });
 
 export const crocodileProps = () => [
   { kind: 'backdrop', shape: 'snags' },
@@ -32,4 +34,15 @@ export const mireMapProps = () => [
   deadTrees([[-9.4, -3.0, 1.0], [-3.4, -8.0, 1.0], [3.6, -8.4, 0.95], [10.2, -2.0, 1.05], [-11.4, 4.0, 0.95]]),
   reeds([[-10.0, 1.2, 1.1], [-2.8, -5.6, 1.0], [3.0, -5.8, 1.0], [10.0, 2.8, 1.1]]),
   fog([[-4.0, -4.4, 1.0], [4.2, -4.6, 1.0], [0.0, -9.6, 1.1]]),
+];
+
+// 7-2: a different spot in the same swamp. The pond lies on the other side, the dead trees are fewer and the ground is
+// dotted with slime puddles and mossy hummocks (backdrop) instead of a drowned forest.
+export const slimeProps = () => [
+  { kind: 'backdrop', shape: 'hummocks' },
+  mossRocks([[-9.0, -5.0, 1.3], [-3.5, -10.8, 1.2], [2.6, -11.2, 1.1], [-11.6, 2.4, 1.2], [11.2, 2.4, 1.0], [-9.6, 7.6, 1.0]]),
+  deadTrees([[-8.0, -8.4, 1.0], [0.4, -11.8, 1.0], [-12.6, 4.4, 0.9]]),
+  reeds([[-6.0, -9.4, 1.2], [4.4, -9.8, 1.1], [-12.2, -1.0, 1.1], [12.0, 3.6, 1.0], [-10.4, 5.4, 1.1]]),
+  puddles([[-5.4, -6.0, 1.2], [-8.8, 0.6, 1.0], [3.4, -7.0, 1.1], [7.8, 4.0, 1.0], [-3.0, -9.0, 0.9]]),
+  fog([[-4.0, -4.6, 1.0], [2.0, -9.0, 1.1], [-9.8, 3.0, 1.0], [7.6, 5.8, 1.0]]),
 ];

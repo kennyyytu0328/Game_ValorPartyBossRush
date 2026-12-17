@@ -366,6 +366,24 @@ export const SCENE_RECIPES = Object.freeze({
     liquidColor: 0x4a5a22,
     ringColor: 0xc8e65a,
   }),
+  // 7-2, another spot in the same mire: the same palette family, but greener and wetter. Slime and moss on a cooler
+  // olive mud under a teal-green sky, with a mint key so the glassy slime catches the light.
+  'sticky-slime': freezeRecipe({
+    tone: 'dark',
+    dominant: 0x4f4c2a,
+    secondaryA: 0x4e8a5c,
+    secondaryB: 0x3aa6a0,
+    accent: 0x7aee3a,
+    skyTop: 0x0a1812,
+    skyHorizon: 0x24402c,
+    key: { color: 0xdde2a8, intensity: 1.8 },
+    fill: { sky: 0x6aa8a0, ground: 0x2a3e28, intensity: 2.0 },
+    rim: { color: 0x7fe8b0, intensity: 1.0 },
+    fogDensity: 0.03,
+    particleColor: 0xb8ffa8,
+    liquidColor: 0x3f5a2a,
+    ringColor: 0x9ef0c0,
+  }),
   // Title, roster, party stage and turntable backdrop: arcane indigo with teal and amber glints, a nebula and stars.
   hub: freezeRecipe({
     tone: 'dark',

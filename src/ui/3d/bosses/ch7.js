@@ -2,7 +2,9 @@
 // added here. The leech swarm the crocodile calls lives in swarm.js with the other swarms. The palette is olive hide and
 // bog brown, with toxic lime for venom and glowing eyes (see bog-parts.js).
 import { buildBogCrocodile } from './bog-crocodile.js';
+import { buildStickySlime } from './sticky-slime.js';
 
 export const CH7_BUILDERS = {
   'bog-crocodile': buildBogCrocodile,
+  'sticky-slime': buildStickySlime,
 };

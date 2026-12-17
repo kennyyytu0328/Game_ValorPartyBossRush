@@ -33,6 +33,7 @@ export const BOSS_THEME = {
   'abyss-siren': { floor: 0x1a3e56, ring: 0x5ae0ff },
   'abyss-leviathan': { floor: 0x0e2c44, ring: 0x6ab8ff },
   'bog-crocodile': { floor: 0x3a3622, ring: 0xc8e65a },
+  'sticky-slime': { floor: 0x2c3a2a, ring: 0x9ef0c0 },
 };
 
 export function bossTheme(bossId) {

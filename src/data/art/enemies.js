@@ -352,6 +352,24 @@ const leechSwarm = doc(
 <circle cx="76" cy="84" r="4.5" fill="#a3573a" stroke="#2e2218" stroke-width="2"/>
 <circle cx="76" cy="84" r="1.8" fill="#d8cfa8"/>`);
 
+const stickySlime = doc(
+  grad('sticky-slime-bg', '#2f4a2a', '#101a12') + grad('sticky-slime-jelly', '#c4ffc0', '#3fae7a'),
+  `<rect width="120" height="120" fill="url(#sticky-slime-bg)"/>
+<path d="M8 120c0-16 2-28 6-40M18 120c0-10 2-18 0-28M106 120c2-14 0-26 6-38" stroke="#4f7a34" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+<ellipse cx="60" cy="104" rx="50" ry="10" fill="#2f7a46" stroke="#1d4a2c" stroke-width="2"/>
+<path d="M12 104c-4 6-4 10 0 12M108 104c4 6 4 10 0 12" stroke="#6fd070" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M18 100c-6-34 8-70 42-70s48 36 42 70c-8 6-24 8-42 8s-34-2-42-8z" fill="url(#sticky-slime-jelly)" stroke="#1d4a3a" stroke-width="2.5" opacity="0.95"/>
+<ellipse cx="60" cy="74" rx="20" ry="14" fill="#e2ff86" opacity="0.55"/>
+<circle cx="76" cy="80" r="4" fill="#e8c64a" stroke="#a88a28" stroke-width="1"/><circle cx="44" cy="84" r="3" fill="#e9e2c0"/>
+<circle cx="30" cy="52" r="3" fill="#e8fff0" opacity="0.8"/><circle cx="92" cy="46" r="2.2" fill="#e8fff0" opacity="0.8"/>
+<path d="M60 30c-2-8-8-14-14-14 2 8 6 12 14 14zM60 30c2-8 8-12 14-12-2 8-6 11-14 12z" fill="#4f9a3a" stroke="#2c5a22" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="44" cy="58" r="11" fill="#fff" stroke="#1d4a3a" stroke-width="2"/><circle cx="76" cy="58" r="11" fill="#fff" stroke="#1d4a3a" stroke-width="2"/>
+<circle cx="46" cy="60" r="6.5" fill="#1d4a3a"/><circle cx="74" cy="60" r="6.5" fill="#1d4a3a"/>
+<circle cx="48" cy="57" r="2.4" fill="#fff"/><circle cx="76" cy="57" r="2.4" fill="#fff"/>
+<ellipse cx="29" cy="74" rx="6" ry="3.6" fill="#f59ab0" opacity="0.85"/><ellipse cx="91" cy="74" rx="6" ry="3.6" fill="#f59ab0" opacity="0.85"/>
+<path d="M50 76c4 6 16 6 20 0" stroke="#2a4a2a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+<path d="M104 70c8 4 12 10 10 18" stroke="#6fd070" stroke-width="4" fill="none" stroke-linecap="round"/>`);
+
 const ART_DEFS = {
   'stone-golem': stoneGolem,
   'spore-king': sporeKing,
@@ -377,6 +395,7 @@ const ART_DEFS = {
   'abyss-leviathan': abyssLeviathan,
   'bog-crocodile': bogCrocodile,
   'leech-swarm': leechSwarm,
+  'sticky-slime': stickySlime,
   'frost-wisp': frostWisp,
 };
 

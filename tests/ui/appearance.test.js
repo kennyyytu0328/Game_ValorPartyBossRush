@@ -32,7 +32,7 @@ const CHAPTER_4 = ['abyss-gargoyle', 'abyss-assassin', 'void-mage'];
 const CHAPTER_5 = ['temple-warden', 'storm-hawk-knight', 'fallen-angel'];
 const CHAPTER_6 = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
 // Chapter 7 grows by one boss per slice; its arena rows are listed here as they are built.
-const CHAPTER_7 = ['bog-crocodile'];
+const CHAPTER_7 = ['bog-crocodile', 'sticky-slime'];
 const MINION_IDS = [...new Set(BOSSES.flatMap((b) => Object.keys(b.minions ?? {})))];
 
 describe('boss appearance tables', () => {
@@ -473,8 +473,8 @@ describe('chapter 7 arenas', () => {
     });
   });
 
-  it.each(CHAPTER_7)('%s has its own backdrop, ground seeds and a mud ground', (id) => {
-    expect(BOSS_LOOK[id].props.find((p) => p.kind === 'backdrop').shape).toBe('snags');
+  it.each(CHAPTER_7)('%s has a backdrop and ground seeds of its own, on a mud ground', (id) => {
+    expect(BOSS_LOOK[id].props.find((p) => p.kind === 'backdrop').shape).toBeDefined();
     const row = GROUND_THEMES[id];
     expect(row.layout).toBe('bog');
     for (const other of [...CHAPTER_6, ...CHAPTER_5]) {
@@ -483,12 +483,37 @@ describe('chapter 7 arenas', () => {
     }
   });
 
+  it('the chapter 7 scenes have different props, backdrops, ground seeds and pond spots', () => {
+    const backdrops = CHAPTER_7.map((id) => BOSS_LOOK[id].props.find((p) => p.kind === 'backdrop').shape);
+    expect(backdrops[0]).toBe('snags');
+    expect(new Set(backdrops).size).toBe(CHAPTER_7.length);
+    expect(new Set(CHAPTER_7.map((id) => JSON.stringify(BOSS_LOOK[id].props))).size).toBe(CHAPTER_7.length);
+    expect(new Set(CHAPTER_7.map((id) => BOSS_LOOK[id].liquid.at.join())).size).toBe(CHAPTER_7.length);
+    const rows = CHAPTER_7.map((id) => GROUND_THEMES[id]);
+    expect(new Set(rows.map((r) => r.seed)).size).toBe(CHAPTER_7.length);
+    expect(new Set(rows.map((r) => r.slabSeed)).size).toBe(CHAPTER_7.length);
+    expect(new Set(CHAPTER_7.map((id) => BOSS_THEME[id].ring)).size).toBe(CHAPTER_7.length);
+  });
+
+  it('the slime has puddles of its own that the crocodile does not', () => {
+    expect(kindsOf('sticky-slime')).toContain('slimePuddles');
+    expect(kindsOf('bog-crocodile')).not.toContain('slimePuddles');
+    expect(typeof PROP_BUILDERS.slimePuddles).toBe('function');
+  });
+
+  it('each chapter 7 scene is its own recipe, not a copy of another', () => {
+    const recipes = CHAPTER_7.map((id) => JSON.stringify(SCENE_RECIPES[id]));
+    expect(new Set(recipes).size).toBe(CHAPTER_7.length);
+    expect(new Set(CHAPTER_7.map((id) => SCENE_RECIPES[id].skyHorizon)).size).toBe(CHAPTER_7.length);
+  });
+
   it('the arena tables take more rows later: every row is a plain object with a look', () => {
     CHAPTER_7.forEach((id) => {
       expect(BOSS_LOOK[id].ranged).toBe(false);
       expect(BOSS_THEME[id]).toBeDefined();
     });
     expect(MINION_LOOK['leech-swarm'].ranged).toBe(false);
+    expect(BOSS_LOOK['sticky-slime'].ranged).toBe(false);
   });
 
   it('the mire is murky olive and bog brown, with toxic lime only as an accent', () => {
