@@ -49,6 +49,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
   let myId = null;
   let myName = '';
   let room = null;
+  let battlePlayerIds = new Set(); // humans who were in the room when the battle began
 
   // Host holds map<peerId, DataConnection>; Guest holds single hostConn.
   const guestConns = new Map();
@@ -136,6 +137,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     error = null;
     myId = null;
     room = null;
+    battlePlayerIds = new Set();
     if (!silent) emit({ type: 'left', state: snapshot() });
   }
 
@@ -198,6 +200,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
         }
       }
       if (VALOR_CMD_TYPES.includes(cmd.type)) {
+        if (room?.status !== 'battle' || !battlePlayerIds.has(pid)) return;
         emit({ type: 'remoteCmd', playerId: pid, cmd: { ...cmd, playerId: pid } });
         return;
       }
@@ -476,9 +479,15 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
       }
     },
 
+    // Ids of the battle's human players that are still connected (a rejoiner never counts)
+    getBattleHumanIds() {
+      return room ? room.players.filter((p) => battlePlayerIds.has(p.id)).map((p) => p.id) : [];
+    },
+
     hostStartBattle(snap, speed = 1) {
       if (role !== 'host' || !room) return;
       room.status = 'battle';
+      battlePlayerIds = new Set(room.players.map((p) => p.id));
       broadcast({ type: 'battleStart', snap, bossId: room.bossId, speed });
       emit({ type: 'roomUpdate', state: snapshot() });
     },
@@ -502,6 +511,7 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     hostReturnToLobby() {
       if (role !== 'host' || !room) return;
       room.status = 'lobby';
+      battlePlayerIds = new Set();
       broadcast({ type: 'returnToLobby' });
       syncRoomToAll();
     },

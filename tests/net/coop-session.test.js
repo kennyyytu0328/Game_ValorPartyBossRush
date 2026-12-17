@@ -599,6 +599,7 @@ describe('net/coop valor commands', () => {
     await flush();
     const received = [];
     host.subscribe((ev) => { if (ev.type === 'remoteCmd') received.push(ev.cmd); });
+    host.hostStartBattle({}, 1);
     return { host, guest, received };
   }
   const readyBattle = (prep) => {

@@ -418,7 +418,7 @@ function rememberFormation(app, formationId) {
 }
 
 // With two or more human players a Valor Strike needs a prep from one and a confirm from another
-function withValorConfirm(config, humanCount) {
+export function withValorConfirm(config, humanCount) {
   return { ...config, valor: { ...config.valor, needsConfirm: humanCount >= 2 } };
 }
 
@@ -450,12 +450,13 @@ function createContext(app, boss, difficulty, params) {
   return ctx;
 }
 
-function makeHostCommandProvider(ctx) {
+export function makeHostCommandProvider(ctx) {
   return (state) => {
     const st = ctx.app.coop.getState();
     const assignments = st.room?.assignments ?? {};
     const aiHeroIds = state.heroes.filter((h) => !assignments[h.id]).map((h) => h.id);
-    const cmds = getCoopAiCommands(state, aiHeroIds, { humanCount: st.room?.players?.length ?? 1 });
+    const humanIds = ctx.app.coop.getBattleHumanIds();
+    const cmds = getCoopAiCommands(state, aiHeroIds, { humanCount: humanIds.length, humanIds });
     if (ctx.save?.settings?.autoCast) {
       const hostOwned = new Set(state.heroes.filter((h) => assignments[h.id] === st.myId).map((h) => h.id));
       for (const c of getAutoCastCommands(state)) {

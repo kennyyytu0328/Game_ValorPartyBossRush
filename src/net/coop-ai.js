@@ -99,15 +99,18 @@ export const AI_PLAYER_ID = 'ai';
 const SOLO_HUMAN_MAX = 2;
 
 // The AI answers a human's Valor prep only when fewer than two humans can still confirm it
-function valorConfirmCommands(state, humanCount) {
-  if (!state.valor?.prep || humanCount >= SOLO_HUMAN_MAX) return [];
+// and only for a prep whose owner is still one of those humans (when the ids are known)
+function valorConfirmCommands(state, humanCount, humanIds) {
+  const prep = state.valor?.prep;
+  if (!prep || humanCount >= SOLO_HUMAN_MAX) return [];
+  if (humanIds && !humanIds.includes(prep.playerId)) return [];
   return [{ type: 'valorStrike', playerId: AI_PLAYER_ID }];
 }
 
-export function getCoopAiCommands(state, aiHeroIds, { humanCount = 1 } = {}) {
+export function getCoopAiCommands(state, aiHeroIds, { humanCount = 1, humanIds = null } = {}) {
   const aiSet = aiHeroIds instanceof Set ? aiHeroIds : new Set(aiHeroIds);
   const plan = activeNuke(state) ? nukePlan(state, aiSet, URGENT_CAST_REMAINING) : { commands: [], used: new Set() };
-  const commands = [...plan.commands, ...valorConfirmCommands(state, humanCount)];
+  const commands = [...plan.commands, ...valorConfirmCommands(state, humanCount, humanIds)];
   for (const hero of state.heroes) {
     if (!hero.alive || isSealed(hero) || !aiSet.has(hero.id) || plan.used.has(hero.id)) continue;
     if (shouldCastSlot(state, hero, ULTIMATE_SLOT, aiSet)) {

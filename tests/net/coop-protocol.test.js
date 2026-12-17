@@ -385,6 +385,10 @@ describe('net/protocol valor AI', () => {
   it('does not confirm when two humans are present', () => {
     expect(getCoopAiCommands(withPrep(prep), [], { humanCount: 2 })).not.toContainEqual(strike);
   });
+  it('does not confirm the prep of a player who is no longer in the battle', () => {
+    expect(getCoopAiCommands(withPrep(prep), [], { humanCount: 1, humanIds: ['someone-else'] })).not.toContainEqual(strike);
+    expect(getCoopAiCommands(withPrep(prep), [], { humanCount: 1, humanIds: ['host'] })).toContainEqual(strike);
+  });
   it('never preps by itself and ignores a missing valor', () => {
     expect(getCoopAiCommands(withPrep(null), [], { humanCount: 1 }).some((c) => c.type.startsWith('valor'))).toBe(false);
     expect(getCoopAiCommands(makeSampleBattle(), [], { humanCount: 1 }).some((c) => c.type.startsWith('valor'))).toBe(false);
