@@ -46,19 +46,20 @@ export function simulateCh7Skilled({
 // One showcase per cold variant hero (spec §7.4): a boss whose need the variant fills, and a party that holds the hero and
 // has no other quick-skill answer to that need. Every hero is owned at that boss (checked by the smoke test).
 export const VARIANT_SHOWCASES = {
-  // the hymn on 5-1 is interruptible; this party has no interrupter besides the walker's snap
-  'void-walker': { bossId: 'temple-warden', partyIds: ['shield-knight', 'void-walker', 'dawn-priest', 'star-mage', 'storm-duelist'] },
-  // 7-1's ambush; no knight, paladin or bard here, so the warden's ward is the only mitigation
-  'tide-warden': { bossId: 'bog-crocodile', partyIds: ['tide-warden', 'dawn-priest', 'star-mage', 'frost-queen', 'thunder-valkyrie'] },
-  // the leeches on 7-1 need a sweep; no mage and no other aoe quick skill here
-  'winter-berserker': { bossId: 'bog-crocodile', partyIds: ['winter-berserker', 'glacier-paladin', 'dawn-priest', 'thunder-valkyrie', 'storm-duelist'] },
-  // 6-3's wave needs a party guard; no knight, paladin or bard, so the grove's shelter is the only party guard
-  'forest-guardian': { bossId: 'abyss-leviathan', partyIds: ['forest-guardian', 'thunder-valkyrie', 'shadow-blade', 'star-mage', 'dawn-priest'] },
+  // 5-1's hymn is interruptible; the skilled profile is all-or-nothing, so each party below was found by a random party search
+  // (10 runs, then 60) as one that wins with the variant and loses without it. No other interrupt sits in this party.
+  'void-walker': { bossId: 'temple-warden', partyIds: ['glacier-paladin', 'void-walker', 'starlight-bard', 'flame-swordsman', 'curse-breaker'] },
+  // 7-1's ambush: no knight, paladin or bard here, so the warden's ward is the only mitigation
+  'tide-warden': { bossId: 'bog-crocodile', partyIds: ['tide-warden', 'frost-queen', 'storm-duelist', 'gale-ranger', 'thunder-valkyrie'] },
+  // 7-1's leeches need a sweep; the berserker's cleave is the only aoe quick skill (the mage's sweep is her ultimate), found by the same search
+  'winter-berserker': { bossId: 'storm-hawk-knight', partyIds: ['winter-berserker', 'thunder-valkyrie', 'ember-gunner', 'starlight-bard', 'star-mage'] },
+  // 6-3's wave needs a party guard; no knight, paladin or bard-guard here, so the grove's shelter is the only quick party guard
+  'forest-guardian': { bossId: 'abyss-leviathan', partyIds: ['forest-guardian', 'curse-breaker', 'starlight-bard', 'shadow-blade', 'thunder-valkyrie'] },
   // 7-1 needs healing besides the priest and the bard; the knight guards, the mystic's tide is the only heal
   'moon-mystic': { bossId: 'bog-crocodile', partyIds: ['moon-mystic', 'shield-knight', 'thunder-valkyrie', 'star-mage', 'frost-queen'] },
-  // 7-2's jelly shell needs burst; the blade interrupts the gulp, the priest cleanses, and the gunner's piercer is the only
-  // burst quick skill (the blade's burst is its ultimate). 7-2 is tuned now (Normal skilled wins every run), so this party still wins with or without it.
-  'ember-gunner': { bossId: 'sticky-slime', partyIds: ['ember-gunner', 'shield-knight', 'dawn-priest', 'shadow-blade', 'star-mage'] },
+  // 7-2 re-picked: the old party (with shadow-blade) won 100% without the piercer, because the blade's ultimate also answers the shell.
+  // Here the priest cleanses, the paladin guards, and the gunner's piercer is the only burst the party has.
+  'ember-gunner': { bossId: 'sticky-slime', partyIds: ['ember-gunner', 'gale-ranger', 'dawn-priest', 'glacier-paladin', 'frost-queen'] },
 };
 
 // The §5.1 skilled profile on one boss; every run shares the seed so the three party/variant settings are compared fairly.
