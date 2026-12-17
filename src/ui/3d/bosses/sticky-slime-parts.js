@@ -5,9 +5,9 @@ import { CylinderGeometry, Group, SphereGeometry } from '../vendor/three-slim.js
 import { blob, coneAlong, tube, vertexMesh } from '../model-kit.js';
 
 export const SLIME_COLORS = {
-  jelly: 0x9cf0a8, jellyDeep: 0x2f9a78, nucleus: 0xe2ff86, goo: 0x6fd070, gooDeep: 0x2f7a46,
-  iris: 0x1d4a3a, cheek: 0xf59ab0, mouth: 0x2a4a2a, sprout: 0x4f9a3a, sproutLight: 0x86c85a,
-  coin: 0xe8c64a, bone: 0xe9e2c0, puddle: 0x3f9a62,
+  jelly: 0xa4ecf8, jellyDeep: 0x3a8fc8, nucleus: 0xfff6c4, goo: 0x86dcec, gooDeep: 0x2f7a9a,
+  iris: 0x1d3a5a, cheek: 0xf59ab0, mouth: 0x2a3a5a, sprout: 0x4f9a3a, sproutLight: 0x86c85a,
+  coin: 0xe8c64a, bone: 0xe9e2c0, puddle: 0x3a9aae,
 };
 const C = SLIME_COLORS;
 
@@ -18,10 +18,9 @@ export const NUCLEUS = { y: 1.0, z: -0.1 };
 export const ARM = { x: 1.32, y: 0.92, z: 0.5 };
 export const SPROUT_AT = [0, 2.3, -0.2];
 export const GLOW_EMISSIVE = 0.55;
-const ITEM_COUNT = 5;
 const SWALLOWED = [[0.62, 0.78, 0.2, C.coin], [-0.7, 1.3, -0.1, C.bone], [0.3, 1.7, -0.5, C.coin], [-0.45, 0.65, 0.5, C.bone], [0.85, 1.38, -0.35, C.bone]];
 const BUBBLES = [[-0.9, 1.9, 0.45, 0.11], [0.95, 1.95, 0.2, 0.09], [-0.3, 2.1, 0.65, 0.07], [0.1, 0.5, 0.9, 0.08]];
-const GOO_STRANDS = [[1.15, 0.2, 0.0], [-1.2, 0.3, -0.1], [0.5, 0.25, -1.2], [-0.6, 0.2, 1.15]];
+const GOO_STRANDS = [[1.15, 0.2, 0.0], [-1.2, 0.3, -0.1], [0.3, 0.25, -1.2]];
 
 // The jelly dome: a smooth glassy shell, drawn translucent by the model file, with a darker rim at the bottom.
 export function shellParts() {
@@ -32,7 +31,7 @@ export function shellParts() {
 
 // What sits inside the shell, around the nucleus pivot: the glowing nucleus and the things it has swallowed (coins and bones).
 export function nucleusParts() {
-  const items = SWALLOWED.slice(0, ITEM_COUNT).map(([x, y, z, color], i) => (color === C.coin
+  const items = SWALLOWED.map(([x, y, z, color], i) => (color === C.coin
     ? { geo: new CylinderGeometry(0.2, 0.2, 0.05, 10), x, y: y - NUCLEUS.y, z: z - NUCLEUS.z, rx: 1.1 + i * 0.3, rz: 0.4 * i, color }
     : { geo: new SphereGeometry(0.16, 8, 6), x, y: y - NUCLEUS.y, z: z - NUCLEUS.z, sx: 1.5, color }));
   return [
@@ -45,9 +44,9 @@ export function nucleusParts() {
 export function faceParts() {
   const mouth = tube([[-0.28, 0, 0], [-0.14, -0.1, 0.05], [0.14, -0.1, 0.05], [0.28, 0, 0]], 0.04, { tubular: 10, radial: 4, endScale: 0.8 });
   return [
-    ...[-1, 1].map((side) => ({ geo: blob(0.19, 0.11, { rings: 7, segs: 12, seed: SEED.cheek + side }), x: side * 0.88, y: 1.2, z: 0.98, ry: side * 0.8, color: C.cheek })),
-    { geo: mouth, y: 1.08, z: 1.34, color: C.mouth },
-    { geo: blob(0.12, 0.07, { rings: 6, segs: 10, seed: SEED.cheek }), y: 1.0, z: 1.32, color: C.cheek },
+    ...[-1, 1].map((side) => ({ geo: blob(0.19, 0.11, { rings: 7, segs: 12, seed: SEED.cheek + side }), x: side * 0.86, y: 1.2, z: 1.15, ry: side * 0.8, color: C.cheek })),
+    { geo: mouth, y: 1.08, z: 1.44, color: C.mouth },
+    { geo: blob(0.12, 0.07, { rings: 6, segs: 10, seed: SEED.cheek }), y: 1.0, z: 1.43, color: C.cheek },
   ];
 }
 
@@ -61,10 +60,10 @@ export function topParts() {
 // The puddle it sits in and the sticky strings of goo reaching out from it.
 export function puddleParts() {
   const strings = GOO_STRANDS.flatMap(([x, y, z], i) => {
-    const out = [x * 1.5, 0.12, z * 1.5];
+    const out = [x * 1.22, 0.12, z * 1.22];
     return [
-      { geo: tube([[x * 0.8, y + 0.7, z * 0.8], [x * 1.1, y + 0.2, z * 1.1], out], 0.1, { tubular: 8, radial: 5, endScale: 0.7 }), color: C.goo },
-      { geo: blob(0.26, 0.13, { rings: 7, segs: 12, seed: SEED.goo + i }), x: out[0], y: 0.1, z: out[2], color: C.gooDeep },
+      { geo: tube([[x * 0.8, y + 0.7, z * 0.8], [x * 1.05, y + 0.25, z * 1.05], out], 0.2, { tubular: 8, radial: 5, endScale: 0.7 }), color: C.goo },
+      { geo: blob(0.34, 0.16, { rings: 7, segs: 12, seed: SEED.goo + i }), x: out[0], y: 0.1, z: out[2], color: C.gooDeep },
     ];
   });
   return [

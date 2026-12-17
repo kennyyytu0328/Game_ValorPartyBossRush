@@ -2,8 +2,7 @@
 // nucleus glows in its middle with a few swallowed coins and bones drifting round it, and a little sprout grows on top.
 // It is original on purpose: a wide jelly dome with a sprout and goo strings, not a drop with a point. In `idle(t)` the
 // whole jelly squashes and stretches slowly; when the arms rise for an attack or a cast it puffs up for the gulp.
-import { hideOnDeath } from '../model-parts.js';
-import { eye, glowSprite, vertexMesh } from '../model-kit.js';
+import { eye, vertexMesh } from '../model-kit.js';
 import { haloAt, pivotAt } from './sea-ruins-parts.js';
 import {
   EYES, GLOW_EMISSIVE, NUCLEUS, SLIME_COLORS as C, buildNub, faceParts, nucleusParts, puddleParts, shellParts, topParts,
@@ -12,7 +11,7 @@ import {
 // Measured top of the model at rest (the tip of the sprout); the rig contract wants it within 0.15.
 const HEAD_HEIGHT = 2.65;
 const RADIUS = 2.2;
-const SHELL_OPACITY = 0.62;
+const SHELL_OPACITY = 0.7;
 const CORE_HALO = 2.6;
 const IDLE = { wobble: 1.15, wobbleAmp: 0.055, pulse: 1.7, pulseAmp: 0.12, nucleus: 0.9, nucleusAmp: 0.05 };
 const PUFF_FOLLOW = 0.1; // how far it swells per radian the arms swing back

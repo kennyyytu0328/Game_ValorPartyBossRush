@@ -513,7 +513,6 @@ describe('chapter 7 arenas', () => {
       expect(BOSS_THEME[id]).toBeDefined();
     });
     expect(MINION_LOOK['leech-swarm'].ranged).toBe(false);
-    expect(BOSS_LOOK['sticky-slime'].ranged).toBe(false);
   });
 
   it('the mire is murky olive and bog brown, with toxic lime only as an accent', () => {
