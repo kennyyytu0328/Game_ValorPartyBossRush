@@ -77,12 +77,19 @@ function screenStates() {
   states.push({ screen: 'battle', label: 'battle-prompts', phoneOnly: true, forcePrompts: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party, formationId: 'iron-wall' } }, settle: BATTLE_SETTLE_MS });
   // Phone only: a Hard battle with Valor Strike unlocked; the button is forced to its longest label (the partner's confirm call).
   states.push({ screen: 'battle', label: 'battle-valor', phoneOnly: true, forcePrompts: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party, difficulty: 'hard' } }, settle: BATTLE_SETTLE_MS });
+  // Phone only: the minion mark on a hero card (forced on), and the Valor HUD empty, ready and used.
+  states.push({ screen: 'battle', label: 'battle-minion-mark', phoneOnly: true, forceMinionMark: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party, difficulty: 'hard' } }, settle: BATTLE_SETTLE_MS });
+  for (const valorHud of ['empty', 'ready', 'used']) {
+    states.push({ screen: 'battle', label: `battle-valor-${valorHud}`, phoneOnly: true, valorHud, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party, difficulty: 'hard' } }, settle: BATTLE_SETTLE_MS });
+  }
   // Phone only: the phase-2 formation prompt opened over a running battle with all four formations on offer.
   states.push({ screen: 'battle', label: 'battle-formation-prompt', phoneOnly: true, formationPrompt: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party } }, settle: BATTLE_SETTLE_MS });
   states.push({ screen: 'result', mount: { screen: 'result', losingBattle: { bossId: lastBoss.id, partyIds: party } } });
   // Result with the formation report: a two-segment loss (title and advice must stay clear of the buttons) and a first clear with a new formation.
   states.push({ screen: 'result', label: 'result-formation-loss', mount: { screen: 'result', losingBattle: { bossId: lastBoss.id, partyIds: party, formation: FORMATION_SEGMENTS } } });
   states.push({ screen: 'result', label: 'result-formation-win', mount: { screen: 'result', losingBattle: { bossId: lastBoss.id, partyIds: party, formation: FORMATION_SEGMENTS, win: true } } });
+  // The first 7-1 clear: the Valor Strike unlock line and the valor damage line under the rewards.
+  states.push({ screen: 'result', label: 'result-valor-win', mount: { screen: 'result', losingBattle: { bossId: lastBoss.id, partyIds: party, win: true, valorUnlock: true } } });
   return states.map((s) => ({ label: s.screen, settle: SETTLE_MS, ...s }));
 }
 
@@ -134,10 +141,12 @@ async function mountInPage({ slot, screen, params, fakeLobby, losingBattle }) {
   let st = createBattle(buildBattleConfig({ save, bossId: boss.id, partyIds: losingBattle.partyIds, inspireStacks: 0, seed: 7 }));
   while (st.outcome === null && st.time < 600) st = step(st, TICK, []).state;
   const won = Boolean(losingBattle.win);
-  const result = { ...summarize(st), outcome: won ? 'win' : 'lose', ...(losingBattle.formation ? { formation: losingBattle.formation } : {}) };
+  const valorUnlock = Boolean(losingBattle.valorUnlock);
+  const valorLog = { valorStrike: { time: 60, damage: 15360, shieldAbsorbed: 0 } };
+  const result = { ...summarize(st), outcome: won ? 'win' : 'lose', ...(valorUnlock ? { log: { ...st.log, ...valorLog } } : {}), ...(losingBattle.formation ? { formation: losingBattle.formation } : {}) };
   const stars = evaluateStars(result, boss);
   const applied = applyBattleResult(app.state.save, boss, result, stars, Date.now()).summary;
-  const summary = won ? { ...applied, firstClear: true, levelsGained: 1, skillPointsGained: 1, unlocks: { formations: ['renewal'] }, firstFormationUnlock: true } : applied;
+  const summary = won ? { ...applied, firstClear: true, levelsGained: 1, skillPointsGained: 1, unlocks: { formations: ['renewal'] }, firstFormationUnlock: true, ...(valorUnlock ? { unlockedFeatures: ['valorStrike'] } : {}) } : applied;
   const advice = getFailureAdvice(result, boss, result.partyIds.map((id) => HERO_BY_ID[id]));
   app.navigate('result', { bossId: boss.id, result, stars, summary, advice, coopMode: null });
 }
@@ -277,6 +286,26 @@ async function openState(page, base, state) {
   if (state.click) await page.click(state.click);
   await page.waitForTimeout(state.settle);
   if (state.formationPrompt) await page.evaluate(openFormationPrompt);
+  if (state.forceMinionMark) await page.evaluate(() => document.querySelectorAll('.minion-mark').forEach((el) => el.classList.remove('is-off')));
+  if (state.valorHud) await page.evaluate(forceValorHud, state.valorHud);
+}
+
+// Runs in the page: puts the Valor HUD into one of its three looks (the render loop only rewrites it when the real state changes).
+async function forceValorHud(mode) {
+  const { t } = await import('./src/i18n/index.js');
+  const hud = document.querySelector('.valor-hud');
+  const btn = hud.querySelector('.valor-btn');
+  const looks = {
+    empty: { hud: 'valor-hud', fill: '0%', btn: 'btn valor-btn', text: t('battle.valor.strike'), disabled: true },
+    ready: { hud: 'valor-hud', fill: '100%', btn: 'btn valor-btn is-ready', text: t('battle.valor.strike'), disabled: false },
+    used: { hud: 'valor-hud is-used', fill: '100%', btn: 'btn valor-btn', text: t('battle.valor.used'), disabled: true },
+  };
+  const look = looks[mode];
+  hud.className = look.hud;
+  hud.querySelector('.valor-fill').style.width = look.fill;
+  btn.className = look.btn;
+  btn.textContent = look.text;
+  btn.disabled = look.disabled;
 }
 
 async function runView(browser, view, opts, mobile, lang) {
