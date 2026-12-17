@@ -6,8 +6,8 @@ import { resolveBossDef } from '../../src/game/difficulty.js';
 import { DIFFICULTY_HARD } from '../../src/data/hard.js';
 import { POLICIES } from './policies.mjs';
 import { simulateMany, DEFAULT_PARTIES } from './runner.mjs';
-import { simulateHard } from './hard.mjs';
-import { simulateCh7Skilled } from './ch7.mjs';
+import { simulateHard, bestStatic } from './hard.mjs';
+import { simulateCh7Skilled, simulateCh7Hard } from './ch7.mjs';
 import { applyKnobs, splitKnobs } from './knobs.mjs';
 
 const DEFAULT_RUNS = 40;
@@ -32,12 +32,19 @@ const coachedRun = (options) => simulateMany({
 
 const hardRun = (profile) => (options) => simulateHard({ ...options, profile });
 
+// The veteran is judged the way the balance tests judge it: the best of the four held formations.
+const veteranRun = ({ bossId, runs, seed, bossDef, valorMax, valorStrike }) => bestStatic(bossId, runs, seed, { bossDef, valorMax, valorStrike });
+
+// These profiles are Hard parties; on a Normal boss they would measure nothing real.
+const HARD_PROFILES = ['veteran', 'owned', 'ch7Hard'];
+
 export const PROFILE_RUNNERS = {
   average: averageRun,
   coached: coachedRun,
-  veteran: hardRun('veteran'),
+  veteran: veteranRun,
   owned: hardRun('owned'),
   ch7Skilled: simulateCh7Skilled,
+  ch7Hard: simulateCh7Hard,
 };
 
 function runProfile(profile, options) {
@@ -107,6 +114,9 @@ export function tune({
   runSim = runProfile,
 }) {
   assertBands(targets);
+  if (HARD_PROFILES.includes(profile) && difficulty !== DIFFICULTY_HARD) {
+    throw new Error(`Profile ${profile} needs --difficulty hard (got ${difficulty})`);
+  }
   const grid = product(knobs);
   if (grid.length > maxCandidates) throw new Error(`Grid has ${grid.length} candidates, over the limit of ${maxCandidates}`);
   const def = baseDef(bossId, difficulty);

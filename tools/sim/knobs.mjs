@@ -44,7 +44,16 @@ const scalePower = (mult) => (ability) => copyWith(ability, {
 
 const setTrigger = (field, value) => (ability) => copyWith(ability, { trigger: { ...ability.trigger, [field]: value } });
 
+// Scales every interval ability's `every` and `first` (what the Hard row's cooldownMult does), on top of the resolved boss.
+function scaleCooldowns(def, { cooldownMult = 1 }) {
+  const scaleTrigger = (trigger) => (trigger.type === 'interval'
+    ? { ...trigger, every: trigger.every * cooldownMult, ...(trigger.first === undefined ? {} : { first: trigger.first * cooldownMult }) }
+    : { ...trigger });
+  return copyWith(def, { abilities: def.abilities.map((a) => copyWith(a, { trigger: scaleTrigger(a.trigger) })) });
+}
+
 const SCALARS = {
+  cooldownMult: scaleCooldowns,
   hpMult: scaleBase,
   atkMult: scaleBase,
   attackIntervalMult: scaleBase,

@@ -14,7 +14,8 @@ vi.setConfig({ testTimeout: 30000 });
 const RUNS = 60;
 const sim = (boss, policy, extra = {}) => simulateMany({ runs: RUNS, seed: 1, bossId: boss.id, partyIds: DEFAULT_PARTIES[boss.id], level: boss.recommendedLevel, policy, ...extra });
 
-describe.each(BOSSES.map((b) => [b.name, b]))('平衡:%s', (_name, boss) => {
+// Chapter 7 has its own bands (tests/balance/chapter-7.test.js, spec §5.2)
+describe.each(BOSSES.filter((b) => b.chapter <= 6).map((b) => [b.name, b]))('平衡:%s', (_name, boss) => {
   it('一般玩家在建議等級約 2–4 次內可過,時間 90–150 秒', () => {
     const r = sim(boss, POLICIES.average);
     expect(r.winRate).toBeGreaterThanOrEqual(0.35);

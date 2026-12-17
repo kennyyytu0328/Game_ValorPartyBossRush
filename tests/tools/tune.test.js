@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { applyKnobs, splitKnobs, SIM_KNOBS } from '../../tools/sim/knobs.mjs';
 import { tune, PROFILE_RUNNERS } from '../../tools/sim/tune.mjs';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
+import { bestStatic } from '../../tools/sim/hard.mjs';
 
 const CRAB = BOSS_BY_ID['coral-crab'];
 const HP_UP = 1.1;
@@ -23,6 +24,22 @@ describe('applyKnobs', () => {
     const out = applyKnobs(CRAB, { atkMult: 2, attackIntervalMult: 0.5 });
     expect(out.base.atk).toBe(CRAB.base.atk * 2);
     expect(out.base.attackInterval).toBeCloseTo(CRAB.base.attackInterval * 0.5);
+  });
+
+  it('cooldownMult scales every interval timer and leaves other triggers and the shared data alone', () => {
+    const croc = BOSS_BY_ID['bog-crocodile'];
+    const out = applyKnobs(croc, { cooldownMult: 0.5 });
+    croc.abilities.forEach((a, i) => {
+      const t = out.abilities[i].trigger;
+      if (a.trigger.type === 'interval') {
+        expect(t.every).toBeCloseTo(a.trigger.every * 0.5);
+        if (a.trigger.first !== undefined) expect(t.first).toBeCloseTo(a.trigger.first * 0.5);
+      } else {
+        expect(t).toEqual(a.trigger);
+      }
+    });
+    expect(applyKnobs(croc, { cooldownMult: 1 }).abilities.map((a) => a.trigger)).toEqual(croc.abilities.map((a) => a.trigger));
+    expect(croc.abilities[0].trigger.every).toBe(15);
   });
 
   it('power knob scales only damage effects of that ability', () => {
@@ -104,6 +121,21 @@ describe('tune', () => {
   });
 });
 
+describe('tune profile and difficulty', () => {
+  it.each(['veteran', 'owned', 'ch7Hard'])('%s on Normal is a clear error, not a silent mismatch', (profile) => {
+    const runSim = vi.fn(() => ({ winRate: 0.5 }));
+    expect(() => tune({
+      bossId: 'bog-crocodile', profile, knobs: { hpMult: [1] }, targets: { winRate: [0.4, 0.6] }, runSim,
+    })).toThrow(/needs --difficulty hard/);
+    expect(runSim).not.toHaveBeenCalled();
+  });
+  it('a Normal profile still runs on Normal', () => {
+    const runSim = vi.fn(() => ({ winRate: 0.5 }));
+    tune({ bossId: 'coral-crab', profile: 'average', knobs: { hpMult: [1] }, targets: { winRate: [0.4, 0.6] }, runSim });
+    expect(runSim).toHaveBeenCalled();
+  });
+});
+
 describe('splitKnobs', () => {
   it('separates sim options from boss knobs', () => {
     expect(SIM_KNOBS).toEqual(['valorMax']);
@@ -124,6 +156,24 @@ describe('splitKnobs', () => {
 
 describe('PROFILE_RUNNERS', () => {
   it('has the profiles of this slice', () => {
-    expect(Object.keys(PROFILE_RUNNERS).sort()).toEqual(['average', 'ch7Skilled', 'coached', 'owned', 'veteran']);
+    expect(Object.keys(PROFILE_RUNNERS).sort()).toEqual(['average', 'ch7Hard', 'ch7Skilled', 'coached', 'owned', 'veteran']);
+  });
+
+  it('the veteran runner measures what the balance tests measure: the best of the four formations', () => {
+    const bossId = 'bog-crocodile';
+    const runs = 4;
+    const { values } = { values: {} };
+    const viaTuner = PROFILE_RUNNERS.veteran({ bossId, difficulty: 'hard', values, runs, seed: 1 });
+    const viaTests = bestStatic(bossId, runs, 1);
+    expect(viaTuner.winRate).toBe(viaTests.winRate);
+    expect(viaTuner.maxThreeStarRate).toBe(viaTests.maxThreeStarRate);
+    expect(viaTuner.medianWinDuration).toBe(viaTests.medianWinDuration);
+  });
+
+  it('a boss definition passed to the veteran runner reaches the sim', () => {
+    const bossId = 'bog-crocodile';
+    const weak = { ...BOSS_BY_ID[bossId], base: { ...BOSS_BY_ID[bossId].base, hp: 1000, atk: 1 } };
+    const out = PROFILE_RUNNERS.veteran({ bossId, difficulty: 'hard', runs: 2, seed: 1, bossDef: weak });
+    expect(out.winRate).toBe(1);
   });
 });

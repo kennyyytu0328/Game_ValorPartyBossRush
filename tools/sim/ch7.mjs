@@ -3,6 +3,7 @@
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import { POLICIES } from './policies.mjs';
 import { simulateMany, combosUnlockedBefore } from './runner.mjs';
+import { simulateHard, bestStatic, OWNED_PARTIES, combosOwnedAt } from './hard.mjs';
 
 const SKILL_LEVEL = 3;
 const DEFAULT_SEED = 1;
@@ -15,12 +16,9 @@ export const CH7_SKILLED_PARTIES = {
   ],
 };
 
-// The deterministic skilled policy is all-or-nothing (every seed plays the same fight), so no boss number could land a win
-// rate between 0 and 100%. The realistic skilled player makes the same occasional slip as the Hard veteran: about 5% missed
-// responses and a reaction time that wobbles by +/- 0.3 s.
-const MISSED_RESPONSE_CHANCE = 0.95;
-const REACTION_JITTER = 0.6;
-const SKILLED_POLICY = { ...POLICIES.skilled, useCombos: true, respondChance: MISSED_RESPONSE_CHANCE, reactionJitter: REACTION_JITTER };
+// Spec §5.1: the skilled policy with combos, exactly as it is for chapters 1-6. The simulation settings stay fixed while tuning.
+const SKILLED_POLICY = { ...POLICIES.skilled, useCombos: true };
+export const CH7_SKILLED_PROFILE = { policy: SKILLED_POLICY, skillLevel: SKILL_LEVEL };
 
 // Win rate first, three-star rate breaks a tie; the earlier party keeps an exact tie.
 const isBetter = (a, b) => !b || a.winRate > b.winRate || (a.winRate === b.winRate && a.threeStarRate > b.threeStarRate);
@@ -36,4 +34,26 @@ export function simulateCh7Skilled({ bossId, runs, seed = DEFAULT_SEED, level, f
     partyIds: ids,
   }));
   return results.reduce((best, r) => (isBetter(r, best) ? r : best), null);
+}
+
+const AVERAGE_SKILL_LEVEL = 3;
+
+// Hard 7-1 as one measurement, so one tuner pass can judge every target at once. Each number comes from the same call the
+// balance tests make: the veteran bands from bestStatic (chapter-7.test.js), valorEarlyRate from the balanced-formation
+// veteran and ownedWinRate from the owned floor (valor.test.js, chapter-7.test.js), averageFillRate from the best owned
+// party with the average policy (valor.test.js).
+export function simulateCh7Hard({ bossId, runs, seed = DEFAULT_SEED, bossDef, valorMax }) {
+  const extra = { bossDef, valorMax };
+  const veteran = bestStatic(bossId, runs, seed, extra);
+  const balanced = simulateHard({ bossId, profile: 'veteran', runs, seed, ...extra });
+  const owned = simulateHard({ bossId, profile: 'owned', runs, seed, ...extra });
+  const fills = OWNED_PARTIES[bossId].map((partyIds) => simulateMany({
+    runs, seed, bossId, partyIds, level: BOSS_BY_ID[bossId].recommendedLevel, policy: POLICIES.average,
+    skillLevels: [AVERAGE_SKILL_LEVEL, AVERAGE_SKILL_LEVEL], unlockedCombos: combosOwnedAt(bossId),
+    difficulty: 'hard', valorStrike: true, bossDef, valorMax,
+  }).valorFillRate);
+  return {
+    winRate: veteran.winRate, maxThreeStarRate: veteran.maxThreeStarRate, medianWinDuration: veteran.medianWinDuration,
+    valorEarlyRate: balanced.valorEarlyRate, ownedWinRate: owned.winRate, averageFillRate: Math.max(...fills),
+  };
 }

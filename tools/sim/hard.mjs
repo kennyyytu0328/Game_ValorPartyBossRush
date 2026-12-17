@@ -244,11 +244,11 @@ export function simulateHard({
 
 // Ranking stays win rate then three-star rate; maxThreeStarRate is the best three-star rate over every
 // formation and party tried, so "a third star is reachable" does not depend on which candidate won the ranking.
-function bestOver(bossId, runs, seed, formations) {
+function bestOver(bossId, runs, seed, formations, extra = {}) {
   let best = null;
   let maxThreeStarRate = 0;
   for (const formation of formations) {
-    const results = partyResults({ bossId, profile: 'veteran', runs, seed, formation });
+    const results = partyResults({ bossId, profile: 'veteran', runs, seed, formation, ...extra });
     maxThreeStarRate = Math.max(maxThreeStarRate, ...results.map((r) => r.threeStarRate));
     const result = { ...pickBest(results), formation };
     if (isBetter(result, best)) best = result;
@@ -258,13 +258,14 @@ function bestOver(bossId, runs, seed, formations) {
 
 // Best veteran result over every start -> afterTransform pair (the phase change sends the second formation).
 // Each pair tries every HARD_PARTIES party, like bestStatic.
-export function bestSwitch(bossId, runs, seed = DEFAULT_SEED) {
+export function bestSwitch(bossId, runs, seed = DEFAULT_SEED, extra = {}) {
   const pairs = FORMATIONS.flatMap((start) => FORMATIONS
     .filter((after) => after.id !== start.id).map((after) => ({ start: start.id, afterTransform: after.id })));
-  return bestOver(bossId, runs, seed, pairs);
+  return bestOver(bossId, runs, seed, pairs, extra);
 }
 
 // Best veteran result with one formation held for the whole fight.
-export function bestStatic(bossId, runs, seed = DEFAULT_SEED) {
-  return bestOver(bossId, runs, seed, FORMATIONS.map((f) => ({ start: f.id })));
+// `extra` may carry bossDef, valorStrike and valorMax (the tuner's candidate boss).
+export function bestStatic(bossId, runs, seed = DEFAULT_SEED, extra = {}) {
+  return bestOver(bossId, runs, seed, FORMATIONS.map((f) => ({ start: f.id })), extra);
 }
