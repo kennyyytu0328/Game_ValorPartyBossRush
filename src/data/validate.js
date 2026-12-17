@@ -113,7 +113,7 @@ function validateSkillBasics(skill, label, range) {
   return errors;
 }
 
-function validateSkill(skill, index) {
+export function validateSkill(skill, index) {
   const label = index === 0 ? '小招' : '大招';
   const range = index === 0 ? SMALL_SKILL_COOLDOWN : ULTIMATE_COOLDOWN;
   if (!skill || typeof skill !== 'object') return [`${label} 必須是物件`];
@@ -165,6 +165,14 @@ export function validateHero(def) {
     return errors;
   }
   def.skills.forEach((skill, i) => errors.push(...validateSkill(skill, i)));
+  if (def.variant !== undefined) errors.push(...validateVariant(def.variant));
+  return errors;
+}
+
+// A variant is a second quick skill: same rules as skills[0], plus an id.
+function validateVariant(variant) {
+  const errors = validateSkill(variant, 0).map((m) => `變體 ${m}`);
+  need(errors, isNonEmptyString(variant?.id), '變體缺少 id');
   return errors;
 }
 

@@ -1,5 +1,5 @@
 import { FEATURE_IDS } from '../data/vocab.js';
-import { HEROES } from '../data/heroes.js';
+import { HEROES, VARIANT_HERO_IDS } from '../data/heroes.js';
 import { BOSSES } from '../data/bosses.js';
 import { CHAPTER_LEVEL_CAPS, SKILL_MAX_LEVEL } from '../data/progression.js';
 import { xpToNext } from '../game/progression.js';
@@ -30,7 +30,7 @@ function newBossRecord() {
 }
 
 function newHeroRecord(hero) {
-  return { unlocked: hero.starter === true, skillLevels: [START_SKILL_LEVEL, START_SKILL_LEVEL] };
+  return { unlocked: hero.starter === true, skillLevels: [START_SKILL_LEVEL, START_SKILL_LEVEL], useVariant: false };
 }
 
 export function createNewSave(now) {
@@ -79,12 +79,13 @@ function boolOr(value, fallback) {
   return typeof value === 'boolean' ? value : fallback;
 }
 
-function sanitizeHero(raw, base) {
+function sanitizeHero(raw, base, heroId) {
   const rawLevels = field(raw, 'skillLevels');
   const skillLevels = base.skillLevels.map((fallback, i) => (
     Array.isArray(rawLevels) ? clampInt(rawLevels[i], START_SKILL_LEVEL, SKILL_MAX_LEVEL, fallback) : fallback
   ));
-  return { unlocked: base.unlocked || field(raw, 'unlocked') === true, skillLevels };
+  const useVariant = field(raw, 'useVariant') === true && VARIANT_HERO_IDS.includes(heroId);
+  return { unlocked: base.unlocked || field(raw, 'unlocked') === true, skillLevels, useVariant };
 }
 
 function sanitizeStars(rawStars, fallback) {
@@ -114,7 +115,7 @@ function sanitizeBoss(raw, base) {
 function sanitizeRecords(rawMap, baseMap, sanitizeOne) {
   const out = {};
   for (const id of Object.keys(baseMap)) {
-    out[id] = sanitizeOne(field(rawMap, id), baseMap[id]);
+    out[id] = sanitizeOne(field(rawMap, id), baseMap[id], id);
   }
   return out;
 }

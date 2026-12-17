@@ -27,7 +27,7 @@ export const SEAL_TARGET = 'topAtkNonCleanser';
 export const PICKED_TARGET_KINDS = Object.freeze([BACK_ROW_TARGET, SEAL_TARGET]);
 
 // Features a boss clear can unlock (rewards.unlockFeature)
-export const FEATURE_IDS = ['skillUpgrade', 'valorStrike'];
+export const FEATURE_IDS = ['skillUpgrade', 'valorStrike', 'skillVariants'];
 
 export const GENDERS = ['f', 'm'];
 export const SKILL_COUNT = 2;

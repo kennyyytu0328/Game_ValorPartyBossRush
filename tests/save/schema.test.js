@@ -19,7 +19,7 @@ describe('sanitizeSave', () => {
   it('缺少的欄位補預設值', () => {
     const { save } = clean({ version: 1, teamLevel: 4 });
     expect(save.teamLevel).toBe(4);
-    expect(save.heroes['shield-knight']).toEqual({ unlocked: true, skillLevels: [1, 1] });
+    expect(save.heroes['shield-knight']).toEqual({ unlocked: true, skillLevels: [1, 1], useVariant: false });
     expect(save.bosses['stone-golem'].stars).toEqual([false, false, false]);
     expect(save.settings).toEqual({ speed: 1, autoCast: false, sound: 2, music: 2, strongFx: 'auto' });
   });
@@ -241,10 +241,10 @@ describe('hard record', () => {
 });
 
 describe('features.valorStrike', () => {
-  it('新存檔預設為 false', () => { expect(fresh().features).toEqual({ skillUpgrade: false, valorStrike: false }); });
+  it('新存檔預設為 false', () => { expect(fresh().features).toEqual({ skillUpgrade: false, valorStrike: false, skillVariants: false }); });
   it.each([[undefined], ['yes'], [1], [null]])('舊存檔或亂值 %j 讀成 false', (value) => {
     const raw = { ...fresh(), features: { skillUpgrade: true, valorStrike: value } };
-    expect(clean(raw).save.features).toEqual({ skillUpgrade: true, valorStrike: false });
+    expect(clean(raw).save.features).toEqual({ skillUpgrade: true, valorStrike: false, skillVariants: false });
     const old = { ...fresh(), features: { skillUpgrade: true } };
     expect(clean(old).save.features.valorStrike).toBe(false);
   });

@@ -6,6 +6,7 @@ export function hydrateHeroText(hero) {
   attachText(hero, prefix, ['name']);
   attachText(hero.passive, `${prefix}.passive`, ['name', 'desc']);
   hero.skills.forEach((skill, i) => attachText(skill, `${prefix}.skill.${i}`, ['name', 'desc']));
+  if (hero.variant) attachText(hero.variant, `${prefix}.variant`, ['name', 'desc']);
   return hero;
 }
 

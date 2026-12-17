@@ -1,4 +1,4 @@
-import { HEROES, HERO_BY_ID } from '../data/heroes.js';
+import { HEROES, HERO_BY_ID, heroDefFor } from '../data/heroes.js';
 import { BOSS_BY_ID } from '../data/bosses.js';
 import { ROLES, ROLE_ROW, ROLE_TARGET_PRIORITY } from '../data/vocab.js';
 import { GROWTH_PER_LEVEL, INSPIRE_PER_STACK } from '../data/progression.js';
@@ -26,10 +26,30 @@ export function roleDistribution(partyIds) {
   return counts;
 }
 
-export function partyCoverage(partyIds, bossDef) {
+export const variantsUnlocked = (save) => save?.features?.skillVariants === true;
+
+export function usesVariant(save, heroId) {
+  const record = save?.heroes?.[heroId];
+  return variantsUnlocked(save) && record?.unlocked === true && record.useVariant === true && !!HERO_BY_ID[heroId]?.variant;
+}
+
+// The def a battle uses for this hero: the chosen variant only while the feature is unlocked.
+export const battleHeroDef = (save, heroId) => heroDefFor(heroId, usesVariant(save, heroId));
+
+// Stores the choice (it has no effect until the feature is unlocked). Returns a new save.
+export function chooseVariant(save, heroId, useVariant) {
+  if (!HERO_BY_ID[heroId]) return { ok: false, reason: 'unknown' };
+  if (!HERO_BY_ID[heroId].variant) return { ok: false, reason: 'noVariant' };
+  if (!save.heroes[heroId]?.unlocked) return { ok: false, reason: 'locked' };
+  const heroes = { ...save.heroes, [heroId]: { ...save.heroes[heroId], useVariant: useVariant === true } };
+  return { ok: true, save: { ...save, heroes } };
+}
+
+export function partyCoverage(partyIds, bossDef, save = null) {
   const covered = new Set();
   for (const id of partyIds) {
-    for (const skill of HERO_BY_ID[id]?.skills ?? []) skill.responds.forEach((r) => covered.add(r));
+    const def = save ? battleHeroDef(save, id) : HERO_BY_ID[id];
+    for (const skill of def?.skills ?? []) skill.responds.forEach((r) => covered.add(r));
   }
   return { missingRequired: bossDef.info.required.filter((r) => !covered.has(r)) };
 }
@@ -76,7 +96,7 @@ export function buildBattleConfig({
   const actual = battleDifficulty(save, bossId, difficulty);
   const inspire = actual === DIFFICULTY_HARD ? 1 : 1 + INSPIRE_PER_STACK * inspireStacks;
   const heroes = orderParty(partyIds).map((id) => {
-    const def = HERO_BY_ID[id];
+    const def = battleHeroDef(save, id);
     const stats = heroStatsAtLevel(def, save.teamLevel);
     return {
       def,

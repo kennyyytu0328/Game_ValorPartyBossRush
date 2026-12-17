@@ -17,7 +17,7 @@ function createHero({ def, maxHp, atk, skillLevels = [1, 1] }) {
     maxHp, hp: maxHp, atk,
     mitigation: { physical: base.mitigation, magic: base.mitigation },
     attackInterval: base.attackInterval, attackTimer: base.attackInterval, damageType: base.damageType,
-    skillLevels: [...skillLevels],
+    skillLevels: [...skillLevels], skillVariant: def.variantActive === true,
   });
 }
 
