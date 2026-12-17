@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { simulateHard, bestSwitch, bestStatic, HARD_PARTIES, OWNED_PARTIES, VETERAN } from '../../tools/sim/hard.mjs';
+import { simulateHard, valorDefault, bestSwitch, bestStatic, HARD_PARTIES, OWNED_PARTIES, VETERAN } from '../../tools/sim/hard.mjs';
 import { simulateMany, simulateBattle, DEFAULT_PARTIES, combosUnlockedBefore } from '../../tools/sim/runner.mjs';
 import { POLICIES } from '../../tools/sim/policies.mjs';
 import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
@@ -130,6 +130,7 @@ describe.each(REGULAR.map((b) => [b.stage, b]))('hard balance: %s', (_s, boss) =
     const avg = simulateMany({
       runs: 60, seed: 1, bossId: boss.id, partyIds: vet.partyIds, level: boss.recommendedLevel, formation: vet.formation,
       policy: POLICIES.average, skillLevels: [3, 3], unlockedCombos: VETERAN.unlockedCombos, difficulty: 'hard',
+      valorStrike: valorDefault(boss.id),
     });
     expect(avg.winRate).toBeLessThan(vet.winRate);
   });

@@ -7,6 +7,7 @@ import { simulateMany, DEFAULT_PARTIES, combosUnlockedBefore } from './runner.mj
 
 // Valor Strike is simulated from chapter 7 on; the Hard 1-6 balance tests run with it off.
 export const VALOR_SIM_CHAPTER = 7;
+export const valorDefault = (bossId) => BOSS_BY_ID[bossId].chapter >= VALOR_SIM_CHAPTER;
 const VETERAN_SKILL_LEVEL = 3;
 const ARRIVAL_SKILL_LEVEL = 1;
 // A player who came back after upgrading: the arrival party, but with fully upgraded skills.
@@ -220,7 +221,7 @@ function profileOptions(profile, bossId) {
 const isBetter = (a, b) => !b || a.winRate > b.winRate || (a.winRate === b.winRate && a.threeStarRate > b.threeStarRate);
 
 // One result per candidate party (all of them, in order).
-function partyResults({ bossId, profile, runs, seed, level, formation, partyIds, bossDef, valorStrike, valorMax }) {
+function partyResults({ bossId, profile, runs, seed, level, formation, partyIds, bossDef, valorStrike = valorDefault(bossId), valorMax }) {
   const { parties, forceDefaultFormation, ...rest } = profileOptions(profile, bossId);
   const teamLevel = level ?? BOSS_BY_ID[bossId].recommendedLevel;
   const heldFormation = forceDefaultFormation ? undefined : formation;
@@ -236,7 +237,7 @@ const pickBest = (results) => results.reduce((best, r) => (isBetter(r, best) ? r
 
 export function simulateHard({
   bossId, profile = 'veteran', runs, seed = DEFAULT_SEED, level, formation, partyIds, bossDef, valorMax,
-  valorStrike = BOSS_BY_ID[bossId].chapter >= VALOR_SIM_CHAPTER,
+  valorStrike,
 }) {
   return pickBest(partyResults({ bossId, profile, runs, seed, level, formation, partyIds, bossDef, valorStrike, valorMax }));
 }
