@@ -149,8 +149,9 @@ export function step(state, dt, commands = []) {
   if (state.outcome !== null) return { state, events: [] };
   const work = copyState(state);
   const events = [];
-  applyCommands(work, commands, events);
+  // Snapshot before commands: interrupts and combos are logged inside applyCommands
   const before = { abilityUses: work.log.abilityUses.length, comboUses: work.log.comboUses.length };
+  applyCommands(work, commands, events);
   // 2. 狀態每秒結算與到期、冷卻與護盾倒數
   events.push(...tickStatuses(work, dt), ...tickBossShield(work, dt));
   tickCooldowns(work, dt);

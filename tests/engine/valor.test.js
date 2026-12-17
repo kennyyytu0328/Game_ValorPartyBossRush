@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bossDef, heroDef, run } from '../fixtures.js';
+import { BOSS_BY_ID } from '../../src/data/bosses.js';
+import { HERO_BY_ID } from '../../src/data/heroes.js';
 import { createBattle } from '../../src/engine/state.js';
 import { step } from '../../src/engine/step.js';
 import { summarize } from '../../src/engine/result.js';
@@ -112,6 +114,41 @@ describe('Valor gauge gain', () => {
   });
 });
 
+describe('Valor gauge through step (interrupts and combos)', () => {
+  it('an interrupt of an interruptible cast fills the gauge', () => {
+    const cry = ability({
+      id: 'cry', castTime: 3, interruptible: true, target: 'self', responds: [], effects: [],
+    });
+    const breaker = heroDef({
+      id: 'k', role: 'assassin', base: { hp: HERO_HP, attackInterval: 999 },
+      skills: [{
+        name: 's', desc: '', cooldown: 8, target: 'focus', auto: false, responds: [], effects: [{ type: 'interrupt' }], upgrades: [{}, {}],
+      }, {
+        name: 'u', desc: '', cooldown: 20, target: 'focus', auto: false, responds: [], effects: [], upgrades: [{}, {}],
+      }],
+    });
+    const def = bossDef({ abilities: [cry], base: { hp: BOSS_HP, attackInterval: 999 } });
+    const s0 = createBattle({
+      seed: 1, boss: def, valor: ON, heroes: [{ def: breaker, maxHp: HERO_HP, atk: breaker.base.atk, skillLevels: [1, 1] }],
+    });
+    const casting = run(s0, 2.5).state;
+    expect(casting.boss.cast).not.toBeNull();
+    const { state } = send(casting, { type: 'cast', heroId: 'k', skillIndex: 0 });
+    expect(state.log.abilityUses.at(-1).outcome).toBe('interrupted');
+    expect(state.valor.gauge).toBe(VALOR_GAINS.interrupted);
+  });
+  it('a combo command fills the gauge', () => {
+    const heroes = ['flame-swordsman', 'star-mage', 'shield-knight'].map((id) => {
+      const def = HERO_BY_ID[id];
+      return { def, maxHp: def.base.hp, atk: def.base.atk, skillLevels: [1, 1] };
+    });
+    const s0 = createBattle({ seed: 42, boss: BOSS_BY_ID['stone-golem'], heroes, valor: ON });
+    const { state } = send(s0, { type: 'combo', comboId: 'flame-meteor' });
+    expect(state.log.comboUses).toHaveLength(1);
+    expect(state.valor.gauge).toBe(VALOR_GAINS.combo);
+  });
+});
+
 describe('Valor gauge only from good play (Review Focus 5)', () => {
   it('stays 0 after 300 s of unanswered hits', () => {
     const state = make({ abilities: [ability({ responds: ['mitigate'] })] });
@@ -219,7 +256,9 @@ describe('Valor strike across boss mechanics (Review Focus 2)', () => {
     expect(struck.boss.cast).not.toBeNull();
     const done = run(struck, 3).state;
     expect(done.boss.cast).toBeNull();
-    expect(done.log.abilityUses.some((u) => u.abilityId === 'slow')).toBe(true);
+    const slowUse = done.log.abilityUses.find((u) => u.abilityId === 'slow');
+    expect(slowUse).toBeDefined();
+    expect(slowUse.outcome).not.toBe('interrupted');
   });
 });
 
@@ -240,6 +279,12 @@ describe('Valor confirmation (Review Focus 1, 4)', () => {
     const s2 = send(s1.state, strike('p1'));
     expect(bossOf(s2.state).hp).toBe(BOSS_HP);
     expect(s2.state.valor.prep).not.toBeNull();
+  });
+  it('a prep without a player id is rejected, so one player cannot strike alone', () => {
+    const s1 = send(full(make({ valor: CONFIRM })), prep(undefined));
+    expect(s1.state.valor.prep).toBeNull();
+    expect(s1.events).toEqual([]);
+    expect(bossOf(send(s1.state, strike('p1')).state).hp).toBe(BOSS_HP);
   });
   it('a strike with no player id cannot confirm', () => {
     const s1 = send(full(make({ valor: CONFIRM })), prep('p1')).state;

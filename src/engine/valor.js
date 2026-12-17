@@ -49,9 +49,9 @@ export function gainValor(work, before) {
 }
 
 export function prepValor(work, { playerId }) {
-  if (!canStrike(work) || !work.valor.needsConfirm) return [];
-  work.valor.prep = { playerId: playerId ?? null, remaining: VALOR_PREP_SECONDS };
-  return [{ type: 'valorPrep', time: work.time, playerId: playerId ?? null }];
+  if (!canStrike(work) || !work.valor.needsConfirm || !playerId) return [];
+  work.valor.prep = { playerId, remaining: VALOR_PREP_SECONDS };
+  return [{ type: 'valorPrep', time: work.time, playerId }];
 }
 
 export function cancelValor(work) {
