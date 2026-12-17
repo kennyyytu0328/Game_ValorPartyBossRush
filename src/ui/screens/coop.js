@@ -98,7 +98,7 @@ function renderHeroTip(heroId, room, picker) {
   const hero = HERO_BY_ID[heroId];
   if (!hero) return null;
   const chosen = heroDefFor(heroId, roomUsesVariant(room, heroId));
-  const tags = [...new Set(hero.skills.flatMap((s) => s.responds))].map((r) => RESPONSE_LABEL[r]).filter(Boolean);
+  const tags = [...new Set(chosen.skills.flatMap((s) => s.responds))].map((r) => RESPONSE_LABEL[r]).filter(Boolean);
   const tagText = tags.length > 0 ? t('party.tip.skilled', { tags: tags.join(t('list.sep')) }) : '';
   const [small] = chosen.skills;
   const ult = hero.skills[1];
@@ -214,6 +214,7 @@ export function render(app, params = {}) {
       teamLevel: save.teamLevel,
       formationId: formationsUnlocked(save) ? resolveFormationId(save, save.lastFormation) : null,
       unlockedCombos: save.unlockedCombos ?? [],
+      save,
     });
   }
 
@@ -306,7 +307,8 @@ export function render(app, params = {}) {
   // Host: pick from the save and push the list; guests only read the room's choice.
   function heroVariantPicker(st, hostSave, heroId) {
     const { room, isHost } = st;
-    if (!isHost) return variantPicker({ heroId, save: null, readOnlyChosen: roomUsesVariant(room, heroId), onChoose() {} });
+    // Guests only see the line when the host picked the variant; the original needs no extra line.
+    if (!isHost) return roomUsesVariant(room, heroId) ? variantPicker({ heroId, save: null, readOnlyChosen: true, onChoose() {} }) : null;
     return variantPicker({
       heroId,
       save: hostSave,
@@ -510,12 +512,20 @@ export function render(app, params = {}) {
     return true;
   }
 
+  // The host's save is the room's truth: push the combos and variants it holds now (each sends only on change).
+  function syncHostSave(st) {
+    if (st.status !== 'connected' || !st.isHost || !st.room) return;
+    const hostSave = ensureHostSave(app);
+    coop.hostSetUnlockedCombos(hostSave.unlockedCombos ?? []);
+    coop.hostSetVariants(hostSave);
+  }
+
   function draw() {
     clear(content);
     const st = coop.getState();
     if (promoteFormation(st)) return; // the sync it triggers redraws
     // 房主打完一場回到大廳時,把新解鎖的守護連攜同步給隊友(沒變就不送)
-    if (st.status === 'connected' && st.isHost && st.room) coop.hostSetUnlockedCombos(ensureHostSave(app).unlockedCombos ?? []);
+    syncHostSave(st);
     if (st.status === 'connecting') {
       content.append(renderConnecting(st));
     } else if (st.status === 'connected' && st.room) {

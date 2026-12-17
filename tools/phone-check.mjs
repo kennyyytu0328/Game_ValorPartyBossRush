@@ -64,6 +64,8 @@ function screenStates() {
     { screen: 'heroes', mount: { screen: 'heroes' } },
     { screen: 'settings', mount: { screen: 'settings' } },
     { screen: 'coop', mount: { screen: 'coop', fakeLobby: true } },
+    // The lobby with the shield knight (first slot, has a variant) opened: its tip and the two-button picker, host side.
+    { screen: 'coop', label: 'coop-variant', mount: { screen: 'coop', fakeLobby: true, variantHero: 'shield-knight' }, click: '.coop-hero-slot' },
   ];
   for (const c of playableChapters()) states.push({ screen: 'map', label: `map-ch${c.id}`, mount: { screen: 'map', params: { chapter: c.id } } });
   for (const b of BOSSES) states.push({ screen: 'info', label: `info-${b.id}`, mount: { screen: 'bossInfo', params: { bossId: b.id } } });
@@ -110,7 +112,7 @@ async function seedSlot(page, party) {
 }
 
 // Runs in the page: replaces #app with a fresh app bound to slot 3, optionally with a fake 5-player co-op lobby.
-async function mountInPage({ slot, screen, params, fakeLobby, losingBattle }) {
+async function mountInPage({ slot, screen, params, fakeLobby, variantHero, losingBattle }) {
   const { createApp } = await import('./src/ui/app.js');
   const { createStorage } = await import('./src/save/storage.js');
   const old = document.getElementById('app');
@@ -124,8 +126,9 @@ async function mountInPage({ slot, screen, params, fakeLobby, losingBattle }) {
     const names = ['HostHeroMing', 'Sir Longname III', 'MoonlitArcher', '勇者小明', 'WWWWWWWWWWWW'];
     const colors = ['#ffb23e', '#5fd48a', '#6fb7ff', '#ff6b6b', '#c084fc'];
     const players = names.map((name, i) => ({ id: `p${i}`, name, color: colors[i], isHost: i === 0 }));
-    const assignments = Object.fromEntries(save.lastParty.map((id, i) => [id, `p${i}`]));
-    const room = { code: 'VP7K3', hostId: 'p0', players, bossId: bosses[bosses.length - 1].id, partyIds: save.lastParty, assignments, status: 'lobby', hostTeamLevel: save.teamLevel, difficulty: 'hard' };
+    const partyIds = variantHero ? [variantHero, ...save.lastParty.filter((id) => id !== variantHero)].slice(0, save.lastParty.length) : save.lastParty;
+    const assignments = Object.fromEntries(partyIds.map((id, i) => [id, `p${i}`]));
+    const room = { code: 'VP7K3', hostId: 'p0', players, bossId: bosses[bosses.length - 1].id, partyIds, assignments, status: 'lobby', hostTeamLevel: save.teamLevel, difficulty: 'hard' };
     const state = { role: 'host', status: 'connected', errorText: '', myId: 'p0', myName: names[0], isHost: true, isGuest: false, active: true, room };
     coop = new Proxy({ getState: () => state, subscribe: () => noop }, { get: (t, k) => (k in t ? t[k] : noop) });
   }
