@@ -2,6 +2,7 @@ import { ROLE_ROW } from '../data/vocab.js';
 import { DEFAULT_FORMATION_ID } from '../data/formations.js';
 import { BOSS_ID } from './constants.js';
 import { newSegment } from './formation.js';
+import { createValorState } from './valor.js';
 
 function baseUnit(fields) {
   return {
@@ -80,7 +81,7 @@ function initialLog(heroList, formationId) {
 }
 
 export function createBattle({
-  seed, heroes, boss, formationId = DEFAULT_FORMATION_ID, unlockedCombos = [],
+  seed, heroes, boss, formationId = DEFAULT_FORMATION_ID, unlockedCombos = [], valor = null,
 }) {
   const heroUnits = heroes.map(createHero);
   return {
@@ -95,6 +96,7 @@ export function createBattle({
       cast: null, shield: null, enrageStacks: 0,
     },
     comboPrep: null,
+    valor: createValorState(valor),
     log: initialLog(heroUnits, formationId),
     formationId,
     formationSwitched: false,

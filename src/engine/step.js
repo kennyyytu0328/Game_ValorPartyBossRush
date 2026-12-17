@@ -12,6 +12,9 @@ import {
 } from './skills.js';
 import { isSealed, tickStatuses } from './statuses.js';
 import {
+  cancelValor, gainValor, prepValor, strikeValor, tickValorPrep,
+} from './valor.js';
+import {
   findUnit, getBossTarget, getFocus, getMinionTarget,
 } from './targeting.js';
 
@@ -60,6 +63,7 @@ function copyLog(log) {
     heroStats,
     formation: (log.formation ?? []).map((seg) => ({ ...seg })),
     phaseTimes: { ...(log.phaseTimes ?? {}) },
+    ...(log.valorStrike ? { valorStrike: { ...log.valorStrike } } : {}),
   };
 }
 
@@ -71,6 +75,7 @@ function copyState(state) {
     enemies: state.enemies.map(copyUnit),
     boss: copyBoss(state.boss),
     comboPrep: state.comboPrep ? { ...state.comboPrep } : null,
+    valor: state.valor ? { ...state.valor, prep: state.valor.prep ? { ...state.valor.prep } : null } : null,
     log: copyLog(state.log),
   };
 }
@@ -89,6 +94,9 @@ function applyCommands(work, commands, events) {
     if (command?.type === 'comboPrep') events.push(...prepCombo(work, command));
     if (command?.type === 'setFormation') events.push(...applySetFormation(work, command.formationId));
     if (command?.type === 'comboCancel') events.push(...cancelComboPrep(work, command.comboId));
+    if (command?.type === 'valorPrep') events.push(...prepValor(work, command));
+    if (command?.type === 'valorStrike') events.push(...strikeValor(work, command));
+    if (command?.type === 'valorCancel') events.push(...cancelValor(work));
   }
 }
 
@@ -142,14 +150,17 @@ export function step(state, dt, commands = []) {
   const work = copyState(state);
   const events = [];
   applyCommands(work, commands, events);
+  const before = { abilityUses: work.log.abilityUses.length, comboUses: work.log.comboUses.length };
   // 2. 狀態每秒結算與到期、冷卻與護盾倒數
   events.push(...tickStatuses(work, dt), ...tickBossShield(work, dt));
   tickCooldowns(work, dt);
   trackCleanseReadiness(work, isSealed);
   tickComboPrep(work, dt);
+  tickValorPrep(work, dt);
   bossPhase(work, dt, events);
   minionPhase(work, dt, events);
   heroAttacks(work, dt, events);
+  if (work.valor) events.push(...gainValor(work, before));
   judgeOutcome(work, events);
   // 7. 時間前進(分出勝負的 tick 也照樣前進)
   work.time = Math.round((work.time + dt) * TIME_PRECISION) / TIME_PRECISION;
