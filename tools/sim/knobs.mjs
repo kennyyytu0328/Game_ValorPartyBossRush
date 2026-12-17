@@ -62,6 +62,19 @@ function applyOne(def, name, value) {
   throw new Error(`Unknown knob: ${name}`);
 }
 
+// Knobs that change the simulated battle, not the boss definition; the tuner passes them to the runner.
+export const SIM_KNOBS = ['valorMax'];
+
+export function splitKnobs(values) {
+  const bossValues = {};
+  const simOptions = {};
+  for (const [name, value] of Object.entries(values)) {
+    if (SIM_KNOBS.includes(name)) simOptions[name] = value;
+    else bossValues[name] = value;
+  }
+  return { bossValues, simOptions };
+}
+
 export function applyKnobs(bossDef, values) {
   return Object.entries(values).reduce((def, [name, value]) => applyOne(def, name, value), copyWith(bossDef));
 }

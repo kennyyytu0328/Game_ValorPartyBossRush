@@ -15,6 +15,7 @@ import { createPolicy } from './policies.mjs';
 export const MAX_SIM_SECONDS = 600;
 const SAVE_TIME = 0;
 const ALL_STARS = 3;
+const HALF = 2;
 
 export const DEFAULT_PARTIES = {
   'stone-golem': ['shield-knight', 'flame-swordsman', 'star-mage', 'gale-ranger', 'dawn-priest'],
@@ -44,25 +45,28 @@ export function combosUnlockedBefore(bossId) {
   return BOSSES.slice(0, Math.max(0, index)).flatMap((b) => b.rewards.unlockCombos ?? []);
 }
 
-function buildSave({ level, partyIds, skillLevels, unlockedCombos, bossId, difficulty }) {
+function buildSave({ level, partyIds, skillLevels, unlockedCombos, bossId, difficulty, valorStrike }) {
   const base = createNewSave(SAVE_TIME);
   // Hard 要這隻王的一般難度已通關才會生效
   const bosses = difficulty === DIFFICULTY_HARD
     ? { ...base.bosses, [bossId]: { ...base.bosses[bossId], cleared: true } } : base.bosses;
   const heroes = { ...base.heroes };
   for (const id of partyIds) heroes[id] = { unlocked: true, skillLevels: [...skillLevels] };
-  return { ...base, bosses, teamLevel: level, heroes, unlockedFormations: FORMATIONS.map((f) => f.id), unlockedCombos: [...unlockedCombos] };
+  const features = { ...base.features, valorStrike };
+  return { ...base, features, bosses, teamLevel: level, heroes, unlockedFormations: FORMATIONS.map((f) => f.id), unlockedCombos: [...unlockedCombos] };
 }
 
 export function simulateBattle({
   bossId, bossDef = null, partyIds, level, skillLevels = [1, 1], inspireStacks = 0, policy, seed, formation = {},
   unlockedCombos = combosUnlockedBefore(bossId), difficulty = DIFFICULTY_NORMAL,
+  valorStrike = false, valorMax,
 }) {
-  const save = buildSave({ level, partyIds, skillLevels, unlockedCombos, bossId, difficulty });
+  const save = buildSave({ level, partyIds, skillLevels, unlockedCombos, bossId, difficulty, valorStrike });
   const formationId = formation.start ?? DEFAULT_FORMATION_ID;
   const config = buildBattleConfig({ save, bossId, partyIds, inspireStacks, seed, formationId, difficulty });
   // bossDef 只覆寫這一場的魔王資料(敏感度測試用),不碰共用的 BOSS_BY_ID
-  let state = createBattle(bossDef ? { ...config, boss: bossDef } : config);
+  const withValorMax = valorMax === undefined ? config : { ...config, valor: { ...config.valor, max: valorMax } };
+  let state = createBattle(bossDef ? { ...withValorMax, boss: bossDef } : withValorMax);
   const decide = createPolicy({ ...policy, seed, afterTransform: formation.afterTransform });
   while (state.outcome === null && state.time < MAX_SIM_SECONDS) {
     state = step(state, TICK, decide(state)).state;
@@ -85,16 +89,23 @@ export function simulateMany({ runs, seed = 1, ...options }) {
     : BOSS_BY_ID[options.bossId]);
   const wins = [];
   let threeStars = 0;
+  let valorFills = 0;
+  let earlyWins = 0;
   for (let i = 0; i < runs; i += 1) {
     const result = simulateBattle({ ...options, seed: seed + i });
+    const fullAt = result.log?.valorFullAt;
+    if (fullAt !== undefined) valorFills += 1;
     if (result.outcome !== 'win') continue;
     wins.push(result.duration);
+    if (fullAt !== undefined && fullAt <= result.duration / HALF) earlyWins += 1;
     if (evaluateStars(result, bossDef).filter(Boolean).length === ALL_STARS) threeStars += 1;
   }
   return {
     winRate: wins.length / runs,
     medianWinDuration: median(wins),
     threeStarRate: threeStars / runs,
+    valorFillRate: valorFills / runs,
+    valorEarlyRate: wins.length === 0 ? 0 : earlyWins / wins.length,
   };
 }
 

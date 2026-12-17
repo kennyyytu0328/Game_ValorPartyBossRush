@@ -5,6 +5,8 @@ import { DIFFICULTY_HARD } from '../../src/data/hard.js';
 import { POLICIES } from './policies.mjs';
 import { simulateMany, DEFAULT_PARTIES, combosUnlockedBefore } from './runner.mjs';
 
+// Valor Strike is simulated from chapter 7 on; the Hard 1-6 balance tests run with it off.
+export const VALOR_SIM_CHAPTER = 7;
 const VETERAN_SKILL_LEVEL = 3;
 const ARRIVAL_SKILL_LEVEL = 1;
 // A player who came back after upgrading: the arrival party, but with fully upgraded skills.
@@ -218,13 +220,13 @@ function profileOptions(profile, bossId) {
 const isBetter = (a, b) => !b || a.winRate > b.winRate || (a.winRate === b.winRate && a.threeStarRate > b.threeStarRate);
 
 // One result per candidate party (all of them, in order).
-function partyResults({ bossId, profile, runs, seed, level, formation, partyIds, bossDef }) {
+function partyResults({ bossId, profile, runs, seed, level, formation, partyIds, bossDef, valorStrike, valorMax }) {
   const { parties, forceDefaultFormation, ...rest } = profileOptions(profile, bossId);
   const teamLevel = level ?? BOSS_BY_ID[bossId].recommendedLevel;
   const heldFormation = forceDefaultFormation ? undefined : formation;
   return (partyIds ? [partyIds] : parties).map((ids) => ({
     ...simulateMany({
-      ...rest, runs, seed, bossId, level: teamLevel, formation: heldFormation, partyIds: ids, difficulty: DIFFICULTY_HARD, bossDef,
+      ...rest, runs, seed, bossId, level: teamLevel, formation: heldFormation, partyIds: ids, difficulty: DIFFICULTY_HARD, bossDef, valorStrike, valorMax,
     }),
     partyIds: ids,
   }));
@@ -232,8 +234,11 @@ function partyResults({ bossId, profile, runs, seed, level, formation, partyIds,
 
 const pickBest = (results) => results.reduce((best, r) => (isBetter(r, best) ? r : best), null);
 
-export function simulateHard({ bossId, profile = 'veteran', runs, seed = DEFAULT_SEED, level, formation, partyIds, bossDef }) {
-  return pickBest(partyResults({ bossId, profile, runs, seed, level, formation, partyIds, bossDef }));
+export function simulateHard({
+  bossId, profile = 'veteran', runs, seed = DEFAULT_SEED, level, formation, partyIds, bossDef, valorMax,
+  valorStrike = BOSS_BY_ID[bossId].chapter >= VALOR_SIM_CHAPTER,
+}) {
+  return pickBest(partyResults({ bossId, profile, runs, seed, level, formation, partyIds, bossDef, valorStrike, valorMax }));
 }
 
 // Ranking stays win rate then three-star rate; maxThreeStarRate is the best three-star rate over every

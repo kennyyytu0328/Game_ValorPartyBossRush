@@ -3,7 +3,7 @@ import { BOSS_ID, TIMER_EPSILON } from './constants.js';
 import { applyDamage } from './damage.js';
 import { findUnit } from './targeting.js';
 
-export const VALOR_MAX = 100;
+export const VALOR_MAX = 80;
 export const VALOR_GAINS = {
   countered: 15, interrupted: 20, combo: 15, star3Bonus: 10,
 };

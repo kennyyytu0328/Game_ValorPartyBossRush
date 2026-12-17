@@ -47,11 +47,11 @@ describe('simulator: normal', () => {
       runs: 10, seed: 7, bossId: 'fallen-angel', partyIds: DEFAULT_PARTIES['fallen-angel'], level: 24, policy, ...extra,
     });
     expect(pin(POLICIES.average, { formation: { start: 'assault', afterTransform: 'iron-wall' } }))
-      .toEqual({ winRate: 0.9, medianWinDuration: 104.3, threeStarRate: 0.5 });
-    expect(pin({ ...POLICIES.skilled, useCombos: true })).toEqual({ winRate: 1, medianWinDuration: 94.9, threeStarRate: 1 });
+      .toMatchObject({ winRate: 0.9, medianWinDuration: 104.3, threeStarRate: 0.5 });
+    expect(pin({ ...POLICIES.skilled, useCombos: true })).toMatchObject({ winRate: 1, medianWinDuration: 94.9, threeStarRate: 1 });
     expect(simulateMany({
       runs: 10, seed: 3, bossId: 'goblin-chief', partyIds: DEFAULT_PARTIES['goblin-chief'], level: 4, policy: POLICIES.average,
-    })).toEqual({ winRate: 1, medianWinDuration: 134, threeStarRate: 0 });
+    })).toMatchObject({ winRate: 1, medianWinDuration: 134, threeStarRate: 0 });
   });
 
   it('a bossDef override affects only that simulation, not the shared boss data', () => {
@@ -92,5 +92,38 @@ describe('simulator: hard', () => {
 
   it('an unknown profile throws', () => {
     expect(() => simulateHard({ bossId: 'stone-golem', profile: 'expert', runs: 1 })).toThrow();
+  });
+});
+
+describe('simulator: valor strike', () => {
+  const BOG = 'bog-crocodile';
+  const PIN_RUNS = 10;
+  const PIN_SEED = 7;
+  const PINNED_VALOR_OFF = { winRate: 1, medianWinDuration: 117, threeStarRate: 0.9 };
+
+  it('a pinned Hard 7-1 veteran run with valor on fires exactly one strike', () => {
+    const { skillLevels, policy, unlockedCombos } = VETERAN;
+    const result = simulateBattle({
+      bossId: BOG, partyIds: HARD_PARTIES[BOG][0], level: BOSS_BY_ID[BOG].recommendedLevel, skillLevels, policy,
+      unlockedCombos, seed: PIN_SEED, difficulty: 'hard', valorStrike: true,
+    });
+    expect(result.log.valorFullAt).toBeGreaterThan(0);
+    expect(result.log.valorStrike).toBeDefined();
+  });
+
+  it('valor off keeps the pinned numbers and reports no fills', () => {
+    const result = simulateHard({ bossId: BOG, profile: 'veteran', runs: PIN_RUNS, seed: PIN_SEED, valorStrike: false });
+    expect(result).toMatchObject({ ...PINNED_VALOR_OFF, valorFillRate: 0, valorEarlyRate: 0 });
+  });
+
+  it('chapter 7 defaults to valor on, earlier chapters to off', () => {
+    expect(simulateHard({ bossId: BOG, profile: 'veteran', runs: 3, seed: PIN_SEED }).valorFillRate).toBeGreaterThan(0);
+    expect(simulateHard({ bossId: 'goblin-chief', profile: 'veteran', runs: 3, seed: PIN_SEED }).valorFillRate).toBe(0);
+  });
+
+  it('only the skilled policy holds a strike back', () => {
+    expect(POLICIES.skilled.valorHold).toBe(10);
+    expect(POLICIES.average.valorHold).toBe(0);
+    expect(POLICIES.beginner.valorHold).toBe(0);
   });
 });

@@ -5,15 +5,17 @@ import { BOSS_ID } from '../../src/engine/constants.js';
 import { isSealed } from '../../src/engine/statuses.js';
 import { COMBOS, isComboUnlocked } from '../../src/data/combos.js';
 import { canCastCombo } from '../../src/engine/skills.js';
+import { canStrike, VALOR_DAMAGE_RATIO } from '../../src/engine/valor.js';
+import { findUnit } from '../../src/engine/targeting.js';
 
 // 全隊必殺(巨浪)的應對:第一個應對的機率、再加第二個應對的機率(規格 §5.1)
 export const NUKE_FIRST_ANSWER = { skilled: 1, average: 0.9, beginner: 0.6 };
 export const NUKE_SECOND_ANSWER = { skilled: 1, average: 0.5, beginner: 0 };
 
 export const POLICIES = {
-  skilled: { respondChance: 1, reactionDelay: 0.5, damageSkillDelay: 0.5, focusDelay: 0.5, nukeFirst: NUKE_FIRST_ANSWER.skilled, nukeSecond: NUKE_SECOND_ANSWER.skilled },
-  average: { respondChance: 0.7, reactionDelay: 1.0, damageSkillDelay: 1.5, focusDelay: 1.5, nukeFirst: NUKE_FIRST_ANSWER.average, nukeSecond: NUKE_SECOND_ANSWER.average },
-  beginner: { respondChance: 0.4, reactionDelay: 2.0, damageSkillDelay: 3.0, focusDelay: 3.0, nukeFirst: NUKE_FIRST_ANSWER.beginner, nukeSecond: NUKE_SECOND_ANSWER.beginner },
+  skilled: { valorHold: 10, respondChance: 1, reactionDelay: 0.5, damageSkillDelay: 0.5, focusDelay: 0.5, nukeFirst: NUKE_FIRST_ANSWER.skilled, nukeSecond: NUKE_SECOND_ANSWER.skilled },
+  average: { valorHold: 0, respondChance: 0.7, reactionDelay: 1.0, damageSkillDelay: 1.5, focusDelay: 1.5, nukeFirst: NUKE_FIRST_ANSWER.average, nukeSecond: NUKE_SECOND_ANSWER.average },
+  beginner: { valorHold: 0, respondChance: 0.4, reactionDelay: 2.0, damageSkillDelay: 3.0, focusDelay: 3.0, nukeFirst: NUKE_FIRST_ANSWER.beginner, nukeSecond: NUKE_SECOND_ANSWER.beginner },
 };
 
 const TIME_SLACK = 1e-9;
@@ -185,6 +187,20 @@ function createDamageCaster({ delayFor, useCombos }) {
   };
 }
 
+// Valor Strike (spec §6.5, simplified): fire at once when the boss has a shield (the strike lands on it first, so it is never
+// wasted) or when it would kill; otherwise wait `valorHold` seconds after the gauge filled. The real player's "save it for
+// the right moment" judgement is reduced to that fixed hold. The sim never needs a co-op confirm.
+function createValorCaster({ valorHold = 0 }) {
+  return (state) => {
+    if (!canStrike(state)) return [];
+    const boss = findUnit(state, BOSS_ID);
+    const shieldHp = state.boss.shield?.hp ?? 0;
+    const kills = boss.hp + shieldHp <= Math.round(boss.maxHp * VALOR_DAMAGE_RATIO);
+    const held = state.time - state.valor.fullAt + TIME_SLACK >= valorHold;
+    return shieldHp > 0 || kills || held ? [{ type: 'valorStrike' }] : [];
+  };
+}
+
 // reactionJitter > 0:每次等待的秒數從自己的種子亂數取 [delay - jitter/2, delay + jitter/2],不低於 0;為 0 時不抽亂數
 const JITTER_SEED_OFFSET = 7919;
 
@@ -196,7 +212,7 @@ function createDelayMaker(seed, reactionJitter) {
 // 回傳一個有狀態的 (state) → Command[];所有隨機只來自 seed
 export function createPolicy({
   respondChance, reactionDelay, damageSkillDelay, focusDelay = 0, neverFocus = false, useCombos = false, afterTransform = null, seed,
-  nukeFirst = 0, nukeSecond = 0, reactionJitter = 0,
+  nukeFirst = 0, nukeSecond = 0, reactionJitter = 0, valorHold = 0,
 }) {
   const roll = createRoller(seed);
   const delayOf = createDelayMaker(seed, reactionJitter);
@@ -205,12 +221,13 @@ export function createPolicy({
   const damage = createDamageCaster({ delayFor: delayOf(damageSkillDelay), useCombos });
   const focusFor = createFocusControl({ delayFor: delayOf(focusDelay), neverFocus });
   const switchFormation = createFormationSwitch(afterTransform);
+  const strikeValor = createValorCaster({ valorHold });
   return (state) => {
     const casts = new Map();
     const pendingFocus = [];
     respond(state, casts, pendingFocus);
     damage(state, casts);
     const focus = pendingFocus.length ? pendingFocus : focusFor(state);
-    return [...switchFormation(state), ...braceForNuke(state), ...(useCombos ? comboCommands(state) : []), ...focus, ...casts.values()];
+    return [...switchFormation(state), ...braceForNuke(state), ...(useCombos ? comboCommands(state) : []), ...focus, ...casts.values(), ...strikeValor(state)];
   };
 }

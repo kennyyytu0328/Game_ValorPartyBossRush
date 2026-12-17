@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { applyKnobs } from '../../tools/sim/knobs.mjs';
+import { applyKnobs, splitKnobs, SIM_KNOBS } from '../../tools/sim/knobs.mjs';
 import { tune, PROFILE_RUNNERS } from '../../tools/sim/tune.mjs';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 
@@ -101,6 +101,24 @@ describe('tune', () => {
     const runSim = stubSim();
     expect(() => tune({ ...base, knobs: { hpMult: [1, 2, 3], atkMult: [1, 2] }, maxCandidates: MAX_CANDIDATES, runSim })).toThrow();
     expect(runSim).not.toHaveBeenCalled();
+  });
+});
+
+describe('splitKnobs', () => {
+  it('separates sim options from boss knobs', () => {
+    expect(SIM_KNOBS).toEqual(['valorMax']);
+    expect(splitKnobs({ hpMult: 1.1, valorMax: 80 })).toEqual({ bossValues: { hpMult: 1.1 }, simOptions: { valorMax: 80 } });
+    expect(splitKnobs({ hpMult: 1 })).toEqual({ bossValues: { hpMult: 1 }, simOptions: {} });
+  });
+
+  it('tune passes sim knobs through runSim and keeps them out of applyKnobs', () => {
+    const runSim = vi.fn(() => ({ valorEarlyRate: 0.9 }));
+    const report = tune({
+      bossId: 'coral-crab', difficulty: 'hard', profile: 'veteran', knobs: { valorMax: [60, 80] }, targets: { valorEarlyRate: [0.8, 1] }, runSim,
+    });
+    expect(report.candidates.map((c) => c.values)).toEqual([{ valorMax: 60 }, { valorMax: 80 }]);
+    expect(runSim.mock.calls[0][1].valorMax).toBe(60);
+    expect(runSim.mock.calls[1][1].valorMax).toBe(80);
   });
 });
 

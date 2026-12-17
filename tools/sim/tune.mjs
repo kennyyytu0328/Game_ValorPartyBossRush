@@ -7,7 +7,7 @@ import { DIFFICULTY_HARD } from '../../src/data/hard.js';
 import { POLICIES } from './policies.mjs';
 import { simulateMany, DEFAULT_PARTIES } from './runner.mjs';
 import { simulateHard } from './hard.mjs';
-import { applyKnobs } from './knobs.mjs';
+import { applyKnobs, splitKnobs } from './knobs.mjs';
 
 const DEFAULT_RUNS = 40;
 const DEFAULT_CONFIRM_RUNS = 200;
@@ -109,9 +109,12 @@ export function tune({
   const grid = product(knobs);
   if (grid.length > maxCandidates) throw new Error(`Grid has ${grid.length} candidates, over the limit of ${maxCandidates}`);
   const def = baseDef(bossId, difficulty);
-  const run = (values, runCount) => assertMetrics(runSim(profile, {
-    bossId, difficulty, values, runs: runCount, seed, bossDef: applyKnobs(def, values),
-  }), targets);
+  const run = (values, runCount) => {
+    const { bossValues, simOptions } = splitKnobs(values);
+    return assertMetrics(runSim(profile, {
+      bossId, difficulty, values, runs: runCount, seed, bossDef: applyKnobs(def, bossValues), ...simOptions,
+    }), targets);
+  };
   const candidates = grid.map((values) => {
     const result = run(values, runs);
     return { values, result, miss: missOf(result, targets) };
