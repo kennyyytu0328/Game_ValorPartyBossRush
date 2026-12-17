@@ -1,7 +1,7 @@
 import {
   ROLES, GENDERS, DAMAGE_TYPES, RESPONSE_CLASSES, EFFECT_TYPES, STATUS_KINDS, PASSIVE_TYPES, SKILL_TARGETS,
   SKILL_COUNT, UPGRADE_COUNT, SMALL_SKILL_COOLDOWN, ULTIMATE_COOLDOWN, SKILL_DESC_MAX_LENGTH,
-  ABILITY_TARGETS, CAST_TIME_RANGE, FINAL_NUKE_CAST_RANGE, STAR3_TYPES, STAR3_OUTCOMES, GUARD_MAX_SHARE,
+  ABILITY_TARGETS, CAST_TIME_RANGE, FINAL_NUKE_CAST_RANGE, STAR3_TYPES, STAR3_OUTCOMES, GUARD_MAX_SHARE, FEATURE_IDS,
 } from './vocab.js';
 import { FORMATION_BY_ID, DEFAULT_FORMATION_ID } from './formations.js';
 import { BOSSES, BOSS_BY_ID } from './bosses.js';
@@ -359,6 +359,9 @@ function validateRewards(rewards, heroIds) {
   need(errors, isNum(rewards.skillPoints) && rewards.skillPoints >= 0, 'rewards.skillPoints 不合法');
   if (rewards.unlockHero !== undefined) {
     need(errors, heroIds.includes(rewards.unlockHero), `unlockHero 不存在: ${rewards.unlockHero}`);
+  }
+  if (rewards.unlockFeature !== undefined) {
+    need(errors, FEATURE_IDS.includes(rewards.unlockFeature), `unlockFeature 不存在: ${rewards.unlockFeature}`);
   }
   if (rewards.unlockFormations !== undefined) errors.push(...validateUnlockFormations(rewards.unlockFormations));
   if (rewards.unlockCombos !== undefined) errors.push(...validateUnlockCombos(rewards.unlockCombos));

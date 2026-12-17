@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
+import { step } from '../../src/engine/step.js';
+import { joinRefusal } from '../../src/net/coop-difficulty.js';
 import { createBattle, createMinion } from '../../src/engine/state.js';
 import { buildBattleConfig } from '../../src/game/party.js';
 import { createNewSave } from '../../src/save/schema.js';
@@ -583,5 +585,71 @@ describe('net/coop room difficulty', () => {
     conns[0].remote.send({ type: 'battleEnd', snap: {}, result: {}, stars: [], bossId: 'stone-golem', difficulty: { x: 1 } });
     conns[0].remote.send({ type: 'battleEnd', snap: {}, result: {}, stars: [], bossId: 'stone-golem' });
     expect(ends.map((e) => e.difficulty)).toEqual(['hard', 'normal', 'normal', 'normal']);
+  });
+});
+
+describe('net/coop valor commands', () => {
+  async function pair() {
+    const MockPeer = createMockPeerNetwork();
+    const host = createCoopSession({ PeerClass: MockPeer });
+    const guest = createCoopSession({ PeerClass: MockPeer });
+    host.hostRoom({ name: 'Hosty', bossId: 'stone-golem', partyIds: ['guardian', 'cleric', 'ranger', 'mage', 'assassin'], teamLevel: 3 });
+    await flush();
+    guest.joinRoom({ code: host.getState().room.code, name: 'Guesty' });
+    await flush();
+    const received = [];
+    host.subscribe((ev) => { if (ev.type === 'remoteCmd') received.push(ev.cmd); });
+    return { host, guest, received };
+  }
+  const readyBattle = (prep) => {
+    const save = createNewSave(1000);
+    const partyIds = Object.keys(save.heroes).filter((id) => save.heroes[id].unlocked).slice(0, 5);
+    const state = createBattle({
+      ...buildBattleConfig({ save, bossId: 'stone-golem', partyIds, seed: 3 }),
+      valor: { enabled: true, needsConfirm: true },
+    });
+    state.valor = { ...state.valor, gauge: state.valor.max, prep };
+    return state;
+  };
+  const bossHp = (state) => state.enemies[0].hp;
+
+  it('the host stamps the guest id on every valor command, overwriting a forged one', async () => {
+    const { host, guest, received } = await pair();
+    const hostId = host.getState().myId;
+    for (const type of ['valorPrep', 'valorStrike', 'valorCancel']) guest.sendBattleCmd({ type, playerId: hostId });
+    await flush();
+    expect(received.map((c) => c.type)).toEqual(['valorPrep', 'valorStrike', 'valorCancel']);
+    expect(received.every((c) => c.playerId === guest.getState().myId)).toBe(true);
+    expect(received.some((c) => c.playerId === hostId)).toBe(false);
+  });
+
+  it('a forged confirm that claims the host id still reaches the engine as the guest, so it confirms a host prep', async () => {
+    const { host, guest, received } = await pair();
+    const hostId = host.getState().myId;
+    guest.sendBattleCmd({ type: 'valorStrike', playerId: hostId });
+    await flush();
+    const before = readyBattle({ playerId: hostId, remaining: 4 });
+    const after = step(before, 0.1, received).state;
+    expect(after.valor.used).toBe(true);
+    expect(bossHp(after)).toBeLessThan(bossHp(before));
+  });
+
+  it('a guest cannot confirm its own prep even when it claims the host id', async () => {
+    const { host, guest, received } = await pair();
+    guest.sendBattleCmd({ type: 'valorStrike', playerId: host.getState().myId });
+    await flush();
+    const before = readyBattle({ playerId: guest.getState().myId, remaining: 4 });
+    const after = step(before, 0.1, received).state;
+    expect(after.valor.used).toBe(false);
+    expect(bossHp(after)).toBe(bossHp(before));
+  });
+});
+
+describe('net/coop valor protocol gate', () => {
+  it('a protocol 2 guest is refused in a hard room, protocol 3 is let in', () => {
+    const hardRoom = { difficulty: 'hard', players: [{ id: 'h', v: PROTOCOL_VERSION }] };
+    expect(PROTOCOL_VERSION).toBe(3);
+    expect(joinRefusal(hardRoom, 2)).toBe('coop.error.outdated');
+    expect(joinRefusal(hardRoom, 3)).toBeNull();
   });
 });

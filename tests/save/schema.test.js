@@ -234,3 +234,17 @@ describe('hard record', () => {
     expect(golemRow(save)).toMatchObject({ hardUnlocked: true, hardStars: [true, false, true] });
   });
 });
+
+describe('features.valorStrike', () => {
+  it('新存檔預設為 false', () => { expect(fresh().features).toEqual({ skillUpgrade: false, valorStrike: false }); });
+  it.each([[undefined], ['yes'], [1], [null]])('舊存檔或亂值 %j 讀成 false', (value) => {
+    const raw = { ...fresh(), features: { skillUpgrade: true, valorStrike: value } };
+    expect(clean(raw).save.features).toEqual({ skillUpgrade: true, valorStrike: false });
+    const old = { ...fresh(), features: { skillUpgrade: true } };
+    expect(clean(old).save.features.valorStrike).toBe(false);
+  });
+  it('匯入的存檔旗標為 true 但沒通關 7-1 時保留', () => {
+    const raw = { ...fresh(), features: { skillUpgrade: false, valorStrike: true } };
+    expect(clean(raw).save.features.valorStrike).toBe(true);
+  });
+});

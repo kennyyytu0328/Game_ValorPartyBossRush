@@ -7,8 +7,9 @@ import { normalizeDifficulty, resolveBossDef } from '../game/difficulty.js';
 export const ROOM_PREFIX = 'vpbr-';
 export const CODE_LENGTH = 5;
 // v2 adds the room difficulty; a guest below MIN_HARD_PROTOCOL cannot play Hard.
-export const PROTOCOL_VERSION = 2;
-export const MIN_HARD_PROTOCOL = 2;
+// v3 adds Valor Strike commands.
+export const PROTOCOL_VERSION = 3;
+export const MIN_HARD_PROTOCOL = 3;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export const PLAYER_COLORS = [
@@ -79,6 +80,7 @@ export function serializeState(state) {
     formationId: state.formationId,
     formationSwitched: state.formationSwitched,
     unlockedCombos: [...(state.unlockedCombos ?? [])],
+    valor: state.valor ? { ...state.valor, prep: state.valor.prep ? { ...state.valor.prep } : null } : null,
     outcome: state.outcome,
   };
 }
@@ -88,6 +90,14 @@ export function bossDefFromSnap(snap) {
   if (!Object.prototype.hasOwnProperty.call(BOSS_BY_ID, snap?.bossId)) return null;
   const base = BOSS_BY_ID[snap.bossId];
   return resolveBossDef(base, { difficulty: normalizeDifficulty(snap.difficulty), teamLevel: snap.bossLevel });
+}
+
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+// A garbled valor value becomes null (no gauge); prep is kept only as a plain object
+function hydrateValor(raw) {
+  if (!isPlainObject(raw) || !Number.isFinite(raw.gauge) || !Number.isFinite(raw.max)) return null;
+  return { ...raw, prep: isPlainObject(raw.prep) ? { ...raw.prep } : null };
 }
 
 // Reattach static hero/boss/minion `.def` references so the snapshot works with all UI/3D/engine readers.
@@ -111,6 +121,7 @@ export function hydrateState(snap) {
     formationId: snap.formationId,
     formationSwitched: snap.formationSwitched,
     unlockedCombos: Array.isArray(snap.unlockedCombos) ? snap.unlockedCombos.filter((id) => typeof id === 'string') : [],
+    valor: hydrateValor(snap.valor),
     outcome: snap.outcome,
   };
 }

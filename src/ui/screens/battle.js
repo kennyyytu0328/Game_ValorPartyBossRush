@@ -407,6 +407,11 @@ function rememberFormation(app, formationId) {
   app.updateSave((current) => ({ ...current, lastFormation: formationId }));
 }
 
+// With two or more human players a Valor Strike needs a prep from one and a confirm from another
+function withValorConfirm(config, humanCount) {
+  return { ...config, valor: { ...config.valor, needsConfirm: humanCount >= 2 } };
+}
+
 function createContext(app, boss, difficulty, params) {
   const coopMode = params.coopMode ?? null;
   const save = app.state.save;
@@ -414,9 +419,9 @@ function createContext(app, boss, difficulty, params) {
   const inspireStacks = !coopMode && params.useInspire ? assist.inspireStacks : 0;
   const initial = coopMode === 'guest'
     ? hydrateState(params.initialSnap)
-    : createBattle(buildBattleConfig({
+    : createBattle(withValorConfirm(buildBattleConfig({
       save, bossId: boss.id, partyIds: params.partyIds, inspireStacks, seed: Math.floor(Date.now()), formationId: params.formationId, difficulty,
-    }));
+    }), coopMode === 'host' ? app.coop.getState().room?.players?.length ?? 1 : 1));
   if (coopMode !== 'guest') rememberFormation(app, initial.formationId);
   const ctx = {
     app, boss, save, coopMode, endTimer: null, view: null, loop: null, screenEl: null, stage: null,
@@ -440,7 +445,7 @@ function makeHostCommandProvider(ctx) {
     const st = ctx.app.coop.getState();
     const assignments = st.room?.assignments ?? {};
     const aiHeroIds = state.heroes.filter((h) => !assignments[h.id]).map((h) => h.id);
-    const cmds = getCoopAiCommands(state, aiHeroIds);
+    const cmds = getCoopAiCommands(state, aiHeroIds, { humanCount: st.room?.players?.length ?? 1 });
     if (ctx.save?.settings?.autoCast) {
       const hostOwned = new Set(state.heroes.filter((h) => assignments[h.id] === st.myId).map((h) => h.id));
       for (const c of getAutoCastCommands(state)) {

@@ -90,5 +90,6 @@ export function buildBattleConfig({
     boss: resolveBossDef(BOSS_BY_ID[bossId], { difficulty: actual, teamLevel: save.teamLevel }),
     formationId: resolveFormationId(save, formationId),
     unlockedCombos: [...(save.unlockedCombos ?? [])],
+    valor: { enabled: actual === DIFFICULTY_HARD && save.features?.valorStrike === true, needsConfirm: false },
   };
 }

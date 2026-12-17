@@ -338,3 +338,56 @@ describe('hard difficulty on the wire', () => {
     expect(hydrateState({ bossId: 'nope' })).toBeNull();
   });
 });
+
+describe('net/protocol valor', () => {
+  const valorBattle = (needsConfirm = true) => {
+    const save = createNewSave(1000);
+    const partyIds = HEROES.filter((h) => save.heroes[h.id]?.unlocked).slice(0, 5).map((h) => h.id);
+    return createBattle({
+      ...buildBattleConfig({ save, bossId: 'goblin-chief', partyIds, seed: 42 }),
+      valor: { enabled: true, needsConfirm },
+    });
+  };
+  const wire = (state) => JSON.parse(JSON.stringify(serializeState(state)));
+
+  it('the snapshot round-trip keeps the gauge, used and prep', () => {
+    const state = valorBattle();
+    state.valor = { ...state.valor, gauge: 70, used: true, prep: { playerId: 'p1', remaining: 4.5 } };
+    expect(hydrateState(wire(state)).valor).toEqual(state.valor);
+  });
+  it('a battle without valor hydrates to null', () => {
+    expect(hydrateState(wire(makeSampleBattle())).valor).toBeNull();
+  });
+  it.each([['text'], [42], [[1]], [{ gauge: 'x' }], [{ gauge: 10, max: 100, used: false, prep: 'bad' }]])('a garbled valor %j does not crash and never keeps a bad prep', (bad) => {
+    const snap = wire(valorBattle());
+    snap.valor = bad;
+    const out = hydrateState(snap).valor;
+    if (out !== null) expect(out.prep === null || typeof out.prep === 'object').toBe(true);
+    if (typeof bad !== 'object' || Array.isArray(bad) || !Number.isFinite(bad.gauge)) expect(out).toBeNull();
+  });
+  it('a prep that is not a plain object is dropped', () => {
+    const snap = wire(valorBattle());
+    snap.valor.prep = [1, 2];
+    expect(hydrateState(snap).valor.prep).toBeNull();
+  });
+});
+
+describe('net/protocol valor AI', () => {
+  const withPrep = (prep) => {
+    const state = makeSampleBattle();
+    return { ...state, valor: { gauge: 100, max: 100, used: false, needsConfirm: true, prep, fullAt: 1 } };
+  };
+  const prep = { playerId: 'host', remaining: 4 };
+  const strike = { type: 'valorStrike', playerId: 'ai' };
+  it('confirms a prep when only one human remains', () => {
+    expect(getCoopAiCommands(withPrep(prep), [], { humanCount: 1 })).toContainEqual(strike);
+  });
+  it('does not confirm when two humans are present', () => {
+    expect(getCoopAiCommands(withPrep(prep), [], { humanCount: 2 })).not.toContainEqual(strike);
+  });
+  it('never preps by itself and ignores a missing valor', () => {
+    expect(getCoopAiCommands(withPrep(null), [], { humanCount: 1 }).some((c) => c.type.startsWith('valor'))).toBe(false);
+    expect(getCoopAiCommands(makeSampleBattle(), [], { humanCount: 1 }).some((c) => c.type.startsWith('valor'))).toBe(false);
+    expect(getCoopAiCommands(makeSampleBattle(), [])).toEqual(getCoopAiCommands(makeSampleBattle(), [], { humanCount: 1 }));
+  });
+});

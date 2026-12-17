@@ -1,3 +1,4 @@
+import { FEATURE_IDS } from '../data/vocab.js';
 import { HEROES } from '../data/heroes.js';
 import { BOSSES } from '../data/bosses.js';
 import { CHAPTER_LEVEL_CAPS, SKILL_MAX_LEVEL } from '../data/progression.js';
@@ -44,7 +45,7 @@ export function createNewSave(now) {
     skillPoints: 0,
     heroes: Object.fromEntries(HEROES.map((hero) => [hero.id, newHeroRecord(hero)])),
     bosses: Object.fromEntries(BOSSES.map((boss) => [boss.id, newBossRecord()])),
-    features: { skillUpgrade: false },
+    features: Object.fromEntries(FEATURE_IDS.map((id) => [id, false])),
     lastParty: null,
     unlockedFormations: [],
     lastFormation: DEFAULT_FORMATION_ID,
@@ -193,7 +194,7 @@ export function sanitizeSave(raw, now) {
     skillPoints: clampInt(field(raw, 'skillPoints'), 0, MAX_SKILL_POINTS, base.skillPoints),
     heroes: sanitizeRecords(field(raw, 'heroes'), base.heroes, sanitizeHero),
     bosses: sanitizeRecords(field(raw, 'bosses'), base.bosses, sanitizeBoss),
-    features: { skillUpgrade: boolOr(field(field(raw, 'features'), 'skillUpgrade'), base.features.skillUpgrade) },
+    features: Object.fromEntries(FEATURE_IDS.map((id) => [id, boolOr(field(field(raw, 'features'), id), base.features[id])])),
     lastParty: sanitizeParty(field(raw, 'lastParty'), Object.keys(base.heroes)),
     unlockedFormations,
     lastFormation: sanitizeLastFormation(field(raw, 'lastFormation'), unlockedFormations),

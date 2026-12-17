@@ -26,6 +26,9 @@ export const BACK_ROW_TARGET = 'lowestHpBack';
 export const SEAL_TARGET = 'topAtkNonCleanser';
 export const PICKED_TARGET_KINDS = Object.freeze([BACK_ROW_TARGET, SEAL_TARGET]);
 
+// Features a boss clear can unlock (rewards.unlockFeature)
+export const FEATURE_IDS = ['skillUpgrade', 'valorStrike'];
+
 export const GENDERS = ['f', 'm'];
 export const SKILL_COUNT = 2;
 export const UPGRADE_COUNT = 2;

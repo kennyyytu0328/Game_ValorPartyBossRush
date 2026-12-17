@@ -20,7 +20,8 @@ import {
 } from './protocol.js';
 
 // The only engine commands a guest may send; anything else (setFormation, unknown types) is dropped.
-const GUEST_CMD_TYPES = new Set(['cast', 'combo', 'comboPrep', 'comboCancel', 'focus']);
+const VALOR_CMD_TYPES = ['valorPrep', 'valorStrike', 'valorCancel'];
+const GUEST_CMD_TYPES = new Set(['cast', 'combo', 'comboPrep', 'comboCancel', 'focus', ...VALOR_CMD_TYPES]);
 const CONNECT_TIMEOUT_MS = 12000;
 const PEER_OPTIONS = {
   config: {
@@ -195,6 +196,10 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
           emit({ type: 'remoteCmd', playerId: pid, cmd: { ...cmd, playerId: pid } });
           return;
         }
+      }
+      if (VALOR_CMD_TYPES.includes(cmd.type)) {
+        emit({ type: 'remoteCmd', playerId: pid, cmd: { ...cmd, playerId: pid } });
+        return;
       }
       emit({ type: 'remoteCmd', playerId: pid, cmd });
       return;

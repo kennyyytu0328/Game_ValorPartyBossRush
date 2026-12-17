@@ -90,3 +90,23 @@ describe('hard battle config', () => {
     expect(cfg.boss).toBe(BOSS_BY_ID['stone-golem']);
   });
 });
+
+describe('battle config valor', () => {
+  const unlocked = (() => {
+    const base = createNewSave(0);
+    return {
+      ...base,
+      features: { ...base.features, valorStrike: true },
+      bosses: { ...base.bosses, 'stone-golem': { ...base.bosses['stone-golem'], cleared: true } },
+    };
+  })();
+  const locked = { ...unlocked, features: { ...unlocked.features, valorStrike: false } };
+  const config = (save, difficulty) => party.buildBattleConfig({
+    save, bossId: 'stone-golem', partyIds: starters, inspireStacks: 0, seed: 1, difficulty,
+  });
+  it('Hard 且已解鎖時啟用,先不需要確認', () => {
+    expect(config(unlocked, 'hard').valor).toEqual({ enabled: true, needsConfirm: false });
+  });
+  it('Normal 不啟用', () => { expect(config(unlocked, 'normal').valor.enabled).toBe(false); });
+  it('Hard 但未解鎖不啟用', () => { expect(config(locked, 'hard').valor.enabled).toBe(false); });
+});

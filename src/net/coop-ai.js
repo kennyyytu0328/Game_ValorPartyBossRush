@@ -95,10 +95,19 @@ function shouldCastSlot(state, hero, slot, aiSet) {
   return shouldCastSkill(state, skill, slot === ULTIMATE_SLOT);
 }
 
-export function getCoopAiCommands(state, aiHeroIds) {
+export const AI_PLAYER_ID = 'ai';
+const SOLO_HUMAN_MAX = 2;
+
+// The AI answers a human's Valor prep only when fewer than two humans can still confirm it
+function valorConfirmCommands(state, humanCount) {
+  if (!state.valor?.prep || humanCount >= SOLO_HUMAN_MAX) return [];
+  return [{ type: 'valorStrike', playerId: AI_PLAYER_ID }];
+}
+
+export function getCoopAiCommands(state, aiHeroIds, { humanCount = 1 } = {}) {
   const aiSet = aiHeroIds instanceof Set ? aiHeroIds : new Set(aiHeroIds);
   const plan = activeNuke(state) ? nukePlan(state, aiSet, URGENT_CAST_REMAINING) : { commands: [], used: new Set() };
-  const commands = [...plan.commands];
+  const commands = [...plan.commands, ...valorConfirmCommands(state, humanCount)];
   for (const hero of state.heroes) {
     if (!hero.alive || isSealed(hero) || !aiSet.has(hero.id) || plan.used.has(hero.id)) continue;
     if (shouldCastSlot(state, hero, ULTIMATE_SLOT, aiSet)) {

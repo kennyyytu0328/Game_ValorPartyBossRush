@@ -98,3 +98,15 @@ describe('validateHardBosses', () => {
     expect(validateHardBosses(ids, table)).toEqual([]);
   });
 });
+
+describe('rewards.unlockFeature', async () => {
+  const { validateBoss } = await import('../../src/data/validate.js');
+  const { BOSSES } = await import('../../src/data/bosses.js');
+  const heroIds = HEROES.map((h) => h.id);
+  const bossWith = (unlockFeature) => ({ ...structuredClone(BOSSES[0]), rewards: { ...BOSSES[0].rewards, unlockFeature } });
+  it('只接受已知的功能 id', () => {
+    expect(validateBoss(bossWith('nope'), heroIds)).not.toEqual([]);
+    expect(validateBoss(bossWith('valorStrike'), heroIds)).toEqual([]);
+    expect(validateBoss(bossWith('skillUpgrade'), heroIds)).toEqual([]);
+  });
+});
