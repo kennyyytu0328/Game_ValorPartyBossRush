@@ -99,7 +99,7 @@ describe('net/coop variants in the room', () => {
     const Net = createMockPeerNetwork();
     const host = await openRoom(Net, variantSave([]));
     await joinRaw(Net, host, 3);
-    expect(host.hostSetVariants(variantSave())).toEqual({ ok: false, reason: 'coop.error.outdated' });
+    expect(host.hostSetVariants(variantSave())).toEqual({ ok: false, reason: 'outdatedGuest' });
     expect(host.getState().room.variantHeroIds).toEqual([]);
     expect(host.hostSetVariants(variantSave([]))).toEqual({ ok: true });
   });
@@ -116,14 +116,42 @@ describe('net/coop variants in the room', () => {
     expect(guest.getState().room.variantHeroIds).toEqual([KNIGHT, 'dawn-priest']);
   });
 
-  it('a guest drops unknown and duplicate ids from the room it receives', async () => {
+  it('hostSetParty recomputes the list for the new party and syncs it', async () => {
     const Net = createMockPeerNetwork();
-    const host = await openRoom(Net, variantSave([KNIGHT]));
+    const save = variantSave([KNIGHT, 'dawn-priest']);
+    const host = await openRoom(Net, save);
     const guest = createCoopSession({ PeerClass: Net });
     guest.joinRoom({ code: host.getState().room.code, name: 'Sam' });
     await flush();
-    host.getState().room.variantHeroIds.push(KNIGHT, 'flame-swordsman', 'nobody', 7);
-    host.hostSetParty(PARTY);
+    host.hostSetParty(PARTY.filter((id) => id !== KNIGHT), save);
+    await flush();
+    expect(host.getState().room.variantHeroIds).toEqual(['dawn-priest']);
+    expect(guest.getState().room.variantHeroIds).toEqual(['dawn-priest']);
+  });
+
+  it('hostSetParty with an outdated guest turns variants off but still changes the party', async () => {
+    const Net = createMockPeerNetwork();
+    const host = await openRoom(Net, variantSave([]));
+    await joinRaw(Net, host, 3);
+    const party = [...PARTY].reverse();
+    host.hostSetParty(party, variantSave());
+    expect(host.getState().room.partyIds).toEqual(party);
+    expect(host.getState().room.variantHeroIds).toEqual([]);
+  });
+
+  it('a non-host call is refused as notHost', () => {
+    const host = createCoopSession({ PeerClass: createMockPeerNetwork() });
+    expect(host.hostSetVariants(variantSave())).toEqual({ ok: false, reason: 'notHost' });
+  });
+
+  it('a guest drops unknown and duplicate ids from the room it receives', async () => {
+    const Net = createMockPeerNetwork();
+    const fakeHost = new Net('vpbr-ABCDE');
+    fakeHost.on('connection', (conn) => {
+      conn.on('data', () => conn.send({ type: 'roomSync', room: { code: 'ABCDE', players: [], partyIds: [], variantHeroIds: [KNIGHT, 'flame-swordsman', 'nobody', 7, KNIGHT] } }));
+    });
+    const guest = createCoopSession({ PeerClass: Net });
+    guest.joinRoom({ code: 'ABCDE', name: 'Sam' });
     await flush();
     expect(guest.getState().room.variantHeroIds).toEqual([KNIGHT]);
   });

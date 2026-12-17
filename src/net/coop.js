@@ -465,19 +465,21 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
       syncRoomToAll();
     },
 
-    hostSetParty(partyIds) {
+    // Variants follow the new party; with an outdated guest present they go off for the room instead of blocking the change.
+    hostSetParty(partyIds, save = null) {
       if (role !== 'host' || !room) return;
       room.partyIds = [...partyIds];
+      const next = variantIdsFor(save, room.partyIds);
+      room.variantHeroIds = variantsRefusal(next, room.players) ? [] : next;
       room.assignments = sanitizeAssignments(room.partyIds, room.assignments, room.players.map((p) => p.id));
       syncRoomToAll();
     },
 
     // Recomputed from the host's save after a lobby pick or a party change; refused if it would strand an old client.
     hostSetVariants(save) {
-      if (role !== 'host' || !room) return { ok: false, reason: 'locked' };
+      if (role !== 'host' || !room) return { ok: false, reason: 'notHost' };
       const next = variantIdsFor(save, room.partyIds);
-      const refusal = variantsRefusal(next, room.players);
-      if (refusal) return { ok: false, reason: refusal };
+      if (variantsRefusal(next, room.players)) return { ok: false, reason: 'outdatedGuest' };
       if (next.join() !== (room.variantHeroIds ?? []).join()) {
         room.variantHeroIds = next;
         syncRoomToAll();

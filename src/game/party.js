@@ -91,12 +91,13 @@ export function resolveFormationId(save, formationId) {
 
 export function buildBattleConfig({
   save, bossId, partyIds, inspireStacks, seed, formationId = DEFAULT_FORMATION_ID,
-  difficulty = DIFFICULTY_NORMAL,
+  difficulty = DIFFICULTY_NORMAL, variantHeroIds,
 }) {
   const actual = battleDifficulty(save, bossId, difficulty);
   const inspire = actual === DIFFICULTY_HARD ? 1 : 1 + INSPIRE_PER_STACK * inspireStacks;
   const heroes = orderParty(partyIds).map((id) => {
-    const def = battleHeroDef(save, id);
+    // Co-op passes the room's list: it, not the save, says who fights with a variant
+    const def = Array.isArray(variantHeroIds) ? heroDefFor(id, variantHeroIds.includes(id)) : battleHeroDef(save, id);
     const stats = heroStatsAtLevel(def, save.teamLevel);
     return {
       def,

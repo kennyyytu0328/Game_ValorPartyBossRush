@@ -10,7 +10,7 @@ export default {
 
   'coop.error.roomFull': 'This room is full (5 players max)',
   'coop.error.joinFailed': "Couldn't join the room",
-  'coop.error.outdated': "The host picked Hard and your game is out of date. Reload the page, then join again",
+  'coop.error.outdated': "The host is using features your version doesn't have. Please update the game and rejoin.",
   'coop.hard.guestOutdated': 'Someone in the room has an out-of-date game, so Hard is unavailable',
   'coop.hard.locked': 'Clear this boss on Normal first to unlock Hard',
   'coop.error.webrtc': "Couldn't start the connection service",

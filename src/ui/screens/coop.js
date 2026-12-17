@@ -315,7 +315,7 @@ export function render(app, params = {}) {
         }
         selected.add(heroId);
       }
-      coop.hostSetParty([...selected]);
+      coop.hostSetParty([...selected], app.state.save);
     };
 
     const cards = HEROES.filter((hero) => unlocked.has(hero.id)).map((hero) => {

@@ -131,7 +131,7 @@ async function mountInPage({ slot, screen, params, fakeLobby, losingBattle }) {
   if (screen === 'menu') { app.navigate('menu'); return; }
   app.openSlot(slot, 'menu');
   if (!losingBattle) { app.navigate(screen, params ?? {}); return; }
-  const [{ createBattle }, { step }, { TICK }, { summarize }, { buildBattleConfig }, { evaluateStars }, { applyBattleResult }, { getFailureAdvice }, { BOSS_BY_ID }, { HERO_BY_ID }] = await Promise.all([
+  const [{ createBattle }, { step }, { TICK }, { summarize }, { buildBattleConfig }, { evaluateStars }, { applyBattleResult }, { getFailureAdvice, battleDefsFor }, { BOSS_BY_ID }] = await Promise.all([
     import('./src/engine/state.js'), import('./src/engine/step.js'), import('./src/engine/constants.js'),
     import('./src/engine/result.js'), import('./src/game/party.js'), import('./src/game/stars.js'),
     import('./src/game/progression.js'), import('./src/game/advice.js'), import('./src/data/bosses.js'), import('./src/data/heroes.js'),
@@ -147,7 +147,7 @@ async function mountInPage({ slot, screen, params, fakeLobby, losingBattle }) {
   const stars = evaluateStars(result, boss);
   const applied = applyBattleResult(app.state.save, boss, result, stars, Date.now()).summary;
   const summary = won ? { ...applied, firstClear: true, levelsGained: 1, skillPointsGained: 1, unlocks: { formations: ['renewal'] }, firstFormationUnlock: true, ...(valorUnlock ? { unlockedFeatures: ['valorStrike'] } : {}) } : applied;
-  const advice = getFailureAdvice(result, boss, result.partyIds.map((id) => st.heroes.find((h) => h.id === id)?.def ?? HERO_BY_ID[id]));
+  const advice = getFailureAdvice(result, boss, battleDefsFor(st, result.partyIds));
   app.navigate('result', { bossId: boss.id, result, stars, summary, advice, coopMode: null });
 }
 

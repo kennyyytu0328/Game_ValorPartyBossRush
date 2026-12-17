@@ -1,7 +1,6 @@
 // Battle screen: wires the loop, the view, effects, coach and auto-pause to the app.
 import { t } from '../../i18n/index.js';
 import { COMBO_BY_ID } from '../../data/combos.js';
-import { HERO_BY_ID } from '../../data/heroes.js';
 import { createBattle } from '../../engine/state.js';
 import { canCastCombo } from '../../engine/skills.js';
 import { isSealed } from '../../engine/statuses.js';
@@ -12,7 +11,7 @@ import {
   PING_DEFS, canPlayerControlHero, comboControlForPlayer, hydrateState, serializeState,
 } from '../../net/protocol.js';
 import { getCoachPrompt, getCoolingResponseSkills, getResponseSkills } from '../../game/coach.js';
-import { getFailureAdvice } from '../../game/advice.js';
+import { battleDefsFor, getFailureAdvice } from '../../game/advice.js';
 import { buildBattleConfig, validateParty } from '../../game/party.js';
 import { applyBattleResult, formationsUnlocked, isBossUnlocked } from '../../game/progression.js';
 import { evaluateStars } from '../../game/stars.js';
@@ -105,11 +104,6 @@ function createCoachControl(setSlow) {
 }
 
 
-// The defs the battle actually ran with (a chosen variant included), so advice names skills the player had.
-function usedDefs(partyIds, state) {
-  return partyIds.map((id) => state.heroes.find((h) => h.id === id)?.def ?? HERO_BY_ID[id]);
-}
-
 function finishBattle(app, boss, state, coopMode = null) {
   const difficulty = defDifficulty(boss);
   const result = summarize(state);
@@ -124,7 +118,7 @@ function finishBattle(app, boss, state, coopMode = null) {
     app.coop.hostSendBattleEnd({ snap: serializeState(state), result, stars, bossId: boss.id, difficulty });
   }
   const advice = result.outcome === 'win' ? null
-    : getFailureAdvice(result, boss, usedDefs(result.partyIds, state), {
+    : getFailureAdvice(result, boss, battleDefsFor(state, result.partyIds), {
       formationsUnlocked: formationsUnlocked(app.state.save), formationId: state.formationId,
     });
   app.navigate('result', {
@@ -436,6 +430,7 @@ function createContext(app, boss, difficulty, params) {
     ? hydrateState(params.initialSnap)
     : createBattle(withValorConfirm(buildBattleConfig({
       save, bossId: boss.id, partyIds: params.partyIds, inspireStacks, seed: Math.floor(Date.now()), formationId: params.formationId, difficulty,
+      variantHeroIds: coopMode === 'host' ? app.coop.getState().room?.variantHeroIds : undefined,
     }), coopMode === 'host' ? app.coop.getState().room?.players?.length ?? 1 : 1));
   if (coopMode !== 'guest') rememberFormation(app, initial.formationId);
   const ctx = {

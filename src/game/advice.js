@@ -2,6 +2,7 @@ import { t } from '../i18n/index.js';
 import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
 import { RESPONSE_LABEL, SEAL_TARGET } from '../data/vocab.js';
 import { DIFFICULTY_HARD } from '../data/hard.js';
+import { HERO_BY_ID } from '../data/heroes.js';
 
 export const ADVICE_MINION_SECONDS = 30;
 
@@ -153,3 +154,6 @@ export function getFailureAdvice(result, bossDef, partyDefs, { formationsUnlocke
   const suggest = formationsUnlocked && !alreadyDefensive(formationId) && diedAfterTransform(result, bossDef);
   return suggest ? `${base} ${t('advice.formation')}` : base;
 }
+
+// The defs a battle actually ran with (a chosen variant included), in party order; a missing hero falls back to the base def.
+export const battleDefsFor = (state, partyIds) => partyIds.map((id) => (state?.heroes ?? []).find((h) => h.id === id)?.def ?? HERO_BY_ID[id]);

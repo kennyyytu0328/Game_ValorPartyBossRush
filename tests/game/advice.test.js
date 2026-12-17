@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getFailureAdvice } from '../../src/game/advice.js';
+import { getFailureAdvice, battleDefsFor } from '../../src/game/advice.js';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import { resolveBossDef } from '../../src/game/difficulty.js';
 import { HERO_BY_ID, heroDefFor } from '../../src/data/heroes.js';
@@ -140,5 +140,13 @@ describe('getFailureAdvice reads the skills actually used', () => {
     const text = getFailureAdvice(gooResult(), gooBoss, knight(false));
     expect(text).not.toContain(heroDefFor('shield-knight', true).skills[0].name);
     for (const skill of heroDefFor('shield-knight', false).skills) expect(text).not.toContain(skill.name);
+  });
+});
+
+describe('battleDefsFor', () => {
+  it('uses the def a hero fought with, and falls back to the base def for a missing hero', () => {
+    const variant = heroDefFor('shield-knight', true);
+    const state = { heroes: [{ id: 'shield-knight', def: variant }] };
+    expect(battleDefsFor(state, ['shield-knight', 'dawn-priest'])).toEqual([variant, HERO_BY_ID['dawn-priest']]);
   });
 });

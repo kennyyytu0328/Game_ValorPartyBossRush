@@ -29,9 +29,7 @@ export function cleanVariantIds(ids) {
 }
 
 // A host room with active variants cannot take a guest whose client cannot rebuild them.
-export function variantsRefusal(ids, players) {
-  return ids.length > 0 && players.some(lacksVariants) ? OUTDATED_KEY : null;
-}
+export const variantsRefusal = (ids, players) => ids.length > 0 && players.some(lacksVariants);
 
 // The error key to answer a joining guest with, or null when they may enter.
 export function joinRefusal(room, version) {
