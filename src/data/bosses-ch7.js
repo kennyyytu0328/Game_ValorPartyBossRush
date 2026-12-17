@@ -34,4 +34,40 @@ export const CHAPTER_7_BOSS_DEFS = [
     star3: { type: 'minHeroHpRatioAtLeast', threshold: 0.1 },
     rewards: { xp: 2800, skillPoints: 2, unlockFeature: 'valorStrike' },
   },
+  {
+    id: 'sticky-slime', stage: '7-2', chapter: 7, chapterBoss: false, recommendedLevel: 33,
+    base: { hp: 72000, atk: 430, attackInterval: 1.8, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' },
+    info: {
+      recommendedRoles: ['assassin', 'support', 'marksman'],
+      required: ['interrupt', 'cleanse', 'burst'],
+    },
+    abilities: [
+      {
+        id: 'gulp',
+        trigger: { type: 'interval', every: 18, first: 10 },
+        castTime: 3, interruptible: true, target: 'allHeroes',
+        responds: ['interrupt'], effects: [{ type: 'damage', power: 2.5, damageType: 'magic' }],
+      },
+      {
+        id: 'sticky-goo',
+        trigger: { type: 'interval', every: 18, first: 13 },
+        castTime: 2.5, interruptible: false, target: 'topAtkNonCleanser',
+        responds: ['cleanse'],
+        effects: [{ type: 'status', kind: 'seal', value: 0, duration: 8, cleansable: true }],
+      },
+      {
+        id: 'jelly-shell',
+        trigger: { type: 'interval', every: 22, first: 16 },
+        castTime: 0, interruptible: false, target: 'self',
+        responds: ['burst'],
+        effects: [{
+          type: 'bossShield', percentMaxHp: 0.06, duration: 7,
+          onExpire: [{ type: 'damage', power: 1.5, damageType: 'magic' }],
+        }],
+      },
+    ],
+    minions: {},
+    star3: { type: 'allAbilityUsesCountered', abilityId: 'gulp', outcome: 'interrupted' },
+    rewards: { xp: 2950, skillPoints: 2, unlockFeature: 'skillVariants' },
+  },
 ];

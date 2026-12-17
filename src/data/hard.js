@@ -118,4 +118,6 @@ export const HARD_BOSSES = {
   // the leeches at the old 1.3 / 2.3, so the leeches keep those as their own multipliers.
   // Veteran win rate: 62% at 60 runs (test settings) but 49.5% at the spec's 200-run confirm (spec §3: a miss is written down with its real number). Not a chapter boss, so no transformation
   'bog-crocodile': { hpMult: 1.495, atkMult: 1.725, minionHpMult: 1.3, minionAtkMult: 2.3, cooldownMult: 0.85, attackIntervalMult: 1 },
+  // starting row (spec §9.2), the balance pass tunes it. Not a chapter boss, so no transformation
+  'sticky-slime': { hpMult: 1.3, atkMult: 2.0, cooldownMult: 0.85, attackIntervalMult: 1 },
 };

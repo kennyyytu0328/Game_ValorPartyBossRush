@@ -14,6 +14,11 @@ export const CH7_SKILLED_PARTIES = {
     ['shield-knight', 'dawn-priest', 'star-mage', 'frost-queen', 'thunder-valkyrie'],
     ['glacier-paladin', 'aurora-oracle', 'star-mage', 'frost-queen', 'thunder-valkyrie'],
   ],
+  // interrupt from thunder-valkyrie and shadow-blade, cleanse from the priest or the paladin pair, burst from the assassins
+  'sticky-slime': [
+    ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'shadow-blade', 'star-mage'],
+    ['glacier-paladin', 'aurora-oracle', 'thunder-valkyrie', 'storm-duelist', 'star-mage'],
+  ],
 };
 
 // Spec §5.1: the skilled policy with combos, exactly as it is for chapters 1-6. The simulation settings stay fixed while tuning.

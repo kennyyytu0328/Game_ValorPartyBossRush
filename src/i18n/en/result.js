@@ -5,6 +5,7 @@ export default {
   'result.star2': 'No hero falls',
   'result.feature.skillUpgrade': 'Skill upgrades unlocked!',
   'result.feature.valorStrike': 'Valor Strike unlocked! (Hard battles)',
+  'result.feature.skillVariants': 'Skill variants unlocked! (Swap quick skills on the party screen)',
   'result.assistHint': 'Next time, try turning on Inspire or Skill Hints',
   'result.xp': 'XP +{n}',
   'result.levelUp': 'Level up! Team Lv {level}',

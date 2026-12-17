@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createBattle } from '../../src/engine/state.js';
 import { buildBattleConfig } from '../../src/game/party.js';
 import { createNewSave } from '../../src/save/schema.js';
-import { getBossTarget, displayedBossTarget } from '../../src/engine/targeting.js';
+import { getBossTarget, displayedBossTarget, resolveAbilityTargets } from '../../src/engine/targeting.js';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 
 const PARTY = ['shield-knight', 'shadow-blade', 'dawn-priest', 'aurora-oracle', 'star-mage'];
@@ -52,5 +52,30 @@ describe('displayedBossTarget', () => {
     startCast(state, 'shadow-ambush', [back.id]);
     back.alive = false;
     expect(displayedBossTarget(state)).toBe(getBossTarget(state));
+  });
+});
+
+describe('sticky goo and the cleanse variant (7-2)', () => {
+  const GOO_PARTY = ['shield-knight', 'shadow-blade', 'star-mage', 'thunder-valkyrie', 'frost-queen'];
+  const KNIGHT = 'shield-knight';
+  const variantSave = (useVariant) => {
+    const save = createNewSave(1000);
+    save.features = { ...save.features, skillVariants: true };
+    save.heroes[KNIGHT] = { ...save.heroes[KNIGHT], useVariant };
+    return save;
+  };
+  // the knight is given the highest attack of the party, so only the cleanse decides who the goo seals
+  const gooTargets = (useVariant) => {
+    const config = buildBattleConfig({ save: variantSave(useVariant), bossId: 'sticky-slime', partyIds: GOO_PARTY, inspireStacks: 0, seed: 3 });
+    const heroes = config.heroes.map((h) => (h.def.id === KNIGHT ? { ...h, atk: 99999 } : h));
+    return resolveAbilityTargets(createBattle({ ...config, heroes }), 'topAtkNonCleanser').map((u) => u.id);
+  };
+  it('the knight with purifying-bulwark counts as a cleanser, so someone else is sealed', () => {
+    const ids = gooTargets(true);
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).not.toBe(KNIGHT);
+  });
+  it('the base knight can be sealed', () => {
+    expect(gooTargets(false)).toEqual([KNIGHT]);
   });
 });

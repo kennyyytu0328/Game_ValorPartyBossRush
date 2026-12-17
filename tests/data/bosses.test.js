@@ -16,12 +16,12 @@ const heroIds = HEROES.map((h) => h.id);
 const valid = () => structuredClone(BOSSES[2]);
 
 describe('BOSSES', () => {
-  it('十九隻王依 1-1..7-1 排列,每章最後一隻是章節王(第七章還沒打完)', () => {
+  it('二十隻王依 1-1..7-2 排列,每章最後一隻是章節王(第七章還沒打完)', () => {
     expect(BOSSES.map((b) => b.stage)).toEqual([
-      '1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-3', '5-1', '5-2', '5-3', '6-1', '6-2', '6-3', '7-1']);
+      '1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-3', '5-1', '5-2', '5-3', '6-1', '6-2', '6-3', '7-1', '7-2']);
     expect(BOSSES.map((b) => b.chapterBoss)).toEqual([
-      false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false]);
-    expect(Object.keys(BOSS_BY_ID)).toHaveLength(19);
+      false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false]);
+    expect(Object.keys(BOSS_BY_ID)).toHaveLength(20);
   });
   it('每一隻都通過資料檢查', () => {
     for (const boss of BOSSES) expect(validateBoss(boss, heroIds), boss.id).toEqual([]);
@@ -473,5 +473,63 @@ describe('第七章魔王', async () => {
     expect(chapterTitle(7)).toBe('Chapter 7: Poison Mire');
     expect(b.name).toBe('Bog Crocodile');
     setLang('zh-Hant');
+  });
+});
+
+describe('7-2 黏黏小史萊姆', async () => {
+  const { OWNED_PARTIES, HARD_PARTIES } = await import('../../tools/sim/hard.mjs');
+  const { CH7_SKILLED_PARTIES } = await import('../../tools/sim/ch7.mjs');
+  const { HARD_BOSSES } = await import('../../src/data/hard.js');
+  const { partyCoverage } = await import('../../src/game/party.js');
+  const b = BOSS_BY_ID['sticky-slime'];
+  const ownedBefore = () => {
+    const upTo = BOSSES.slice(0, BOSSES.findIndex((x) => x.id === 'sticky-slime') + 1);
+    return new Set([...HEROES.filter((h) => h.starter).map((h) => h.id), ...upTo.map((x) => x.rewards.unlockHero).filter(Boolean)]);
+  };
+  const allParties = () => [DEFAULT_PARTIES['sticky-slime'], ...CH7_SKILLED_PARTIES['sticky-slime'], ...HARD_PARTIES['sticky-slime'], ...OWNED_PARTIES['sticky-slime']];
+
+  it('排在 7-1 後面,資料檢查通過', () => {
+    expect(BOSSES.map((x) => x.id).slice(-2)).toEqual(['bog-crocodile', 'sticky-slime']);
+    expect(b).toMatchObject({ stage: '7-2', chapter: 7, chapterBoss: false, recommendedLevel: 33 });
+    expect(b.base).toMatchObject({ hp: 72000, atk: 430, attackInterval: 1.8, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' });
+    expect(b.info.required).toEqual(['interrupt', 'cleanse', 'burst']);
+    expect(b.info.recommendedRoles).toEqual(['assassin', 'support', 'marksman']);
+    expect(b.star3).toMatchObject({ type: 'allAbilityUsesCountered', abilityId: 'gulp', outcome: 'interrupted' });
+    expect(b.rewards).toEqual({ xp: 2950, skillPoints: 2, unlockFeature: 'skillVariants' });
+    expect(validateBoss(b, heroIds)).toEqual([]);
+  });
+  it('三個招式:咕嚕吞噬、黏黏液、果凍外殼', () => {
+    const [gulp, goo, shell] = b.abilities;
+    expect(gulp).toMatchObject({ id: 'gulp', name: '咕嚕吞噬', trigger: { type: 'interval', every: 18, first: 10 }, castTime: 3, interruptible: true, target: 'allHeroes', responds: ['interrupt'] });
+    expect(gulp.effects).toEqual([{ type: 'damage', power: 2.5, damageType: 'magic' }]);
+    expect(goo).toMatchObject({ id: 'sticky-goo', name: '黏黏液', trigger: { type: 'interval', every: 18, first: 13 }, castTime: 2.5, interruptible: false, target: 'topAtkNonCleanser', responds: ['cleanse'] });
+    expect(goo.effects).toEqual([{ type: 'status', kind: 'seal', value: 0, duration: 8, cleansable: true }]);
+    expect(shell).toMatchObject({ id: 'jelly-shell', name: '果凍外殼', trigger: { type: 'interval', every: 22, first: 16 }, castTime: 0, target: 'self', responds: ['burst'] });
+    expect(shell.effects).toEqual([{ type: 'bossShield', percentMaxHp: 0.06, duration: 7, onExpire: [{ type: 'damage', power: 1.5, damageType: 'magic' }] }]);
+  });
+  it('提示與招式說明不提技能、變體、連攜或勇氣一擊', () => {
+    for (const text of [...b.info.tips, ...b.info.traits, ...b.abilities.map((a) => a.hint)]) expect(text).not.toMatch(/技能|變體|連攜|勇氣一擊/);
+  });
+  it('有困難列,沒有變身', () => {
+    expect(HARD_BOSSES['sticky-slime']).toEqual({ hpMult: 1.3, atkMult: 2.0, cooldownMult: 0.85, attackIntervalMult: 1 });
+  });
+  it('模擬隊伍只用打到這裡擁有的英雄,且涵蓋打斷、解除、爆發', () => {
+    const owned = ownedBefore();
+    expect(CH7_SKILLED_PARTIES['sticky-slime']).toHaveLength(2);
+    expect(HARD_PARTIES['sticky-slime']).toHaveLength(2);
+    expect(OWNED_PARTIES['sticky-slime']).toHaveLength(2);
+    for (const ids of allParties()) {
+      expect(new Set(ids).size).toBe(5);
+      for (const id of ids) expect(owned.has(id), id).toBe(true);
+      expect(partyCoverage(ids, b).missingRequired, ids.join()).toEqual([]);
+    }
+  });
+  it('兩種語言都有名稱', async () => {
+    const { setLang } = await import('../../src/i18n/index.js');
+    setLang('en');
+    expect(b.name).toBe('Sticky Slime');
+    expect(b.abilities[0].name).toBe('Big Gulp');
+    setLang('zh-Hant');
+    expect(b.name).toBe('黏黏小史萊姆');
   });
 });

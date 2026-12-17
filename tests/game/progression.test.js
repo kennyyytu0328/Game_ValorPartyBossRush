@@ -263,3 +263,21 @@ describe('Valor Strike unlock', () => {
     expect(summary.unlockedFeatures).toEqual([]);
   });
 });
+
+describe('Skill variants unlock', () => {
+  const slime = BOSS_BY_ID['sticky-slime'];
+  const clear = (difficulty, save = createNewSave(0)) =>
+    prog.applyBattleResult(save, slime, win('sticky-slime'), [true, false, false], 1, difficulty);
+  it('the first Normal clear of 7-2 unlocks skill variants', () => {
+    const { save, summary } = clear('normal');
+    expect(save.features.skillVariants).toBe(true);
+    expect(summary.unlockedFeatures).toContain('skillVariants');
+  });
+  it('a Hard clear never grants it', () => {
+    const base = createNewSave(0);
+    const cleared = { ...base, bosses: { ...base.bosses, 'sticky-slime': { ...base.bosses['sticky-slime'], cleared: true } } };
+    const { save, summary } = clear('hard', cleared);
+    expect(save.features.skillVariants).toBe(false);
+    expect(summary.unlockedFeatures).toEqual([]);
+  });
+});

@@ -19,4 +19,22 @@ export default {
   'boss.bog-crocodile.ability.call-leeches.name': 'Call the Leeches',
   'boss.bog-crocodile.ability.call-leeches.hint': 'Leeches crawl out of the bog!',
   'enemy.leech-swarm.name': 'Leech Swarm',
+  'boss.sticky-slime.name': 'Sticky Slime',
+  'boss.sticky-slime.traits': [
+    'Small, but hard to deal with.',
+    'Its goo leaves a hero unable to move.',
+    'Its wobbly shell bounces back if you can\'t break it.',
+  ],
+  'boss.sticky-slime.tips': [
+    'Don\'t let it swallow you.',
+    'Someone has to help a stuck teammate.',
+    'Break the shell in one go.',
+  ],
+  'boss.sticky-slime.star3': 'Interrupt every Big Gulp',
+  'boss.sticky-slime.ability.gulp.name': 'Big Gulp',
+  'boss.sticky-slime.ability.gulp.hint': 'It puffs up, ready to swallow everything!',
+  'boss.sticky-slime.ability.sticky-goo.name': 'Sticky Goo',
+  'boss.sticky-slime.ability.sticky-goo.hint': 'A glob of goo flies at your strongest attacker!',
+  'boss.sticky-slime.ability.jelly-shell.name': 'Jelly Shell',
+  'boss.sticky-slime.ability.jelly-shell.hint': 'It hides inside a wobbly jelly shell!',
 };

@@ -37,6 +37,7 @@ describe('variantPicker', () => {
   it('locked: one line naming the unlocking boss, no buttons', () => {
     const el = variantPicker({ heroId: HERO, save: saveWith(false), onChoose() {} });
     expect(buttons(el)).toHaveLength(0);
+    expect(bossNameUnlocking('unlockFeature', 'skillVariants')).toBe('黏黏小史萊姆');
     expect(el.textContent).toBe(`小招變體:打贏 ${bossNameUnlocking('unlockFeature', 'skillVariants')} 後開放`);
   });
   it('unlocked: two buttons, the chosen one pressed, a click reports the choice', () => {

@@ -103,6 +103,10 @@ export const HARD_PARTIES = {
     ['shield-knight', 'dawn-priest', 'star-mage', 'frost-queen', 'thunder-valkyrie'],
     ['glacier-paladin', 'aurora-oracle', 'star-mage', 'frost-queen', 'thunder-valkyrie'],
   ],
+  'sticky-slime': [
+    ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'shadow-blade', 'star-mage'],
+    ['curse-breaker', 'glacier-paladin', 'thunder-valkyrie', 'storm-duelist', 'winter-berserker'],
+  ],
 };
 
 // Parties a player can actually own after clearing the boss on Normal: the starters plus every first-clear hero reward up to
@@ -184,6 +188,10 @@ export const OWNED_PARTIES = {
   'bog-crocodile': [ // every hero is owned by now; aurora-oracle with glacier-paladin, or the priest with the knight; frost-queen and star-mage sweep the leeches
     ['aurora-oracle', 'frost-queen', 'glacier-paladin', 'star-mage', 'thunder-valkyrie'],
     ['dawn-priest', 'frost-queen', 'shield-knight', 'star-mage', 'storm-duelist'],
+  ],
+  'sticky-slime': [ // every hero is owned by now; interrupt from thunder-valkyrie and shadow-blade, cleanse from the priest or aurora-oracle with glacier-paladin
+    ['dawn-priest', 'shadow-blade', 'shield-knight', 'storm-duelist', 'thunder-valkyrie'],
+    ['aurora-oracle', 'glacier-paladin', 'shadow-blade', 'thunder-valkyrie', 'winter-berserker'],
   ],
 };
 

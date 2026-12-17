@@ -5,6 +5,7 @@ export default {
   'result.star2': '沒有英雄倒下',
   'result.feature.skillUpgrade': '技能升級開放了!',
   'result.feature.valorStrike': '勇氣一擊開放了!(困難難度)',
+  'result.feature.skillVariants': '技能變體開放了!(選隊畫面可替英雄換小招)',
   'result.assistHint': '下次可以開啟鼓舞或技能提醒',
   'result.xp': '經驗 +{n}',
   'result.levelUp': '升級了!隊伍等級 {level}',

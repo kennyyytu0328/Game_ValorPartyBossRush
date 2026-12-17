@@ -19,4 +19,22 @@ export default {
   "boss.bog-crocodile.ability.call-leeches.name": "喚來水蛭",
   "boss.bog-crocodile.ability.call-leeches.hint": "水蛭從沼澤爬出來了!",
   "enemy.leech-swarm.name": "水蛭群",
+  "boss.sticky-slime.name": "黏黏小史萊姆",
+  "boss.sticky-slime.traits": [
+    "小小一團,卻很難纏。",
+    "黏液會讓英雄動彈不得。",
+    "外殼Q彈,打不破就會反彈。",
+  ],
+  "boss.sticky-slime.tips": [
+    "別讓牠吞下去。",
+    "被黏住的人要有人幫忙。",
+    "外殼要一口氣打破。",
+  ],
+  "boss.sticky-slime.star3": "每一次咕嚕吞噬都被打斷",
+  "boss.sticky-slime.ability.gulp.name": "咕嚕吞噬",
+  "boss.sticky-slime.ability.gulp.hint": "牠鼓起身體,準備一口吞下!",
+  "boss.sticky-slime.ability.sticky-goo.name": "黏黏液",
+  "boss.sticky-slime.ability.sticky-goo.hint": "一團黏液飛向你最強的攻擊手!",
+  "boss.sticky-slime.ability.jelly-shell.name": "果凍外殼",
+  "boss.sticky-slime.ability.jelly-shell.hint": "牠縮進一層Q彈的外殼!",
 };
