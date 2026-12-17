@@ -53,7 +53,7 @@ const CLEANSE_GAIN_KNOWN_MISSES = new Set(STARTER_CLEANSE_VARIANTS);
 // KNOWN MISSES (spec §3: written down with the real number, left for the play-test; delete an entry on retune). Worst on-minus-off
 // win rate over the eight bosses (average policy, 100 runs, seed 1). The mystic's heal is never worse than its small shield:
 // stepping vpower down to 0.9, 0.8 and 0.7 left the worst at 0.00 (the showcase still passed). The warden's ally shield
-// is worse only by 0.04 on 7-1 (0.74 against 0.77).
+// is worse by 0.04 on coral-crab (0.92 against 0.96); bog-crocodile is 0.74 against 0.77.
 const TRADE_KNOWN_MISSES = { 'moon-mystic': 0, 'tide-warden': -0.04 };
 const EPSILON = 1e-9;
 

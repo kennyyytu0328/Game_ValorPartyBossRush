@@ -111,3 +111,49 @@ describe('co-op lobby hero tip for a guest', () => {
     expect(heading).toContain('Cleanse');
   });
 });
+
+const lobbyCount = (root) => root.all((n) => (n.className ?? '') === 'coop-body')[0].children.length;
+
+describe('co-op lobby draws once', () => {
+  it('after the sync that changes the variants', async () => {
+    setLang('en');
+    const session = createCoopSession({ PeerClass: createMockPeerNetwork() });
+    const save = variantSave();
+    save.heroes[KNIGHT] = { ...save.heroes[KNIGHT], useVariant: false };
+    const { app, root } = setup(save, session);
+    app.navigate('coop');
+    button(root, t('coop.host.button')).click();
+    await flush();
+    app.updateSave((s) => ({ ...s, heroes: { ...s.heroes, [KNIGHT]: { ...s.heroes[KNIGHT], useVariant: true } } }));
+    app.navigate('coop');
+    await flush();
+    expect(session.getState().room.variantHeroIds).toContain(KNIGHT);
+    expect(lobbyCount(root)).toBe(1);
+  });
+
+  it('when an outdated guest leaves, and the list comes back from the host save', async () => {
+    setLang('en');
+    const Net = createMockPeerNetwork();
+    const session = createCoopSession({ PeerClass: Net });
+    const save = variantSave();
+    save.heroes[KNIGHT] = { ...save.heroes[KNIGHT], useVariant: false };
+    const { app, root } = setup(save, session);
+    app.navigate('coop');
+    button(root, t('coop.host.button')).click();
+    await flush();
+    const raw = new Net();
+    const conn = raw.connect(`vpbr-${session.getState().room.code}`);
+    conn.on('open', () => conn.send({ type: 'hello', name: 'Old', v: 3 }));
+    await flush();
+    await new Promise((r) => setTimeout(r, 200));
+    expect(session.getState().room.players).toHaveLength(2);
+    app.updateSave((s) => ({ ...s, heroes: { ...s.heroes, [KNIGHT]: { ...s.heroes[KNIGHT], useVariant: true } } }));
+    session.hostSetVariants(app.state.save);
+    expect(session.getState().room.variantHeroIds).toEqual([]);
+    conn.close();
+    await flush();
+    expect(session.getState().room.players).toHaveLength(1);
+    expect(session.getState().room.variantHeroIds).toContain(KNIGHT);
+    expect(lobbyCount(root)).toBe(1);
+  });
+});

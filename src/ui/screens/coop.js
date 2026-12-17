@@ -512,20 +512,26 @@ export function render(app, params = {}) {
     return true;
   }
 
+  let drawCount = 0;
+
   // The host's save is the room's truth: push the combos and variants it holds now (each sends only on change).
+  // A change emits a room update that redraws the lobby; the caller then stops (same idea as promoteFormation).
   function syncHostSave(st) {
-    if (st.status !== 'connected' || !st.isHost || !st.room) return;
+    if (st.status !== 'connected' || !st.isHost || !st.room) return false;
+    const before = drawCount;
     const hostSave = ensureHostSave(app);
     coop.hostSetUnlockedCombos(hostSave.unlockedCombos ?? []);
     coop.hostSetVariants(hostSave);
+    return drawCount !== before;
   }
 
   function draw() {
+    drawCount += 1;
     clear(content);
     const st = coop.getState();
     if (promoteFormation(st)) return; // the sync it triggers redraws
-    // 房主打完一場回到大廳時,把新解鎖的守護連攜同步給隊友(沒變就不送)
-    syncHostSave(st);
+    // 房主打完一場回到大廳時,把新解鎖的守護連攜與替代技能同步給隊友(沒變就不送)
+    if (syncHostSave(st)) return;
     if (st.status === 'connecting') {
       content.append(renderConnecting(st));
     } else if (st.status === 'connected' && st.room) {
