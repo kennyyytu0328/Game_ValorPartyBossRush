@@ -142,6 +142,12 @@ describe('simulator: skill variants', () => {
     expect(simulateCh7Skilled({ bossId: BOG, ...PIN, skillVariants: [] })).toMatchObject(PINNED_NO_VARIANT);
   });
 
+  it('simulateCh7Skilled forwards skillVariants to the simulation', () => {
+    const partyIds = ['shield-knight', 'dawn-priest', 'winter-berserker', 'frost-queen', 'thunder-valkyrie'];
+    const run = (extra) => simulateCh7Skilled({ bossId: BOG, partyIds, runs: 1, seed: 7, ...extra });
+    expect(run({ skillVariants: ['winter-berserker'] })).not.toEqual(run({}));
+  });
+
   it('a variant on changes the battle, and the shared hero data stays as it was', () => {
     const before = structuredClone(HERO_BY_ID['winter-berserker'].skills[0]);
     const partyIds = ['shield-knight', 'dawn-priest', 'winter-berserker', 'frost-queen', 'thunder-valkyrie'];
@@ -170,10 +176,13 @@ describe('simulator: skill variants', () => {
     for (const [heroId, { bossId, partyIds }] of Object.entries(VARIANT_SHOWCASES)) {
       const index = BOSSES.findIndex((b) => b.id === bossId);
       expect(index, bossId).toBeGreaterThanOrEqual(BOSSES.findIndex((b) => b.id === 'temple-warden'));
+      expect(index, bossId).toBeLessThanOrEqual(BOSSES.findIndex((b) => b.id === 'sticky-slime'));
       const owned = new Set(Object.values(HERO_BY_ID).filter((h) => h.starter).map((h) => h.id));
       BOSSES.slice(0, index).forEach((b) => { if (b.rewards.unlockHero) owned.add(b.rewards.unlockHero); });
       expect(new Set(partyIds).size, heroId).toBe(5);
       expect(partyIds, heroId).toContain(heroId);
+      const save = { ...createNewSave(0), heroes: Object.fromEntries(Object.keys(HERO_BY_ID).map((id) => [id, { unlocked: true, skillLevels: [1, 1] }])) };
+      expect(validateParty(save, partyIds), heroId).toEqual({ ok: true });
       for (const id of partyIds) expect(owned.has(id), `${bossId}:${id}`).toBe(true);
     }
   });

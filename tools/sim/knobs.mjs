@@ -75,12 +75,12 @@ function applyOne(def, name, value) {
   throw new Error(`Unknown knob: ${name}`);
 }
 
-const POWER_FIELDS = ['power', 'percentMaxHp', 'value'];
+// Which field carries an effect's strength: damage power, heal/shield percentMaxHp, status value.
+const VARIANT_POWER_FIELD = { damage: 'power', heal: 'percentMaxHp', shield: 'percentMaxHp', status: 'value' };
 
 function scaleVariantEffect(effect, mult) {
-  const next = { ...effect };
-  for (const field of POWER_FIELDS) if (typeof effect[field] === 'number') next[field] = effect[field] * mult;
-  return next;
+  const field = VARIANT_POWER_FIELD[effect.type];
+  return field && typeof effect[field] === 'number' ? { ...effect, [field]: effect[field] * mult } : { ...effect };
 }
 
 function variantOf(heroId) {

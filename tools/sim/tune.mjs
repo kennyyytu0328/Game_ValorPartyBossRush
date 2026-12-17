@@ -103,9 +103,15 @@ function baseDef(bossId, difficulty) {
 }
 
 // The showcase profile fights the showcase boss of --hero; every other profile needs --boss.
-function resolveBossId(profile, bossId, heroId) {
+function resolveBossId(profile, bossId, heroId, { difficulty, knobs }) {
   if (profile !== SHOWCASE_PROFILE) return bossId;
   if (!heroId) throw new Error('Profile variantShowcase needs --hero <id>');
+  if (bossId) throw new Error('Profile variantShowcase picks its own boss; drop --boss');
+  if (difficulty === DIFFICULTY_HARD) throw new Error('Profile variantShowcase is Normal only; drop --difficulty hard');
+  for (const name of Object.keys(knobs)) {
+    const [kind, knobHero] = name.split(':');
+    if ((kind === 'vpower' || kind === 'vcd') && knobHero !== heroId) throw new Error(`Knob ${name} is for ${knobHero}, not --hero ${heroId}`);
+  }
   const showcase = VARIANT_SHOWCASES[heroId];
   if (!showcase) throw new Error(`No variant showcase for ${heroId}`);
   return showcase.bossId;
@@ -126,7 +132,7 @@ export function tune({
   runSim = runProfile,
 }) {
   assertBands(targets);
-  const bossId = resolveBossId(profile, givenBossId, heroId);
+  const bossId = resolveBossId(profile, givenBossId, heroId, { difficulty, knobs });
   if (HARD_PROFILES.includes(profile) && difficulty !== DIFFICULTY_HARD) {
     throw new Error(`Profile ${profile} needs --difficulty hard (got ${difficulty})`);
   }

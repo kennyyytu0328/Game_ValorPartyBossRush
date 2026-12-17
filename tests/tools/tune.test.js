@@ -191,7 +191,7 @@ describe('applyVariantKnobs', () => {
     expect(JSON.parse(JSON.stringify(HERO_BY_ID[GUNNER].variant))).toEqual(snapshot);
   });
 
-  it('vpower also scales shield percentMaxHp and status values', () => {
+  it('vpower also scales shield percentMaxHp and status values, and only on status effects', () => {
     const out = applyVariantKnobs({ 'vpower:winter-berserker': 2, 'vpower:tide-warden': 2 });
     const slow = out['winter-berserker'].effects.find((e) => e.type === 'status');
     expect(slow.value).toBeCloseTo(0.4);
@@ -242,6 +242,15 @@ describe('tune: variantShowcase', () => {
 
   it('requires a hero', () => {
     expect(() => tune({ profile: 'variantShowcase', knobs: {}, targets: { variantGain: [0, 1] }, runSim: vi.fn() })).toThrow(/--hero/);
+  });
+
+  it('rejects --boss, --difficulty hard and a knob for another hero', () => {
+    const base = { heroId: 'ember-gunner', profile: 'variantShowcase', knobs: {}, targets: { variantGain: [0, 1] }, runSim: vi.fn() };
+    expect(() => tune({ ...base, bossId: 'coral-crab' })).toThrow(/--boss/);
+    expect(() => tune({ ...base, difficulty: 'hard' })).toThrow(/Normal only/);
+    expect(() => tune({ ...base, knobs: { 'vpower:star-mage': [1] } })).toThrow(/--hero/);
+    expect(() => tune({ ...base, knobs: { 'vcd:winter-berserker': [9] } })).toThrow(/not --hero/);
+    expect(base.runSim).not.toHaveBeenCalled();
   });
 
   it('parseArgs reads --hero and --confirm-runs', () => {

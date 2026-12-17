@@ -56,8 +56,9 @@ export const VARIANT_SHOWCASES = {
   'forest-guardian': { bossId: 'abyss-leviathan', partyIds: ['forest-guardian', 'thunder-valkyrie', 'shadow-blade', 'star-mage', 'dawn-priest'] },
   // 7-1 needs healing besides the priest and the bard; the knight guards, the mystic's tide is the only heal
   'moon-mystic': { bossId: 'bog-crocodile', partyIds: ['moon-mystic', 'shield-knight', 'thunder-valkyrie', 'star-mage', 'frost-queen'] },
-  // 7-2's jelly shell needs burst; the party holds the interrupt (paladin) and the cleanse (priest) but no burst quick skill
-  'ember-gunner': { bossId: 'sticky-slime', partyIds: ['ember-gunner', 'shield-knight', 'dawn-priest', 'glacier-paladin', 'star-mage'] },
+  // 7-2's jelly shell needs burst; the blade interrupts the gulp, the priest cleanses, and the gunner's piercer is the only
+  // burst quick skill (the blade's burst is its ultimate). 7-2 is untuned, so this party currently wins with or without it.
+  'ember-gunner': { bossId: 'sticky-slime', partyIds: ['ember-gunner', 'shield-knight', 'dawn-priest', 'shadow-blade', 'star-mage'] },
 };
 
 // The §5.1 skilled profile on one boss; every run shares the seed so the three party/variant settings are compared fairly.
