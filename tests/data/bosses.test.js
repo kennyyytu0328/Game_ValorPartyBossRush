@@ -456,7 +456,7 @@ describe('第七章魔王', async () => {
     for (const text of [...b.info.tips, ...b.abilities.map((a) => a.hint)]) expect(text).not.toMatch(/勇氣一擊|連攜/);
   });
   it('7-1 有困難列,但沒有變身', () => {
-    expect(HARD_BOSSES['bog-crocodile']).toEqual({ hpMult: 1.3, atkMult: 2.3, cooldownMult: 0.85, attackIntervalMult: 2 });
+    expect(HARD_BOSSES['bog-crocodile']).toEqual({ hpMult: 1.495, atkMult: 1.725, minionHpMult: 1.3, minionAtkMult: 2.3, cooldownMult: 0.85, attackIntervalMult: 1 });
   });
   it('7-1 的模擬隊伍只用打到這裡擁有的英雄', () => {
     const owned = ownedBefore();

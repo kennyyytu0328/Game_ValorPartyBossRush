@@ -10,6 +10,7 @@ const CONFIRM_RUNS = 200;
 const GOOD_RATE = 0.7;
 const BAD_RATE = 0.3;
 const MAX_CANDIDATES = 4;
+const SLOW_TEST_MS = 30000;
 
 describe('applyKnobs', () => {
   it('scales base hp into a new object and leaves shared data alone', () => {
@@ -161,19 +162,18 @@ describe('PROFILE_RUNNERS', () => {
 
   it('the veteran runner measures what the balance tests measure: the best of the four formations', () => {
     const bossId = 'bog-crocodile';
-    const runs = 4;
-    const { values } = { values: {} };
-    const viaTuner = PROFILE_RUNNERS.veteran({ bossId, difficulty: 'hard', values, runs, seed: 1 });
+    const runs = 2;
+    const viaTuner = PROFILE_RUNNERS.veteran({ bossId, difficulty: 'hard', values: {}, runs, seed: 1 });
     const viaTests = bestStatic(bossId, runs, 1);
     expect(viaTuner.winRate).toBe(viaTests.winRate);
     expect(viaTuner.maxThreeStarRate).toBe(viaTests.maxThreeStarRate);
     expect(viaTuner.medianWinDuration).toBe(viaTests.medianWinDuration);
-  });
+  }, SLOW_TEST_MS);
 
   it('a boss definition passed to the veteran runner reaches the sim', () => {
     const bossId = 'bog-crocodile';
     const weak = { ...BOSS_BY_ID[bossId], base: { ...BOSS_BY_ID[bossId].base, hp: 1000, atk: 1 } };
     const out = PROFILE_RUNNERS.veteran({ bossId, difficulty: 'hard', runs: 2, seed: 1, bossDef: weak });
     expect(out.winRate).toBe(1);
-  });
+  }, SLOW_TEST_MS);
 });

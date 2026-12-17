@@ -38,6 +38,14 @@ describe('hard definition resolver', () => {
     expect(smash).toMatchObject({ castTime: 3, interruptible: false, target: 'currentTarget' });
     expect(smash.effects).toEqual(GOLEM.abilities[0].effects);
   });
+  it('a row may scale its minions apart from the boss; without those fields they follow hpMult and atkMult', () => {
+    const split = buildHardDef(CHIEF, { hpMult: 2, atkMult: 3, minionHpMult: 1.5, minionAtkMult: 4 }, CHIEF.recommendedLevel);
+    expect(split.minions.goblin.hp).toBe(Math.round(550 * 1.5));
+    expect(split.minions.goblin.atk).toBe(Math.round(55 * 4));
+    expect(split.base.hp).toBe(Math.round(CHIEF.base.hp * 2));
+    const plain = buildHardDef(CHIEF, { hpMult: 2, atkMult: 3 }, CHIEF.recommendedLevel);
+    expect(plain.minions.goblin.hp).toBe(Math.round(550 * 2));
+  });
   it('minions are scaled copies, not the shared objects', () => {
     const hard = resolveBossDef(CHIEF, { difficulty: 'hard', teamLevel: 4 });
     expect(hard.minions.goblin).not.toBe(CHIEF.minions.goblin);

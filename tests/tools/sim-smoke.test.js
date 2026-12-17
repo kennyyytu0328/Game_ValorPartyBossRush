@@ -99,7 +99,7 @@ describe('simulator: valor strike', () => {
   const BOG = 'bog-crocodile';
   const PIN_RUNS = 10;
   const PIN_SEED = 7;
-  const PINNED_VALOR_OFF = { winRate: 0.4, medianWinDuration: 145.1, threeStarRate: 0 };
+  const PINNED_VALOR_OFF = { winRate: 0.5, medianWinDuration: 183.4, threeStarRate: 0 };
 
   it('a pinned Hard 7-1 veteran run with valor on fires exactly one strike', () => {
     const { skillLevels, policy, unlockedCombos } = VETERAN;

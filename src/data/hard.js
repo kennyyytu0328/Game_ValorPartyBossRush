@@ -113,6 +113,8 @@ export const HARD_BOSSES = {
   'coral-crab': { hpMult: 1.6, atkMult: 2.7, cooldownMult: 0.7, attackIntervalMult: 0.7 },
   // attack carries it; seals keep their base pace so the third star stays reachable (its 1.5 s swing is already at the floor)
   'abyss-siren': { hpMult: 1, atkMult: 3.0, cooldownMult: 1, attackIntervalMult: 1 },
-  // tuned with the balance tuner (Task 9); not a chapter boss, so no transformation
-  'bog-crocodile': { hpMult: 1.3, atkMult: 2.3, cooldownMult: 0.85, attackIntervalMult: 2 },
+  // tuned with the balance tuner (ch7Hard profile, final fix pass): swings at the Normal pace (interval 1), so the party answers more
+  // casts and the Valor gauge fills for an average player. The tuner scaled the boss by 1.15 / 0.75 on top of the old row and left
+  // the leeches at the old 1.3 / 2.3, so the leeches keep those as their own multipliers. Not a chapter boss, so no transformation
+  'bog-crocodile': { hpMult: 1.495, atkMult: 1.725, minionHpMult: 1.3, minionAtkMult: 2.3, cooldownMult: 0.85, attackIntervalMult: 1 },
 };

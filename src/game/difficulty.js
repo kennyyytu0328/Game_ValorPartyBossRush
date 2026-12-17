@@ -108,8 +108,8 @@ function scaleMinions(minions, rules, scale) {
   const out = {};
   for (const [id, minion] of Object.entries(minions ?? {})) {
     out[id] = copyWith(minion, {
-      hp: Math.round(minion.hp * scale * rules.hpMult),
-      atk: Math.round(minion.atk * scale * rules.atkMult),
+      hp: Math.round(minion.hp * scale * (rules.minionHpMult ?? rules.hpMult)),
+      atk: Math.round(minion.atk * scale * (rules.minionAtkMult ?? rules.atkMult)),
     });
   }
   return out;
