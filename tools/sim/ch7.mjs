@@ -57,7 +57,7 @@ export const VARIANT_SHOWCASES = {
   // 7-1 needs healing besides the priest and the bard; the knight guards, the mystic's tide is the only heal
   'moon-mystic': { bossId: 'bog-crocodile', partyIds: ['moon-mystic', 'shield-knight', 'thunder-valkyrie', 'star-mage', 'frost-queen'] },
   // 7-2's jelly shell needs burst; the blade interrupts the gulp, the priest cleanses, and the gunner's piercer is the only
-  // burst quick skill (the blade's burst is its ultimate). 7-2 is untuned, so this party currently wins with or without it.
+  // burst quick skill (the blade's burst is its ultimate). 7-2 is tuned now (Normal skilled wins every run), so this party still wins with or without it.
   'ember-gunner': { bossId: 'sticky-slime', partyIds: ['ember-gunner', 'shield-knight', 'dawn-priest', 'shadow-blade', 'star-mage'] },
 };
 

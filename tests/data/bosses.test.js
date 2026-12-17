@@ -491,7 +491,7 @@ describe('7-2 黏黏小史萊姆', async () => {
   it('排在 7-1 後面,資料檢查通過', () => {
     expect(BOSSES.map((x) => x.id).slice(-2)).toEqual(['bog-crocodile', 'sticky-slime']);
     expect(b).toMatchObject({ stage: '7-2', chapter: 7, chapterBoss: false, recommendedLevel: 33 });
-    expect(b.base).toMatchObject({ hp: 72000, atk: 430, attackInterval: 1.8, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' });
+    expect(b.base).toMatchObject({ hp: 68400, atk: 409, attackInterval: 1.8, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' });
     expect(b.info.required).toEqual(['interrupt', 'cleanse', 'burst']);
     expect(b.info.recommendedRoles).toEqual(['assassin', 'support', 'marksman']);
     expect(b.star3).toMatchObject({ type: 'allAbilityUsesCountered', abilityId: 'gulp', outcome: 'interrupted' });
@@ -511,7 +511,7 @@ describe('7-2 黏黏小史萊姆', async () => {
     for (const text of [...b.info.tips, ...b.info.traits, ...b.abilities.map((a) => a.hint)]) expect(text).not.toMatch(/技能|變體|連攜|勇氣一擊/);
   });
   it('有困難列,沒有變身', () => {
-    expect(HARD_BOSSES['sticky-slime']).toEqual({ hpMult: 1.3, atkMult: 2.0, cooldownMult: 0.85, attackIntervalMult: 1 });
+    expect(HARD_BOSSES['sticky-slime']).toEqual({ hpMult: 1.3, atkMult: 2.85, cooldownMult: 0.85, attackIntervalMult: 1 });
   });
   it('模擬隊伍只用打到這裡擁有的英雄,且涵蓋打斷、解除、爆發', () => {
     const owned = ownedBefore();

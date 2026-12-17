@@ -1,5 +1,5 @@
 // Chapter 7 boss definitions. Text comes from the i18n catalogs (bosses-3.js) through hydrateBossText.
-// Starting numbers come from 6-1 and the 6-2 minion; the balance tuner moves them later.
+// Starting numbers came from 6-1 and the 6-2 minion. 7-2 was tuned with the balance tuner (hp and attack x0.95 for the average band).
 export const CHAPTER_7_BOSS_DEFS = [
   {
     id: 'bog-crocodile', stage: '7-1', chapter: 7, chapterBoss: false, recommendedLevel: 31,
@@ -36,7 +36,7 @@ export const CHAPTER_7_BOSS_DEFS = [
   },
   {
     id: 'sticky-slime', stage: '7-2', chapter: 7, chapterBoss: false, recommendedLevel: 33,
-    base: { hp: 72000, atk: 430, attackInterval: 1.8, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' },
+    base: { hp: 68400, atk: 409, attackInterval: 1.8, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' },
     info: {
       recommendedRoles: ['assassin', 'support', 'marksman'],
       required: ['interrupt', 'cleanse', 'burst'],
