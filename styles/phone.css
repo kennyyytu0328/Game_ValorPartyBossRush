@@ -340,7 +340,12 @@
 /* --- battle HUD on phones: thumb-sized controls, cast bar below the top bar, hints above the taller skill bar --- */
 @media (max-height: 520px) {
   .ctl-btn,
-  .combo-btn { min-height: var(--touch-min); }
+  .combo-btn,
+  .valor-btn { min-height: var(--touch-min); }
+  .valor-bar { width: 64px; }
+  .valor-label,
+  .valor-btn { font-size: var(--font-size-md); }
+  .valor-btn { max-width: 124px; padding: 2px var(--space-1); }
   .battle.is-3d .b-cast {
     top: 66px; /* under the top bar, which is taller with 44px buttons */
     height: 76px; /* title row, a two-line hint and the track (the cast and banner boxes fill this box) */

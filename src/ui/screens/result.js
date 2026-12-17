@@ -364,6 +364,9 @@ export function render(app, params) {
     h('p', { class: 'result-boss', text: `${boss.stage} ${boss.name}` },
       hard ? h('span', { class: 'difficulty-badge', text: t('difficulty.hard') }) : null),
     ...(won ? winBody(params, boss, save) : loseBody(params, save, hard)),
+    params.result?.log?.valorStrike
+      ? h('p', { class: 'reward-line valor-line', text: t('result.valorDamage', { n: fmtNum(params.result.log.valorStrike.damage) }) })
+      : null,
     h('div', { class: 'result-actions' }, share?.el, ...(won || coopMode ? buttons : [...buttons].reverse())));
 
   const el = h('section', { class: `screen result${reportPanel ? ' has-report' : ''}`, attrs: { 'data-chapter': boss.chapter } },

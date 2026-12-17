@@ -78,4 +78,5 @@ export default {
   'card.dare': '我 {clock} 打倒牠,你能更快嗎?',
   'card.footMain': '免費・手機直接玩',
   'card.footSub': '最多 5 人連線組隊',
+  'result.valorDamage': '勇氣一擊 {n} 傷害',
 };

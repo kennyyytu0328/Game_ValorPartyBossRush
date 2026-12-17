@@ -89,6 +89,12 @@ export const SOUNDS = {
   ], 0.45),
   nukeWarning: big([tone('sine', 70, 55, 0, 1.1, 0.7), noise('lowpass', 400, 900, 0, 1.0, 0.45), tone('triangle', 220, 330, 0.2, 0.8, 0.25)], 0.45),
   nukeCrash: big([tone('sine', 90, 30, 0, 0.9, 0.95), noise('lowpass', 2200, 200, 0, 0.8, 0.8), noise('bandpass', 900, 300, 0.1, 0.7, 0.5)], 0.5),
+  valorStrike: big([
+    tone('sawtooth', 220, 880, 0, 0.3, 0.4, { unison: 2, detune: 12 }),
+    tone('sine', 110, 32, 0.12, 0.7, 0.9),
+    noise('lowpass', 3200, 260, 0.12, 0.6, 0.7),
+    tone('triangle', 659, 1318, 0.2, 0.45, 0.3),
+  ], 0.45),
   windup: { layers: [tone('sine', 90, 70, 0, 0.12, 0.35)] },
 
   // 輔助與互動回饋

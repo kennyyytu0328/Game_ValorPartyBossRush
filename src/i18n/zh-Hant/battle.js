@@ -78,4 +78,9 @@ export default {
   'battle.hostLeaveConfirm': '結束這場組隊戰鬥並回到房間？',
   'battle.guestLeaveConfirm': '離開戰鬥並退出組隊房間？',
   'battle.ping': '{from}：{label}',
+  'battle.valor.label': '勇氣',
+  'battle.valor.strike': '勇氣一擊!',
+  'battle.valor.used': '已使用',
+  'battle.valor.waiting': '等隊友確認…',
+  'battle.valor.confirm': '確認勇氣一擊!',
 };

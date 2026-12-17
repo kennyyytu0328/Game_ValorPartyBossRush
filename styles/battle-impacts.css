@@ -253,6 +253,20 @@
   animation: fxv-ring 0.42s ease-out calc(var(--i) * 140ms) forwards;
 }
 
+/* ---- valor-burst (boss card, 800ms): gold rings expand from the card ---- */
+.fxv-valor-burst .fxv-part {
+  left: calc(50% - 40px);
+  top: calc(50% - 40px);
+  width: 80px;
+  height: 80px;
+  box-sizing: border-box;
+  border: 6px solid #ffd166;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 240, 180, 0.5), rgba(255, 209, 102, 0) 70%);
+  box-shadow: 0 0 18px #ffd166, inset 0 0 14px rgba(255, 245, 200, 0.7);
+  animation: fxv-ring 0.5s ease-out calc(var(--i) * 60ms) forwards;
+}
+
 /* ---- boss-wave (heroes, 600ms): red pillars slam down across the row ---- */
 .fxv-boss-wave .fxv-part {
   top: 0;

@@ -78,4 +78,5 @@ export default {
   'card.dare': 'I beat it in {clock}. Can you go faster?',
   'card.footMain': 'Free on your phone',
   'card.footSub': 'Up to 5 players online',
+  'result.valorDamage': 'Valor Strike: {n} damage',
 };

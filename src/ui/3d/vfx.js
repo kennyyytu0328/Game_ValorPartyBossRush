@@ -659,6 +659,16 @@ export function createVfxManager(scene) {
         spawnBurst(impact, 0xffe066, 14, 6.2, 0.18, 0.48);
         break;
       }
+      case 'valor-burst': {
+        const p = targetPos ?? enemyCenter;
+        const core = p.clone().add(new Vector3(0, 1.4, 0));
+        spawnRuneCircle(p.x, p.z, 0xffd166, 3.4, 0.7, 0.1);
+        spawnRing(p.x, p.z, 0xffd166, 0.4, 6.2, 0.7, 0.1);
+        spawnRing(p.x, p.z, 0xffffff, 0.2, 4.2, 0.5, 0.3);
+        spawnGlowFlash(core, 0xfff1b8, 4.6, 0.4);
+        spawnBurst(core, 0xffd166, 22, 7.4, 0.24, 0.65);
+        break;
+      }
       case 'fist': {
         const p = targetPos ?? heroCenter;
         spawnRuneCircle(p.x, p.z, 0xff5a26, 3.2, 0.65, 0.09);

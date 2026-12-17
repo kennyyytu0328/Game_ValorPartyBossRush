@@ -34,6 +34,7 @@ function forcedPrompts() {
     castSecs: t('battle.secs', { n: '2.8' }),
     castPills: [['skb-interrupt', t('battle.badge.interrupt')], ['skb-aoe', t('battle.badge.aoe')]],
     coach: longest(pairs.map((p) => t('coach.press', p))),
+    valorLabel: longest([t('battle.valor.confirm'), t('battle.valor.waiting'), t('battle.valor.strike')]),
   };
 }
 // A fight that switched formation at the transform: what each segment did.
@@ -74,6 +75,8 @@ function screenStates() {
   states.push({ screen: 'battle', label: 'battle-combo', mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: COMBO_PARTY } }, settle: BATTLE_LATE_MS });
   // Phone only: the boss cast bar and the Skill Hints prompt, both forced on with their longest texts.
   states.push({ screen: 'battle', label: 'battle-prompts', phoneOnly: true, forcePrompts: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party, formationId: 'iron-wall' } }, settle: BATTLE_SETTLE_MS });
+  // Phone only: a Hard battle with Valor Strike unlocked; the button is forced to its longest label (the partner's confirm call).
+  states.push({ screen: 'battle', label: 'battle-valor', phoneOnly: true, forcePrompts: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party, difficulty: 'hard' } }, settle: BATTLE_SETTLE_MS });
   // Phone only: the phase-2 formation prompt opened over a running battle with all four formations on offer.
   states.push({ screen: 'battle', label: 'battle-formation-prompt', phoneOnly: true, formationPrompt: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party } }, settle: BATTLE_SETTLE_MS });
   states.push({ screen: 'result', mount: { screen: 'result', losingBattle: { bossId: lastBoss.id, partyIds: party } } });
@@ -89,6 +92,7 @@ async function seedSlot(page, party) {
     const save = createNewSave(Date.now());
     for (const id of Object.keys(save.heroes)) save.heroes[id].unlocked = true;
     for (const id of Object.keys(save.bosses)) save.bosses[id] = { cleared: true, stars: [true, true, false], lossStreak: 0, attempts: 1, hard: { cleared: true, stars: [true, false, false], attempts: 1 } };
+    save.features = { ...save.features, valorStrike: true };
     save.unlockedFormations = ['iron-wall', 'assault', 'renewal'];
     save.teamLevel = 20;
     save.lastParty = party;
@@ -161,6 +165,11 @@ function measureInPage({ smallSel, nameSel, primarySel, touchSel, uncoveredSel, 
     const coach = document.querySelector('.coach-text');
     coach.classList.remove('is-off');
     coach.textContent = forced.coach;
+    const valorBtn = document.querySelector('.valor-btn');
+    if (valorBtn) {
+      valorBtn.disabled = false;
+      valorBtn.textContent = forced.valorLabel;
+    }
   }
   // #app hides overflow on phones, so clipped content shows up as #app scroll size, not page scroll size.
   const app = document.getElementById('app');

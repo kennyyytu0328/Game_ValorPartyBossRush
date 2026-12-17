@@ -78,4 +78,9 @@ export default {
   'battle.hostLeaveConfirm': 'End this co-op battle and go back to the room?',
   'battle.guestLeaveConfirm': 'Leave the battle and the co-op room?',
   'battle.ping': '{from}: {label}',
+  'battle.valor.label': 'Valor',
+  'battle.valor.strike': 'Valor Strike!',
+  'battle.valor.used': 'Used',
+  'battle.valor.waiting': 'Waiting for your partner…',
+  'battle.valor.confirm': 'Confirm Valor Strike!',
 };

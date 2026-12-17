@@ -26,6 +26,7 @@ export const VISUALS = {
   'poison-cloud': { parts: 7, ms: 850 },
   shockwave: { parts: 3, ms: 700 },
   'boss-wave': { parts: 4, ms: 600 },
+  'valor-burst': { parts: 6, ms: 800 },
 };
 
 const fx = (visual, zone, sound, shake) => ({ visual, zone, sound, shake });

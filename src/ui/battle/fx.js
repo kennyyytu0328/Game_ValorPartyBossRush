@@ -1,5 +1,6 @@
 // Turns engine events into transient effects (floating numbers, flashes). Never reads or writes game state.
 import { t } from '../../i18n/index.js';
+import { BOSS_ID } from '../../engine/constants.js';
 import { h } from '../dom.js';
 
 const FLOAT_MS = 900;
@@ -60,6 +61,7 @@ function dispatch(layer, event, count) {
       flash(layer, 'flash-shield');
       break;
     case 'unitDown': floatText(layer, count, 'float-info', t('battle.down')); break;
+    case 'valorStrike': floatText(layer, count, 'float-valor', `${event.amount}!`); break;
     case 'skillUsed': flash(layer, 'flash-cast'); break;
     case 'bossShieldBroken': floatText(layer, count, 'float-info', t('battle.fx.shieldBroken')); break;
     case 'enrage': floatText(layer, count, 'float-info', t('battle.fx.enrage')); break;
@@ -73,6 +75,7 @@ function dispatch(layer, event, count) {
 
 // The unit an event is drawn on; skillUsed shows on the caster, everything else on the target.
 function anchorOf(event) {
+  if (event.type === 'valorStrike') return BOSS_ID;
   return event.type === 'skillUsed' ? event.sourceId : event.targetId;
 }
 

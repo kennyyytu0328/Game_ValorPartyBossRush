@@ -368,6 +368,10 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
             shake(0.14, 150);
           }
         }
+      } else if (ev.type === 'valorStrike') {
+        for (const u of units.values()) {
+          if (u.side === 'hero' && u.alive) u.attackAnim = 1;
+        }
       } else if (ev.type === 'heal') {
         const dst = units.get(ev.targetId);
         if (dst) vfx.spawnHealPillar(dst.basePos, 0x5cf09a);

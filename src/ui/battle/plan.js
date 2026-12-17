@@ -9,6 +9,8 @@ export const blockedText = () => t('battle.fx.blocked');
 // 全隊必殺打中:有自己的招式設定就用那一列,否則浪潮畫面;專屬音效、重震
 const NUKE_FX = { visual: 'boss-wave', zone: 'heroes', sound: 'nukeCrash', shake: 'heavy' };
 
+const VALOR_FX = { visual: 'valor-burst', zone: 'boss', sound: 'valorStrike', shake: 'heavy' };
+
 const PULSE_SLOW_MS = 600;
 const PULSE_SPEEDUP_MS = 350;
 const PULSE_RATE_GAIN = 0.6;
@@ -43,6 +45,8 @@ function rawPlan(cue, ctx) {
       return fxPlan(ultimateFx(ctx.heroDef(cue.heroId)), cue.heroId, cue.hitIds);
     case 'landing':
       return landingPlan(cue, ctx);
+    case 'valorStrike':
+      return fxPlan(VALOR_FX, null, [BOSS_ID], { holdMs: HIT_STOP_MS, flash: true });
     case 'nukeWarning':
       return { sound: 'nukeWarning', shake: 'light' };
     case 'interrupted':

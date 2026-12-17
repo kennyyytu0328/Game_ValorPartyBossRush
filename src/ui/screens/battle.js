@@ -18,6 +18,7 @@ import { applyBattleResult, formationsUnlocked, isBossUnlocked } from '../../gam
 import { evaluateStars } from '../../game/stars.js';
 import { h } from '../dom.js';
 import { createBattleView } from '../battle/render.js';
+import { valorButtonCommand } from '../battle/valor-hud.js';
 import { playEvents } from '../battle/fx.js';
 import { maybeShowFormationPrompt, syncGuestWaitCard } from '../battle/formation-prompt.js';
 import { summonCardText, showNoticeCard, showTutorial } from '../battle/tutorial.js';
@@ -220,6 +221,15 @@ function makeInputHandlers(ctx, refresh) {
       }
       ctx.loop.queue({ type: 'combo', comboId });
       ctx.coach.release();
+      refresh();
+    },
+    onValor() {
+      if (ui.ended) return;
+      const st = ctx.coopMode && ctx.app.coop ? ctx.app.coop.getState() : null;
+      const cmd = valorButtonCommand(ui.state, st?.myId);
+      if (!cmd) return;
+      ctx.loop.queue(cmd);
+      ctx.app.audio.play('uiTap');
       refresh();
     },
     onFocus(enemyId) {
@@ -581,7 +591,7 @@ export function render(app, params) {
   if (!ctx.ui.state) return bounceToMap(app);
   const on = makeHandlers(ctx);
   ctx.view = createBattleView({
-    onCast: on.onCast, onCombo: on.onCombo, onFocus: on.onFocus, onPause: on.togglePause, onSpeed: on.onSpeed, onLeave: on.onLeave,
+    onCast: on.onCast, onCombo: on.onCombo, onValor: on.onValor, onFocus: on.onFocus, onPause: on.togglePause, onSpeed: on.onSpeed, onLeave: on.onLeave,
   });
   const remote = { paused: false };
   ctx.loop = createLoopFor(app, ctx, on, remote);

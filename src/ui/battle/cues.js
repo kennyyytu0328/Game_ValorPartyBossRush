@@ -55,6 +55,8 @@ export function createCueTracker() {
         if (event.nuke) main.push({ kind: 'nukeWarning', abilityId: event.abilityId });
       } else if (event.type === 'comboUsed') {
         main.push(comboCue(event, events));
+      } else if (event.type === 'valorStrike') {
+        main.push({ kind: 'valorStrike', amount: event.amount });
       } else if (event.type === 'skillUsed' && event.skillIndex === ULTIMATE_INDEX) {
         main.push(ultimateCue(event, events));
       } else if (event.type === 'castEnd') {
@@ -67,7 +69,7 @@ export function createCueTracker() {
         main.push({ kind: 'instant', abilityId: event.abilityId });
       }
     }
-    const suppress = main.some((c) => c.kind === 'combo' || c.kind === 'ultimate' || c.kind === 'landing' || c.kind === 'instant');
+    const suppress = main.some((c) => c.kind === 'combo' || c.kind === 'ultimate' || c.kind === 'landing' || c.kind === 'instant' || c.kind === 'valorStrike');
     return suppress ? main : [...main, ...basicCues(events, state)];
   }
 

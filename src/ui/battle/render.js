@@ -11,6 +11,7 @@ import { floatAnchor, floatFloor } from './float-anchor.js';
 import { formationLabelText } from '../formation-view.js';
 import { portrait } from '../portrait.js';
 import { defDifficulty, isHard } from '../../game/difficulty.js';
+import { makeValorHud, patchValorHud } from './valor-hud.js';
 
 const PERCENT = 100;
 const SPEEDS = [1, 1.5];
@@ -205,7 +206,8 @@ function paintStatuses(cache, key, row, unit) {
 }
 
 // ---- Builders: each returns its element and records the nodes to patch on `v` ----
-function buildTop(v, { onPause, onSpeed }) {
+function buildTop(v, { onPause, onSpeed, onValor }) {
+  v.valor = makeValorHud(onValor);
   v.topName = h('strong', { class: 'boss-name' });
   v.formationTag = h('span', { class: 'formation-tag is-off' });
   v.bossHp = makeBar('hp-bar boss-hp');
@@ -216,7 +218,7 @@ function buildTop(v, { onPause, onSpeed }) {
     onClick: () => onSpeed(v.speedNow === SPEEDS[0] ? SPEEDS[1] : SPEEDS[0]),
   });
   v.topBar = h('div', { class: 'b-top' }, v.pauseBtn, v.speedBtn,
-    h('div', { class: 'b-boss' }, v.topName, v.formationTag, h('div', { class: 'b-bars' }, v.bossHp.el, v.bossShield.el)));
+    h('div', { class: 'b-boss' }, v.topName, v.formationTag, h('div', { class: 'b-bars' }, v.bossHp.el, v.bossShield.el)), v.valor.el);
   return v.topBar;
 }
 
@@ -625,6 +627,7 @@ export function createBattleView(handlers) {
     updateCast(v, state, extras.banner);
     updateHeroes(v, state, extras, displayedBossTarget(state)?.id ?? null);
     updateCombos(v, state, extras);
+    patchValorHud(v.cache, v.valor, state, { myId: extras.coopInfo?.myId ?? null });
     updateControls(v, extras);
   }
 
