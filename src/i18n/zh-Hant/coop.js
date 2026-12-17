@@ -9,7 +9,7 @@ export default {
   'coop.defaultName.numbered': '冒險者{n}',
   'coop.error.roomFull': '房間已滿（最多 5 人）',
   'coop.error.joinFailed': '無法加入房間',
-  'coop.error.outdated': '房主用了你這個版本還沒有的功能，請更新遊戲後重新加入',
+  'coop.error.outdated': '房主用了你這個版本還沒有的功能，請重新整理頁面更新後再加入',
   'coop.hard.guestOutdated': '房內有人的遊戲版本太舊，無法玩困難模式',
   'coop.variant.guestOutdated': '房內有人的遊戲版本太舊，無法使用小招變體',
   'coop.hard.locked': '這隻魔王還沒打贏一般難度，不能選困難',

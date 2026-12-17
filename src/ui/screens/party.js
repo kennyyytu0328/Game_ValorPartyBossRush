@@ -85,8 +85,9 @@ function needsLine(boss) {
     h('p', { class: 'dim', text: t('party.needs', { required }) }));
 }
 
-function heroTags(hero) {
-  const unique = [...new Set(hero.skills.flatMap((s) => s.responds))];
+// `def` is the hero as the battle will build it (chosen quick skill included).
+function heroTags(def) {
+  const unique = [...new Set(def.skills.flatMap((s) => s.responds))];
   return unique.map((r) => RESPONSE_LABEL[r]).filter(Boolean);
 }
 
@@ -107,9 +108,10 @@ function roleTipBox(lastHeroId, save, onChoose) {
       h('strong', { text: t('party.tip.title') }),
       h('p', { text: t('party.tip.body') }));
   }
-  const tags = heroTags(hero);
+  const chosen = battleHeroDef(save, hero.id);
+  const tags = heroTags(chosen);
   const tagText = tags.length > 0 ? t('party.tip.skilled', { tags: tags.join(t('list.sep')) }) : '';
-  const [small] = battleHeroDef(save, hero.id).skills;
+  const [small] = chosen.skills;
   const ult = hero.skills[1];
   const comboLines = combosForHero(hero.id).map((c) => {
     const partnerId = c.heroes.find((id) => id !== hero.id);
