@@ -27,7 +27,7 @@
 //    It may move only nodes the loop does not own. It never writes `visible`, any material property, or
 //    the transforms of `root`, `body`, `leftArm`, `rightArm` and the floating orbitals; those belong to the
 //    hit flash, the death look, the locked-map dim and the unit step.
-import { Mesh, MeshStandardMaterial } from './vendor/three-slim.js';
+import { Mesh, MeshStandardMaterial, Vector3 } from './vendor/three-slim.js';
 import { BYTE, channelsOf, luminanceOf } from './palette.js';
 
 export function mat(color, opts = {}) {
@@ -177,3 +177,17 @@ export const hideOnDeath = (node) => {
   node.userData.hideOnDeath = true;
   return node;
 };
+
+function boxVolume(mesh) {
+  mesh.geometry.computeBoundingBox();
+  const size = mesh.geometry.boundingBox.getSize(new Vector3());
+  return size.x * size.y * size.z * mesh.scale.x * mesh.scale.y * mesh.scale.z;
+}
+
+// Keeps shadows on the `max` biggest casters under `body`; the rest stop casting.
+export function keepLargestCasters(body, max) {
+  const casters = [];
+  body.traverse((node) => { if (node.isMesh && node.castShadow) casters.push(node); });
+  const ranked = casters.map((node) => [node, boxVolume(node)]).sort((a, b) => b[1] - a[1]);
+  ranked.slice(max).forEach(([node]) => { node.castShadow = false; });
+}

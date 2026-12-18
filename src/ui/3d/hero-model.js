@@ -15,7 +15,7 @@ import {
   Vector2,
   Vector3,
 } from './vendor/three-slim.js';
-import { addDetail, addPart, mat } from './model-parts.js';
+import { addDetail, addPart, keepLargestCasters, mat } from './model-parts.js';
 import { lathe, tube } from './model-kit.js';
 import { mergeParts } from './merge.js';
 import { HERO_STYLE } from './hero-styles.js';
@@ -23,6 +23,7 @@ import { createSkinTexture, createSurfaceTexture } from './textures.js';
 import { BYTE, channelsOf } from './palette.js';
 import { attachSharedOverlays, ROLE_RING } from './shared-overlays.js';
 import { attachHeroWeapon } from './hero-weapons.js';
+import { createQuadrupedRig } from './hero-quadruped.js';
 
 const HEAD_HEIGHT = 2.15;
 const OVERLAY_RADIUS = 0.72;
@@ -343,24 +344,12 @@ function buildArms(body, m, style, flash) {
   return { rightArm: arm(-0.39), leftArm: arm(0.39) };
 }
 
-function boxVolume(mesh) {
-  mesh.geometry.computeBoundingBox();
-  const size = mesh.geometry.boundingBox.getSize(new Vector3());
-  return size.x * size.y * size.z * mesh.scale.x * mesh.scale.y * mesh.scale.z;
-}
-
-function keepLargestCasters(body, max) {
-  const casters = [];
-  body.traverse((node) => { if (node.isMesh && node.castShadow) casters.push(node); });
-  const ranked = casters.map((node) => [node, boxVolume(node)]).sort((a, b) => b[1] - a[1]);
-  ranked.slice(max).forEach(([node]) => { node.castShadow = false; });
-}
-
 export function createHeroModel(hero) {
   const style = HERO_STYLE[hero.id];
   if (!style) throw new Error(`missing appearance: hero style ${hero.id}`);
   const ringColor = ROLE_RING[hero.role];
   if (ringColor === undefined) throw new Error(`missing appearance: role ring ${hero.role}`);
+  if (style.body === 'quadruped') return createQuadrupedRig(hero, style, heroMaterials(style));
   const root = new Group();
   const body = new Group();
   root.add(body);

@@ -81,4 +81,8 @@ export const HERO_STYLE = {
     armor: 0x0f766e, trim: 0x67e8f9, cape: 0x134e4a, skin: 0xe8c6a4, hair: 0x1e3a5f,
     body: 'heavy', hairStyle: 'short', weapon: 'trident-shell', attackStyle: 'slash', ranged: false, projColor: 0x67e8f9,
   },
+  'swamp-jaguar': {
+    armor: 0x4a4636, trim: 0xe9dfc2, cape: 0x4f7a34, skin: 0xd9962b, hair: 0x1c1710,
+    body: 'quadruped', attackStyle: 'dual', ranged: false, projColor: 0x9bff7a,
+  },
 };
