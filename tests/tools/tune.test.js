@@ -5,6 +5,8 @@ import { VARIANT_SHOWCASES } from '../../tools/sim/ch7.mjs';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
 import { bestStatic } from '../../tools/sim/hard.mjs';
+import { HARD_MIN_ATTACK_INTERVAL } from '../../src/data/hard.js';
+import { resolveBossDef } from '../../src/game/difficulty.js';
 
 const CRAB = BOSS_BY_ID['coral-crab'];
 const HP_UP = 1.1;
@@ -260,7 +262,7 @@ describe('tune: variantShowcase', () => {
 });
 
 const PHASE_TWO = 2;
-const MIN_INTERVAL = 1.5;
+const MIN_INTERVAL = HARD_MIN_ATTACK_INTERVAL;
 const plagueFixture = () => ({
   id: 'fixture',
   base: { hp: 1000, atk: 10, attackInterval: 3 },
@@ -278,7 +280,7 @@ const plagueFixture = () => ({
       trigger: { type: 'interval', every: 25 },
       effects: [{ type: 'damage', power: 3, bonusIfStatus: { kind: 'plague', mult: 2 } }],
     },
-    { id: 'late', phases: [2], trigger: { type: 'interval', every: 12 }, effects: [{ type: 'damage', power: 5 }] },
+    { id: 'late', phase: 2, trigger: { type: 'interval', every: 12 }, effects: [{ type: 'damage', power: 5 }] },
   ],
 });
 
@@ -298,9 +300,9 @@ describe('applyKnobs: phase and plague knobs', () => {
   });
 
   it('phase knobs error on a missing phase entry and a too-fast interval', () => {
-    expect(() => applyKnobs(plagueFixture(), { 'phaseAtk:3': 1 })).toThrow();
-    expect(() => applyKnobs(plagueFixture(), { 'phaseInterval:1': 2 })).toThrow();
-    expect(() => applyKnobs(plagueFixture(), { 'phaseInterval:2': MIN_INTERVAL - 0.1 })).toThrow();
+    expect(() => applyKnobs(plagueFixture(), { 'phaseAtk:3': 1 })).toThrow('phase 3');
+    expect(() => applyKnobs(plagueFixture(), { 'phaseInterval:1': 2 })).toThrow('phase 1');
+    expect(() => applyKnobs(plagueFixture(), { 'phaseInterval:2': MIN_INTERVAL - 0.1 })).toThrow('at least');
     expect(applyKnobs(plagueFixture(), { 'phaseInterval:2': MIN_INTERVAL }).phaseStats[PHASE_TWO].attackInterval).toBe(MIN_INTERVAL);
   });
 
@@ -312,7 +314,7 @@ describe('applyKnobs: phase and plague knobs', () => {
 
   it('phaseEvery errors on an unknown ability or phase', () => {
     expect(() => applyKnobs(plagueFixture(), { 'phaseEvery:2:nope': 9 })).toThrow('nope');
-    expect(() => applyKnobs(plagueFixture(), { 'phaseEvery:3:slam': 9 })).toThrow();
+    expect(() => applyKnobs(plagueFixture(), { 'phaseEvery:3:slam': 9 })).toThrow('phase 3');
   });
 
   it('plague knobs change only the plague effect fields', () => {
@@ -328,7 +330,7 @@ describe('applyKnobs: phase and plague knobs', () => {
     for (const name of ['plaguePower', 'plagueEvery', 'plagueGrowth']) {
       expect(() => applyKnobs(plagueFixture(), { [`${name}:slam`]: 2 })).toThrow('plague');
     }
-    expect(() => applyKnobs(plagueFixture(), { 'plagueGrowth:rot': 0.9 })).toThrow();
+    expect(() => applyKnobs(plagueFixture(), { 'plagueGrowth:rot': 0.9 })).toThrow('at least 1');
   });
 
   it('surgeBonus sets bonusIfStatus.mult and errors without one or at 1 or less', () => {
@@ -336,12 +338,20 @@ describe('applyKnobs: phase and plague knobs', () => {
     expect(ability(out, 'surge').effects[0].bonusIfStatus).toEqual({ kind: 'plague', mult: 3 });
     unchanged({ 'surgeBonus:surge': 3 });
     expect(() => applyKnobs(plagueFixture(), { 'surgeBonus:slam': 3 })).toThrow('surge');
-    expect(() => applyKnobs(plagueFixture(), { 'surgeBonus:surge': 1 })).toThrow();
+    expect(() => applyKnobs(plagueFixture(), { 'surgeBonus:surge': 1 })).toThrow('above 1');
   });
 
   it('power reaches an ability that only a later phase or Hard row adds', () => {
     const out = applyKnobs(plagueFixture(), { 'power:late': 2 });
     expect(ability(out, 'late').effects[0].power).toBe(10);
+  });
+
+  it('power reaches an ability a Hard row adds once the def is resolved', () => {
+    const chief = BOSS_BY_ID['goblin-chief'];
+    const hard = resolveBossDef(chief, { difficulty: 'hard', teamLevel: chief.recommendedLevel });
+    const damage = (def) => def.abilities.find((a) => a.id === 'berserk-ambush').effects.find((e) => e.type === 'damage').power;
+    expect(chief.abilities.some((a) => a.id === 'berserk-ambush')).toBe(false);
+    expect(damage(applyKnobs(hard, { 'power:berserk-ambush': 2 }))).toBeCloseTo(damage(hard) * 2);
   });
 
   it('splitKnobs routes the new knobs to bossValues', () => {
