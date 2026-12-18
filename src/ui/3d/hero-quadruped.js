@@ -15,43 +15,44 @@ import { tube } from './model-kit.js';
 import { mergeParts } from './merge.js';
 import { attachSharedOverlays, ROLE_RING } from './shared-overlays.js';
 
-const BODY_SCALE = 1.4;
+const BODY_SCALE = 1.5;
 const HEAD_HEIGHT = 2.15;
 const OVERLAY_RADIUS = 0.85;
 const OVERLAY_HEIGHT = 1.9;
 const MAX_SHADOW_CASTERS = 4;
 
 const HALF_PI = Math.PI / 2;
-const TORSO_Y = 0.66;
-const SHOULDER_Y = 0.64;
-const SHOULDER_X = 0.17;
-const SHOULDER_Z = 0.34;
-const CHEST_PIVOT = [0, 0.62, 0.3];
-const TAIL_PIVOT = [0, 0.72, -0.48];
+const TORSO_Y = 0.5;
+const TORSO_RADIUS = 0.2;
+const TORSO_LENGTH = 0.52;
+const SHOULDER_Y = 0.52;
+const SHOULDER_X = 0.18;
+const SHOULDER_Z = 0.3;
+const CHEST_PIVOT = [0, 0.5, 0.3];
+const TAIL_PIVOT = [0, 0.55, -0.42];
 const BODY_PIVOT = [0, 0, 0];
 
 const EYE_GLOW = 0x9bff7a;
 const HIGHLIGHT_COLOR = 0xffffff;
-const EYE_POSITIONS = [[-0.085, 0.96, 0.84], [0.085, 0.96, 0.84]];
+const EYE_POSITIONS = [[-0.09, 0.77, 0.82], [0.09, 0.77, 0.82]];
 const EYE_RADIUS = 0.034;
 const HIGHLIGHT_RADIUS = 0.013;
 const HIGHLIGHT_OFFSET = [0.01, 0.012, 0.022];
 
-const ROSETTE_ROWS = [-0.36, -0.2, -0.04, 0.12, 0.28];
-const ROSETTE_ANGLES = [-0.15, 0.55];
-const TORSO_RADIUS = 0.2;
+const SPOT_ROWS = [-0.34, -0.2, -0.06, 0.08, 0.22, 0.34];
+const SPOT_ANGLES = [-0.2, 0.5];
 
 const TAIL_SWAY_SPEED = 1.9;
-const TAIL_SWAY = 0.26;
+const TAIL_SWAY = 0.22;
 const TAIL_LIFT_SPEED = 1.1;
-const TAIL_LIFT = 0.08;
+const TAIL_LIFT = 0.06;
 const BREATH_SPEED = 2.4;
 const BREATH_SCALE = 0.016;
 const HEAD_NOD = 0.025;
 
-const TAIL_PATH = [[0, 0.72, -0.46], [0, 0.68, -0.72], [0, 0.55, -0.9], [0, 0.7, -0.95], [0, 0.95, -0.85]];
-const TAIL_TIP_PATH = [[0, 0.7, -0.95], [0, 0.95, -0.85]];
-const TAIL_BAND_STEPS = [0.3, 0.52, 0.74];
+const TAIL_PATH = [[0, 0.55, -0.4], [0, 0.5, -0.68], [0, 0.3, -0.86], [0.14, 0.14, -0.92], [0.3, 0.1, -0.76]];
+const TAIL_TIP_PATH = [[0.14, 0.14, -0.92], [0.3, 0.1, -0.76]];
+const TAIL_BAND_INDEXES = [1, 2, 3];
 
 // A group at `pivot` whose parts are authored in native world coordinates and baked relative to the pivot.
 function layer(parent, pivot) {
@@ -67,46 +68,49 @@ function layer(parent, pivot) {
   };
 }
 
-function rosette(side, angle, z) {
-  const y = TORSO_Y + Math.sin(angle) * TORSO_RADIUS * 0.96;
-  const x = side * Math.cos(angle) * TORSO_RADIUS * 1.03;
-  return { geo: new TorusGeometry(0.042, 0.013, 3, 5), x, y, z, ry: side * HALF_PI, rx: 0, rz: angle * side };
-}
+// A flat solid spot lying on a side surface (faces +-X).
+const flatSpot = (side, x, y, z, size = 0.04) => ({
+  geo: new SphereGeometry(size, 5, 3), x: side * x, y, z, sx: 0.35, sy: 1, sz: 1.25,
+});
 
-function buildRosettes() {
+function flankSpots() {
   const parts = [];
   for (const side of [-1, 1]) {
-    for (const z of ROSETTE_ROWS) {
-      for (const angle of ROSETTE_ANGLES) parts.push(rosette(side, angle + (z > 0 ? 0.1 : 0), z));
+    for (const z of SPOT_ROWS) {
+      for (const angle of SPOT_ANGLES) {
+        const a = angle + (z > 0.2 ? 0.15 : 0);
+        parts.push(flatSpot(side, Math.cos(a) * TORSO_RADIUS * 1.0, TORSO_Y + Math.sin(a) * TORSO_RADIUS * 0.96, z));
+      }
     }
+    parts.push(flatSpot(side, 0.3, 0.5, -0.3, 0.05), flatSpot(side, 0.18, 0.2, -0.33, 0.032));
   }
   return parts;
 }
 
 function buildRearFur(rear, m, flash) {
   const parts = [
-    { geo: new CapsuleGeometry(TORSO_RADIUS, 0.62, 4, 8), y: TORSO_Y, z: 0, rx: HALF_PI },
+    { geo: new CapsuleGeometry(TORSO_RADIUS, TORSO_LENGTH, 4, 8), y: TORSO_Y, z: 0, rx: HALF_PI },
   ];
   for (const sx of [-1, 1]) {
     parts.push(
-      { geo: new SphereGeometry(0.2, 8, 6), x: sx * 0.17, y: 0.58, z: -0.36, sy: 1.1, sz: 1.25 },
-      { geo: new CapsuleGeometry(0.066, 0.2, 4, 7), x: sx * 0.17, y: 0.3, z: -0.4 },
-      { geo: new SphereGeometry(0.1, 7, 5), x: sx * 0.17, y: 0.065, z: -0.34, sy: 0.65, sz: 1.5 },
+      { geo: new SphereGeometry(0.2, 8, 6), x: sx * 0.17, y: 0.44, z: -0.3, sy: 1.0, sz: 1.2 },
+      { geo: new CapsuleGeometry(0.085, 0.1, 3, 7), x: sx * 0.17, y: 0.22, z: -0.34 },
+      { geo: new SphereGeometry(0.125, 7, 5), x: sx * 0.17, y: 0.075, z: -0.28, sx: 1.2, sy: 0.6, sz: 1.5 },
     );
   }
   rear.part(parts, m.skin, flash);
-  rear.part(buildRosettes(), m.hair);
+  rear.part(flankSpots(), m.hair);
 }
 
 function buildHarness(rear, m, flash) {
+  // A broken ring over the shoulders (open under the belly), a diagonal vine and moss tufts: no full hoops.
   const parts = [
-    { geo: new TorusGeometry(0.215, 0.034, 4, 12), y: TORSO_Y, z: 0.26 },
-    { geo: new TorusGeometry(0.212, 0.026, 4, 12), y: TORSO_Y, z: -0.1 },
-    { geo: tube([[-0.2, 0.74, 0.22], [-0.08, 0.86, 0.06], [0.1, 0.84, -0.05], [0.2, 0.72, -0.1]], 0.026, { tubular: 8, radial: 4, endScale: 0.8 }) },
-    { geo: tube([[0.2, 0.74, 0.24], [0.26, 0.5, 0.2], [0.2, 0.36, 0.28]], 0.022, { tubular: 5, radial: 4, endScale: 0.4 }) },
-    { geo: new SphereGeometry(0.15, 8, 5, 0, Math.PI * 2, 0, HALF_PI * 0.7), y: 0.78, z: 0.2, sy: 0.7 },
+    { geo: new TorusGeometry(0.215, 0.034, 4, 12, Math.PI * 1.5), y: TORSO_Y, z: 0.24, rz: -Math.PI / 4 },
+    { geo: tube([[-0.2, 0.6, 0.2], [-0.08, 0.72, 0.04], [0.1, 0.7, -0.06], [0.2, 0.58, -0.12]], 0.026, { tubular: 8, radial: 4, endScale: 0.8 }) },
+    { geo: tube([[0.2, 0.6, 0.22], [0.25, 0.4, 0.2], [0.2, 0.28, 0.26]], 0.022, { tubular: 5, radial: 4, endScale: 0.4 }) },
+    { geo: new SphereGeometry(0.15, 8, 5, 0, Math.PI * 2, 0, HALF_PI * 0.7), y: 0.64, z: 0.2, sy: 0.7 },
   ];
-  for (const [x, y, z] of [[-0.2, 0.52, 0.2], [0.17, 0.35, 0.28], [-0.12, 0.8, -0.1]]) {
+  for (const [x, y, z] of [[-0.2, 0.4, 0.2], [0.17, 0.28, 0.26], [-0.12, 0.66, -0.12]]) {
     parts.push({ geo: new OctahedronGeometry(0.05, 0), x, y, z });
   }
   rear.part(parts, m.cape, flash);
@@ -114,24 +118,32 @@ function buildHarness(rear, m, flash) {
 
 function buildFrontFur(chest, m, flash) {
   const parts = [
-    { geo: new SphereGeometry(0.22, 9, 7), y: 0.62, z: 0.4, sy: 0.95 },
-    { geo: new CapsuleGeometry(0.11, 0.22, 4, 8), y: 0.78, z: 0.54, rx: 0.9 },
-    { geo: new SphereGeometry(0.17, 10, 8), y: 0.92, z: 0.68, sz: 1.1 },
-    { geo: new SphereGeometry(0.09, 8, 6), y: 0.85, z: 0.83, sy: 0.8, sz: 1.1 },
-    { geo: new SphereGeometry(0.07, 7, 5), x: -0.12, y: 0.86, z: 0.74 },
-    { geo: new SphereGeometry(0.07, 7, 5), x: 0.12, y: 0.86, z: 0.74 },
+    { geo: new SphereGeometry(0.22, 9, 7), y: 0.5, z: 0.36, sy: 0.95 },
+    { geo: new CapsuleGeometry(0.11, 0.12, 4, 8), y: 0.6, z: 0.5, rx: 1.15 },
+    // Broad, flat head with whisker-pad cheeks and a short wide muzzle.
+    { geo: new SphereGeometry(0.17, 10, 8), y: 0.74, z: 0.66, sx: 1.2, sy: 0.85, sz: 1.1 },
+    { geo: new SphereGeometry(0.075, 8, 6), y: 0.69, z: 0.82, sx: 1.3, sy: 0.75 },
+    { geo: new SphereGeometry(0.075, 7, 5), x: -0.13, y: 0.69, z: 0.74 },
+    { geo: new SphereGeometry(0.075, 7, 5), x: 0.13, y: 0.69, z: 0.74 },
   ];
-  for (const sx of [-1, 1]) parts.push({ geo: new SphereGeometry(0.06, 6, 5), x: sx * 0.12, y: 1.06, z: 0.6, sx: 0.8, sy: 1.1, sz: 0.6 });
+  // Short, rounded ears set wide on the head.
+  for (const sx of [-1, 1]) parts.push({ geo: new SphereGeometry(0.06, 6, 5), x: sx * 0.15, y: 0.86, z: 0.6, sx: 0.9, sy: 0.9, sz: 0.5 });
   chest.part(parts, m.skin, flash);
 }
 
 function buildFrontMarkings(chest, m) {
-  const parts = [{ geo: new SphereGeometry(0.03, 6, 5), y: 0.865, z: 0.925, sx: 1.3, sy: 0.8 }];
+  const parts = [
+    { geo: new SphereGeometry(0.03, 6, 5), y: 0.715, z: 0.9, sx: 1.4, sy: 0.8 },
+    { geo: new SphereGeometry(0.022, 5, 4), x: 0, y: 0.88, z: 0.7, sx: 1.5 },
+    { geo: new SphereGeometry(0.02, 5, 4), x: -0.06, y: 0.87, z: 0.68, sx: 1.5 },
+    { geo: new SphereGeometry(0.02, 5, 4), x: 0.06, y: 0.87, z: 0.68, sx: 1.5 },
+  ];
   for (const sx of [-1, 1]) {
     parts.push(
-      { geo: new ConeGeometry(0.04, 0.09, 5), x: sx * 0.12, y: 1.14, z: 0.6, rz: -sx * 0.12 },
-      { geo: new TorusGeometry(0.04, 0.011, 3, 5), x: sx * 0.15, y: 0.98, z: 0.62, ry: sx * HALF_PI },
-      { geo: new TorusGeometry(0.036, 0.011, 3, 5), x: sx * 0.2, y: 0.76, z: 0.45, ry: sx * HALF_PI },
+      { geo: new SphereGeometry(0.043, 6, 5), x: sx * 0.15, y: 0.865, z: 0.575, sx: 0.9, sy: 0.9, sz: 0.4 },
+      flatSpot(sx, 0.2, 0.74, 0.7, 0.03),
+      flatSpot(sx, 0.17, 0.66, 0.78, 0.024),
+      flatSpot(sx, 0.2, 0.52, 0.42, 0.045),
     );
   }
   chest.part(parts, m.hair);
@@ -148,14 +160,15 @@ function buildEyes(chest) {
   }
 }
 
-function buildCollar(chest, m, flash) {
+// A loose strand of bone beads hanging across the chest, not a collar.
+function buildBeadStrand(chest, m, flash) {
   const beads = [];
-  const count = 8;
+  const count = 6;
   for (let i = 0; i < count; i += 1) {
-    const a = (i / (count - 1)) * Math.PI;
-    beads.push({ geo: new SphereGeometry(0.032, 5, 4), x: Math.cos(a) * 0.145, y: 0.72 - Math.sin(a) * 0.03, z: 0.5 + Math.sin(a) * 0.1 });
+    const u = i / (count - 1);
+    beads.push({ geo: new SphereGeometry(0.034, 5, 4), x: -0.16 + u * 0.2, y: 0.56 - Math.sin(u * Math.PI) * 0.1 - u * 0.1, z: 0.5 + u * 0.1 });
   }
-  beads.push({ geo: new ConeGeometry(0.03, 0.09, 5), y: 0.66, z: 0.62, rx: Math.PI });
+  beads.push({ geo: new ConeGeometry(0.03, 0.09, 5), x: 0.04, y: 0.36, z: 0.6, rx: Math.PI });
   chest.part(beads, m.trim, flash);
 }
 
@@ -164,26 +177,44 @@ function buildForeleg(parent, m, flash, side) {
   const leg = layer(parent, pivot);
   const [x, y, z] = pivot;
   const fur = [
-    { geo: new SphereGeometry(0.12, 7, 5), x, y, z },
-    { geo: new CapsuleGeometry(0.075, 0.34, 3, 7), x, y: y - 0.3, z },
-    { geo: new SphereGeometry(0.1, 6, 5), x, y: y - 0.55, z: z + 0.04, sy: 0.65, sz: 1.4 },
+    { geo: new SphereGeometry(0.13, 7, 5), x, y, z },
+    { geo: new CapsuleGeometry(0.09, 0.2, 3, 7), x, y: y - 0.2, z },
+    { geo: new SphereGeometry(0.13, 6, 5), x, y: y - 0.44, z: z + 0.04, sx: 1.2, sy: 0.6, sz: 1.5 },
   ];
   leg.part(fur, m.skin, flash);
-  const claws = [-0.04, 0, 0.04].map((dx) => ({ geo: new ConeGeometry(0.017, 0.075, 4), x: x + dx, y: y - 0.575, z: z + 0.15, rx: HALF_PI }));
+  leg.part([flatSpot(side, 0.04, y - 0.12, z, 0.03), flatSpot(side, 0.04, y - 0.28, z + 0.01, 0.026)].map((p) => ({ ...p, x: x + p.x })), m.hair);
+  const claws = [-0.05, 0, 0.05].map((dx) => ({ geo: new ConeGeometry(0.019, 0.08, 4), x: x + dx, y: y - 0.46, z: z + 0.18, rx: HALF_PI }));
   leg.part(claws, m.armor, flash);
   return leg.group;
 }
 
-function buildTail(rear, m, flash) {
-  const tail = layer(rear, TAIL_PIVOT);
-  tail.part([{ geo: tube(TAIL_PATH, 0.065, { tubular: 12, radial: 6, endScale: 0.55 }) }], m.skin, flash);
-  const tip = [{ geo: tube(TAIL_TIP_PATH, 0.04, { tubular: 5, radial: 6, endScale: 0.8 }) }];
-  const bands = TAIL_BAND_STEPS.map((u) => {
-    const [px, py, pz] = TAIL_PATH[Math.min(TAIL_PATH.length - 1, Math.round(u * (TAIL_PATH.length - 1)) + 1)];
-    return { geo: new TorusGeometry(0.066, 0.013, 4, 8), x: px, y: py, z: pz, rx: 0.6 };
+function buildTail(parent, m, flash) {
+  const tail = layer(parent, TAIL_PIVOT);
+  tail.part([{ geo: tube(TAIL_PATH, 0.07, { tubular: 12, radial: 6, endScale: 0.6 }) }], m.skin, flash);
+  const tip = [{ geo: tube(TAIL_TIP_PATH, 0.044, { tubular: 5, radial: 6, endScale: 0.85 }) }];
+  const bands = TAIL_BAND_INDEXES.map((i) => {
+    const [px, py, pz] = TAIL_PATH[i];
+    return { geo: new TorusGeometry(0.07, 0.014, 4, 8), x: px, y: py, z: pz, rx: 0.9 };
   });
   tail.part([...tip, ...bands], m.hair);
   return tail.group;
+}
+
+// Builds the whole cat under `body` (also what a static trapped-jaguar prop needs).
+// Returns the pivots a rig animates: the tail, the chest group and the two front legs.
+export function buildJaguarBody(body, materials, flashMeshes = []) {
+  const rear = layer(body, BODY_PIVOT);
+  buildRearFur(rear, materials, flashMeshes);
+  buildHarness(rear, materials, flashMeshes);
+  const tail = buildTail(body, materials, flashMeshes);
+  const chest = layer(body, CHEST_PIVOT);
+  buildFrontFur(chest, materials, flashMeshes);
+  buildFrontMarkings(chest, materials);
+  buildEyes(chest);
+  buildBeadStrand(chest, materials, flashMeshes);
+  const rightArm = buildForeleg(body, materials, flashMeshes, -1);
+  const leftArm = buildForeleg(body, materials, flashMeshes, 1);
+  return { tail, chest: chest.group, rightArm, leftArm };
 }
 
 export function createQuadrupedRig(hero, style, materials) {
@@ -193,18 +224,7 @@ export function createQuadrupedRig(hero, style, materials) {
   const body = new Group();
   root.add(body);
   const flashMeshes = [];
-
-  const rear = layer(body, BODY_PIVOT);
-  buildRearFur(rear, materials, flashMeshes);
-  buildHarness(rear, materials, flashMeshes);
-  const tail = buildTail(body, materials, flashMeshes);
-  const chest = layer(body, CHEST_PIVOT);
-  buildFrontFur(chest, materials, flashMeshes);
-  buildFrontMarkings(chest, materials);
-  buildEyes(chest);
-  buildCollar(chest, materials, flashMeshes);
-  const rightArm = buildForeleg(body, materials, flashMeshes, -1);
-  const leftArm = buildForeleg(body, materials, flashMeshes, 1);
+  const { tail, chest, rightArm, leftArm } = buildJaguarBody(body, materials, flashMeshes);
   keepLargestCasters(body, MAX_SHADOW_CASTERS);
 
   return {
@@ -225,8 +245,8 @@ export function createQuadrupedRig(hero, style, materials) {
       tail.rotation.y = Math.sin(t * TAIL_SWAY_SPEED) * TAIL_SWAY;
       tail.rotation.x = Math.sin(t * TAIL_LIFT_SPEED) * TAIL_LIFT;
       const breath = Math.sin(t * BREATH_SPEED);
-      chest.group.scale.y = 1 + breath * BREATH_SCALE;
-      chest.group.rotation.x = breath * HEAD_NOD;
+      chest.scale.y = 1 + breath * BREATH_SCALE;
+      chest.rotation.x = breath * HEAD_NOD;
     },
     ...attachSharedOverlays(root, OVERLAY_RADIUS, OVERLAY_HEIGHT, ringColor),
   };

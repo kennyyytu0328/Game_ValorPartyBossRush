@@ -13,7 +13,6 @@ import {
   SphereGeometry,
   TorusGeometry,
   Vector2,
-  Vector3,
 } from './vendor/three-slim.js';
 import { addDetail, addPart, keepLargestCasters, mat } from './model-parts.js';
 import { lathe, tube } from './model-kit.js';
