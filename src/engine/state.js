@@ -75,6 +75,7 @@ function initialLog(heroList, formationId) {
     statusExpiries: {},
     statusSpreads: {},
     plaguePeak: 0,
+    plagueAnswers: 0,
     statusRecords: [],
     heroStats,
     formation: [newSegment(formationId, 0)],

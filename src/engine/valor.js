@@ -40,6 +40,7 @@ export function gainValor(work, before) {
   let gain = 0;
   for (const use of log.abilityUses.slice(before.abilityUses)) gain += abilityGain(use, star3);
   gain += VALOR_GAINS.combo * log.comboUses.slice(before.comboUses).length;
+  gain += VALOR_GAINS.countered * ((log.plagueAnswers ?? 0) - (before.plagueAnswers ?? 0));
   if (gain <= 0) return [];
   valor.gauge = Math.min(valor.max, valor.gauge + gain);
   if (valor.gauge < valor.max) return [];

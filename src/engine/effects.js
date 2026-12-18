@@ -5,7 +5,7 @@ import {
 import { applyHeal, applyShield, dealDamage } from './damage.js';
 import { addStatus, hasStatus, removeCleansable } from './statuses.js';
 import { createMinion } from './state.js';
-import { notePlaguePeak } from './plague.js';
+import { notePlaguePeak, noteCleansedPlague } from './plague.js';
 import { PLAGUE_KIND } from '../data/vocab.js';
 import { closeStatusRecord, openStatusRecord } from './status-log.js';
 
@@ -71,7 +71,7 @@ function shieldEffect(work, source, targets, effect) {
 }
 
 function plagueFields(effect) {
-  return { remaining: 0, spreadEvery: effect.spread.every, spreadTimer: effect.spread.every, growth: effect.spread.growth, generation: 0 };
+  return { remaining: 0, spreadEvery: effect.spread.every, spreadTimer: effect.spread.every, growth: effect.spread.growth, generation: 0, spreadFired: false };
 }
 
 function buildStatus(source, effect) {
@@ -112,6 +112,7 @@ function statusEffect(work, source, targets, effect) {
 function cleanseEffect(work, source, targets) {
   return targets.flatMap((target) => {
     const removed = removeCleansable(target);
+    noteCleansedPlague(work, removed);
     for (const s of removed) closeStatusRecord(work, target, s.kind, 'cleansed', { cleansedBy: source.id });
     const st = work.log?.heroStats?.[source.id];
     if (st && removed.length > 0) st.cleanses += removed.length;

@@ -152,7 +152,7 @@ export function step(state, dt, commands = []) {
   const work = copyState(state);
   const events = [];
   // Snapshot before commands: interrupts and combos are logged inside applyCommands
-  const before = { abilityUses: work.log.abilityUses.length, comboUses: work.log.comboUses.length };
+  const before = { abilityUses: work.log.abilityUses.length, comboUses: work.log.comboUses.length, plagueAnswers: work.log.plagueAnswers ?? 0 };
   applyCommands(work, commands, events);
   // 2. 狀態每秒結算與到期、冷卻與護盾倒數
   events.push(...tickStatuses(work, dt), ...tickPlague(work, dt), ...tickBossShield(work, dt));

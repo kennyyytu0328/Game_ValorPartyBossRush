@@ -19,6 +19,12 @@ export function nextPlagueTarget(state) {
   return pick;
 }
 
+// 解除一個還沒傳染過的瘟疫(每次感染只算一次,傳染過的、非瘟疫的都不算);gainValor 把它當作一次完整應對
+export function noteCleansedPlague(work, removed) {
+  const answered = removed.filter((s) => s.kind === PLAGUE_KIND && !s.spreadFired).length;
+  if (answered > 0) work.log.plagueAnswers = (work.log.plagueAnswers ?? 0) + answered;
+}
+
 // 目前同時中瘟疫的活英雄數;log.plaguePeak 記錄歷來最高
 export function notePlaguePeak(work) {
   const infected = work.heroes.filter(isCarrier).length;
@@ -30,7 +36,7 @@ function infect(work, carrier, target) {
   addStatus(target, {
     kind: PLAGUE_KIND, value: from.value * from.growth, remaining: 0, cleansable: true,
     sourceAtk: from.sourceAtk, sourceId: from.sourceId, damageType: from.damageType,
-    spreadEvery: from.spreadEvery, spreadTimer: from.spreadEvery, growth: from.growth, generation: from.generation + 1,
+    spreadEvery: from.spreadEvery, spreadTimer: from.spreadEvery, growth: from.growth, generation: from.generation + 1, spreadFired: false,
   });
   work.log.statusSpreads[PLAGUE_KIND] = (work.log.statusSpreads[PLAGUE_KIND] ?? 0) + 1;
   notePlaguePeak(work);
@@ -47,6 +53,7 @@ export function tickPlague(work, dt) {
     const status = plagueOf(carrier);
     status.spreadTimer -= dt;
     if (status.spreadTimer > TIMER_EPSILON) continue;
+    status.spreadFired = true;
     const target = nextPlagueTarget(work);
     if (target) events.push(infect(work, carrier, target));
     status.spreadTimer += status.spreadEvery;
