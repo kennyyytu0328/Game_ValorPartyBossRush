@@ -35,7 +35,9 @@ const FREEZE_CAGE_COLOR = 0x99f6ff;
 const FREEZE_CAGE_EMISSIVE = 0x38e8ff;
 const SEAL_CAGE_COLOR = 0xc026d3;
 
-const STATUS_AURA_COLOR = {
+// The aura shows the first status here that a unit carries, so plague (the one a player must act on) comes first.
+export const STATUS_AURA_COLOR = {
+  plague: 0xb5c935,
   dot: 0x80ed45,
   atkUp: 0xff5a26,
   haste: 0xffe066,
@@ -43,7 +45,6 @@ const STATUS_AURA_COLOR = {
   vulnerable: 0xff6b8b,
   regen: 0x5cf09a,
   reflect: 0xd06bff,
-  plague: 0xb5c935,
 };
 
 const PLAGUE_MIST_COLOR = 0x9bd23c;

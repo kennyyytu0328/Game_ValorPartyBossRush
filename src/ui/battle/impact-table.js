@@ -106,7 +106,7 @@ export const ABILITY_FX = {
   // 7-3: the plague lands on one hero and the surge rolls over the party, both as the green cloud
   'plague-touch': fx('poison-cloud', 'target', 'bossPoison', 'light'),
   'miasma-surge': fx('poison-cloud', 'heroes', 'nukeCrash', 'heavy'),
-  'rot-bloom': fx('poison-cloud', 'boss', 'bossPoison', 'light'),
+  'rot-bloom': fx('poison-cloud', 'target', 'bossPoison', 'light'),
 };
 
 const hasEffect = (def, type) => (def.effects ?? []).some((e) => e.type === type);
