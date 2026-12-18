@@ -43,7 +43,12 @@ const STATUS_AURA_COLOR = {
   vulnerable: 0xff6b8b,
   regen: 0x5cf09a,
   reflect: 0xd06bff,
+  plague: 0xb5c935,
 };
+
+const PLAGUE_MIST_COLOR = 0x9bd23c;
+const PLAGUE_MIST_LIFT = 1.1;
+const PLAGUE_MIST_DURATION = 0.9;
 
 export const PROJ_STYLE = {
   'gale-ranger': 'arrow',
@@ -367,6 +372,13 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
             vfx.spawnCritStar(dst.basePos);
             shake(0.14, 150);
           }
+        }
+      } else if (ev.type === 'plagueSpread') {
+        const from = units.get(ev.sourceId);
+        const to = units.get(ev.targetId);
+        if (from && to) {
+          const lift = new Vector3(0, PLAGUE_MIST_LIFT, 0);
+          vfx.spawnMistLine(from.basePos.clone().add(lift), to.basePos.clone().add(lift), PLAGUE_MIST_COLOR, PLAGUE_MIST_DURATION);
         }
       } else if (ev.type === 'valorStrike') {
         for (const u of units.values()) {

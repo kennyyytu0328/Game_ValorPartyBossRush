@@ -49,6 +49,8 @@ function rawPlan(cue, ctx) {
       return fxPlan(VALOR_FX, null, [BOSS_ID], { holdMs: HIT_STOP_MS, flash: true });
     case 'nukeWarning':
       return { sound: 'nukeWarning', shake: 'light' };
+    case 'plagueSpread':
+      return { sound: 'plagueSpread', callout: cue.line ? t('battle.plagueSpread') : null };
     case 'interrupted':
       return { sound: 'bossInterrupt', shatter: true };
     case 'instant':

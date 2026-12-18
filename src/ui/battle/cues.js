@@ -1,6 +1,9 @@
 // 事件 → cue:把引擎事件整理成「該演什麼」的描述。純函式,不碰 DOM 與音訊。
 import { ULTIMATE_INDEX, isDamaging } from './impact-table.js';
 
+// The spread line shows at most once per this many seconds; the sound and the 3D line play every time.
+export const PLAGUE_CUE_GAP = 4;
+
 const unique = (ids) => [...new Set(ids)];
 
 function ultimateCue(event, events) {
@@ -46,6 +49,13 @@ function basicCues(events, state) {
 
 export function createCueTracker() {
   const castTargets = new Map();
+  let lastPlagueLine = -Infinity;
+
+  function plagueCue(event) {
+    const line = event.time - lastPlagueLine >= PLAGUE_CUE_GAP;
+    if (line) lastPlagueLine = event.time;
+    return { kind: 'plagueSpread', sourceId: event.sourceId, targetId: event.targetId, line };
+  }
 
   function read(events, state) {
     const main = [];
@@ -65,6 +75,8 @@ export function createCueTracker() {
           : landingCue(event, state, castTargets));
       } else if (event.type === 'phase') {
         main.push({ kind: 'phase', phase: event.phase, hint: state.boss?.def?.phaseHints?.[event.phase] ?? null });
+      } else if (event.type === 'plagueSpread') {
+        main.push(plagueCue(event));
       } else if (event.type === 'abilityUsed') {
         main.push({ kind: 'instant', abilityId: event.abilityId });
       }

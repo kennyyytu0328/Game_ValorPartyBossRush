@@ -102,6 +102,10 @@ export const ABILITY_FX = {
   // ocean wave, which these must not use); 5-3 reuses the gold light wave
   'void-collapse': fx('poison-cloud', 'heroes', 'nukeCrash', 'heavy'),
   'final-judgment': fx('light-wave', 'heroes', 'nukeCrash', 'heavy'),
+  // 7-3: the plague lands on one hero and the surge rolls over the party, both as the green cloud
+  'plague-touch': fx('poison-cloud', 'target', 'bossPoison', 'light'),
+  'miasma-surge': fx('poison-cloud', 'heroes', 'nukeCrash', 'heavy'),
+  'rot-bloom': fx('poison-cloud', 'boss', 'bossPoison', 'light'),
 };
 
 const hasEffect = (def, type) => (def.effects ?? []).some((e) => e.type === type);

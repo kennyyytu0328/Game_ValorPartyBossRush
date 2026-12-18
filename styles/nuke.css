@@ -30,6 +30,16 @@
   --nuke-ripple: #f5db95;
 }
 
+.screen[data-chapter="7"] {
+  --nuke-edge: #7fd35a;
+  --nuke-fill: #14260e;
+  --nuke-fill-dark: #0a1507;
+  --nuke-glow: rgba(127, 211, 90, 0.26);
+  --nuke-bar-from: #7fd35a;
+  --nuke-bar-to: #c4e98f;
+  --nuke-ripple: #a3dd7b;
+}
+
 .cast-box.is-nuke {
   border-color: var(--nuke-edge);
   background: linear-gradient(180deg, var(--nuke-fill), var(--nuke-fill-dark));

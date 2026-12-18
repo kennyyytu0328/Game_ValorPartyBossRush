@@ -20,6 +20,7 @@ export default {
   'advice.bossShield': '魔王的護盾沒有及時打破。護盾出現時把大招一起放出來!',
   'advice.noHealing': '隊伍的補血不夠。帶一隻會治療的英雄試試看!',
   'advice.formation': '魔王變強後打得很痛,守一點的陣形會不會撐得住?',
+  'advice.plague': '瘟疫蔓延開來之前,有人把它解掉嗎?',
   'advice.fallback': '差一點點!再試一次,或先去升級技能。',
 
   'coach.focus': '點一下小怪,全隊先打牠!',

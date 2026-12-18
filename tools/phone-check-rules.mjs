@@ -31,7 +31,7 @@ export const TOUCH_SELECTORS = [
 export const UNCOVERED_SELECTORS = ['.coach-text:not(.is-off)', '.cast-box:not(.is-off) .cast-hint', '.cast-box:not(.is-off) .cast-secs'];
 
 // Text pairs that must not overlap each other.
-export const OVERLAP_PAIRS = [['.cast-hint', '.cast-secs'], ['.cast-name', '.cast-secs'], ['.b-top', '.cast-box']];
+export const OVERLAP_PAIRS = [['.cast-hint', '.cast-secs'], ['.cast-name', '.cast-secs'], ['.b-top', '.cast-box'], ['.plague-next', '.unit-name']];
 
 // Tags, badges and bar numbers may use the small floor.
 export const SMALL_TEXT_SELECTORS = [
@@ -39,7 +39,7 @@ export const SMALL_TEXT_SELECTORS = [
   '.role-short', '.pick-mark', '.roster-combo-tag', '.roster-combo-tag *', '.showcase-badge',
   '.node-stars', '.node-stage', '.home-badge', '.rec-pill', '.lock-text', '.combo-note',
   '.role-tag', '.skill-tag', '.stat-label', '.award-badge', '.report-role', '.coop-owner-pill', '.coop-hero-role',
-  '.dist-chip', '.party-slot', '.party-slot *', '.target-mark', '.status-chip', '.skill-owner-tag', '.minion-mark',
+  '.dist-chip', '.party-slot', '.party-slot *', '.target-mark', '.status-chip', '.skill-owner-tag', '.minion-mark', '.plague-ring', '.plague-next',
 ];
 
 // Names that must never be cut off.

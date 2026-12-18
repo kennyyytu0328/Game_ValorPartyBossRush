@@ -393,6 +393,11 @@
   .screen-head .difficulty-badge { margin-left: var(--space-1); }
 }
 
+/* --- plague: the next-to-catch-it tag stays small and out of the touch targets --- */
+@media (max-height: 520px) {
+  .battle.is-3d .hero-card .plague-next { top: -15px; padding: 0 3px; font-size: 12px; }
+}
+
 /* --- minion mark: tighter tag so the hero name stays readable under it --- */
 @media (max-height: 520px) {
   .battle.is-3d .hero-card .minion-mark { right: 2px; padding: 0 3px; border-width: 1px; font-size: 12px; pointer-events: none; }

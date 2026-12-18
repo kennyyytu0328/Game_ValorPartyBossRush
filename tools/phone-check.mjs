@@ -16,6 +16,7 @@ import {
 const SLOT = 3;
 const SLOT_KEY = `vpbr.save.${SLOT}`;
 const SETTLE_MS = 1500;
+const PLAGUE_BOSS_ID = 'plague-matron';
 const BATTLE_SETTLE_MS = 3000;
 const BATTLE_LATE_MS = 9000;
 const COMBO_PARTY = ['glacier-paladin', 'thunder-valkyrie', 'star-mage', 'frost-queen', 'starlight-bard'];
@@ -83,6 +84,8 @@ function screenStates() {
   states.push({ screen: 'battle', label: 'battle-valor', phoneOnly: true, forcePrompts: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party, difficulty: 'hard' } }, settle: BATTLE_SETTLE_MS });
   // Phone only: the minion mark on a hero card (forced on), and the Valor HUD empty, ready and used.
   states.push({ screen: 'battle', label: 'battle-minion-mark', phoneOnly: true, forceMinionMark: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party, difficulty: 'hard' } }, settle: BATTLE_SETTLE_MS });
+  // Phone only: the 7-3 plague on two hero cards (ring forced on) and the next-to-catch-it tag on a third.
+  states.push({ screen: 'battle', label: 'battle-plague', phoneOnly: true, forcePlague: true, mount: { screen: 'battle', params: { bossId: PLAGUE_BOSS_ID, partyIds: party } }, settle: BATTLE_SETTLE_MS });
   for (const valorHud of ['empty', 'ready', 'used']) {
     states.push({ screen: 'battle', label: `battle-valor-${valorHud}`, phoneOnly: true, valorHud, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party, difficulty: 'hard' } }, settle: BATTLE_SETTLE_MS });
   }
@@ -292,6 +295,12 @@ async function openState(page, base, state) {
   await page.waitForTimeout(state.settle);
   if (state.formationPrompt) await page.evaluate(openFormationPrompt);
   if (state.forceMinionMark) await page.evaluate(() => document.querySelectorAll('.minion-mark').forEach((el) => el.classList.remove('is-off')));
+  if (state.forcePlague) {
+    await page.evaluate(() => {
+      document.querySelectorAll('.plague-ring').forEach((el, i) => i < 2 && el.classList.remove('is-off'));
+      document.querySelectorAll('.plague-next').forEach((el, i) => i === 2 && el.classList.remove('is-off'));
+    });
+  }
   if (state.valorHud) await page.evaluate(forceValorHud, state.valorHud);
 }
 

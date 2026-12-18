@@ -101,5 +101,6 @@ export const SOUNDS = {
   heal: { minGapMs: 120, ...wet([tone('sine', 587, 880, 0, 0.14, 0.22), tone('triangle', 880, 1175, 0.08, 0.18, 0.18, { echo: 0.2 })], 0.35) },
   shield: { minGapMs: 120, ...wet([tone('triangle', 440, 660, 0, 0.14, 0.25), tone('sine', 880, 1320, 0.05, 0.2, 0.2)], 0.3) },
   shatter: { minGapMs: 150, layers: [noise('highpass', 4200, 8500, 0, 0.22, 0.45), tone('triangle', 1400, 380, 0, 0.24, 0.35)] },
+  plagueSpread: { minGapMs: 200, layers: [tone('sine', 220, 150, 0, 0.18, 0.22), noise('lowpass', 1400, 500, 0, 0.16, 0.14)] },
   uiTap: { minGapMs: 50, layers: [tone('sine', 640, 820, 0, 0.05, 0.16)] },
 };

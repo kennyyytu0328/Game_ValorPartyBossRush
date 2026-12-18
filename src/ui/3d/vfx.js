@@ -121,6 +121,11 @@ function disposeEffectObject(obj) {
   });
 }
 
+const MIST_SEGMENTS = 7;
+const MIST_RADIUS = 0.16;
+const MIST_ARC_HEIGHT = 0.7;
+const MIST_DRIFT = 0.35;
+
 export function createVfxManager(scene) {
   const root = new Group();
   scene.add(root);
@@ -216,6 +221,34 @@ export function createVfxManager(scene) {
         it.sprite.position.y += it.speed * dt;
         it.mat.opacity = 0.9 * (1 - t);
       }
+    });
+  }
+
+  // A drifting green mist line from one hero to the next (the plague spreading): a soft arc of wide, faint tubes.
+  function spawnMistLine(fromPos, toPos, colorHex = 0x9bd23c, duration = 0.9) {
+    const group = new Group();
+    const mat = new MeshBasicMaterial({
+      color: colorHex, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false,
+    });
+    const segments = MIST_SEGMENTS;
+    const pts = [];
+    for (let i = 0; i <= segments; i += 1) {
+      const k = i / segments;
+      const p = new Vector3().lerpVectors(fromPos, toPos, k);
+      p.y += Math.sin(k * Math.PI) * MIST_ARC_HEIGHT;
+      pts.push(p);
+    }
+    const up = new Vector3(0, 1, 0);
+    for (let i = 0; i < segments; i += 1) {
+      const delta = new Vector3().subVectors(pts[i + 1], pts[i]);
+      const tube = new Mesh(new CylinderGeometry(MIST_RADIUS, MIST_RADIUS, delta.length(), 6), mat);
+      tube.position.addVectors(pts[i], pts[i + 1]).multiplyScalar(0.5);
+      tube.quaternion.setFromUnitVectors(up, delta.normalize());
+      group.add(tube);
+    }
+    addEffect(group, duration, (t) => {
+      mat.opacity = 0.55 * Math.sin(Math.min(1, t * 1.15) * Math.PI);
+      group.position.y = t * MIST_DRIFT;
     });
   }
 
@@ -725,6 +758,7 @@ export function createVfxManager(scene) {
     spawnRisingMotes,
     spawnGlowFlash,
     spawnLightningBolt,
+    spawnMistLine,
     spawnBurst,
     spawnProjectile,
     spawnSlash,

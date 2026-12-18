@@ -20,6 +20,7 @@ export default {
   'advice.bossShield': 'You didn\'t break the boss\'s shield in time. When it appears, fire off your big skills together!',
   'advice.noHealing': 'Your team doesn\'t have enough healing. Try bringing a hero who can heal!',
   'advice.formation': 'The boss hits hard after it powers up. Could a sturdier formation hold out?',
+  'advice.plague': 'Did anyone clear the plague before it spread?',
   'advice.fallback': 'So close! Try again, or upgrade some skills first.',
 
   'coach.focus': 'Tap a minion so the whole team hits it first!',

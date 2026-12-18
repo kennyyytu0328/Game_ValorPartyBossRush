@@ -87,3 +87,22 @@ describe('全隊必殺的 cue', () => {
     expect(cues.some((c) => c.kind === 'nukeWarning')).toBe(false);
   });
 });
+
+describe('plagueSpread cue', () => {
+  const spread = (time) => ({ type: 'plagueSpread', time, sourceId: 'h1', targetId: 'h2', generation: 1 });
+  const lines = (cues) => cues.filter((c) => c.kind === 'plagueSpread' && c.line);
+
+  it('shows the spread line once for two spreads one second apart, and again after four seconds', () => {
+    const tracker = createCueTracker();
+    const first = tracker.read([spread(10)], state());
+    expect(first).toEqual([{ kind: 'plagueSpread', sourceId: 'h1', targetId: 'h2', line: true }]);
+    expect(lines(tracker.read([spread(11)], state()))).toHaveLength(0);
+    expect(tracker.read([spread(11.5)], state())).toHaveLength(1);
+    expect(lines(tracker.read([spread(14.2)], state()))).toHaveLength(1);
+  });
+  it('never suppresses the sound or the 3D line', () => {
+    const tracker = createCueTracker();
+    tracker.read([spread(10)], state());
+    expect(tracker.read([spread(11)], state())).toEqual([{ kind: 'plagueSpread', sourceId: 'h1', targetId: 'h2', line: false }]);
+  });
+});

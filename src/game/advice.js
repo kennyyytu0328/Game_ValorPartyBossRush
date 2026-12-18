@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.js';
 import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
-import { RESPONSE_LABEL, SEAL_TARGET } from '../data/vocab.js';
+import { PLAGUE_KIND, RESPONSE_LABEL, SEAL_TARGET } from '../data/vocab.js';
 import { DIFFICULTY_HARD } from '../data/hard.js';
 import { HERO_BY_ID } from '../data/heroes.js';
 
@@ -10,7 +10,11 @@ export const ADVICE_MINION_SECONDS = 30;
 const HIT_MEANS_UNANSWERED = ['mitigate', 'interrupt'];
 const HEAL_CLASSES = ['heal', 'cleanse'];
 
+// 持續傷害致死的 cause:毒('dot')與瘟疫('plague')
+const DOT_CAUSES = ['dot', PLAGUE_KIND];
+
 const CLEANSE_NEED = 'cleanse';
+const PLAGUE_PEAK_FOR_ADVICE = 3;
 
 const PHASE_TWO = 2;
 
@@ -61,7 +65,7 @@ const hasHealSkill = (partyDefs) => partyDefs.some((h) => (h?.skills ?? []).some
 
 function lacksHealing(result, partyDefs) {
   const deaths = result.log?.deaths ?? [];
-  const grind = deaths.filter((d) => d.cause === 'dot' || d.cause === 'attack').length;
+  const grind = deaths.filter((d) => DOT_CAUSES.includes(d.cause) || d.cause === 'attack').length;
   return deaths.length > 0 && grind * 2 >= deaths.length && !hasHealSkill(partyDefs);
 }
 
@@ -76,7 +80,7 @@ const isHealAbility = (ability) => (ability.responds ?? []).some((r) => HEAL_CLA
 function healDeathAbility(result, bossDef) {
   const deaths = result.log?.deaths ?? [];
   const healAbilities = (bossDef?.abilities ?? []).filter(isHealAbility);
-  const matching = deaths.filter((d) => d.cause === 'dot' || healAbilities.some((a) => a.id === d.cause));
+  const matching = deaths.filter((d) => DOT_CAUSES.includes(d.cause) || healAbilities.some((a) => a.id === d.cause));
   if (deaths.length === 0 || matching.length * 2 < deaths.length) return null;
   const named = matching.map((d) => healAbilities.find((a) => a.id === d.cause)).find(Boolean);
   return named ?? healAbilities[0] ?? null;
@@ -118,12 +122,16 @@ function nukeDeaths(result, bossDef) {
   return { count: fatal.length, ability };
 }
 
+// 瘟疫同時傳到三個人以上:只提醒要解掉,不點名技能、英雄或變體
+export const plagueAdvice = () => t('advice.plague');
+
 function baseAdvice(result, bossDef, partyDefs) {
   const party = partyDefs ?? [];
   const safe = result ?? {};
   if (mostlyMinionDeaths(safe)) return t('advice.minion');
   const found = worstUnansweredAbility(safe, bossDef);
   if (found) return abilityAdvice(found, party);
+  if (safe.outcome !== 'win' && safe.log?.plaguePeak >= PLAGUE_PEAK_FOR_ADVICE) return plagueAdvice();
   const nuke = nukeDeaths(safe, bossDef);
   if (nuke.count >= NUKE_DEATHS_FOR_ADVICE) return nukeAdvice(nuke.ability, bossDef);
   const log = safe.log ?? {};

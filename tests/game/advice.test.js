@@ -150,3 +150,31 @@ describe('battleDefsFor', () => {
     expect(battleDefsFor(state, ['shield-knight', 'dawn-priest'])).toEqual([variant, HERO_BY_ID['dawn-priest']]);
   });
 });
+
+describe('getFailureAdvice plague', () => {
+  const matron = BOSS_BY_ID['plague-matron'];
+  const party = defs('shield-knight', 'aurora-oracle');
+  const lost = (peak, over = {}) => ({ ...result({ deaths: [death(40, 'plague'), death(44, 'plague')], ...over }), log: { ...log({ deaths: [death(40, 'plague'), death(44, 'plague')], ...over }), plaguePeak: peak } });
+
+  it('a lost fight where three carried it at once asks if anyone cleared it', () => {
+    const text = getFailureAdvice(lost(3), matron, party);
+    expect(text).toBe('瘟疫蔓延開來之前,有人把它解掉嗎?');
+    expect(text).not.toMatch(/護盾騎士|曙光/);
+  });
+  it('two carriers fall through to the older rules', () => {
+    expect(getFailureAdvice(lost(2), matron, party)).not.toBe('瘟疫蔓延開來之前,有人把它解掉嗎?');
+  });
+  it('a won result never gets it', () => {
+    const won = { ...lost(4), outcome: 'win' };
+    expect(getFailureAdvice(won, matron, party)).not.toBe('瘟疫蔓延開來之前,有人把它解掉嗎?');
+  });
+  it('plague deaths count as grinding deaths, so no healer asks for healing', () => {
+    const grind = { ...lost(1), log: { ...lost(1).log, deaths: [death(30, 'plague'), death(40, 'plague')] } };
+    expect(getFailureAdvice(grind, chief, defs('shield-knight', 'star-mage'))).toContain('治療');
+  });
+  it('a worse unanswered cast still comes first', () => {
+    const cast = BOSS_BY_ID['goblin-chief'];
+    const text = getFailureAdvice({ ...lost(3), log: { ...lost(3).log, abilityUses: [cry(10, 'hit')] } }, cast, defs('shadow-blade'));
+    expect(text).toContain('【狂暴戰吼】');
+  });
+});

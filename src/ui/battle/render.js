@@ -12,11 +12,12 @@ import { formationLabelText } from '../formation-view.js';
 import { portrait } from '../portrait.js';
 import { defDifficulty, isHard } from '../../game/difficulty.js';
 import { makeValorHud, patchValorHud } from './valor-hud.js';
+import { makePlagueParts, patchPlague, plagueCardState } from './plague-view.js';
 
 const PERCENT = 100;
 const SPEEDS = [1, 1.5];
 const RATIO_PRECISION = 1000;
-const STATUS_KINDS = new Set(['dot', 'regen', 'mitigate', 'slow', 'freeze', 'vulnerable', 'haste', 'atkUp', 'reflect', 'immune', 'stagger', 'seal']);
+const STATUS_KINDS = new Set(['dot', 'regen', 'mitigate', 'slow', 'freeze', 'vulnerable', 'haste', 'atkUp', 'reflect', 'immune', 'stagger', 'seal', 'plague']);
 
 export const statusLabel = (kind) => (STATUS_KINDS.has(kind) ? t(`battle.status.${kind}`) : '?');
 
@@ -48,14 +49,15 @@ function makeUnitCard(unit, tag, onClick, minionId) {
   const statuses = makeStatusRow();
   const mark = unit.kind === 'hero' ? h('div', { class: 'target-mark', text: t('battle.targeted') }) : null;
   const minionMark = unit.kind === 'hero' ? h('div', { class: 'minion-mark is-off', text: t('battle.minionTargeted') }) : null;
+  const plague = unit.kind === 'hero' ? makePlagueParts() : null;
   const pic = unit.kind === 'hero' ? portrait('hero', unit.id)
     : unit.kind === 'minion' ? portrait('enemy', minionId, unitName(unit)) : portrait('boss', unit.def.id ?? '');
   const attrs = unit.kind === 'hero' ? { 'data-unit': unit.id, 'data-role': unit.role } : { 'data-unit': unit.id };
-  const body = [mark, minionMark, pic, h('div', { class: 'unit-name', text: unitName(unit) }), hp.el, shield.el, statuses, fx];
+  const body = [mark, minionMark, plague?.nextMark, plague?.ring, pic, h('div', { class: 'unit-name', text: unitName(unit) }), hp.el, shield.el, statuses, fx];
   const el = onClick
     ? h('button', { class: `unit ${tag}`, attrs, onClick: () => onClick(unit.id) }, ...body)
     : h('div', { class: `unit ${tag}`, attrs }, ...body);
-  return { el, hp, shield, statuses, mark, minionMark };
+  return { el, hp, shield, statuses, mark, minionMark, plague };
 }
 
 const SKILL_BADGE_CLS = {
@@ -510,6 +512,7 @@ function updateHeroes(v, state, extras, bossTarget, minionTarget) {
     patchUnit(v.cache, view.card, hero, null);
     setClass(v.cache, `mark:${hero.id}`, view.card.mark, bossTarget === hero.id ? 'target-mark' : 'target-mark is-off');
     setClass(v.cache, `mmark:${hero.id}`, view.card.minionMark, minionTarget === hero.id ? 'minion-mark' : 'minion-mark is-off');
+    patchPlague(v.cache, view.card.plague, plagueCardState(hero, state));
     const lockedByOther = patchCoopOwner(v.cache, view, hero, extras.coopInfo);
     view.skills.buttons.forEach((btn, i) => patchSkillButton(v.cache, btn, hero, i, ctx, lockedByOther));
   }

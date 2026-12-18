@@ -9,7 +9,7 @@ class FakeNode {
     this.listeners = {};
     this.className = '';
     this.disabled = false;
-    this.style = { setProperty() {} };
+    this.style = { props: {}, setProperty(name, value) { this.props[name] = value; } };
     this.ownText = '';
     this.removed = false;
   }

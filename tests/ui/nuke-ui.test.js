@@ -47,4 +47,17 @@ describe('全隊必殺的讀條外觀', () => {
       }
     }
   });
+  it('第 7 章有自己的沼澤綠瘴氣色,七個變數都寫死,而且和預設、第 4、5 章都不同', () => {
+    const text = css();
+    const names = ['edge', 'fill', 'fill-dark', 'glow', 'bar-from', 'bar-to', 'ripple'];
+    const read = (head) => {
+      const body = text.match(new RegExp(`${head}\\s*\\{([^}]*)\\}`))[1];
+      return names.map((n) => body.match(new RegExp(`--nuke-${n}:\\s*([^;]+);`))?.[1]);
+    };
+    const seven = read('\\.screen\\[data-chapter="7"\\]');
+    for (const value of seven) expect(value).toMatch(/^(#[0-9a-f]{6}|rgba\()/);
+    for (const other of [read(':root'), read('\\.screen\\[data-chapter="4"\\]'), read('\\.screen\\[data-chapter="5"\\]')]) {
+      names.forEach((_n, i) => expect(seven[i]).not.toBe(other[i]));
+    }
+  });
 });
