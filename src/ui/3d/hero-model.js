@@ -57,7 +57,7 @@ function gradientTexture(color, pattern, seed) {
 }
 
 // Fresh materials per rig: dimming and flashing mutate them. The textures are cached and shared.
-function heroMaterials(style) {
+export function heroMaterials(style) {
   const armorTex = createSurfaceTexture('armor');
   const painted = (color, pattern, seed, roughness, extra = {}) => mat(0xffffff, {
     map: gradientTexture(color, pattern, seed), roughness, metalness: 0, flat: false, ...extra,

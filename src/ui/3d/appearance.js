@@ -4,7 +4,9 @@ import { STREAM_ARC } from './stream-arc.js';
 import {
   CRAB_POND, LEVIATHAN_POND, SIREN_POND, crabProps, leviathanProps, seaMapProps, seaWater, sirenProps,
 } from './appearance-ch6.js';
-import { CROCODILE_POND, SLIME_POND, bogWater, crocodileProps, mireMapProps, slimeProps } from './appearance-ch7.js';
+import {
+  CROCODILE_POND, MATRON_POND, SLIME_POND, bogWater, crocodileProps, matronProps, mireMapProps, slimeProps,
+} from './appearance-ch7.js';
 
 const PROJ_DEFAULT = 0xff7043;
 const PROJ_SPORE = 0x52ffc8;
@@ -464,6 +466,7 @@ export const BOSS_LOOK = {
   'abyss-leviathan': bossRecord('abyss-leviathan', false, PROJ_DEFAULT, seaWater(LEVIATHAN_POND), leviathanProps()),
   'bog-crocodile': bossRecord('bog-crocodile', false, PROJ_DEFAULT, bogWater(CROCODILE_POND), crocodileProps()),
   'sticky-slime': bossRecord('sticky-slime', false, PROJ_DEFAULT, bogWater(SLIME_POND), slimeProps()),
+  'plague-matron': bossRecord('plague-matron', false, PROJ_DEFAULT, bogWater(MATRON_POND), matronProps()),
 };
 
 export const MINION_LOOK = {

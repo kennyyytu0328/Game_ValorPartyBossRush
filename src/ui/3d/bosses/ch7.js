@@ -3,8 +3,10 @@
 // bog brown, with toxic lime for venom and glowing eyes (see bog-parts.js).
 import { buildBogCrocodile } from './bog-crocodile.js';
 import { buildStickySlime } from './sticky-slime.js';
+import { buildPlagueMatron } from './plague-matron.js';
 
 export const CH7_BUILDERS = {
   'bog-crocodile': buildBogCrocodile,
   'sticky-slime': buildStickySlime,
+  'plague-matron': buildPlagueMatron,
 };

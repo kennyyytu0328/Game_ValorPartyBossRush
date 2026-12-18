@@ -13,6 +13,7 @@ export const bogWater = (at) => ({
 
 export const CROCODILE_POND = [-10.2, -6.4];
 export const SLIME_POND = [10.4, -6.0];
+export const MATRON_POND = [-10.0, 5.4];
 
 const mossRocks = (spots) => ({ kind: 'rocks', spots, color: 'secondaryA', texture: 'moss-stone' });
 const deadTrees = (spots) => ({ kind: 'deadTrees', spots });
@@ -45,4 +46,15 @@ export const slimeProps = () => [
   reeds([[-6.0, -9.4, 1.2], [4.4, -9.8, 1.1], [-12.2, -1.0, 1.1], [12.0, 3.6, 1.0], [-10.4, 5.4, 1.1]]),
   puddles([[-5.4, -6.0, 1.2], [-8.8, 0.6, 1.0], [3.4, -7.0, 1.1], [7.8, 4.0, 1.0], [-3.0, -9.0, 0.9]]),
   fog([[-4.0, -4.6, 1.0], [2.0, -9.0, 1.1], [-9.8, 3.0, 1.0], [7.6, 5.8, 1.0]]),
+];
+
+// 7-3: the rotting heart of the mire. A wall of thorns, a pond in the near corner and, at the back, the jaguar lying
+// bound in thorny vines inside a ring of mist. Everything solid keeps clear of the pond (5.2) and of the jaguar's ring.
+export const matronProps = () => [
+  { kind: 'backdrop', shape: 'thorns' },
+  { kind: 'trappedJaguar', spots: [[-5.8, -6.4, 1.7]] },
+  mossRocks([[-9.8, -9.0, 1.2], [8.8, -7.0, 1.3], [11.4, 1.2, 1.1], [-12.2, -2.4, 1.1], [9.8, 7.2, 1.0]]),
+  deadTrees([[-3.0, -11.4, 1.1], [6.0, -10.4, 1.0], [-12.0, -6.0, 1.0], [11.8, -3.8, 1.0], [12.0, 5.0, 0.9]]),
+  reeds([[-10.4, -4.4, 1.1], [4.0, -9.4, 1.0], [10.6, -5.4, 1.2], [11.0, 3.6, 1.0]]),
+  fog([[0.6, -8.0, 1.0], [5.0, -5.8, 1.1], [-9.6, -1.0, 1.0], [8.4, 5.4, 1.0]]),
 ];

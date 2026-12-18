@@ -32,7 +32,7 @@ const CHAPTER_4 = ['abyss-gargoyle', 'abyss-assassin', 'void-mage'];
 const CHAPTER_5 = ['temple-warden', 'storm-hawk-knight', 'fallen-angel'];
 const CHAPTER_6 = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
 // Chapter 7 grows by one boss per slice; its arena rows are listed here as they are built.
-const CHAPTER_7 = ['bog-crocodile', 'sticky-slime'];
+const CHAPTER_7 = ['bog-crocodile', 'sticky-slime', 'plague-matron'];
 const MINION_IDS = [...new Set(BOSSES.flatMap((b) => Object.keys(b.minions ?? {})))];
 
 describe('boss appearance tables', () => {
@@ -499,6 +499,12 @@ describe('chapter 7 arenas', () => {
     expect(kindsOf('sticky-slime')).toContain('slimePuddles');
     expect(kindsOf('bog-crocodile')).not.toContain('slimePuddles');
     expect(typeof PROP_BUILDERS.slimePuddles).toBe('function');
+  });
+
+  it('the trapped jaguar lies in the 7-3 arena only', () => {
+    expect(kindsOf('plague-matron')).toContain('trappedJaguar');
+    CHAPTER_7.filter((id) => id !== 'plague-matron').forEach((id) => expect(kindsOf(id)).not.toContain('trappedJaguar'));
+    expect(typeof PROP_BUILDERS.trappedJaguar).toBe('function');
   });
 
   it('each chapter 7 scene is its own recipe, not a copy of another', () => {

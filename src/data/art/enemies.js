@@ -370,6 +370,27 @@ const stickySlime = doc(
 <path d="M50 76c4 6 16 6 20 0" stroke="#2a3a5a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
 <path d="M104 70c8 4 12 10 10 18" stroke="#86dcec" stroke-width="4" fill="none" stroke-linecap="round"/>`);
 
+const plagueMatron = doc(
+  grad('plague-matron-bg', '#2c3a1c', '#0c1208') + grad('plague-matron-wing', '#8a9a54', '#34402a') + grad('plague-matron-body', '#6a5a30', '#2a2012'),
+  `<rect width="120" height="120" fill="url(#plague-matron-bg)"/>
+<ellipse cx="60" cy="108" rx="52" ry="9" fill="#9bd23c" opacity="0.18"/>
+<path d="M58 40C42 18 18 14 4 20c4 12 2 20 10 30-4 12 4 24 12 30 4-10 14-14 22-12 4-8 6-14 10-28z" fill="url(#plague-matron-wing)" stroke="#1c2410" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M62 40c16-22 40-26 54-20-4 12-2 20-10 30 4 12-4 24-12 30-4-10-14-14-22-12-4-8-6-14-10-28z" fill="url(#plague-matron-wing)" stroke="#1c2410" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="26" cy="38" r="7" fill="#c8b86a" stroke="#1c2410" stroke-width="1.5"/><circle cx="26" cy="38" r="3" fill="#2c3320"/>
+<circle cx="94" cy="38" r="7" fill="#c8b86a" stroke="#1c2410" stroke-width="1.5"/><circle cx="94" cy="38" r="3" fill="#2c3320"/>
+<path d="M40 112c2-26 4-44 14-56h12c10 12 14 30 14 56z" fill="url(#plague-matron-body)" stroke="#1c1608" stroke-width="3" stroke-linejoin="round"/>
+<path d="M44 112v-14M52 112v-20M60 112v-16M68 112v-20M76 112v-14" stroke="#8a7a44" stroke-width="2.5" stroke-linecap="round"/>
+<g fill="#c8ff4a" stroke="#4a6a10" stroke-width="1.5"><circle cx="60" cy="62" r="4.5"/><circle cx="52" cy="72" r="3.5"/><circle cx="68" cy="72" r="3.5"/><circle cx="60" cy="82" r="3"/></g>
+<path d="M60 30c-12 0-18 8-16 18 4 6 10 8 16 8s12-2 16-8c2-10-4-18-16-18z" fill="#5a4a2c" stroke="#1c1608" stroke-width="3" stroke-linejoin="round"/>
+<path d="M48 26c-4-8-6-14-4-20M42 14l-8-2M44 20l-8 2M72 26c4-8 6-14 4-20M78 14l8-2M76 20l8 2" stroke="#8a7a44" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M50 40l8 3-8 3zM70 40l-8 3 8 3z" fill="#b8f030" stroke="#1c1608" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M52 52c4 3 12 3 16 0" stroke="#1c1608" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M40 64c-8 8-14 18-14 30M80 64c8 8 14 18 14 30" stroke="#3a2d1c" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M26 94l-6 12M26 94l2 14M26 94l8 10M94 94l6 12M94 94l-2 14M94 94l-8 10" stroke="#d8cf9a" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M104 52v22" stroke="#3a2d1c" stroke-width="2"/>
+<path d="M98 76c0-4 12-4 12 0l-2 8h-8z" fill="#6e5a2c" stroke="#1c1608" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="104" cy="72" r="9" fill="#9bd23c" opacity="0.4"/><circle cx="108" cy="62" r="5" fill="#9bd23c" opacity="0.3"/>`);
+
 const ART_DEFS = {
   'stone-golem': stoneGolem,
   'spore-king': sporeKing,
@@ -396,6 +417,7 @@ const ART_DEFS = {
   'bog-crocodile': bogCrocodile,
   'leech-swarm': leechSwarm,
   'sticky-slime': stickySlime,
+  'plague-matron': plagueMatron,
   'frost-wisp': frostWisp,
 };
 

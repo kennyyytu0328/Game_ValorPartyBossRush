@@ -31,6 +31,7 @@ export const GROUND_THEMES = {
   'abyss-leviathan': { seed: 1818, slabSeed: 4818, layout: 'reef' },
   'bog-crocodile': { seed: 1919, slabSeed: 4919, layout: 'bog' },
   'sticky-slime': { seed: 2020, slabSeed: 5020, layout: 'bog' },
+  'plague-matron': { seed: 2121, slabSeed: 5121, layout: 'bog' },
 };
 
 function groundTheme(id) {

@@ -587,6 +587,51 @@ describe('fallen angel phases', () => {
   });
 });
 
+describe('plague matron phases', () => {
+  const sacs = (rig) => {
+    const found = [];
+    rig.root.traverse((n) => { if (n.userData.plagueSacs) found.push(n); });
+    return found;
+  };
+  const mistSize = (rig) => {
+    let size = 0;
+    rig.root.traverse((n) => { if (n.userData.plagueMist) size = n.scale.x; });
+    return size;
+  };
+
+  it('has closed sacs at first; setPhase(2) cracks them open and glowing and thickens the mist, setPhase(1) restores both', () => {
+    const rig = build('plague-matron');
+    const [sac] = sacs(rig);
+    expect(sac).toBeDefined();
+    const closed = { intensity: sac.material.emissiveIntensity, colour: sac.material.color.getHex(), mist: mistSize(rig) };
+    rig.root.userData.setPhase(2);
+    expect(sac.material.emissiveIntensity).toBeGreaterThan(closed.intensity);
+    expect(sac.material.color.getHex()).not.toBe(closed.colour);
+    expect(mistSize(rig)).toBeGreaterThan(closed.mist);
+    rig.root.userData.setPhase(1);
+    expect(sac.material.emissiveIntensity).toBe(closed.intensity);
+    expect(sac.material.color.getHex()).toBe(closed.colour);
+    expect(mistSize(rig)).toBe(closed.mist);
+  });
+
+  it('keeps the sacs inside the flash, and an unknown phase changes nothing', () => {
+    const rig = build('plague-matron');
+    const [sac] = sacs(rig);
+    expect(rig.flashMeshes).toContain(sac);
+    rig.root.userData.setPhase(2);
+    const open = sac.material.emissiveIntensity;
+    rig.root.userData.setPhase(9);
+    expect(sac.material.emissiveIntensity).toBe(open);
+  });
+
+  it('carries one censer as an orbital that leaks mist', () => {
+    const rig = build('plague-matron');
+    expect(rig.orbitals).toHaveLength(1);
+    expect(rig.orbitals[0].userData.orbitRadius).toBeGreaterThan(0);
+    expect(Number.isFinite(rig.orbitals[0].userData.orbitAngle)).toBe(true);
+  });
+});
+
 describe('coverage', () => {
   it('every enemy builder belongs to a rebuilt boss or minion', async () => {
     const { ENEMY_BUILDERS } = await import('../../src/ui/3d/bosses/index.js');

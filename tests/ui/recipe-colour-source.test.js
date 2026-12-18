@@ -27,9 +27,17 @@ function greyRecipe(source) {
 
 const chromaOf = (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b);
 
+// A subtree flagged userData.heroCoat is a hero's own model (the trapped jaguar of 7-3 is the swamp jaguar in his own
+// coat, a character and not scenery), so it keeps the hero's colours; everything round it still takes the recipe's.
+function walk(node, visit) {
+  if (node.userData?.heroCoat) return;
+  visit(node);
+  node.children.forEach((child) => walk(child, visit));
+}
+
 function chromaticParts(root) {
   const found = [];
-  root.traverse((node) => {
+  walk(root, (node) => {
     const colours = node.geometry?.attributes.color;
     if (colours) {
       for (let i = 0; i < colours.count; i += 1) {

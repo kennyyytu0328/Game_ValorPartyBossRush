@@ -16,6 +16,7 @@ const PILLAR_COUNT = 14;
 const ISLAND_COUNT = 7;
 const SNAG_COUNT = 24;
 const HUMMOCK_COUNT = 20;
+const THORN_COUNT = 18;
 
 function slots(rand, count, rMin, rMax) {
   return Array.from({ length: count }, (_, i) => {
@@ -96,6 +97,24 @@ function hummockRing(rand, recipe) {
   return { layers: [[mergeParts(parts), { roughness: 1 }]], halos: [] };
 }
 
+// A bramble wall of the plague matron's mire: a bent bough and two curving thorns on each root, in mist-dimmed bark.
+function thornWall(rand, recipe) {
+  const [low, high] = farGreen(recipe);
+  const bark = [mixHex(recipe.dominant, BLACK, 0.65), mixHex(recipe.secondaryA, high, 0.35)];
+  const parts = slots(rand, THORN_COUNT, 17, 26).flatMap(({ x, z, size, turn }) => {
+    const height = (2.6 + rand() * 1.8) * size;
+    const thorn = (side) => ({
+      geo: new ConeGeometry(0.12, 1, 4), x: x + side * 0.55 * size, y: FLOOR_Y + height * 0.55, z, ry: turn, rz: -side * (0.5 + rand() * 0.3),
+      sx: size, sy: 2.1 * size, sz: size, gradient: [bark[0], low],
+    });
+    return [
+      { geo: new CylinderGeometry(0.14 * size, 0.36 * size, height, 5), x, y: FLOOR_Y + height / 2, z, rz: vary(rand, 0.25), gradient: bark },
+      thorn(1), thorn(-1),
+    ];
+  });
+  return { layers: [[mergeParts(parts), { roughness: 1 }]], halos: [] };
+}
+
 const ISLAND_PROFILE = [[0.001, -2.4], [0.5, -1.8], [1.5, -0.9], [2.1, -0.3], [2.2, 0], [1.9, 0.14], [0.001, 0.16]];
 const ISLAND_SPIKES = 3;
 const ISLAND_GLOW = 5.5;
@@ -131,7 +150,7 @@ function islandSet(rand, recipe) {
   };
 }
 
-const SHAPES = { trees: treeLine, peaks: peakRing, pillars: pillarRing, islands: islandSet, snags: snagLine, hummocks: hummockRing };
+const SHAPES = { trees: treeLine, peaks: peakRing, pillars: pillarRing, islands: islandSet, snags: snagLine, hummocks: hummockRing, thorns: thornWall };
 
 export function addBackdrop(root, params, _anim, recipe) {
   const build = SHAPES[params.shape];

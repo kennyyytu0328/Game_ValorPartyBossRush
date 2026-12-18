@@ -384,6 +384,24 @@ export const SCENE_RECIPES = Object.freeze({
     liquidColor: 0x3f5a2a,
     ringColor: 0x9ef0c0,
   }),
+  // 7-3, the rotten heart of the mire: the sickest scene of the chapter. A fouler, yellower olive mud under a bruised
+  // green-black sky, with a pale bile-yellow key and a poisonous lime rim; moss turns grey-green and the water cold.
+  'plague-matron': freezeRecipe({
+    tone: 'dark',
+    dominant: 0x5a4c2a,
+    secondaryA: 0x588c5a,
+    secondaryB: 0x3c7c6c,
+    accent: 0x92f02a,
+    skyTop: 0x0c1208,
+    skyHorizon: 0x3a4220,
+    key: { color: 0xe2dc8a, intensity: 1.7 },
+    fill: { sky: 0x7a9a78, ground: 0x34381e, intensity: 1.9 },
+    rim: { color: 0xb4f03a, intensity: 1.1 },
+    fogDensity: 0.036,
+    particleColor: 0xd8ff7a,
+    liquidColor: 0x56601e,
+    ringColor: 0xd8e84a,
+  }),
   // Title, roster, party stage and turntable backdrop: arcane indigo with teal and amber glints, a nebula and stars.
   hub: freezeRecipe({
     tone: 'dark',
