@@ -297,7 +297,7 @@ export function render(app, params = {}) {
         text: `${b.stage} ${b.name}${unlocked ? '' : ' 🔒'}`,
         onClick: () => {
           const outcome = coop.hostSetBoss(b.id);
-          if (!outcome.ok) app.toast(t(FINALE_REFUSAL_KEY));
+          if (outcome.reason === 'coop.error.outdated') app.toast(t(FINALE_REFUSAL_KEY));
         },
       });
     });

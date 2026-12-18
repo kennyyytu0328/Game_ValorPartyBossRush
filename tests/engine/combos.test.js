@@ -322,13 +322,14 @@ describe('swamp jaguar combos', () => {
 
   it('moon-tide reflects a boss hit on a guarded ally back at the boss', () => {
     const s0 = makeBattle(MOON_TIDE);
-    for (const hero of s0.heroes) hero.def = { ...hero.def, base: { ...hero.def.base, attackInterval: 999 } };
+    for (const hero of s0.heroes) { hero.attackInterval = 999; hero.attackTimer = 999; }
     const bossHp = s0.enemies[0].hp;
     const { state: cast } = step(s0, 0.1, [{ type: 'combo', comboId: 'moon-tide' }]);
     expect(cast.heroes.every((h) => h.statuses.some((s) => s.kind === 'reflect'))).toBe(true);
     let state = cast;
     for (let i = 0; i < 100; i += 1) state = step(state, 0.1, []).state;
     expect(state.enemies[0].hp).toBeLessThan(bossHp);
+    expect(state.log.heroStats['tide-warden'].damage + state.log.heroStats['moon-mystic'].damage).toBe(bossHp - state.enemies[0].hp);
   });
 
   it('wild-hunt slows and exposes the boss, then the jaguar strikes', () => {
