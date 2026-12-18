@@ -39,8 +39,9 @@ const EYE_RADIUS = 0.034;
 const HIGHLIGHT_RADIUS = 0.013;
 const HIGHLIGHT_OFFSET = [0.01, 0.012, 0.022];
 
-const SPOT_ROWS = [-0.34, -0.2, -0.06, 0.08, 0.22, 0.34];
-const SPOT_ANGLES = [-0.2, 0.5];
+// Rows sit between the haunch (z < -0.06) and the shoulder (z > 0.17), where the flank is bare.
+const SPOT_ROWS = [0.0, 0.08, 0.16];
+const SPOT_ANGLES = [-0.2, 0.5, 1.0];
 
 const TAIL_SWAY_SPEED = 1.9;
 const TAIL_SWAY = 0.22;
@@ -82,7 +83,7 @@ function flankSpots() {
         parts.push(flatSpot(side, Math.cos(a) * TORSO_RADIUS * 1.0, TORSO_Y + Math.sin(a) * TORSO_RADIUS * 0.96, z));
       }
     }
-    parts.push(flatSpot(side, 0.3, 0.5, -0.3, 0.05), flatSpot(side, 0.18, 0.2, -0.33, 0.032));
+    parts.push(flatSpot(side, 0.365, 0.5, -0.3, 0.05), flatSpot(side, 0.25, 0.2, -0.34, 0.032));
   }
   return parts;
 }
@@ -142,7 +143,7 @@ function buildFrontMarkings(chest, m) {
     parts.push(
       { geo: new SphereGeometry(0.043, 6, 5), x: sx * 0.15, y: 0.865, z: 0.575, sx: 0.9, sy: 0.9, sz: 0.4 },
       flatSpot(sx, 0.2, 0.74, 0.7, 0.03),
-      flatSpot(sx, 0.17, 0.66, 0.78, 0.024),
+      flatSpot(sx, 0.2, 0.7, 0.74, 0.024),
       flatSpot(sx, 0.2, 0.52, 0.42, 0.045),
     );
   }
@@ -168,7 +169,6 @@ function buildBeadStrand(chest, m, flash) {
     const u = i / (count - 1);
     beads.push({ geo: new SphereGeometry(0.034, 5, 4), x: -0.16 + u * 0.2, y: 0.56 - Math.sin(u * Math.PI) * 0.1 - u * 0.1, z: 0.5 + u * 0.1 });
   }
-  beads.push({ geo: new ConeGeometry(0.03, 0.09, 5), x: 0.04, y: 0.36, z: 0.6, rx: Math.PI });
   chest.part(beads, m.trim, flash);
 }
 
@@ -182,7 +182,6 @@ function buildForeleg(parent, m, flash, side) {
     { geo: new SphereGeometry(0.13, 6, 5), x, y: y - 0.44, z: z + 0.04, sx: 1.2, sy: 0.6, sz: 1.5 },
   ];
   leg.part(fur, m.skin, flash);
-  leg.part([flatSpot(side, 0.04, y - 0.12, z, 0.03), flatSpot(side, 0.04, y - 0.28, z + 0.01, 0.026)].map((p) => ({ ...p, x: x + p.x })), m.hair);
   const claws = [-0.05, 0, 0.05].map((dx) => ({ geo: new ConeGeometry(0.019, 0.08, 4), x: x + dx, y: y - 0.46, z: z + 0.18, rx: HALF_PI }));
   leg.part(claws, m.armor, flash);
   return leg.group;
