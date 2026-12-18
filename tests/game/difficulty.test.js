@@ -66,7 +66,7 @@ describe('hard definition resolver', () => {
   it('clamps a bad team level', () => {
     for (const bad of [-5, 0, NaN, 1e9, '30', undefined]) {
       const hard = resolveBossDef(GOLEM, { difficulty: 'hard', teamLevel: bad });
-      expect(Number.isInteger(hard.scaledLevel) && hard.scaledLevel >= 1 && hard.scaledLevel <= 70).toBe(true);
+      expect(Number.isInteger(hard.scaledLevel) && hard.scaledLevel >= 1 && hard.scaledLevel <= 80).toBe(true);
     }
   });
   it('per-boss config overrides the defaults and attack interval has a floor', () => {

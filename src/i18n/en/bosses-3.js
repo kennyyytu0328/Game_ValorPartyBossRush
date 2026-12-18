@@ -37,4 +37,21 @@ export default {
   'boss.sticky-slime.ability.sticky-goo.hint': 'A glob of goo flies at your strongest attacker!',
   'boss.sticky-slime.ability.jelly-shell.name': 'Jelly Shell',
   'boss.sticky-slime.ability.jelly-shell.hint': 'It hides inside a wobbly jelly shell!',
+  'boss.plague-matron.name': 'Plague Matron',
+  'boss.plague-matron.traits': [
+    'The plague she releases spreads through the party.',
+    'Miasma Surge sweeps the whole team.',
+    'Anyone carrying the plague is hit harder by the surge.',
+  ],
+  'boss.plague-matron.tips': [
+    'The plague gets harder to contain the longer you wait.',
+    'Get your party in order before the surge arrives.',
+    'Watch who will be infected next.',
+  ],
+  'boss.plague-matron.star3': 'Never let the plague spread',
+  'boss.plague-matron.rescue': 'The jaguar is free! She joins your party.',
+  'boss.plague-matron.ability.plague-touch.name': 'Plague Touch',
+  'boss.plague-matron.ability.plague-touch.hint': 'She points a claw at the weakest of you…',
+  'boss.plague-matron.ability.miasma-surge.name': 'Miasma Surge',
+  'boss.plague-matron.ability.miasma-surge.hint': 'The mire heaves and a wall of miasma rolls in!',
 };

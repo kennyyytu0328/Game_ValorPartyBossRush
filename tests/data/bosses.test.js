@@ -16,12 +16,12 @@ const heroIds = HEROES.map((h) => h.id);
 const valid = () => structuredClone(BOSSES[2]);
 
 describe('BOSSES', () => {
-  it('二十隻王依 1-1..7-2 排列,每章最後一隻是章節王(第七章還沒打完)', () => {
+  it('二十一隻王依 1-1..7-3 排列,每章最後一隻是章節王', () => {
     expect(BOSSES.map((b) => b.stage)).toEqual([
-      '1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-3', '5-1', '5-2', '5-3', '6-1', '6-2', '6-3', '7-1', '7-2']);
+      '1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-3', '5-1', '5-2', '5-3', '6-1', '6-2', '6-3', '7-1', '7-2', '7-3']);
     expect(BOSSES.map((b) => b.chapterBoss)).toEqual([
-      false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false]);
-    expect(Object.keys(BOSS_BY_ID)).toHaveLength(20);
+      false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true]);
+    expect(Object.keys(BOSS_BY_ID)).toHaveLength(21);
   });
   it('每一隻都通過資料檢查', () => {
     for (const boss of BOSSES) expect(validateBoss(boss, heroIds), boss.id).toEqual([]);
@@ -489,7 +489,7 @@ describe('7-2 黏黏小史萊姆', async () => {
   const allParties = () => [DEFAULT_PARTIES['sticky-slime'], ...CH7_SKILLED_PARTIES['sticky-slime'], ...HARD_PARTIES['sticky-slime'], ...OWNED_PARTIES['sticky-slime']];
 
   it('排在 7-1 後面,資料檢查通過', () => {
-    expect(BOSSES.map((x) => x.id).slice(-2)).toEqual(['bog-crocodile', 'sticky-slime']);
+    expect(BOSSES.map((x) => x.id).slice(-3, -1)).toEqual(['bog-crocodile', 'sticky-slime']);
     expect(b).toMatchObject({ stage: '7-2', chapter: 7, chapterBoss: false, recommendedLevel: 33 });
     expect(b.base).toMatchObject({ hp: 68400, atk: 409, attackInterval: 1.8, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' });
     expect(b.info.required).toEqual(['interrupt', 'cleanse', 'burst']);
@@ -531,5 +531,110 @@ describe('7-2 黏黏小史萊姆', async () => {
     expect(b.abilities[0].name).toBe('Big Gulp');
     setLang('zh-Hant');
     expect(b.name).toBe('黏黏小史萊姆');
+  });
+});
+
+describe('7-3 瘟疫之主', async () => {
+  const { OWNED_PARTIES, HARD_PARTIES } = await import('../../tools/sim/hard.mjs');
+  const { CH7_SKILLED_PARTIES, CH7_PLAGUE_PARTIES } = await import('../../tools/sim/ch7.mjs');
+  const { HARD_BOSSES } = await import('../../src/data/hard.js');
+  const { partyCoverage } = await import('../../src/game/party.js');
+  const { HERO_BY_ID } = await import('../../src/data/heroes.js');
+  const { COMBOS } = await import('../../src/data/combos.js');
+  const b = BOSS_BY_ID['plague-matron'];
+  const ID = 'plague-matron';
+  const noJaguar = (ids) => ids.every((id) => id !== 'swamp-jaguar');
+  const allParties = () => [DEFAULT_PARTIES[ID], ...CH7_SKILLED_PARTIES[ID], ...HARD_PARTIES[ID], ...OWNED_PARTIES[ID]];
+  const cleanses = (r) => r.includes('cleanse');
+  // every way a party could cleanse: quick and ultimate skills, the variant skill, and a combo whose two heroes are both present
+  const skillCleansers = (ids, withVariants) => ids.filter((id) => HERO_BY_ID[id].skills.some((s) => cleanses(s.responds))
+    || (withVariants && HERO_BY_ID[id].variant && cleanses(HERO_BY_ID[id].variant.responds)));
+  const comboCleansers = (ids) => COMBOS.filter((c) => c.heroes.every((id) => ids.includes(id)) && cleanses(c.responds));
+
+  it('排在 7-2 後面,是第七章的章節王,資料檢查通過', () => {
+    expect(BOSSES.map((x) => x.id).slice(-3)).toEqual(['bog-crocodile', 'sticky-slime', ID]);
+    expect(b).toMatchObject({ stage: '7-3', chapter: 7, chapterBoss: true, recommendedLevel: 35 });
+    expect(b.base).toMatchObject({ hp: 82000, atk: 400, attackInterval: 2.2, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' });
+    expect(b.info.required).toEqual(['cleanse', 'mitigate']);
+    expect(b.info.recommendedRoles).toEqual(['support', 'tank', 'mage']);
+    expect(b.minions).toEqual({});
+    expect(b.star3).toMatchObject({ type: 'noStatusSpread', kind: 'plague' });
+    expect(b.rewards).toMatchObject({ xp: 3200, skillPoints: 3, liftsLevelCap: true });
+    expect(validateBoss(b, heroIds)).toEqual([]);
+  });
+  it('兩個招式:瘟疫之觸、瘴氣大潮', () => {
+    const [touch, surge] = b.abilities;
+    expect(touch).toMatchObject({ id: 'plague-touch', name: '瘟疫之觸', trigger: { type: 'interval', every: 20, first: 6 }, castTime: 2.5, interruptible: false, target: 'lowestHpBack', responds: ['cleanse'] });
+    expect(touch.effects).toEqual([{ type: 'status', kind: 'plague', value: 0.25, cleansable: true, spread: { every: 6, growth: 1.25 } }]);
+    expect(surge).toMatchObject({ id: 'miasma-surge', name: '瘴氣大潮', nuke: true, trigger: { type: 'interval', every: 24, first: 15 }, castTime: 3, interruptible: false, target: 'allHeroes', responds: ['mitigate', 'heal'] });
+    expect(surge.effects).toEqual([{ type: 'damage', power: 2.4, damageType: 'magic', bonusIfStatus: { kind: 'plague', mult: 1.5 } }]);
+  });
+  it('提示與招式說明不提技能、變體、連攜或勇氣一擊', () => {
+    for (const text of [...b.info.tips, ...b.info.traits, ...b.abilities.map((a) => a.hint)]) expect(text).not.toMatch(/技能|變體|連攜|勇氣一擊/);
+  });
+  it('困難列:半血變身,第二階段加上腐花綻放', () => {
+    const row = HARD_BOSSES[ID];
+    expect(row).toMatchObject({ hpMult: 1.3, atkMult: 2.4, cooldownMult: 0.85, attackIntervalMult: 1, phases: [1, 0.5] });
+    expect(row.phaseStats).toEqual({ 2: { atkMult: 1.3, attackInterval: 2.0, abilities: { 'plague-touch': { every: 15 } } } });
+    expect(row.abilities).toEqual([expect.objectContaining({
+      id: 'rot-bloom', phase: 2, trigger: { type: 'interval', every: 18, first: 5 }, castTime: 2.5, interruptible: false,
+      target: 'topAtkNonCleanser', responds: ['cleanse'], effects: b.abilities[0].effects,
+    })]);
+  });
+  it('獎勵:章節王提高等級上限,救援台詞有兩種語言', async () => {
+    const { setLang } = await import('../../src/i18n/index.js');
+    setLang('en');
+    expect(b.name).toBe('Plague Matron');
+    expect(b.rescue).toBe('The jaguar is free! She joins your party.');
+    setLang('zh-Hant');
+    expect(b.name).toBe('瘟疫之主');
+    expect(b.rescue).toBe('美洲豹得救了!牠決定跟著你們一起冒險。');
+    expect(BOSS_BY_ID['sticky-slime'].rescue).toBeUndefined();
+  });
+  it('模擬隊伍只用打到這裡擁有的英雄,且涵蓋解除與減傷', () => {
+    expect(CH7_SKILLED_PARTIES[ID]).toHaveLength(2);
+    expect(HARD_PARTIES[ID]).toHaveLength(2);
+    expect(OWNED_PARTIES[ID]).toHaveLength(2);
+    for (const ids of allParties()) {
+      expect(new Set(ids).size).toBe(5);
+      expect(noJaguar(ids), ids.join()).toBe(true);
+      for (const id of ids) expect(HERO_BY_ID[id], id).toBeDefined();
+      expect(partyCoverage(ids, b).missingRequired, ids.join()).toEqual([]);
+    }
+  });
+  describe('瘟疫檢查用的三組隊伍', () => {
+    const { variantCleanse, noCleanse, withCleanse } = CH7_PLAGUE_PARTIES;
+    const save = (variants) => {
+      const base = createNewSave(0);
+      const heroes = { ...base.heroes };
+      for (const id of variants) heroes[id] = { ...heroes[id], unlocked: true, useVariant: true };
+      return { ...base, heroes, features: { ...base.features, skillVariants: true } };
+    };
+    it('variantCleanse:沒有極光神諭與破咒者,唯一的快速解除是某位起始英雄的變體', () => {
+      const { partyIds, skillVariants } = variantCleanse;
+      expect(new Set(partyIds).size).toBe(5);
+      expect(partyIds).not.toContain('aurora-oracle');
+      expect(partyIds).not.toContain('curse-breaker');
+      expect(skillVariants).toHaveLength(1);
+      expect(HERO_BY_ID[skillVariants[0]].starter).toBe(true);
+      expect(partyIds).toContain(skillVariants[0]);
+      expect(skillCleansers(partyIds, false)).toEqual([]);
+      expect(skillCleansers(partyIds, true)).toEqual(skillVariants);
+      expect(comboCleansers(partyIds)).toEqual([]);
+      expect(HERO_BY_ID[skillVariants[0]].variant.responds).toContain('cleanse');
+      expect(partyCoverage(partyIds, b, save(skillVariants)).missingRequired).toEqual([]);
+    });
+    it('noCleanse:沒有任何解除(快速、大招、連攜、變體)', () => {
+      expect(new Set(noCleanse.partyIds).size).toBe(5);
+      expect(skillCleansers(noCleanse.partyIds, true)).toEqual([]);
+      expect(comboCleansers(noCleanse.partyIds)).toEqual([]);
+      for (const id of ['dawn-priest', 'forest-guardian', 'glacier-paladin', 'aurora-oracle', 'curse-breaker']) expect(noCleanse.partyIds).not.toContain(id);
+    });
+    it('withCleanse:只把 noCleanse 的一位換成極光神諭', () => {
+      expect(withCleanse.partyIds).toContain('aurora-oracle');
+      const kept = noCleanse.partyIds.filter((id) => withCleanse.partyIds.includes(id));
+      expect(kept).toHaveLength(4);
+      expect(withCleanse.partyIds).toHaveLength(5);
+    });
   });
 });

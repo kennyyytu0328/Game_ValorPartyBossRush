@@ -45,4 +45,7 @@ export default {
   "boss.abyss-leviathan.hard.phaseHint.2": "深海巨獸暴怒了!巨浪會來得更快,深海中浮起了泡泡!",
   "boss.abyss-leviathan.hard.ability.bubble-prison.name": "泡泡牢籠",
   "boss.abyss-leviathan.hard.ability.bubble-prison.hint": "泡泡正吞沒最強的戰士!想辦法把他解救出來",
+  "boss.plague-matron.hard.phaseHint.2": "瘟疫之主撕開了毒囊……",
+  "boss.plague-matron.hard.ability.rot-bloom.name": "腐花綻放",
+  "boss.plague-matron.hard.ability.rot-bloom.hint": "她身上的腐花一起綻開!",
 };

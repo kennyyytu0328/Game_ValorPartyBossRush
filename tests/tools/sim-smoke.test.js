@@ -3,7 +3,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { simulateBattle, simulateMany, DEFAULT_PARTIES, expectedLevelOnArrival } from '../../tools/sim/runner.mjs';
 import { simulateHard, HARD_PARTIES, VETERAN } from '../../tools/sim/hard.mjs';
-import { simulateCh7Skilled, simulateVariantShowcase, VARIANT_SHOWCASES } from '../../tools/sim/ch7.mjs';
+import { simulateCh7Skilled, simulateVariantShowcase, VARIANT_SHOWCASES, CH7_SKILLED_PARTIES } from '../../tools/sim/ch7.mjs';
 import { VARIANT_HERO_IDS } from '../../src/data/heroes.js';
 import { POLICIES } from '../../tools/sim/policies.mjs';
 import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
@@ -196,5 +196,22 @@ describe('simulator: skill variants', () => {
 
   it('simulateVariantShowcase rejects a hero with no showcase', () => {
     expect(() => simulateVariantShowcase({ heroId: 'star-mage', runs: 1 })).toThrow(/showcase/);
+  });
+});
+
+describe('simulator: 7-3 plague matron', () => {
+  const MATRON = 'plague-matron';
+  const PINNED_SEED = 7;
+  const PINNED_WIN = false; // starting numbers: the skilled party loses until Task 8 tunes her
+  it('a pinned-seed skilled run spreads plague and the party cleanses it', () => {
+    const result = simulateBattle({
+      bossId: MATRON, partyIds: CH7_SKILLED_PARTIES[MATRON][0], level: BOSS_BY_ID[MATRON].recommendedLevel, skillLevels: [3, 3],
+      policy: { ...POLICIES.skilled, useCombos: true }, seed: PINNED_SEED,
+    });
+    const cleanses = Object.values(result.log.heroStats).reduce((sum, st) => sum + (st.cleanses ?? 0), 0);
+    expect(result.log.plaguePeak).toBeGreaterThanOrEqual(1);
+    expect(result.log.statusSpreads.plague).toBeGreaterThanOrEqual(1);
+    expect(cleanses).toBeGreaterThanOrEqual(1);
+    expect(result.outcome === 'win').toBe(PINNED_WIN);
   });
 });

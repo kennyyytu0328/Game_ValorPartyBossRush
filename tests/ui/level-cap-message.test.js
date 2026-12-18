@@ -23,15 +23,15 @@ describe('levelCapMessage', () => {
     const save = withBoss(true, 1);
     expect(levelCapMessage({ ...save, teamLevel: levelCap(save) })).toBe('已經是目前的最高等級');
   });
-  it('chapter 5: the cap of 50 can still be lifted by 5-3, then 60 is the highest', () => {
+  it('chapter 5: the cap of 50 is lifted by 5-3 to 60, which 6-3 can lift again', () => {
     const chapterBosses = BOSSES.filter((b) => b.chapterBoss);
     const clearedBosses = (list) => ({ ...createNewSave(0).bosses, ...Object.fromEntries(list.map((b) => [b.id, { cleared: true }])) });
     const before = { ...createNewSave(0), bosses: clearedBosses(chapterBosses.slice(0, 4)) };
     expect(levelCap(before)).toBe(50);
     expect(levelCapMessage({ ...before, teamLevel: 50 })).toBe('打贏本章魔王可以繼續升級');
-    const after = { ...createNewSave(0), bosses: clearedBosses(chapterBosses) };
-    expect(levelCap(after)).toBe(70);
-    expect(levelCapMessage({ ...after, teamLevel: 70 })).toBe('已經是目前的最高等級');
+    const after = { ...createNewSave(0), bosses: clearedBosses(chapterBosses.slice(0, 5)) };
+    expect(levelCap(after)).toBe(60);
+    expect(levelCapMessage({ ...after, teamLevel: 60 })).toBe('打贏本章魔王可以繼續升級');
   });
   it('chapter 6: the cap of 60 can still be lifted by 6-3, then 70 is the highest', () => {
     const chapterBosses = BOSSES.filter((b) => b.chapterBoss);
@@ -39,5 +39,15 @@ describe('levelCapMessage', () => {
     const before = { ...createNewSave(0), bosses: clearedBosses(chapterBosses.slice(0, 5)) };
     expect(levelCap(before)).toBe(60);
     expect(levelCapMessage({ ...before, teamLevel: 60 })).toBe('打贏本章魔王可以繼續升級');
+  });
+  it('chapter 7: the cap of 70 can still be lifted by 7-3, then 80 is the highest', () => {
+    const chapterBosses = BOSSES.filter((b) => b.chapterBoss);
+    const clearedBosses = (list) => ({ ...createNewSave(0).bosses, ...Object.fromEntries(list.map((b) => [b.id, { cleared: true }])) });
+    const before = { ...createNewSave(0), bosses: clearedBosses(chapterBosses.slice(0, 6)) };
+    expect(levelCap(before)).toBe(70);
+    expect(levelCapMessage({ ...before, teamLevel: 70 })).toBe('打贏本章魔王可以繼續升級');
+    const after = { ...createNewSave(0), bosses: clearedBosses(chapterBosses) };
+    expect(levelCap(after)).toBe(80);
+    expect(levelCapMessage({ ...after, teamLevel: 80 })).toBe('已經是目前的最高等級');
   });
 });

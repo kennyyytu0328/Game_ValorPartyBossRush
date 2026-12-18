@@ -44,7 +44,7 @@ describe('boss text (chapters 1-7)', () => {
 
   it('has English text with no CJK for every boss, ability, minion and star', () => {
     setLang('en');
-    expect(bosses).toHaveLength(20);
+    expect(bosses).toHaveLength(21);
     for (const b of bosses) {
       for (const text of texts(b)) {
         expect(text, b.id).toBeTypeOf('string');

@@ -45,4 +45,7 @@ export default {
   'boss.abyss-leviathan.hard.phaseHint.2': 'The Abyss Leviathan is enraged! The Tidal Waves come faster, and bubbles swell around the deep!',
   'boss.abyss-leviathan.hard.ability.bubble-prison.name': 'Bubble Cage',
   'boss.abyss-leviathan.hard.ability.bubble-prison.hint': 'A bubble is swallowing your strongest fighter! Break them free',
+  'boss.plague-matron.hard.phaseHint.2': 'The Plague Matron tears open her poison sacs…',
+  'boss.plague-matron.hard.ability.rot-bloom.name': 'Rot Bloom',
+  'boss.plague-matron.hard.ability.rot-bloom.hint': 'The rot blossoms all over her!',
 };

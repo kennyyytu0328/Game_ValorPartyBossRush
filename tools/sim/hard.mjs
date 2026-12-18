@@ -107,6 +107,10 @@ export const HARD_PARTIES = {
     ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'shadow-blade', 'star-mage'],
     ['curse-breaker', 'glacier-paladin', 'thunder-valkyrie', 'storm-duelist', 'winter-berserker'],
   ],
+  'plague-matron': [
+    ['shield-knight', 'dawn-priest', 'star-mage', 'frost-queen', 'thunder-valkyrie'],
+    ['curse-breaker', 'glacier-paladin', 'star-mage', 'storm-duelist', 'thunder-valkyrie'],
+  ],
 };
 
 // Parties a player can actually own after clearing the boss on Normal: the starters plus every first-clear hero reward up to
@@ -192,6 +196,10 @@ export const OWNED_PARTIES = {
   'sticky-slime': [ // every hero is owned by now; interrupt from thunder-valkyrie and shadow-blade, cleanse from the priest or aurora-oracle with glacier-paladin
     ['dawn-priest', 'shadow-blade', 'shield-knight', 'storm-duelist', 'thunder-valkyrie'],
     ['aurora-oracle', 'glacier-paladin', 'shadow-blade', 'thunder-valkyrie', 'winter-berserker'],
+  ],
+  'plague-matron': [ // every hero but the jaguar is owned by now; cleanse and mitigation from the priest with the knight, or the oracle with the paladin; the mages sweep
+    ['dawn-priest', 'shield-knight', 'star-mage', 'frost-queen', 'thunder-valkyrie'],
+    ['aurora-oracle', 'glacier-paladin', 'star-mage', 'storm-duelist', 'thunder-valkyrie'],
   ],
 };
 

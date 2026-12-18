@@ -70,4 +70,32 @@ export const CHAPTER_7_BOSS_DEFS = [
     star3: { type: 'allAbilityUsesCountered', abilityId: 'gulp', outcome: 'interrupted' },
     rewards: { xp: 2950, skillPoints: 2, unlockFeature: 'skillVariants' },
   },
+  {
+    id: 'plague-matron', stage: '7-3', chapter: 7, chapterBoss: true, recommendedLevel: 35,
+    base: { hp: 82000, atk: 400, attackInterval: 2.2, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' },
+    info: {
+      recommendedRoles: ['support', 'tank', 'mage'],
+      required: ['cleanse', 'mitigate'],
+    },
+    abilities: [
+      {
+        id: 'plague-touch',
+        trigger: { type: 'interval', every: 20, first: 6 },
+        castTime: 2.5, interruptible: false, target: 'lowestHpBack',
+        responds: ['cleanse'],
+        effects: [{ type: 'status', kind: 'plague', value: 0.25, cleansable: true, spread: { every: 6, growth: 1.25 } }],
+      },
+      {
+        id: 'miasma-surge', nuke: true,
+        trigger: { type: 'interval', every: 24, first: 15 },
+        castTime: 3, interruptible: false, target: 'allHeroes',
+        responds: ['mitigate', 'heal'],
+        effects: [{ type: 'damage', power: 2.4, damageType: 'magic', bonusIfStatus: { kind: 'plague', mult: 1.5 } }],
+      },
+    ],
+    minions: {},
+    star3: { type: 'noStatusSpread', kind: 'plague' },
+    // The jaguar hero (unlockHero) is added with the hero itself.
+    rewards: { xp: 3200, skillPoints: 3, liftsLevelCap: true },
+  },
 ];

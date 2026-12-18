@@ -117,7 +117,7 @@ describe('陣形存檔欄位', () => {
     for (const id of ['temple-warden', 'storm-hawk-knight', 'fallen-angel']) delete old.bosses[id];
     const { save } = clean(old);
     expect(Object.keys(save.heroes)).toHaveLength(20);
-    expect(Object.keys(save.bosses)).toHaveLength(20);
+    expect(Object.keys(save.bosses)).toHaveLength(21);
     expect(save.heroes['seraph-healer'].unlocked).toBe(false);
     expect(save.unlockedFormations).toEqual([]);
     expect(save.lastFormation).toBe('balanced');

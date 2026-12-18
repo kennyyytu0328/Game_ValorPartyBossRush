@@ -57,10 +57,11 @@ function rewardLines(summary, save) {
   return lines;
 }
 
-function unlockBlocks(summary) {
+function unlockBlocks(summary, boss) {
+  const rescue = boss.rescue ? [h('p', { class: 'reward-line rescue-line', text: boss.rescue })] : [];
   const heroes = summary.unlockedHeroes.map((id) => h('div', { class: 'unlock-hero' },
     portrait('hero', id),
-    h('div', {}, h('strong', { text: HERO_BY_ID[id]?.name ?? '' }), h('p', { class: 'reward-line', text: t('result.newHero') }))));
+    h('div', {}, h('strong', { text: HERO_BY_ID[id]?.name ?? '' }), h('p', { class: 'reward-line', text: t('result.newHero') }), ...rescue)));
   const features = summary.unlockedFeatures
     .filter((name) => FEATURE_KEYS[name])
     .map((name) => h('p', { class: 'reward-line feature-line', text: t(FEATURE_KEYS[name]) }));
@@ -77,7 +78,7 @@ function winBody(params, boss, save) {
     starRow(params.stars, boss),
     params.stars[2] ? null : star3Log(params.result, boss),
     summary
-      ? h('div', { class: 'result-rewards' }, ...rewardLines(summary, save), ...unlockBlocks(summary))
+      ? h('div', { class: 'result-rewards' }, ...rewardLines(summary, save), ...unlockBlocks(summary, boss))
       : h('div', { class: 'result-rewards' }, h('p', { class: 'reward-line', text: t('result.coopWin') })),
     formationSection(params.result?.formation),
     chapterClear ? h('p', { class: 'chapter-clear', text: chapterClearMessage(boss.chapter) }) : null,

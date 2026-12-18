@@ -39,6 +39,7 @@ export const DEFAULT_PARTIES = {
   'abyss-leviathan': ['glacier-paladin', 'dawn-priest', 'thunder-valkyrie', 'storm-duelist', 'shadow-blade'],
   'bog-crocodile': ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'star-mage', 'frost-queen'],
   'sticky-slime': ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'shadow-blade', 'star-mage'],
+  'plague-matron': ['shield-knight', 'dawn-priest', 'star-mage', 'storm-duelist', 'thunder-valkyrie'],
 };
 
 // 一路打到這隻王時已經解鎖的守護連攜(前面的王首通給的)

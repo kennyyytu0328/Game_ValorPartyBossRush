@@ -57,12 +57,14 @@ describe('applyBattleResult', () => {
     expect(prog.levelCap(save)).toBe(CHAPTER_LEVEL_CAPS[1]);
     expect(summary.levelCapLifted).toBe(true);
   });
-  it('打贏四個章節王後等級上限是 50,打贏五個是 60,打贏六個是 70', () => {
+  it('打贏四個章節王後等級上限是 50,打贏五個是 60,打贏六個是 70,七個全清是 80', () => {
     const chapterBosses = BOSSES.filter((b) => b.chapterBoss);
     const cleared = (list) => Object.fromEntries(list.map((b) => [b.id, { cleared: true }]));
     expect(prog.levelCap({ ...createNewSave(0), bosses: cleared(chapterBosses.slice(0, 4)) })).toBe(50);
     expect(prog.levelCap({ ...createNewSave(0), bosses: cleared(chapterBosses.slice(0, 5)) })).toBe(60);
-    expect(prog.levelCap({ ...createNewSave(0), bosses: cleared(chapterBosses) })).toBe(70);
+    expect(prog.levelCap({ ...createNewSave(0), bosses: cleared(chapterBosses.slice(0, 6)) })).toBe(70);
+    expect(chapterBosses).toHaveLength(7);
+    expect(prog.levelCap({ ...createNewSave(0), bosses: cleared(chapterBosses) })).toBe(80);
   });
   it('不修改傳入的存檔', () => {
     const start = createNewSave(0); const copy = structuredClone(start);
@@ -279,5 +281,27 @@ describe('Skill variants unlock', () => {
     const { save, summary } = clear('hard', cleared);
     expect(save.features.skillVariants).toBe(false);
     expect(summary.unlockedFeatures).toEqual([]);
+  });
+});
+
+describe('7-3 plague matron clear', () => {
+  const matron = BOSS_BY_ID['plague-matron'];
+  const clear = (difficulty, save = createNewSave(0)) =>
+    prog.applyBattleResult(save, matron, win('plague-matron'), [true, false, false], 1, difficulty);
+  it('the first Normal clear lifts the level cap to 80 once the other six chapter bosses are down', () => {
+    const base = createNewSave(0);
+    const others = BOSSES.filter((b) => b.chapterBoss && b.id !== 'plague-matron');
+    const bosses = { ...base.bosses, ...Object.fromEntries(others.map((b) => [b.id, { ...base.bosses[b.id], cleared: true }])) };
+    expect(prog.levelCap({ ...base, bosses })).toBe(70);
+    const { save, summary } = clear('normal', { ...base, bosses });
+    expect(summary.levelCapLifted).toBe(true);
+    expect(prog.levelCap(save)).toBe(80);
+    expect(matron.rewards.xp).toBe(3200);
+  });
+  it('a Hard clear never lifts the cap', () => {
+    const base = createNewSave(0);
+    const cleared = { ...base, bosses: { ...base.bosses, 'plague-matron': { ...base.bosses['plague-matron'], cleared: true } } };
+    const { summary } = clear('hard', cleared);
+    expect(summary.levelCapLifted).toBe(false);
   });
 });

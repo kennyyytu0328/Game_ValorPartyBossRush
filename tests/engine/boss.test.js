@@ -1,8 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { step } from '../../src/engine/step.js';
 import { getFocus, resolveAbilityTargets } from '../../src/engine/targeting.js';
-import { createMinion } from '../../src/engine/state.js';
+import { createMinion, createBattle } from '../../src/engine/state.js';
 import { heroDef, bossDef, battle, run } from '../fixtures.js';
+import { BOSS_BY_ID } from '../../src/data/bosses.js';
+import { resolveBossDef } from '../../src/game/difficulty.js';
+import { isActive } from '../../src/engine/boss.js';
+import { TICK } from '../../src/engine/constants.js';
 
 const cast = (heroId, skillIndex = 0) => ({ type: 'cast', heroId, skillIndex });
 const skill = (over) => ({ name: 's', desc: '', cooldown: 8, target: 'focus', auto: false, responds: [], effects: [], upgrades: [{}, {}], ...over });
@@ -459,5 +463,35 @@ describe('全隊必殺與守護', () => {
     a.statuses = [...a.statuses, { kind: 'guard', value: 0.3, remaining: 9, guardianId: 't', cleansable: false, sourceId: 't', sourceAtk: 0, tickTimer: 1 }];
     const { state } = run(mid, 3);
     expect(state.log.abilityUses[0]).toMatchObject({ abilityId: 'wave', outcome: 'hit' });
+  });
+});
+
+
+describe('Hard plague matron: a Valor strike across the half-health line', () => {
+  const HARD_LEVEL = 35;
+  const STRIKE_RATIO = 0.2;
+  const START_RATIO = 0.55;
+  const TWO_TICKS = 2;
+  it('a strike from 55% to the far side of 50% gives a phase event, and rot-bloom is active within two ticks', () => {
+    const def = resolveBossDef(BOSS_BY_ID['plague-matron'], { difficulty: 'hard', teamLevel: HARD_LEVEL });
+    const hero = heroDef({ id: 'h', base: { hp: 9999999, attackInterval: 999 } });
+    const state = createBattle({
+      seed: 1, boss: def, valor: { enabled: true },
+      heroes: [{ def: hero, maxHp: hero.base.hp, atk: hero.base.atk, skillLevels: [1, 1] }],
+    });
+    const bossUnit = state.enemies.find((u) => u.id === 'boss');
+    const bloom = state.boss.def.abilities.find((a) => a.id === 'rot-bloom');
+    expect(isActive(state, bloom)).toBe(false);
+    bossUnit.hp = Math.round(bossUnit.maxHp * START_RATIO);
+    state.valor.gauge = state.valor.max;
+    let current = step(state, TICK, [{ type: 'valorStrike', playerId: 'p1' }]);
+    const events = [...current.events];
+    for (let i = 1; i < TWO_TICKS; i += 1) {
+      current = step(current.state, TICK, []);
+      events.push(...current.events);
+    }
+    expect(current.state.enemies.find((u) => u.id === 'boss').hp / bossUnit.maxHp).toBeLessThan(START_RATIO - STRIKE_RATIO + 0.05);
+    expect(events.some((e) => e.type === 'phase' && e.phase === 2)).toBe(true);
+    expect(isActive(current.state, bloom)).toBe(true);
   });
 });

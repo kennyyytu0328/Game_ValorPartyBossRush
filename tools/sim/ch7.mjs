@@ -20,6 +20,23 @@ export const CH7_SKILLED_PARTIES = {
     ['shield-knight', 'dawn-priest', 'thunder-valkyrie', 'shadow-blade', 'star-mage'],
     ['glacier-paladin', 'aurora-oracle', 'thunder-valkyrie', 'storm-duelist', 'star-mage'],
   ],
+  // cleanse from the priest or the oracle, mitigation from the knight or the paladin; the mage and the queen sweep, the assassin bursts
+  'plague-matron': [
+    ['shield-knight', 'dawn-priest', 'star-mage', 'frost-queen', 'storm-duelist'],
+    ['glacier-paladin', 'aurora-oracle', 'star-mage', 'frost-queen', 'storm-duelist'],
+  ],
+};
+
+// Spec 5.2 plague checks. variantCleanse: the only quick cleanse is the knight's cleanse variant (no oracle, no curse-breaker;
+// nothing else cleanses). noCleanse: nothing cleanses at all (no quick, ultimate, combo or variant cleanse). withCleanse is
+// noCleanse with one hero (the duelist) swapped for the oracle, so the 20-point gap is measured on near-identical parties.
+export const CH7_PLAGUE_PARTIES = {
+  variantCleanse: {
+    partyIds: ['shield-knight', 'star-mage', 'frost-queen', 'storm-duelist', 'thunder-valkyrie'],
+    skillVariants: ['shield-knight'],
+  },
+  noCleanse: { partyIds: ['tide-warden', 'seraph-healer', 'star-mage', 'frost-queen', 'storm-duelist'] },
+  withCleanse: { partyIds: ['tide-warden', 'seraph-healer', 'star-mage', 'frost-queen', 'aurora-oracle'] },
 };
 
 // Spec §5.1: the skilled policy with combos, exactly as it is for chapters 1-6. The simulation settings stay fixed while tuning.

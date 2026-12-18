@@ -37,4 +37,21 @@ export default {
   "boss.sticky-slime.ability.sticky-goo.hint": "一團黏液飛向你最強的攻擊手!",
   "boss.sticky-slime.ability.jelly-shell.name": "果凍外殼",
   "boss.sticky-slime.ability.jelly-shell.hint": "牠縮進一層Q彈的外殼!",
+  "boss.plague-matron.name": "瘟疫之主",
+  "boss.plague-matron.traits": [
+    "她放出的瘟疫會在隊伍裡傳開。",
+    "瘴氣大潮會席捲全隊。",
+    "身上帶著瘟疫的人,被大潮打得更痛。",
+  ],
+  "boss.plague-matron.tips": [
+    "瘟疫越拖越難收拾。",
+    "大潮來之前,把隊伍整理好。",
+    "看清楚下一個會被傳染的是誰。",
+  ],
+  "boss.plague-matron.star3": "瘟疫一次也沒有傳染出去",
+  "boss.plague-matron.rescue": "美洲豹得救了!牠決定跟著你們一起冒險。",
+  "boss.plague-matron.ability.plague-touch.name": "瘟疫之觸",
+  "boss.plague-matron.ability.plague-touch.hint": "她伸出爪子,指向你們之中最虛弱的人……",
+  "boss.plague-matron.ability.miasma-surge.name": "瘴氣大潮",
+  "boss.plague-matron.ability.miasma-surge.hint": "毒沼翻湧,整片瘴氣壓了過來!",
 };
