@@ -60,8 +60,22 @@ describe('瘟疫傳染', () => {
     expect(new Set(hits.map((e) => e.targetId)).size).toBe(2);
     expect(infected(state)).toHaveLength(4);
   });
+  it('同一格兩位帶病者到點但只剩一位未中招:只傳一次,兩位的計時都重置', () => {
+    const base = run(battle({ heroes: team(3), boss: plagueBoss() }), 6.5).state;
+    expect(infected(base)).toHaveLength(2);
+    const due = {
+      ...base,
+      heroes: base.heroes.map((h) => (plagueOf(h) ? { ...h, statuses: h.statuses.map((s) => (s.kind === 'plague' ? { ...s, spreadTimer: TICK } : s)) } : h)),
+    };
+    const { state, events } = step(due, TICK);
+    expect(spreads(events)).toHaveLength(1);
+    expect(infected(state)).toHaveLength(3);
+    for (const h of due.heroes.filter(plagueOf)) {
+      expect(plagueOf(state.heroes.find((x) => x.id === h.id)).spreadTimer).toBeCloseTo(6);
+    }
+  });
   it('帶病者在 5 秒倒下就不會傳染', () => {
-    const s0 = run(battle({ heroes: team(), boss: plagueBoss() }), 0.5).state;
+    const s0 = run(battle({ heroes: team(), boss: plagueBoss() }), 5).state;
     const carrierId = infected(s0)[0].id;
     const killed = { ...s0, heroes: s0.heroes.map((h) => (h.id === carrierId ? { ...h, hp: 0, alive: false } : h)) };
     const { state, events } = run(killed, 12);
@@ -119,7 +133,7 @@ describe('瘟疫傳染', () => {
     const second = s0.heroes.find((h) => plagueOf(h)?.generation === 1);
     const work = structuredClone(s0);
     applyEffects(work, { source: work.enemies[0], targets: [work.heroes.find((h) => h.id === second.id)], effects: [PLAGUE] });
-    expect(plagueOf(work.heroes.find((h) => h.id === second.id))).toMatchObject({ generation: 0, spreadTimer: 6 });
+    expect(plagueOf(work.heroes.find((h) => h.id === second.id))).toMatchObject({ generation: 0, spreadTimer: 6, value: 0.1 });
   });
 });
 
