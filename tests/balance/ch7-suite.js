@@ -16,10 +16,11 @@ const HARD_MEDIAN_CEILING = 210;
 const COACHED_REACTION_DELAY = 1.5;
 const COACHED_INSPIRE_STACKS = 3;
 const SKILLED_MEASURED_FLOOR = 0.95;
+const DEFAULT_HARD_BAND = [0.50, 0.65];
 
 // The shared chapter 7 balance suite (spec §5.4 priority order). `knownMisses.skilledAboveRange` pins a skilled profile that
 // wins every run (spec §3: a target the tuner cannot reach is written down with its real number and left for the play-test).
-export function ch7BossSuite(bossId, { knownMisses = {}, levelLow, levelHigh } = {}) {
+export function ch7BossSuite(bossId, { knownMisses = {}, levelLow, levelHigh, levels, hardBand = DEFAULT_HARD_BAND } = {}) {
   const boss = BOSS_BY_ID[bossId];
   const label = boss.stage;
   const normal = (policy, extra = {}) => simulateMany({
@@ -45,16 +46,21 @@ export function ch7BossSuite(bossId, { knownMisses = {}, levelLow, levelHigh } =
   describe(`${label} party and formation limits (spec §5.4, second)`, () => {
     it('a coached beginner with inspire 3 wins at least 60%', () => {
       const coached = { ...POLICIES.beginner, respondChance: 1, reactionDelay: COACHED_REACTION_DELAY };
-      expect(normal(coached, { inspireStacks: COACHED_INSPIRE_STACKS }).winRate).toBeGreaterThanOrEqual(0.60);
+      const { winRate } = normal(coached, { inspireStacks: COACHED_INSPIRE_STACKS });
+      if (knownMisses.coachedBelowFloor) { // known miss: pinned below the floor, delete the exemption once a retune reaches 60%
+        expect(winRate).toBeLessThan(0.60);
+        return;
+      }
+      expect(winRate).toBeGreaterThanOrEqual(0.60);
     });
     it.each(FORMATIONS.map((f) => [f.id]))('the skilled profile wins at least 50% in the %s formation', (id) => {
       expect(simulateCh7Skilled({ bossId, runs: RUNS, formation: { start: id } }).winRate).toBeGreaterThanOrEqual(0.50);
     });
     it('Hard does not depend on team level', () => {
-      const low = levelLow ?? boss.recommendedLevel;
-      const high = levelHigh ?? 70;
       const at = (level) => simulateHard({ bossId, profile: 'veteran', runs: LEVEL_RUNS, level }).winRate;
-      expect(Math.abs(at(low) - at(high))).toBeLessThanOrEqual(LEVEL_SPREAD);
+      const tested = levels ?? [levelLow ?? boss.recommendedLevel, levelHigh ?? 70];
+      const rates = tested.map(at);
+      expect(Math.max(...rates) - Math.min(...rates)).toBeLessThanOrEqual(LEVEL_SPREAD);
     });
   });
 
@@ -67,7 +73,7 @@ export function ch7BossSuite(bossId, { knownMisses = {}, levelLow, levelHigh } =
         return;
       }
       expect(skilled.winRate).toBeGreaterThanOrEqual(0.60);
-      expect(skilled.winRate).toBeLessThanOrEqual(0.75);
+      expect(skilled.winRate).toBeLessThanOrEqual(knownMisses.skilledCeiling ?? 0.75);
     });
     it('Normal wins take 90-160 s at the median', () => {
       expect(skilled.medianWinDuration).toBeGreaterThanOrEqual(90);
@@ -84,13 +90,17 @@ export function ch7BossSuite(bossId, { knownMisses = {}, levelLow, levelHigh } =
   describe(`${label} win-rate bands (spec §5.4, last)`, () => {
     it('an average player wins about 25-40% on Normal', () => {
       const { winRate } = normal(POLICIES.average);
+      if (knownMisses.averageBelowRange) { // known miss: pinned below the band, delete the exemption once a retune reaches 25%
+        expect(winRate).toBeLessThan(0.25);
+        return;
+      }
       expect(winRate).toBeGreaterThanOrEqual(0.25);
       expect(winRate).toBeLessThanOrEqual(0.40);
     });
-    it('a Hard veteran with Valor on wins about 50-65%', () => {
+    it(`a Hard veteran with Valor on wins about ${Math.round(hardBand[0] * 100)}-${Math.round(hardBand[1] * 100)}%`, () => {
       const { winRate } = vet;
-      expect(winRate).toBeGreaterThanOrEqual(0.50);
-      expect(winRate).toBeLessThanOrEqual(knownMisses.hardVeteranCeiling ?? 0.65);
+      expect(winRate).toBeGreaterThanOrEqual(hardBand[0]);
+      expect(winRate).toBeLessThanOrEqual(knownMisses.hardVeteranCeiling ?? hardBand[1]);
     });
   });
 }

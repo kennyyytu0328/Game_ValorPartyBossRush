@@ -61,6 +61,19 @@ export function simulateCh7Skilled({
   return results.reduce((best, r) => (isBetter(r, best) ? r : best), null);
 }
 
+// Spec 5.2 plague checks as one measurement: the §5.1 skilled profile on the three CH7_PLAGUE_PARTIES, one shared seed.
+export function simulateCh7Plague({ runs, seed = DEFAULT_SEED, bossDef }) {
+  const bossId = 'plague-matron';
+  const run = ({ partyIds, skillVariants = [] }) => simulateMany({
+    runs, seed, bossId, bossDef, partyIds, level: BOSS_BY_ID[bossId].recommendedLevel, policy: SKILLED_POLICY,
+    skillLevels: [SKILL_LEVEL, SKILL_LEVEL], unlockedCombos: combosUnlockedBefore(bossId), skillVariants,
+  }).winRate;
+  const variantCleanseWinRate = run(CH7_PLAGUE_PARTIES.variantCleanse);
+  const noCleanseWinRate = run(CH7_PLAGUE_PARTIES.noCleanse);
+  const withCleanseWinRate = run(CH7_PLAGUE_PARTIES.withCleanse);
+  return { variantCleanseWinRate, noCleanseWinRate, withCleanseWinRate, cleanseGap: withCleanseWinRate - noCleanseWinRate };
+}
+
 // One showcase per cold variant hero (spec §7.4): a boss and a party where the variant wins and the original loses. Every hero is
 // owned at that boss (checked by the smoke test). Each party was found by a random party search (10 runs, then 60) under the
 // all-or-nothing skilled profile; it proves the variant can answer a need, not that players would field the party. The comments

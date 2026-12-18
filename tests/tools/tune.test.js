@@ -161,7 +161,7 @@ describe('splitKnobs', () => {
 
 describe('PROFILE_RUNNERS', () => {
   it('has the profiles of this slice', () => {
-    expect(Object.keys(PROFILE_RUNNERS).sort()).toEqual(['average', 'ch7Hard', 'ch7Skilled', 'coached', 'owned', 'variantShowcase', 'veteran']);
+    expect(Object.keys(PROFILE_RUNNERS).sort()).toEqual(['average', 'ch7Hard', 'ch7Plague', 'ch7Skilled', 'coached', 'owned', 'variantShowcase', 'veteran']);
   });
 
   it('the veteran runner measures what the balance tests measure: the best of the four formations', () => {

@@ -9,7 +9,7 @@ import { DIFFICULTY_HARD } from '../../src/data/hard.js';
 import { POLICIES } from './policies.mjs';
 import { simulateMany, DEFAULT_PARTIES } from './runner.mjs';
 import { simulateHard, bestStatic } from './hard.mjs';
-import { simulateCh7Skilled, simulateCh7Hard, simulateVariantShowcase, VARIANT_SHOWCASES } from './ch7.mjs';
+import { simulateCh7Skilled, simulateCh7Hard, simulateCh7Plague, simulateVariantShowcase, VARIANT_SHOWCASES } from './ch7.mjs';
 import { applyKnobs, splitKnobs } from './knobs.mjs';
 
 const DEFAULT_RUNS = 40;
@@ -47,6 +47,7 @@ export const PROFILE_RUNNERS = {
   owned: hardRun('owned'),
   ch7Skilled: simulateCh7Skilled,
   ch7Hard: simulateCh7Hard,
+  ch7Plague: simulateCh7Plague,
   variantShowcase: ({ heroId, runs, seed, bossDef, variantDefs }) => simulateVariantShowcase({ heroId, runs, seed, bossDef, variantDefs }),
 };
 

@@ -202,15 +202,15 @@ describe('simulator: skill variants', () => {
 describe('simulator: 7-3 plague matron', () => {
   const MATRON = 'plague-matron';
   const PINNED_SEED = 7;
-  const PINNED_WIN = false; // starting numbers: the skilled party loses until Task 8 tunes her
-  it('a pinned-seed skilled run spreads plague and the party cleanses it', () => {
+  const PINNED_WIN = true; // tuned numbers: the cleanse party (second skilled party) wins seed 7
+  it('a pinned-seed skilled run is plagued and the party cleanses it before it spreads', () => {
     const result = simulateBattle({
-      bossId: MATRON, partyIds: CH7_SKILLED_PARTIES[MATRON][0], level: BOSS_BY_ID[MATRON].recommendedLevel, skillLevels: [3, 3],
+      bossId: MATRON, partyIds: CH7_SKILLED_PARTIES[MATRON][1], level: BOSS_BY_ID[MATRON].recommendedLevel, skillLevels: [3, 3],
       policy: { ...POLICIES.skilled, useCombos: true }, seed: PINNED_SEED,
     });
     const cleanses = Object.values(result.log.heroStats).reduce((sum, st) => sum + (st.cleanses ?? 0), 0);
     expect(result.log.plaguePeak).toBeGreaterThanOrEqual(1);
-    expect(result.log.statusSpreads.plague).toBeGreaterThanOrEqual(1);
+    expect(result.log.statusSpreads.plague ?? 0).toBe(0); // the cleanse lands before the plague's 7 s spread timer
     expect(cleanses).toBeGreaterThanOrEqual(1);
     expect(result.outcome === 'win').toBe(PINNED_WIN);
   });

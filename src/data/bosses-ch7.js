@@ -72,7 +72,7 @@ export const CHAPTER_7_BOSS_DEFS = [
   },
   {
     id: 'plague-matron', stage: '7-3', chapter: 7, chapterBoss: true, recommendedLevel: 35,
-    base: { hp: 82000, atk: 400, attackInterval: 2.2, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' },
+    base: { hp: 98400, atk: 800, attackInterval: 2.2, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' },
     info: {
       recommendedRoles: ['support', 'tank', 'mage'],
       required: ['cleanse', 'mitigate'],
@@ -83,7 +83,7 @@ export const CHAPTER_7_BOSS_DEFS = [
         trigger: { type: 'interval', every: 20, first: 6 },
         castTime: 2.5, interruptible: false, target: 'lowestHpBack',
         responds: ['cleanse'],
-        effects: [{ type: 'status', kind: 'plague', value: 0.25, cleansable: true, spread: { every: 6, growth: 1.25 } }],
+        effects: [{ type: 'status', kind: 'plague', value: 0.625, cleansable: true, spread: { every: 7, growth: 1.25 } }],
       },
       {
         id: 'miasma-surge', nuke: true,

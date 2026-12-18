@@ -554,7 +554,7 @@ describe('7-3 瘟疫之主', async () => {
   it('排在 7-2 後面,是第七章的章節王,資料檢查通過', () => {
     expect(BOSSES.map((x) => x.id).slice(-3)).toEqual(['bog-crocodile', 'sticky-slime', ID]);
     expect(b).toMatchObject({ stage: '7-3', chapter: 7, chapterBoss: true, recommendedLevel: 35 });
-    expect(b.base).toMatchObject({ hp: 82000, atk: 400, attackInterval: 2.2, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' });
+    expect(b.base).toMatchObject({ hp: 98400, atk: 800, attackInterval: 2.2, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' });
     expect(b.info.required).toEqual(['cleanse', 'mitigate']);
     expect(b.info.recommendedRoles).toEqual(['support', 'tank', 'mage']);
     expect(b.minions).toEqual({});
@@ -565,7 +565,7 @@ describe('7-3 瘟疫之主', async () => {
   it('兩個招式:瘟疫之觸、瘴氣大潮', () => {
     const [touch, surge] = b.abilities;
     expect(touch).toMatchObject({ id: 'plague-touch', name: '瘟疫之觸', trigger: { type: 'interval', every: 20, first: 6 }, castTime: 2.5, interruptible: false, target: 'lowestHpBack', responds: ['cleanse'] });
-    expect(touch.effects).toEqual([{ type: 'status', kind: 'plague', value: 0.25, cleansable: true, spread: { every: 6, growth: 1.25 } }]);
+    expect(touch.effects).toEqual([{ type: 'status', kind: 'plague', value: 0.625, cleansable: true, spread: { every: 7, growth: 1.25 } }]);
     expect(surge).toMatchObject({ id: 'miasma-surge', name: '瘴氣大潮', nuke: true, trigger: { type: 'interval', every: 24, first: 15 }, castTime: 3, interruptible: false, target: 'allHeroes', responds: ['mitigate', 'heal'] });
     expect(surge.effects).toEqual([{ type: 'damage', power: 2.4, damageType: 'magic', bonusIfStatus: { kind: 'plague', mult: 1.5 } }]);
   });
@@ -574,11 +574,12 @@ describe('7-3 瘟疫之主', async () => {
   });
   it('困難列:半血變身,第二階段加上腐花綻放', () => {
     const row = HARD_BOSSES[ID];
-    expect(row).toMatchObject({ hpMult: 1.3, atkMult: 2.4, cooldownMult: 0.85, attackIntervalMult: 1, phases: [1, 0.5] });
+    expect(row).toMatchObject({ hpMult: 0.935, atkMult: 1.08, cooldownMult: 0.85, attackIntervalMult: 1, phases: [1, 0.5] });
     expect(row.phaseStats).toEqual({ 2: { atkMult: 1.3, attackInterval: 2.0, abilities: { 'plague-touch': { every: 15 } } } });
     expect(row.abilities).toEqual([expect.objectContaining({
       id: 'rot-bloom', phase: 2, trigger: { type: 'interval', every: 18, first: 5 }, castTime: 2.5, interruptible: false,
-      target: 'topAtkNonCleanser', responds: ['cleanse'], effects: b.abilities[0].effects,
+      target: 'topAtkNonCleanser', responds: ['cleanse'],
+      effects: [{ type: 'status', kind: 'plague', value: 0.25, cleansable: true, spread: { every: 6, growth: 1.25 } }], // the Hard row's own plague, tuned with the Hard numbers
     })]);
   });
   it('獎勵:章節王提高等級上限,救援台詞有兩種語言', async () => {

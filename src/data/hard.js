@@ -122,10 +122,11 @@ export const HARD_BOSSES = {
   // tuned with the balance tuner (ch7Hard profile, 30-run grid, 200-run confirm): the row's attack went from 2.0 to 2.85 (x1.425) with hp unchanged; 200-run confirm: veteran win 51%, owned about 30%.
   // Attack has a steep edge here: x1.3 gives the owned party 87% wins and x1.5 gives it none, so the row sits just under x1.45 (49% at 200 runs) where the owned floor still wins. Not a chapter boss, so no transformation
   'sticky-slime': { hpMult: 1.3, atkMult: 2.85, cooldownMult: 0.85, attackIntervalMult: 1 },
-  // starting numbers (spec 9.4), tuned later: half health she tears open her sacs, swings faster and touches again every 15 s (really 12.75 s),
+  // tuned with the balance tuner (ch7Hard profile, 60-run grid, 200-run confirm): veteran win 42%, owned about 42%, three-star 30%, median win 119 s.
+  // The multipliers sit on the tuned Normal base (hp 98400, attack 800). Half health she tears open her sacs, swings faster and touches again every 15 s (really 12.75 s),
   // and a rot bloom seals a plague onto the strongest attacker that cannot cleanse
   'plague-matron': {
-    hpMult: 1.3, atkMult: 2.4, cooldownMult: 0.85, attackIntervalMult: 1,
+    hpMult: 0.935, atkMult: 1.08, cooldownMult: 0.85, attackIntervalMult: 1,
     phases: [1, 0.5],
     phaseStats: { 2: { atkMult: 1.3, attackInterval: 2.0, abilities: { 'plague-touch': { every: 15 } } } },
     phaseHints: { 2: '' },
