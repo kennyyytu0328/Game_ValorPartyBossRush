@@ -574,8 +574,8 @@ describe('7-3 瘟疫之主', async () => {
   });
   it('困難列:半血變身,第二階段加上腐花綻放', () => {
     const row = HARD_BOSSES[ID];
-    expect(row).toMatchObject({ hpMult: 0.935, atkMult: 1.08, cooldownMult: 0.85, attackIntervalMult: 1, phases: [1, 0.5] });
-    expect(row.phaseStats).toEqual({ 2: { atkMult: 1.3, attackInterval: 2.0, abilities: { 'plague-touch': { every: 15 } } } });
+    expect(row).toMatchObject({ hpMult: 0.935, atkMult: 2.0, cooldownMult: 0.85, attackIntervalMult: 1, phases: [1, 0.5] });
+    expect(row.phaseStats).toEqual({ 2: { atkMult: 1.95, attackInterval: 2.0, abilities: { 'plague-touch': { every: 15 } } } });
     expect(row.abilities).toEqual([expect.objectContaining({
       id: 'rot-bloom', phase: 2, trigger: { type: 'interval', every: 18, first: 5 }, castTime: 2.5, interruptible: false,
       target: 'topAtkNonCleanser', responds: ['cleanse'],

@@ -13,10 +13,10 @@ const CLEANSE_GAP_FLOOR = 0.20;
 // median about 100 s): it is a cliff, 100% up to about attack x2 and 0-75% from x2.5 on, where the default party and the coached party
 // win 0% (average 25-40% and coached >= 60% only hold below about attack x1.2), so no row puts skilled in 60-75% and the others in band.
 // The skilled party cleanses within ~2 s of the plague landing, so it never sees a spread (mean plaguePeak 1.0, statusSpreads 0.0);
-// the other profiles do. Hard (section B of the final fix wave) is not retuned yet and is above its band at this base. A retune that
+// the other profiles do. Hard was retuned after cleansing a plague began to count toward Valor (veteran fills the gauge in every run). A retune that
 // reaches the skilled band must delete the exemption.
 ch7BossSuite('plague-matron', {
-  hardBand: [0.40, 0.55], levels: [35, 70, 80],
+  hardBand: [0.40, 0.55], levels: [35, 70, 80], valorFillFloor: 0.50,
   knownMisses: { skilledAboveRange: true },
 });
 

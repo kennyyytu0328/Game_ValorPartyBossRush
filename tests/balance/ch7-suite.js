@@ -20,7 +20,7 @@ const DEFAULT_HARD_BAND = [0.50, 0.65];
 
 // The shared chapter 7 balance suite (spec §5.4 priority order). `knownMisses.skilledAboveRange` pins a skilled profile that
 // wins every run (spec §3: a target the tuner cannot reach is written down with its real number and left for the play-test).
-export function ch7BossSuite(bossId, { knownMisses = {}, levelLow, levelHigh, levels, hardBand = DEFAULT_HARD_BAND } = {}) {
+export function ch7BossSuite(bossId, { knownMisses = {}, levelLow, levelHigh, levels, hardBand = DEFAULT_HARD_BAND, valorFillFloor } = {}) {
   const boss = BOSS_BY_ID[bossId];
   const label = boss.stage;
   const normal = (policy, extra = {}) => simulateMany({
@@ -102,5 +102,10 @@ export function ch7BossSuite(bossId, { knownMisses = {}, levelLow, levelHigh, le
       expect(winRate).toBeGreaterThanOrEqual(hardBand[0]);
       expect(winRate).toBeLessThanOrEqual(knownMisses.hardVeteranCeiling ?? hardBand[1]);
     });
+    if (valorFillFloor !== undefined) {
+      it(`a Hard veteran fills the Valor gauge in at least ${Math.round(valorFillFloor * 100)}% of the runs`, () => {
+        expect(vet.valorFillRate).toBeGreaterThanOrEqual(valorFillFloor);
+      });
+    }
   });
 }

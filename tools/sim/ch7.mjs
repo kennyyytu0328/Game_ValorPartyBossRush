@@ -141,7 +141,7 @@ export function simulateCh7Hard({ bossId, runs, seed = DEFAULT_SEED, bossDef, va
   }).valorFillRate);
   return {
     winRate: veteran.winRate, maxThreeStarRate: veteran.maxThreeStarRate, medianWinDuration: veteran.medianWinDuration,
-    valorEarlyRate: balanced.valorEarlyRate, ownedWinRate: owned.winRate, averageFillRate: Math.max(...fills),
+    valorEarlyRate: balanced.valorEarlyRate, valorFillRate: veteran.valorFillRate, ownedWinRate: owned.winRate, averageFillRate: Math.max(...fills),
   };
 }
 
