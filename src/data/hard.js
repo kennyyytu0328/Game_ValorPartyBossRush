@@ -1,4 +1,5 @@
-const PLAGUE_TOUCH_EFFECT = { type: 'status', kind: 'plague', value: 0.25, cleansable: true, spread: { every: 6, growth: 1.25 } };
+import { PLAGUE_TOUCH_EFFECT } from './bosses-ch7.js';
+
 const status = (kind, value, duration, extra = {}) => ({ type: 'status', kind, value, duration, ...extra });
 
 export const DIFFICULTY_NORMAL = 'normal';

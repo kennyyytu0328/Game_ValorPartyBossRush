@@ -1,5 +1,10 @@
 // Chapter 7 boss definitions. Text comes from the i18n catalogs (bosses-3.js) through hydrateBossText.
 // Starting numbers came from 6-1 and the 6-2 minion. 7-2 was tuned with the balance tuner (hp and attack x0.95 for the average band).
+// The plague both the 7-3 touch and the Hard rot-bloom apply (one source: same-slot statuses replace, so they must not differ).
+export const PLAGUE_TOUCH_EFFECT = Object.freeze({
+  type: 'status', kind: 'plague', value: 0.25, cleansable: true, spread: Object.freeze({ every: 6, growth: 1.25 }),
+});
+
 export const CHAPTER_7_BOSS_DEFS = [
   {
     id: 'bog-crocodile', stage: '7-1', chapter: 7, chapterBoss: false, recommendedLevel: 31,
@@ -72,7 +77,7 @@ export const CHAPTER_7_BOSS_DEFS = [
   },
   {
     id: 'plague-matron', stage: '7-3', chapter: 7, chapterBoss: true, recommendedLevel: 35,
-    base: { hp: 98400, atk: 800, attackInterval: 2.2, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' },
+    base: { hp: 98400, atk: 400, attackInterval: 2.2, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' },
     info: {
       recommendedRoles: ['support', 'tank', 'mage'],
       required: ['cleanse', 'mitigate'],
@@ -83,7 +88,7 @@ export const CHAPTER_7_BOSS_DEFS = [
         trigger: { type: 'interval', every: 20, first: 6 },
         castTime: 2.5, interruptible: false, target: 'lowestHpBack',
         responds: ['cleanse'],
-        effects: [{ type: 'status', kind: 'plague', value: 0.625, cleansable: true, spread: { every: 7, growth: 1.25 } }],
+        effects: [PLAGUE_TOUCH_EFFECT],
       },
       {
         id: 'miasma-surge', nuke: true,

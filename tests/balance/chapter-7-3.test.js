@@ -8,22 +8,22 @@ const RUNS = 60;
 const VARIANT_CLEANSE_FLOOR = 0.50;
 const CLEANSE_GAP_FLOOR = 0.20;
 
-// KNOWN MISSES (spec §3: a target the tuner cannot reach is written down with its real number and left for the play-test).
-// At the shipped Normal row the skilled profile reads 78.3% at this file's 60-run, seed-1 sample (73% at the spec's 200-run confirm,
-// inside 60-75%); the ceiling is pinned at 0.80 for the sample. The skilled profile is a cliff here too: it flips between ~55% and
-// 100% on small steps of attack or plague power. The `average` and `coached` parties (the default party) win 0% at this row and
-// still win under 5% at half the attack and 0.7x health; they only reach the band at about 0.5x attack and 0.5x health, where the
-// skilled profile wins every run. The variantCleanse party also wins 0% and only wins at attack x1 with health x0.7 or less
-// (the same all-or-nothing). The cleanse gap is met. A retune that reaches any of these must delete its exemption.
+// KNOWN MISS (spec §3: a target the tuner cannot reach is written down with its real number and left for the play-test).
+// Normal row: health x1.2 and the Task-3 attack, plague 0.25 every 6 s. The skilled profile wins every run (100% at 60 and 200 runs,
+// median about 100 s): it is a cliff, 100% up to about attack x2 and 0-75% from x2.5 on, where the default party and the coached party
+// win 0% (average 25-40% and coached >= 60% only hold below about attack x1.2), so no row puts skilled in 60-75% and the others in band.
+// The skilled party cleanses within ~2 s of the plague landing, so it never sees a spread (mean plaguePeak 1.0, statusSpreads 0.0);
+// the other profiles do. Hard (section B of the final fix wave) is not retuned yet and is above its band at this base. A retune that
+// reaches the skilled band must delete the exemption.
 ch7BossSuite('plague-matron', {
   hardBand: [0.40, 0.55], levels: [35, 70, 80],
-  knownMisses: { skilledCeiling: 0.80, averageBelowRange: true, coachedBelowFloor: true },
+  knownMisses: { skilledAboveRange: true },
 });
 
 describe('7-3 plague cleanse checks (spec §5.2)', () => {
   const plague = simulateCh7Plague({ runs: RUNS });
-  it('KNOWN MISS: a party whose only quick cleanse is a cleanse variant wins under 50% (pinned: it wins 0%)', () => {
-    expect(plague.variantCleanseWinRate).toBeLessThan(VARIANT_CLEANSE_FLOOR);
+  it('a party with no native quick cleanse but a cleanse variant wins at least 50%', () => {
+    expect(plague.variantCleanseWinRate).toBeGreaterThanOrEqual(VARIANT_CLEANSE_FLOOR);
   });
   it('a cleanse in the party raises the win rate by at least 20 points', () => {
     expect(plague.cleanseGap).toBeGreaterThanOrEqual(CLEANSE_GAP_FLOOR);

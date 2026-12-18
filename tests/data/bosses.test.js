@@ -554,7 +554,7 @@ describe('7-3 瘟疫之主', async () => {
   it('排在 7-2 後面,是第七章的章節王,資料檢查通過', () => {
     expect(BOSSES.map((x) => x.id).slice(-3)).toEqual(['bog-crocodile', 'sticky-slime', ID]);
     expect(b).toMatchObject({ stage: '7-3', chapter: 7, chapterBoss: true, recommendedLevel: 35 });
-    expect(b.base).toMatchObject({ hp: 98400, atk: 800, attackInterval: 2.2, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' });
+    expect(b.base).toMatchObject({ hp: 98400, atk: 400, attackInterval: 2.2, mitigation: { physical: 0.2, magic: 0.2 }, damageType: 'magic' });
     expect(b.info.required).toEqual(['cleanse', 'mitigate']);
     expect(b.info.recommendedRoles).toEqual(['support', 'tank', 'mage']);
     expect(b.minions).toEqual({});
@@ -565,7 +565,7 @@ describe('7-3 瘟疫之主', async () => {
   it('兩個招式:瘟疫之觸、瘴氣大潮', () => {
     const [touch, surge] = b.abilities;
     expect(touch).toMatchObject({ id: 'plague-touch', name: '瘟疫之觸', trigger: { type: 'interval', every: 20, first: 6 }, castTime: 2.5, interruptible: false, target: 'lowestHpBack', responds: ['cleanse'] });
-    expect(touch.effects).toEqual([{ type: 'status', kind: 'plague', value: 0.625, cleansable: true, spread: { every: 7, growth: 1.25 } }]);
+    expect(touch.effects).toEqual([{ type: 'status', kind: 'plague', value: 0.25, cleansable: true, spread: { every: 6, growth: 1.25 } }]);
     expect(surge).toMatchObject({ id: 'miasma-surge', name: '瘴氣大潮', nuke: true, trigger: { type: 'interval', every: 24, first: 15 }, castTime: 3, interruptible: false, target: 'allHeroes', responds: ['mitigate', 'heal'] });
     expect(surge.effects).toEqual([{ type: 'damage', power: 2.4, damageType: 'magic', bonusIfStatus: { kind: 'plague', mult: 1.5 } }]);
   });
@@ -579,7 +579,7 @@ describe('7-3 瘟疫之主', async () => {
     expect(row.abilities).toEqual([expect.objectContaining({
       id: 'rot-bloom', phase: 2, trigger: { type: 'interval', every: 18, first: 5 }, castTime: 2.5, interruptible: false,
       target: 'topAtkNonCleanser', responds: ['cleanse'],
-      effects: [{ type: 'status', kind: 'plague', value: 0.25, cleansable: true, spread: { every: 6, growth: 1.25 } }], // the Hard row's own plague, tuned with the Hard numbers
+      effects: b.abilities.find((a) => a.id === 'plague-touch').effects, // same plague as the touch: a bloom must not downgrade a carrier
     })]);
   });
   it('獎勵:章節王提高等級上限,救援台詞有兩種語言', async () => {
@@ -611,7 +611,7 @@ describe('7-3 瘟疫之主', async () => {
       for (const id of variants) heroes[id] = { ...heroes[id], unlocked: true, useVariant: true };
       return { ...base, heroes, features: { ...base.features, skillVariants: true } };
     };
-    it('variantCleanse:沒有極光神諭與破咒者,唯一的快速解除是某位起始英雄的變體', () => {
+    it('variantCleanse:沒有原生快速解除(極光神諭、破咒者),解除來自某位起始英雄的變體,隊上有不解除的補師', () => {
       const { partyIds, skillVariants } = variantCleanse;
       expect(new Set(partyIds).size).toBe(5);
       expect(partyIds).not.toContain('aurora-oracle');
@@ -619,8 +619,10 @@ describe('7-3 瘟疫之主', async () => {
       expect(skillVariants).toHaveLength(1);
       expect(HERO_BY_ID[skillVariants[0]].starter).toBe(true);
       expect(partyIds).toContain(skillVariants[0]);
-      expect(skillCleansers(partyIds, false)).toEqual([]);
-      expect(skillCleansers(partyIds, true)).toEqual(skillVariants);
+      expect(partyIds.filter((id) => cleanses(HERO_BY_ID[id].skills[0].responds))).toEqual([]); // no native quick cleanse
+      expect(skillCleansers(partyIds, true)).toEqual(expect.arrayContaining(skillVariants));
+      const healers = partyIds.filter((id) => HERO_BY_ID[id].skills.some((s) => s.responds.includes('heal')));
+      expect(healers.some((id) => !skillCleansers([id], true).length)).toBe(true); // a healer that does not cleanse
       expect(comboCleansers(partyIds)).toEqual([]);
       expect(HERO_BY_ID[skillVariants[0]].variant.responds).toContain('cleanse');
       expect(partyCoverage(partyIds, b, save(skillVariants)).missingRequired).toEqual([]);

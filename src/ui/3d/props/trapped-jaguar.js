@@ -1,5 +1,5 @@
 // The trapped jaguar of stage 7-3: the swamp jaguar hero (built by the same body helper the hero uses) lying on its side
-// at the back of the arena, wrapped in thorny vines and pinned to the mud, inside a ring of low mist. It is static: no
+// mid-left in the arena, wrapped in thorny vines and pinned to the mud, inside a ring of low mist. It is static: no
 // flash meshes, no idle, and nothing in it casts a shadow, so it only adds draw calls, never shadow casters.
 import { ConeGeometry, Group, TorusGeometry } from '../vendor/three-slim.js';
 import { glowSprite, tube } from '../model-kit.js';

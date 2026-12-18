@@ -3,7 +3,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { simulateBattle, simulateMany, DEFAULT_PARTIES, expectedLevelOnArrival } from '../../tools/sim/runner.mjs';
 import { simulateHard, HARD_PARTIES, VETERAN } from '../../tools/sim/hard.mjs';
-import { simulateCh7Skilled, simulateVariantShowcase, VARIANT_SHOWCASES, CH7_SKILLED_PARTIES } from '../../tools/sim/ch7.mjs';
+import { simulateCh7Skilled, simulateVariantShowcase, VARIANT_SHOWCASES, CH7_SKILLED_PARTIES, CH7_PLAGUE_PARTIES } from '../../tools/sim/ch7.mjs';
 import { VARIANT_HERO_IDS } from '../../src/data/heroes.js';
 import { POLICIES } from '../../tools/sim/policies.mjs';
 import { BOSSES, BOSS_BY_ID } from '../../src/data/bosses.js';
@@ -203,15 +203,24 @@ describe('simulator: 7-3 plague matron', () => {
   const MATRON = 'plague-matron';
   const PINNED_SEED = 7;
   const PINNED_WIN = true; // tuned numbers: the cleanse party (second skilled party) wins seed 7
-  it('a pinned-seed skilled run is plagued and the party cleanses it before it spreads', () => {
+  const level = BOSS_BY_ID[MATRON].recommendedLevel;
+  it('a pinned-seed skilled run is plagued and the party cleanses it', () => {
     const result = simulateBattle({
-      bossId: MATRON, partyIds: CH7_SKILLED_PARTIES[MATRON][1], level: BOSS_BY_ID[MATRON].recommendedLevel, skillLevels: [3, 3],
+      bossId: MATRON, partyIds: CH7_SKILLED_PARTIES[MATRON][1], level, skillLevels: [3, 3],
       policy: { ...POLICIES.skilled, useCombos: true }, seed: PINNED_SEED,
     });
     const cleanses = Object.values(result.log.heroStats).reduce((sum, st) => sum + (st.cleanses ?? 0), 0);
     expect(result.log.plaguePeak).toBeGreaterThanOrEqual(1);
-    expect(result.log.statusSpreads.plague ?? 0).toBe(0); // the cleanse lands before the plague's 7 s spread timer
     expect(cleanses).toBeGreaterThanOrEqual(1);
     expect(result.outcome === 'win').toBe(PINNED_WIN);
+  });
+  it('a full fight with no cleanse in the party really spreads the plague (spreads, more than one carrier, the fight is lost)', () => {
+    const result = simulateBattle({
+      bossId: MATRON, partyIds: CH7_PLAGUE_PARTIES.noCleanse.partyIds, level, skillLevels: [3, 3],
+      policy: { ...POLICIES.skilled, useCombos: true }, seed: PINNED_SEED,
+    });
+    expect(result.log.statusSpreads.plague).toBeGreaterThanOrEqual(1);
+    expect(result.log.plaguePeak).toBeGreaterThanOrEqual(2);
+    expect(result.outcome).toBe('lose');
   });
 });

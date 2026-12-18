@@ -48,7 +48,7 @@ export const slimeProps = () => [
   fog([[-4.0, -4.6, 1.0], [2.0, -9.0, 1.1], [-9.8, 3.0, 1.0], [7.6, 5.8, 1.0]]),
 ];
 
-// 7-3: the rotting heart of the mire. A wall of thorns, a pond in the near corner and, at the back, the jaguar lying
+// 7-3: the rotting heart of the mire. A wall of thorns, a pond in the near corner and, mid-left, the jaguar lying
 // bound in thorny vines inside a ring of mist. Everything solid keeps clear of the pond (5.2) and of the jaguar's ring.
 export const matronProps = () => [
   { kind: 'backdrop', shape: 'thorns' },

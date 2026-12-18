@@ -27,6 +27,9 @@ function battle() {
 
 const byClass = (view, cls) => view.el.all((n) => typeof n.className === 'string' && n.className.split(' ').includes(cls));
 const shown = (view, cls) => byClass(view, cls).filter((n) => !n.className.includes('is-off'));
+const heroCards = (view) => byClass(view, 'hero-card');
+const unitOf = (card) => card.attrs['data-unit'];
+const cardsShowing = (view, cls) => heroCards(view).filter((card) => shown({ el: card }, cls).length > 0).map(unitOf);
 const progressOf = (node) => node.style.props['--plague-progress'];
 
 describe('plagueCardState', () => {
@@ -92,8 +95,10 @@ describe('plague on hero cards', () => {
     remote.update(guest, EXTRAS);
     expect(progressOf(shown(remote, 'plague-ring')[0])).toBe(progressOf(shown(host, 'plague-ring')[0]));
     expect(Number(progressOf(shown(remote, 'plague-ring')[0]))).toBeCloseTo(0.75);
-    expect(shown(remote, 'plague-next')).toHaveLength(1);
-    expect(shown(remote, 'plague-next')[0].textContent).toBe(shown(host, 'plague-next')[0].textContent);
+    expect(cardsShowing(host, 'plague-next')).toEqual([state.heroes[4].id]); // the weakest uninfected hero carries the next mark
+    expect(cardsShowing(remote, 'plague-next')).toEqual(cardsShowing(host, 'plague-next'));
+    expect(cardsShowing(host, 'plague-ring')).toEqual([state.heroes[1].id]);
+    expect(cardsShowing(remote, 'plague-ring')).toEqual(cardsShowing(host, 'plague-ring'));
   });
 
   it('labels the status chip', () => {

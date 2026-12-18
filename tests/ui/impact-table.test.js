@@ -48,6 +48,9 @@ describe('招式對應表', () => {
     expect(ABILITY_FX['rot-bloom'].zone).toBe('target');
     expect(ABILITY_FX['rot-bloom'].visual).toBe('poison-cloud');
   });
+  it('the swamp jaguar ultimate is a single-target focus strike: its fx plays on the target, not on every enemy', () => {
+    expect(ULTIMATE_FX['swamp-jaguar']).toMatchObject({ visual: 'slash', zone: 'target' });
+  });
   it('沒有專屬設定的新英雄依大招類型套用通用畫面', () => {
     const withUlt = (ult) => { const d = heroDef({ id: 'new-hero' }); d.skills[1] = { ...d.skills[1], ...ult }; return d; };
     expect(ultimateFx(withUlt({}))).toMatchObject({ visual: 'burst', zone: 'target', sound: 'ultGeneric' });

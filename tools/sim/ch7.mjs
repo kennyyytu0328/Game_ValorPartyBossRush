@@ -27,12 +27,12 @@ export const CH7_SKILLED_PARTIES = {
   ],
 };
 
-// Spec 5.2 plague checks. variantCleanse: the only quick cleanse is the knight's cleanse variant (no oracle, no curse-breaker;
-// nothing else cleanses). noCleanse: nothing cleanses at all (no quick, ultimate, combo or variant cleanse). withCleanse is
+// Spec 5.2 plague checks. variantCleanse: no native quick cleanse (no oracle, no curse-breaker); the cleanse is the knight's variant,
+// and the seraph is a healer that does not cleanse. noCleanse: nothing cleanses at all (no quick, ultimate, combo or variant cleanse). withCleanse is
 // noCleanse with one hero (the duelist) swapped for the oracle, so the 20-point gap is measured on near-identical parties.
 export const CH7_PLAGUE_PARTIES = {
   variantCleanse: {
-    partyIds: ['shield-knight', 'star-mage', 'frost-queen', 'storm-duelist', 'thunder-valkyrie'],
+    partyIds: ['shield-knight', 'seraph-healer', 'star-mage', 'frost-queen', 'storm-duelist'],
     skillVariants: ['shield-knight'],
   },
   noCleanse: { partyIds: ['tide-warden', 'seraph-healer', 'star-mage', 'frost-queen', 'storm-duelist'] },
