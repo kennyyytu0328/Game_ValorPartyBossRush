@@ -101,7 +101,7 @@ describe('sanitizeSave', () => {
     expect(save.polluted).toBeUndefined();
     expect({}.polluted).toBeUndefined();
     expect(Object.hasOwn(save.heroes, 'constructor')).toBe(false);
-    expect(Object.keys(save.heroes)).toHaveLength(20);
+    expect(Object.keys(save.heroes)).toHaveLength(21);
   });
 });
 
@@ -116,7 +116,7 @@ describe('陣形存檔欄位', () => {
     delete old.heroes['seraph-healer'];
     for (const id of ['temple-warden', 'storm-hawk-knight', 'fallen-angel']) delete old.bosses[id];
     const { save } = clean(old);
-    expect(Object.keys(save.heroes)).toHaveLength(20);
+    expect(Object.keys(save.heroes)).toHaveLength(21);
     expect(Object.keys(save.bosses)).toHaveLength(21);
     expect(save.heroes['seraph-healer'].unlocked).toBe(false);
     expect(save.unlockedFormations).toEqual([]);
@@ -193,6 +193,16 @@ describe('守護連攜存檔欄位與重新推導', async () => {
     const old = fresh();
     delete old.heroes['tide-warden'];
     expect(clean(old).save.heroes['tide-warden'].unlocked).toBe(false);
+  });
+  it('沒有沼影美洲豹的舊存檔:讀得進來,美洲豹鎖住', () => {
+    const old = fresh();
+    delete old.heroes['swamp-jaguar'];
+    expect(clean(old).save.heroes['swamp-jaguar'].unlocked).toBe(false);
+  });
+  it('7-3 已通關的存檔重新推算出美洲豹已解鎖', () => {
+    const raw = fresh();
+    raw.bosses = { ...raw.bosses, 'plague-matron': { ...raw.bosses['plague-matron'], cleared: true } };
+    expect(clean(raw).save.heroes['swamp-jaguar'].unlocked).toBe(true);
   });
   it('rederiveUnlocks 只加不減,也不改動傳入的存檔', () => {
     const save = { ...fresh(), unlockedFormations: ['renewal'], unlockedCombos: [FIXTURE_COMBO_ID] };

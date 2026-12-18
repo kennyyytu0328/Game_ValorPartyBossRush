@@ -262,6 +262,17 @@ export const HEROES = [
     variant: smallSkill({ id: 'tidal-ward', cooldown: 9, target: 'lowestAlly', responds: ['mitigate'],
       effects: [{ type: 'shield', percentMaxHp: 0.3, duration: 5 }] }),
   },
+  {
+    id: 'swamp-jaguar', role: 'assassin', gender: 'f', starter: false,
+    base: { hp: 830, atk: 79, mitigation: 0.05, attackInterval: 1.4, damageType: 'physical' },
+    passive: { type: 'bonusVsControlled', mult: 1.3 },
+    skills: [
+      smallSkill({ cooldown: 9, target: 'focus', auto: true,
+        effects: [{ type: 'damage', power: 2.0, damageType: 'physical' }, status('slow', 0.2, 4)] }),
+      ultimate({ cooldown: 21, target: 'focus', responds: ['burst'],
+        effects: [{ type: 'damage', power: 1.4, damageType: 'physical', hits: 3, bonusIfCasting: 1.5 }] }),
+    ],
+  },
 ];
 
 HEROES.forEach(hydrateHeroText);

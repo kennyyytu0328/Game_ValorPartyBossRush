@@ -132,7 +132,7 @@ describe('chapter 4 combos', () => {
   const bossHp = (s) => s.enemies[0].hp;
 
   it('adds three new combos with valid heroes, and each is found for a party holding its pair', () => {
-    expect(COMBOS).toHaveLength(12);
+    expect(COMBOS).toHaveLength(14);
     expect(COMBOS.map((c) => c.id)).toEqual(expect.arrayContaining(NEW_IDS));
     for (const id of NEW_IDS) {
       const combo = COMBO_BY_ID[id];
@@ -302,5 +302,40 @@ describe('第六章守護連攜', () => {
     const after = step(prepped, 0.1, [{ type: 'combo', comboId: id }]).state;
     expect(after.comboPrep).toBeNull();
     expect(after.heroes.map((h) => h.cooldowns[1])).toEqual([0, 0]);
+  });
+});
+
+describe('swamp jaguar combos', () => {
+  const WILD_HUNT = ['forest-guardian', 'swamp-jaguar'];
+  const MOON_TIDE = ['tide-warden', 'moon-mystic'];
+
+  it('wild-hunt and moon-tide exist, need no unlock, and match only their full pair', () => {
+    for (const [id, pair] of [['wild-hunt', WILD_HUNT], ['moon-tide', MOON_TIDE]]) {
+      const combo = COMBO_BY_ID[id];
+      expect(combo.heroes).toEqual(pair);
+      expect(combo.requiresUnlock).toBeUndefined();
+      expect(isComboUnlocked(combo, [])).toBe(true);
+      expect(activeCombosForParty(pair).map((c) => c.id)).toContain(id);
+      for (const hero of pair) expect(activeCombosForParty([hero]).map((c) => c.id)).not.toContain(id);
+    }
+  });
+
+  it('moon-tide reflects a boss hit on a guarded ally back at the boss', () => {
+    const s0 = makeBattle(MOON_TIDE);
+    for (const hero of s0.heroes) hero.def = { ...hero.def, base: { ...hero.def.base, attackInterval: 999 } };
+    const bossHp = s0.enemies[0].hp;
+    const { state: cast } = step(s0, 0.1, [{ type: 'combo', comboId: 'moon-tide' }]);
+    expect(cast.heroes.every((h) => h.statuses.some((s) => s.kind === 'reflect'))).toBe(true);
+    let state = cast;
+    for (let i = 0; i < 100; i += 1) state = step(state, 0.1, []).state;
+    expect(state.enemies[0].hp).toBeLessThan(bossHp);
+  });
+
+  it('wild-hunt slows and exposes the boss, then the jaguar strikes', () => {
+    const s0 = makeBattle(WILD_HUNT);
+    const bossHp = s0.enemies[0].hp;
+    const { state } = step(s0, 0.1, [{ type: 'combo', comboId: 'wild-hunt' }]);
+    expect(state.enemies[0].statuses.map((s) => s.kind)).toEqual(expect.arrayContaining(['slow', 'vulnerable']));
+    expect(state.enemies[0].hp).toBeLessThan(bossHp);
   });
 });

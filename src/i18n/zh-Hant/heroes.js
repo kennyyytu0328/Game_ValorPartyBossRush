@@ -158,4 +158,11 @@ export default {
   'hero.tide-warden.skill.1.desc': '幫全隊分擔傷害,自己也減傷',
   'hero.tide-warden.variant.name': '潮汐護盾',
   'hero.tide-warden.variant.desc': '給血最少的隊友一層護盾',
+  'hero.swamp-jaguar.name': '沼影美洲豹',
+  'hero.swamp-jaguar.passive.name': '蘆葦獵手',
+  'hero.swamp-jaguar.passive.desc': '對被控制的敵人傷害更高',
+  'hero.swamp-jaguar.skill.0.name': '沼澤撲擊',
+  'hero.swamp-jaguar.skill.0.desc': '撲上目標並拖慢牠',
+  'hero.swamp-jaguar.skill.1.name': '三連撕爪',
+  'hero.swamp-jaguar.skill.1.desc': '連續三爪重擊目標',
 };

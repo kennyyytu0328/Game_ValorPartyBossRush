@@ -259,6 +259,36 @@ export const COMBOS = [
       { heroId: 'shield-knight', target: 'allAllies', effects: [{ type: 'shield', percentMaxHp: 0.15, duration: 8 }] },
     ],
   },
+  {
+    id: 'wild-hunt',
+    heroes: ['forest-guardian', 'swamp-jaguar'],
+    responds: ['burst'],
+    colors: ['#5cf09a', '#f59e0b'],
+    fx: { visual: 'leaf-wave', zone: 'enemies', sound: 'comboBoom', shake: 'heavy' },
+    parts: [
+      {
+        heroId: 'forest-guardian',
+        target: 'allEnemies',
+        effects: [status('slow', 0.4, 5), status('vulnerable', 0.25, 6, { damageType: 'physical' })],
+      },
+      {
+        heroId: 'swamp-jaguar',
+        target: 'focus',
+        effects: [{ type: 'damage', power: 2.6, damageType: 'physical', hits: 2, bonusIfCasting: 1.5 }],
+      },
+    ],
+  },
+  {
+    id: 'moon-tide',
+    heroes: ['tide-warden', 'moon-mystic'],
+    responds: ['mitigate'],
+    colors: ['#38bdf8', '#c4b5fd'],
+    fx: { visual: 'dome', zone: 'heroes', sound: 'ultShield', shake: 'none' },
+    parts: [
+      { heroId: 'tide-warden', target: 'allAllies', effects: [status('guard', 0.3, 6), status('reflect', 0.35, 6)] },
+      { heroId: 'moon-mystic', target: 'allAllies', effects: [{ type: 'shield', percentMaxHp: 0.18, duration: 6 }] },
+    ],
+  },
 ];
 
 COMBOS.forEach((c) => hydrateNamedText('combo', c));

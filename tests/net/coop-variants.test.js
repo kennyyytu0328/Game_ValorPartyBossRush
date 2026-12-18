@@ -22,8 +22,8 @@ function roundTrip(state, tweak = (s) => s) {
 }
 
 describe('net/protocol variants on the wire', () => {
-  it('versions: protocol 4 carries variants', () => {
-    expect(PROTOCOL_VERSION).toBe(4);
+  it('versions: protocol 4 introduced variants', () => {
+    expect(PROTOCOL_VERSION).toBe(5);
     expect(MIN_VARIANT_PROTOCOL).toBe(4);
   });
 

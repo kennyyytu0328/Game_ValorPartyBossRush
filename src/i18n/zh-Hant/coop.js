@@ -11,6 +11,7 @@ export default {
   'coop.error.joinFailed': '無法加入房間',
   'coop.error.outdated': '房主用了你這個版本還沒有的功能，請重新整理頁面更新後再加入',
   'coop.hard.guestOutdated': '房內有人的遊戲版本太舊，無法玩困難模式',
+  'coop.finale.guestOutdated': '房內有人的遊戲版本太舊，無法挑戰瘟疫之母或使用沼影美洲豹',
   'coop.variant.guestOutdated': '房內有人的遊戲版本太舊，無法使用小招變體',
   'coop.hard.locked': '這隻魔王還沒打贏一般難度，不能選困難',
   'coop.error.webrtc': '無法啟動 WebRTC 連線服務',

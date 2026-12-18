@@ -16,6 +16,7 @@ import { variantPicker } from '../variant-picker.js';
 import { activeComboModel } from '../view-models.js';
 import { hardBadge, hostDifficultyToggle, roomIsHard } from './coop-hard.js';
 
+const FINALE_REFUSAL_KEY = 'coop.finale.guestOutdated';
 const VARIANT_REFUSAL_KEY = { outdatedGuest: 'coop.variant.guestOutdated' };
 const NAME_STORAGE_KEY = 'vpbr_coop_name';
 const rowLabel = (row) => (row ? t(`coop.row.${row}`) : '');
@@ -294,7 +295,10 @@ export function render(app, params = {}) {
         class: `btn coop-boss-chip${active ? ' active' : ''}`,
         disabled: !unlocked,
         text: `${b.stage} ${b.name}${unlocked ? '' : ' 🔒'}`,
-        onClick: () => coop.hostSetBoss(b.id),
+        onClick: () => {
+          const outcome = coop.hostSetBoss(b.id);
+          if (!outcome.ok) app.toast(t(FINALE_REFUSAL_KEY));
+        },
       });
     });
     return h('div', { class: 'coop-section' },
@@ -344,7 +348,13 @@ export function render(app, params = {}) {
         }
         selected.add(heroId);
       }
-      coop.hostSetParty([...selected], app.state.save);
+      const outcome = coop.hostSetParty([...selected], app.state.save);
+      if (!outcome.ok) {
+        selected.delete(heroId);
+        app.toast(t(FINALE_REFUSAL_KEY));
+        draw();
+        return;
+      }
     };
 
     const cards = HEROES.filter((hero) => unlocked.has(hero.id)).map((hero) => {

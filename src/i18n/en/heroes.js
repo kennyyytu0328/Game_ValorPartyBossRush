@@ -158,4 +158,11 @@ export default {
   'hero.tide-warden.skill.1.desc': 'Splits team damage and takes less himself',
   'hero.tide-warden.variant.name': 'Tidal Ward',
   'hero.tide-warden.variant.desc': 'Shields the weakest ally',
+  'hero.swamp-jaguar.name': 'Mire Jaguar',
+  'hero.swamp-jaguar.passive.name': 'Hunter in the Reeds',
+  'hero.swamp-jaguar.passive.desc': 'Deals more damage to controlled enemies',
+  'hero.swamp-jaguar.skill.0.name': 'Mire Pounce',
+  'hero.swamp-jaguar.skill.0.desc': 'Pounce and slow the target',
+  'hero.swamp-jaguar.skill.1.name': 'Triple Rend',
+  'hero.swamp-jaguar.skill.1.desc': 'Three heavy claw strikes',
 };

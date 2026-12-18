@@ -4,7 +4,7 @@ import { normalizeDifficulty } from '../game/difficulty.js';
 import { VARIANT_HERO_IDS } from '../data/heroes.js';
 import { usesVariant } from '../game/party.js';
 import { isHardUnlocked } from '../game/progression.js';
-import { MIN_HARD_PROTOCOL, MIN_VARIANT_PROTOCOL } from './protocol.js';
+import { MIN_CH7_FINALE_PROTOCOL, MIN_HARD_PROTOCOL, MIN_VARIANT_PROTOCOL } from './protocol.js';
 
 const LEGACY_PROTOCOL = 1;
 const MAX_PLAYERS = 5;
@@ -17,6 +17,18 @@ export function helloVersion(msg) {
 const isOutdated = (player) => (player.v ?? LEGACY_PROTOCOL) < MIN_HARD_PROTOCOL;
 const lacksVariants = (player) => (player.v ?? LEGACY_PROTOCOL) < MIN_VARIANT_PROTOCOL;
 const OUTDATED_KEY = 'coop.error.outdated';
+const FINALE_BOSS_ID = 'plague-matron';
+const FINALE_HERO_ID = 'swamp-jaguar';
+
+// The plague matron and the swamp jaguar exist only for protocol 5 clients.
+export const needsFinaleProtocol = (bossId, partyIds) => bossId === FINALE_BOSS_ID || partyIds.includes(FINALE_HERO_ID);
+const lacksFinale = (player) => (player.v ?? LEGACY_PROTOCOL) < MIN_CH7_FINALE_PROTOCOL;
+
+// A host room on the finale content cannot take, or switch to it with, a guest that cannot rebuild it.
+export const finaleRoomRefusal = (bossId, partyIds, players) => needsFinaleProtocol(bossId, partyIds) && players.some(lacksFinale);
+
+// Join side of the same rule: the guest's version is known, the room is not yet changed.
+export const finaleRefusal = (room, version) => needsFinaleProtocol(room.bossId, room.partyIds ?? []) && version < MIN_CH7_FINALE_PROTOCOL;
 
 // The party heroes whose host save has a variant active (the feature unlocked and the hero choosing it).
 export function variantIdsFor(save, partyIds) {
@@ -36,6 +48,7 @@ export function joinRefusal(room, version) {
   if (room.players.length >= MAX_PLAYERS) return 'coop.error.roomFull';
   if (room.difficulty === DIFFICULTY_HARD && version < MIN_HARD_PROTOCOL) return OUTDATED_KEY;
   if ((room.variantHeroIds?.length ?? 0) > 0 && version < MIN_VARIANT_PROTOCOL) return OUTDATED_KEY;
+  if (finaleRefusal(room, version)) return OUTDATED_KEY;
   return null;
 }
 

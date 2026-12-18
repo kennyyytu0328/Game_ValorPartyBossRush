@@ -95,7 +95,6 @@ export const CHAPTER_7_BOSS_DEFS = [
     ],
     minions: {},
     star3: { type: 'noStatusSpread', kind: 'plague' },
-    // The jaguar hero (unlockHero) is added with the hero itself.
-    rewards: { xp: 3200, skillPoints: 3, liftsLevelCap: true },
+    rewards: { xp: 3200, skillPoints: 3, unlockHero: 'swamp-jaguar', liftsLevelCap: true },
   },
 ];

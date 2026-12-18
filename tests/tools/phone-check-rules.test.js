@@ -108,7 +108,7 @@ describe('手機版面檢查規則', () => {
     const longest = Math.max(...HEROES.map((h) => [...h.name].length));
     const first = HEROES.find((h) => h.id === party[0]);
     expect([...first.name].length).toBe(longest);
-    expect(party).toEqual(['ember-gunner', 'forest-guardian', 'moon-mystic', 'star-mage', 'thunder-valkyrie']);
+    expect(party).toEqual(['ember-gunner', 'forest-guardian', 'moon-mystic', 'star-mage', 'swamp-jaguar']);
   });
 
   it('diffRects 忽略 1px 以內的差異、列出變動與單邊的 key', () => {

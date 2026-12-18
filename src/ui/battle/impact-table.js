@@ -52,6 +52,7 @@ export const ULTIMATE_FX = {
   'void-walker': fx('slash', 'target', 'ultSlash', 'medium'),
   'seraph-healer': fx('dome', 'heroes', 'ultShield', 'none'),
   'tide-warden': fx('dome', 'heroes', 'ultShield', 'none'),
+  'swamp-jaguar': fx('slash', 'enemies', 'ultSlash', 'medium'),
 };
 
 export const ABILITY_FX = {

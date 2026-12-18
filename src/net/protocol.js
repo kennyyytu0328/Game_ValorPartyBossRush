@@ -9,9 +9,11 @@ export const CODE_LENGTH = 5;
 // v2 adds the room difficulty; a guest below MIN_HARD_PROTOCOL cannot play Hard.
 // v3 adds Valor Strike commands.
 // v4 adds skill variants: heroes carry `skillVariant` and the room lists `variantHeroIds`.
-export const PROTOCOL_VERSION = 4;
+// v5 adds the plague and the swamp jaguar
+export const PROTOCOL_VERSION = 5;
 export const MIN_HARD_PROTOCOL = 3;
 export const MIN_VARIANT_PROTOCOL = 4;
+export const MIN_CH7_FINALE_PROTOCOL = 5;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export const PLAYER_COLORS = [

@@ -20,6 +20,12 @@ describe('向量圖', () => {
     expect(svg).toContain('viewBox="0 0 120 120"');
     expect(svg).not.toMatch(/<script|<foreignObject|<image|\son\w+\s*=|javascript:|url\(\s*['"]?https?:|href\s*=\s*['"]https?:/i);
   });
+  it('沼影美洲豹的肖像不用人形臉', () => {
+    const svg = HERO_ART['swamp-jaguar'];
+    expect(svg).toContain('swamp-jaguar-');
+    expect(svg).not.toContain('id="swamp-jaguar-skin');
+    expect(svg).not.toContain('cx="60" cy="50" r="22"');
+  });
   it('每張圖都不一樣', () => {
     expect(new Set(Object.values(all)).size).toBe(Object.keys(all).length);
   });

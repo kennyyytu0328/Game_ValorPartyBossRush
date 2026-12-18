@@ -12,6 +12,7 @@ export default {
   'coop.error.joinFailed': "Couldn't join the room",
   'coop.error.outdated': "The host is using features your version doesn't have. Reload the page to update, then rejoin",
   'coop.hard.guestOutdated': 'Someone in the room has an out-of-date game, so Hard is unavailable',
+  'coop.finale.guestOutdated': 'Someone in the room has an out-of-date game, so the plague matron and the swamp jaguar are unavailable',
   'coop.variant.guestOutdated': 'Someone in the room has an out-of-date game, so skill variants are unavailable',
   'coop.hard.locked': 'Clear this boss on Normal first to unlock Hard',
   'coop.error.webrtc': "Couldn't start the connection service",

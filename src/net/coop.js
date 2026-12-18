@@ -6,7 +6,9 @@ import { DEFAULT_FORMATION_ID, FORMATION_BY_ID } from '../data/formations.js';
 import { resolveFormationId } from '../game/party.js';
 import { DIFFICULTY_NORMAL } from '../data/hard.js';
 import { normalizeDifficulty } from '../game/difficulty.js';
-import { checkHostDifficulty, cleanVariantIds, helloVersion, joinRefusal, variantIdsFor, variantsRefusal } from './coop-difficulty.js';
+import {
+  checkHostDifficulty, cleanVariantIds, finaleRoomRefusal, helloVersion, joinRefusal, variantIdsFor, variantsRefusal,
+} from './coop-difficulty.js';
 import { Peer } from './vendor/peerjs.js';
 import {
   PLAYER_COLORS,
@@ -22,6 +24,7 @@ import {
 // The only engine commands a guest may send; anything else (setFormation, unknown types) is dropped.
 const VALOR_CMD_TYPES = ['valorPrep', 'valorStrike', 'valorCancel'];
 const GUEST_CMD_TYPES = new Set(['cast', 'combo', 'comboPrep', 'comboCancel', 'focus', ...VALOR_CMD_TYPES]);
+const OUTDATED_REFUSAL = { ok: false, reason: 'coop.error.outdated' };
 const CONNECT_TIMEOUT_MS = 12000;
 const PEER_OPTIONS = {
   config: {
@@ -434,11 +437,15 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     joinRoom,
     leave,
 
+    // Refused (room unchanged) when the boss needs protocol 5 and a guest below it is present.
     hostSetBoss(bossId) {
-      if (role !== 'host' || !room || room.bossId === bossId) return;
+      if (role !== 'host' || !room) return { ok: false, reason: 'notHost' };
+      if (room.bossId === bossId) return { ok: true };
+      if (finaleRoomRefusal(bossId, room.partyIds, room.players)) return OUTDATED_REFUSAL;
       room.bossId = bossId;
       room.difficulty = DIFFICULTY_NORMAL;
       syncRoomToAll();
+      return { ok: true };
     },
 
     hostSetDifficulty(difficulty, save) {
@@ -466,13 +473,16 @@ export function createCoopSession({ PeerClass = Peer } = {}) {
     },
 
     // Variants follow the new party; with an outdated guest present they go off for the room instead of blocking the change.
+    // A party that adds the swamp jaguar is refused (room unchanged) while a guest below protocol 5 is present.
     hostSetParty(partyIds, save = null) {
-      if (role !== 'host' || !room) return;
+      if (role !== 'host' || !room) return { ok: false, reason: 'notHost' };
+      if (finaleRoomRefusal(room.bossId, partyIds, room.players)) return OUTDATED_REFUSAL;
       room.partyIds = [...partyIds];
       const next = variantIdsFor(save, room.partyIds);
       room.variantHeroIds = variantsRefusal(next, room.players) ? [] : next;
       room.assignments = sanitizeAssignments(room.partyIds, room.assignments, room.players.map((p) => p.id));
       syncRoomToAll();
+      return { ok: true };
     },
 
     // Recomputed from the host's save after a lobby pick or a party change; refused if it would strand an old client.

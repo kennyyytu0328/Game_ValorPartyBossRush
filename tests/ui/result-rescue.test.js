@@ -11,7 +11,7 @@ vi.mock('../../src/ui/share/share-button.js', () => ({
 
 const MATRON = 'plague-matron';
 const RESCUE_EN = 'The jaguar is free! She joins your party.';
-const FIXTURE_HERO = 'forest-guardian';
+const FIXTURE_HERO = 'swamp-jaguar';
 
 const makeApp = () => ({ state: { save: createNewSave(0), slot: 0 }, navigate: vi.fn(), music: { playStinger() {}, enterMenu() {} }, toast: vi.fn() });
 const result = { outcome: 'win', partyIds: [], duration: 60, log: { heroStats: {} } };

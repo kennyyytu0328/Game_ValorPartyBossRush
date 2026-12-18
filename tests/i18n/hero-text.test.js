@@ -38,7 +38,7 @@ describe('hero, combo, formation, role and chapter text', () => {
 
   it('is non-empty English with no CJK under en', () => {
     setLang('en');
-    expect(HEROES).toHaveLength(20);
+    expect(HEROES).toHaveLength(21);
     for (const text of allTexts()) {
       expect(text).toBeTypeOf('string');
       expect(text.trim()).not.toBe('');

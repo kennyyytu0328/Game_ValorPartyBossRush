@@ -322,6 +322,28 @@ ${face('#e8c6a4', '#0e7490', false)}
 <path d="M6 70c0-14 10-24 22-24s22 10 22 24c-8 10-36 10-44 0z" fill="url(#tide-warden-shell)" stroke="#be123c" stroke-width="2"/>
 <path d="M28 48v28M17 54l6 20M39 54l-6 20" stroke="#be123c" stroke-width="1.6" fill="none"/>`);
 
+const swampJaguar = doc(
+  grad('swamp-jaguar-bg', '#2f6b4f', '#0b1f19') + grad('swamp-jaguar-fur', '#fbbf24', '#b45309') + grad('swamp-jaguar-muzzle', '#fef3c7', '#f2c14e'),
+  `<rect width="120" height="120" fill="url(#swamp-jaguar-bg)"/>
+<path d="M0 98c14-6 26-6 40 0s26 6 40 0 26-6 40 0v22H0z" fill="#134e3a" opacity="0.7"/>
+<path d="M14 100l4-34M24 100l2-26M104 100l-4-34M94 100l-2-26" stroke="#4ade80" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+<circle cx="96" cy="22" r="3" fill="#bef264" opacity="0.8"/><circle cx="20" cy="30" r="2" fill="#bef264" opacity="0.6"/>
+<path d="M26 40L22 12l22 12zM94 40l4-28-22 12z" fill="url(#swamp-jaguar-fur)" stroke="#78350f" stroke-width="2" stroke-linejoin="round"/>
+<path d="M30 34l-2-14 12 8zM90 34l2-14-12 8z" fill="#451a03"/>
+<path d="M60 98C30 98 18 76 20 52c2-20 18-30 40-30s38 10 40 30c2 24-10 46-40 46z" fill="url(#swamp-jaguar-fur)" stroke="#78350f" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M60 22v14M50 24l2 10M70 24l-2 10" stroke="#451a03" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M24 56l8 2M22 66l9-1M26 76l8-4M96 56l-8 2M98 66l-9-1M94 76l-8-4" stroke="#451a03" stroke-width="3" stroke-linecap="round"/>
+<circle cx="34" cy="46" r="3" fill="none" stroke="#451a03" stroke-width="2.5"/><circle cx="86" cy="46" r="3" fill="none" stroke="#451a03" stroke-width="2.5"/>
+<path d="M60 62c-18 0-26 8-24 20 2 12 12 18 24 18s22-6 24-18c2-12-6-20-24-20z" fill="url(#swamp-jaguar-muzzle)" stroke="#78350f" stroke-width="2"/>
+<path d="M33 52c6-8 16-10 22-4-2 8-8 12-14 12-4 0-7-3-8-8zM87 52c-6-8-16-10-22-4 2 8 8 12 14 12 4 0 7-3 8-8z" fill="#1c1917"/>
+<ellipse cx="45" cy="52" rx="6.5" ry="5" fill="#86efac"/><ellipse cx="75" cy="52" rx="6.5" ry="5" fill="#86efac"/>
+<ellipse cx="45" cy="52" rx="1.8" ry="4.6" fill="#052e16"/><ellipse cx="75" cy="52" rx="1.8" ry="4.6" fill="#052e16"/>
+<circle cx="47" cy="50" r="1.4" fill="#f0fdf4"/><circle cx="77" cy="50" r="1.4" fill="#f0fdf4"/>
+<path d="M52 66h16l-8 9z" fill="#9f1239" stroke="#451a03" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M60 75v8M48 86q6 5 12-3 6 8 12 3" stroke="#451a03" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M50 84l-1 7M70 84l1 7" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M38 74h-14M38 79l-12 3M82 74h14M82 79l12 3" stroke="#fef3c7" stroke-width="1.4" stroke-linecap="round"/>`);
+
 const ART_DEFS = {
   'shield-knight': shieldKnight,
   'flame-swordsman': flameSwordsman,
@@ -343,6 +365,7 @@ const ART_DEFS = {
   'void-walker': voidWalker,
   'seraph-healer': seraphHealer,
   'tide-warden': tideWarden,
+  'swamp-jaguar': swampJaguar,
 };
 
 // aria-label is read from the catalog on every access, so it follows the active language.

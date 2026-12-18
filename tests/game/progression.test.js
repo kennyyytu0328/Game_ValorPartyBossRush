@@ -305,3 +305,22 @@ describe('7-3 plague matron clear', () => {
     expect(summary.levelCapLifted).toBe(false);
   });
 });
+
+describe('7-3 swamp jaguar rescue', () => {
+  const matron = BOSS_BY_ID['plague-matron'];
+  const clear = (difficulty, save = createNewSave(0)) =>
+    prog.applyBattleResult(save, matron, win('plague-matron'), [true, false, false], 1, difficulty);
+  it('the first Normal clear unlocks the jaguar', () => {
+    expect(matron.rewards.unlockHero).toBe('swamp-jaguar');
+    const { save, summary } = clear('normal');
+    expect(summary.unlockedHeroes).toEqual(['swamp-jaguar']);
+    expect(save.heroes['swamp-jaguar'].unlocked).toBe(true);
+  });
+  it('a Hard clear never unlocks the jaguar', () => {
+    const base = createNewSave(0);
+    const cleared = { ...base, bosses: { ...base.bosses, 'plague-matron': { ...base.bosses['plague-matron'], cleared: true } } };
+    const { save, summary } = clear('hard', cleared);
+    expect(summary.unlockedHeroes).toEqual([]);
+    expect(save.heroes['swamp-jaguar'].unlocked).toBe(false);
+  });
+});

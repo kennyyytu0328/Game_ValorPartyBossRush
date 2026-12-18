@@ -4,10 +4,10 @@ import { validateHero } from '../../src/data/validate.js';
 import { ROLES } from '../../src/data/vocab.js';
 
 describe('HEROES', () => {
-  it('共 20 隻且 id 不重複', () => {
-    expect(HEROES).toHaveLength(20);
-    expect(new Set(HEROES.map((h) => h.id)).size).toBe(20);
-    expect(Object.keys(HERO_BY_ID)).toHaveLength(20);
+  it('共 21 隻且 id 不重複', () => {
+    expect(HEROES).toHaveLength(21);
+    expect(new Set(HEROES.map((h) => h.id)).size).toBe(21);
+    expect(Object.keys(HERO_BY_ID)).toHaveLength(21);
   });
   it('每一隻都通過資料檢查', () => {
     for (const hero of HEROES) expect(validateHero(hero), hero.id).toEqual([]);
@@ -27,8 +27,8 @@ describe('HEROES', () => {
       expect(genders).toEqual(new Set(['f', 'm']));
     }
   });
-  it('每種職業各有 3 隻英雄,輔助多一隻聖翼天使,坦克多一隻潮汐守衛', () => {
-    for (const role of ROLES) expect(HEROES.filter((h) => h.role === role), role).toHaveLength(['support', 'tank'].includes(role) ? 4 : 3);
+  it('每種職業各有 3 隻英雄,輔助多一隻聖翼天使,坦克多一隻潮汐守衛,刺客多一隻沼影美洲豹', () => {
+    for (const role of ROLES) expect(HEROES.filter((h) => h.role === role), role).toHaveLength(['support', 'tank', 'assassin'].includes(role) ? 4 : 3);
   });
   it('潮汐守衛:坦克、不是起始、吸血被動、自保小招、全隊守護大招', () => {
     const hero = HERO_BY_ID['tide-warden'];
@@ -75,5 +75,18 @@ describe('技能標籤與效果一致', () => {
       .filter((s) => s.responds.includes('mitigate') && !s.effects.some(blocks))
       .map((s) => `${h.name}【${s.name}】`));
     expect(missing).toEqual([]);
+  });
+  it('沼影美洲豹:刺客、女、非起始、無變體、克制控場被動、減速小招、三連爪大招', () => {
+    const hero = HERO_BY_ID['swamp-jaguar'];
+    expect(hero).toMatchObject({ role: 'assassin', gender: 'f', starter: false });
+    expect(hero.variant).toBeUndefined();
+    expect(validateHero(hero)).toEqual([]);
+    expect(hero.base).toEqual({ hp: 830, atk: 79, mitigation: 0.05, attackInterval: 1.4, damageType: 'physical' });
+    expect(hero.passive).toMatchObject({ type: 'bonusVsControlled', mult: 1.3 });
+    const [small, ult] = hero.skills;
+    expect(small).toMatchObject({ cooldown: 9, target: 'focus', auto: true });
+    expect(small.effects.map((e) => e.kind ?? e.type)).toEqual(['damage', 'slow']);
+    expect(ult).toMatchObject({ cooldown: 21, target: 'focus', responds: ['burst'] });
+    expect(ult.effects[0]).toMatchObject({ type: 'damage', power: 1.4, hits: 3, bonusIfCasting: 1.5 });
   });
 });
