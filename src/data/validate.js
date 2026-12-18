@@ -1,7 +1,7 @@
 import {
   ROLES, GENDERS, DAMAGE_TYPES, RESPONSE_CLASSES, EFFECT_TYPES, STATUS_KINDS, PASSIVE_TYPES, SKILL_TARGETS,
   SKILL_COUNT, UPGRADE_COUNT, SMALL_SKILL_COOLDOWN, ULTIMATE_COOLDOWN, SKILL_DESC_MAX_LENGTH,
-  ABILITY_TARGETS, CAST_TIME_RANGE, FINAL_NUKE_CAST_RANGE, STAR3_TYPES, STAR3_OUTCOMES, GUARD_MAX_SHARE, FEATURE_IDS,
+  ABILITY_TARGETS, CAST_TIME_RANGE, FINAL_NUKE_CAST_RANGE, STAR3_TYPES, STAR3_OUTCOMES, GUARD_MAX_SHARE, FEATURE_IDS, PLAGUE_KIND,
 } from './vocab.js';
 import { FORMATION_BY_ID, DEFAULT_FORMATION_ID } from './formations.js';
 import { BOSSES, BOSS_BY_ID } from './bosses.js';
@@ -38,6 +38,27 @@ function validateBossShield(effect) {
   return errors;
 }
 
+const isStatusBonus = (b) => b !== null && typeof b === 'object' && STATUS_KINDS.includes(b.kind) && isNum(b.mult) && b.mult > 1;
+
+// 瘟疫沒有時限,改用 spread;其他狀態都要 duration,也不能帶 spread
+function validatePlague(effect, errors) {
+  const spread = effect.spread;
+  need(errors, spread !== null && typeof spread === 'object', 'plague 缺少 spread');
+  need(errors, isPositive(spread?.every), 'plague spread.every 必須大於 0');
+  need(errors, isNum(spread?.growth) && spread.growth >= 1, 'plague spread.growth 必須 ≥ 1');
+  need(errors, effect.cleansable === true, 'plague 必須可解除 (cleansable: true)');
+  need(errors, effect.duration === undefined, 'plague 不能有 duration');
+}
+
+function validateStatusTiming(effect, errors) {
+  if (effect.kind === PLAGUE_KIND) {
+    validatePlague(effect, errors);
+    return;
+  }
+  need(errors, isPositive(effect.duration), 'status 缺少 duration');
+  need(errors, effect.spread === undefined, `${effect.kind} 不能有 spread`);
+}
+
 const EFFECT_CHECKS = {
   damage(effect, errors) {
     need(errors, isPositive(effect.power), 'damage 缺少 power');
@@ -45,6 +66,7 @@ const EFFECT_CHECKS = {
     validateOptional(errors, effect, 'hits', isPositiveInt);
     validateOptional(errors, effect, 'lifesteal', isRatio);
     validateOptional(errors, effect, 'bonusIfCasting', isPositive);
+    validateOptional(errors, effect, 'bonusIfStatus', isStatusBonus);
   },
   heal(effect, errors) {
     need(errors, isPositive(effect.percentMaxHp), 'heal 缺少 percentMaxHp');
@@ -56,7 +78,7 @@ const EFFECT_CHECKS = {
   status(effect, errors) {
     need(errors, STATUS_KINDS.includes(effect.kind), `status 的 kind 不認得: ${effect.kind}`);
     need(errors, isNum(effect.value) && effect.value >= 0, 'status 缺少 value');
-    need(errors, isPositive(effect.duration), 'status 缺少 duration');
+    validateStatusTiming(effect, errors);
     validateOptional(errors, effect, 'damageType', isDamageType);
   },
   cleanse() {},
@@ -354,7 +376,7 @@ function validateStar3(star3, abilities) {
     }
   } else if (star3.type === 'minHeroHpRatioAtLeast') {
     need(errors, isRatio(star3.threshold), 'star3 threshold 必須在 0..1');
-  } else if (star3.type === 'noStatusExpired') {
+  } else if (star3.type === 'noStatusExpired' || star3.type === 'noStatusSpread') {
     need(errors, STATUS_KINDS.includes(star3.kind), `star3 kind 不認得: ${star3.kind}`);
   }
   return errors;

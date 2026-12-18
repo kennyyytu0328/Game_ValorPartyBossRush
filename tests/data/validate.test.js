@@ -17,6 +17,32 @@ describe('validateEffect', () => {
   });
 });
 
+describe('validateEffect: plague 與 bonusIfStatus', () => {
+  const plague = (over = {}) => ({ type: 'status', kind: 'plague', value: 0.1, cleansable: true, spread: { every: 6, growth: 1.25 }, ...over });
+  it('合格的 plague 沒有錯誤', () => { expect(validateEffect(plague())).toEqual([]); });
+  it.each([
+    ['缺 spread', { spread: undefined }],
+    ['growth 低於 1', { spread: { every: 6, growth: 0.9 } }],
+    ['every 為 0', { spread: { every: 0, growth: 1.25 } }],
+    ['不可解除', { cleansable: false }],
+    ['帶 duration', { duration: 5 }],
+  ])('plague %s 時回報錯誤', (_label, over) => {
+    expect(validateEffect(plague(over))).not.toEqual([]);
+  });
+  it('spread 出現在非 plague 狀態時回報錯誤', () => {
+    expect(validateEffect({ type: 'status', kind: 'dot', value: 0.1, duration: 5, spread: { every: 6, growth: 1.25 } })).not.toEqual([]);
+  });
+  it('其他狀態仍然需要 duration', () => {
+    expect(validateEffect({ type: 'status', kind: 'dot', value: 0.1 })).not.toEqual([]);
+  });
+  it('bonusIfStatus 需要認得的 kind 且 mult > 1', () => {
+    const dmg = (bonusIfStatus) => ({ type: 'damage', power: 1, bonusIfStatus });
+    expect(validateEffect(dmg({ kind: 'plague', mult: 1.5 }))).toEqual([]);
+    expect(validateEffect(dmg({ kind: 'plague', mult: 1 }))).not.toEqual([]);
+    expect(validateEffect(dmg({ kind: 'nope', mult: 1.5 }))).not.toEqual([]);
+  });
+});
+
 describe('validateHero', () => {
   it('合格的英雄沒有錯誤', () => { expect(validateHero(valid())).toEqual([]); });
   it.each([

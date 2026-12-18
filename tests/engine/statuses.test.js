@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { step } from '../../src/engine/step.js';
-import { addStatus, isSealed } from '../../src/engine/statuses.js';
+import { addStatus, isPersistent, isSealed } from '../../src/engine/statuses.js';
 import { canCastCombo } from '../../src/engine/skills.js';
 import { HERO_BY_ID } from '../../src/data/heroes.js';
 import { COMBO_BY_ID } from '../../src/data/combos.js';
@@ -172,3 +172,21 @@ describe('封印 seal', () => {
     expect(s0.log.statusExpiries).toEqual({});
   });
 });
+
+describe('持續型狀態', () => {
+  it('isPersistent 只對 plague 成立', () => {
+    expect(isPersistent({ kind: 'plague' })).toBe(true);
+    expect(isPersistent({ kind: 'dot' })).toBe(false);
+  });
+  it('plague 不倒數 remaining、不到期;step 不與輸入共用 log.statusSpreads', () => {
+    const plague = { kind: 'plague', value: 0, remaining: 0, cleansable: true, sourceAtk: 1, sourceId: 'boss', spreadEvery: 6, spreadTimer: 6, growth: 1, generation: 0 };
+    const s0 = battle({ heroes: [heroDef(), heroDef({ id: 'h2' })], boss: bossDef({ base: { attackInterval: 999 } }) });
+    addStatus(s0.heroes[0], plague);
+    const frozen = deepFreeze(s0);
+    const out = step(frozen, 0.1).state;
+    expect(out.heroes[0].statuses[0].remaining).toBe(0);
+    expect(out.heroes[0].statuses).toHaveLength(1);
+    expect(out.log.statusSpreads).not.toBe(frozen.log.statusSpreads);
+  });
+});
+

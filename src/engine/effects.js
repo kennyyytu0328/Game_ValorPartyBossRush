@@ -5,6 +5,8 @@ import {
 import { applyHeal, applyShield, dealDamage } from './damage.js';
 import { addStatus, hasStatus, removeCleansable } from './statuses.js';
 import { createMinion } from './state.js';
+import { notePlaguePeak } from './plague.js';
+import { PLAGUE_KIND } from '../data/vocab.js';
 import { closeStatusRecord, openStatusRecord } from './status-log.js';
 
 // 魔王正在讀條,或帶有 stagger 時,bonusIfCasting 的倍率才生效
@@ -12,12 +14,18 @@ function isCasting(work, target) {
   return (target.id === BOSS_ID && work.boss.cast !== null) || hasStatus(target, 'stagger');
 }
 
+function hitBonuses(work, target, effect) {
+  const bonus = effect.bonusIfCasting && isCasting(work, target) ? [effect.bonusIfCasting] : [];
+  if (effect.bonusIfStatus && hasStatus(target, effect.bonusIfStatus.kind)) bonus.push(effect.bonusIfStatus.mult);
+  return bonus;
+}
+
 function damageEffect(work, source, targets, effect, cause) {
   const damageType = effect.damageType ?? source.damageType ?? DEFAULT_DAMAGE_TYPE;
   const events = [];
   for (const target of targets) {
     for (let hit = 0; hit < (effect.hits ?? 1) && target.alive; hit += 1) {
-      const bonus = effect.bonusIfCasting && isCasting(work, target) ? [effect.bonusIfCasting] : [];
+      const bonus = hitBonuses(work, target, effect);
       const result = dealDamage(work, {
         source, target, power: effect.power, damageType, cause, multipliers: bonus,
       });
@@ -62,13 +70,18 @@ function shieldEffect(work, source, targets, effect) {
   }));
 }
 
+function plagueFields(effect) {
+  return { remaining: 0, spreadEvery: effect.spread.every, spreadTimer: effect.spread.every, growth: effect.spread.growth, generation: 0 };
+}
+
 function buildStatus(source, effect) {
   const status = {
     kind: effect.kind, value: effect.value, remaining: effect.duration,
     cleansable: effect.cleansable ?? false, sourceAtk: source.atk, sourceId: source.id,
   };
+  if (effect.kind === PLAGUE_KIND) Object.assign(status, plagueFields(effect));
   if (effect.damageType) status.damageType = effect.damageType;
-  else if (effect.kind === 'dot') status.damageType = source.damageType;
+  else if (effect.kind === 'dot' || effect.kind === PLAGUE_KIND) status.damageType = source.damageType;
   if (effect.kind === GUARD_KIND) status.guardianId = source.id;
   return status;
 }
@@ -83,7 +96,7 @@ function statusEffect(work, source, targets, effect) {
   if (effect.kind === 'mitigate') markCastSupport(work, targets, false);
   // 封印只上英雄;守護不上施放者自己
   const eligible = (target) => (effect.kind !== 'seal' || target.kind === 'hero') && (effect.kind !== GUARD_KIND || target.id !== source.id);
-  return targets.filter(eligible).map((target) => {
+  const events = targets.filter(eligible).map((target) => {
     const applied = bossSafeEffect(target, effect);
     openStatusRecord(work, target, applied.kind, hasStatus(target, applied.kind));
     addStatus(target, buildStatus(source, applied));
@@ -92,6 +105,8 @@ function statusEffect(work, source, targets, effect) {
       kind: applied.kind, value: applied.value,
     };
   });
+  if (effect.kind === PLAGUE_KIND) notePlaguePeak(work);
+  return events;
 }
 
 function cleanseEffect(work, source, targets) {

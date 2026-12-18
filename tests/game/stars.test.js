@@ -9,6 +9,15 @@ const countered = { star3: { type: 'allAbilityUsesCountered', abilityId: 'smash'
 const noSeal = { star3: { type: 'noStatusExpired', kind: 'seal', label: '' } };
 const ratio = { star3: { type: 'minHeroHpRatioAtLeast', threshold: 0.3, label: '' } };
 
+describe('noStatusSpread', () => {
+  const noSpread = { star3: { type: 'noStatusSpread', kind: 'plague', label: '' } };
+  it('0 次傳染達成,1 次不達成', () => {
+    expect(evaluateStars(result(), noSpread)[2]).toBe(true);
+    expect(evaluateStars(result({ log: log({ statusSpreads: { plague: 0 } }) }), noSpread)[2]).toBe(true);
+    expect(evaluateStars(result({ log: log({ statusSpreads: { plague: 1 } }) }), noSpread)[2]).toBe(false);
+  });
+});
+
 describe('evaluateStars', () => {
   it('輸了沒有星', () => { expect(evaluateStars(result({ outcome: 'lose' }), countered)).toEqual([false, false, false]); });
   it('有英雄倒下就沒有第二顆', () => { expect(evaluateStars(result({ heroesDowned: 1 }), countered)[1]).toBe(false); });

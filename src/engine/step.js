@@ -10,6 +10,7 @@ import { attackSpeed, onHeroAttack } from './passives.js';
 import {
   cancelComboPrep, castCombo, castSkill, prepCombo, tickComboPrep, tickCooldowns,
 } from './skills.js';
+import { tickPlague } from './plague.js';
 import { isSealed, tickStatuses } from './statuses.js';
 import {
   cancelValor, gainValor, prepValor, strikeValor, tickValorPrep,
@@ -59,6 +60,7 @@ function copyLog(log) {
     comboUses: (log.comboUses ?? []).map((u) => ({ ...u, heroIds: [...u.heroIds] })),
     deaths: log.deaths.map((d) => ({ ...d })),
     statusExpiries: { ...(log.statusExpiries ?? {}) },
+    statusSpreads: { ...(log.statusSpreads ?? {}) },
     statusRecords: (log.statusRecords ?? []).map((r) => ({ ...r })),
     heroStats,
     formation: (log.formation ?? []).map((seg) => ({ ...seg })),
@@ -153,7 +155,7 @@ export function step(state, dt, commands = []) {
   const before = { abilityUses: work.log.abilityUses.length, comboUses: work.log.comboUses.length };
   applyCommands(work, commands, events);
   // 2. 狀態每秒結算與到期、冷卻與護盾倒數
-  events.push(...tickStatuses(work, dt), ...tickBossShield(work, dt));
+  events.push(...tickStatuses(work, dt), ...tickPlague(work, dt), ...tickBossShield(work, dt));
   tickCooldowns(work, dt);
   trackCleanseReadiness(work, isSealed);
   tickComboPrep(work, dt);

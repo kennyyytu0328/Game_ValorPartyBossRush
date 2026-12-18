@@ -1,12 +1,16 @@
 import { DEFAULT_DAMAGE_TYPE, STATUS_TICK_INTERVAL, TIMER_EPSILON } from './constants.js';
 import { applyHeal, dealDamage } from './damage.js';
 import { closeStatusRecord } from './status-log.js';
+import { PLAGUE_KIND } from '../data/vocab.js';
 
 // 全隊減傷不該蓋掉坦克身上較強的自身減傷:這些狀態可以並存(較強或較久的都留著),
 // 數值取最高;只丟掉數值和剩餘時間都不勝出的那一份
 const STACK_BEST = ['mitigate'];
 
 const covers = (a, b) => a.value >= b.value && a.remaining >= b.remaining;
+
+// 沒有時限的狀態(瘟疫):不倒數、不會自己到期
+export const isPersistent = (status) => status.kind === PLAGUE_KIND;
 
 // 以下三個函式會修改傳入的單位;只用在 step 的工作副本上
 export function addStatus(unit, status) {
@@ -44,10 +48,10 @@ export function isSealed(unit) {
 }
 
 function perSecondEffect(work, unit, status) {
-  if (status.kind === 'dot') {
+  if (status.kind === 'dot' || isPersistent(status)) {
     return dealDamage(work, {
       target: unit, atk: status.sourceAtk, power: status.value,
-      damageType: status.damageType ?? DEFAULT_DAMAGE_TYPE, cause: 'dot',
+      damageType: status.damageType ?? DEFAULT_DAMAGE_TYPE, cause: status.kind,
       sourceIdOverride: status.sourceId,
     }).events;
   }
@@ -59,7 +63,7 @@ function perSecondEffect(work, unit, status) {
 
 // 每滿 1 秒結算一次;計時器預設值讓沒有 tickTimer 的狀態也能運作
 function tickOne(work, unit, status, dt, events) {
-  status.remaining -= dt;
+  if (!isPersistent(status)) status.remaining -= dt;
   status.tickTimer = (status.tickTimer ?? STATUS_TICK_INTERVAL) - dt;
   while (status.tickTimer <= TIMER_EPSILON) {
     status.tickTimer += STATUS_TICK_INTERVAL;
@@ -74,9 +78,10 @@ function tickShield(unit, dt) {
 }
 
 function expireStatuses(work, unit, events) {
-  const expired = unit.statuses.filter((s) => s.remaining <= TIMER_EPSILON);
+  const isDone = (s) => !isPersistent(s) && s.remaining <= TIMER_EPSILON;
+  const expired = unit.statuses.filter(isDone);
   if (expired.length === 0) return;
-  unit.statuses = unit.statuses.filter((s) => s.remaining > TIMER_EPSILON);
+  unit.statuses = unit.statuses.filter((s) => !isDone(s));
   for (const s of expired) {
     events.push({ type: 'statusExpired', time: work.time, targetId: unit.id, kind: s.kind });
     if (unit.kind === 'hero' && unit.alive) {

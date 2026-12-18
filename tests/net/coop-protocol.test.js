@@ -141,6 +141,16 @@ describe('net/coop-ai', () => {
     expect(getCoopAiCommands(state, ['aurora-oracle'])).toContainEqual(cast('aurora-oracle', 0));
   });
 
+  it('casts a cleanse skill when an ally carries the spreading plague', () => {
+    const state = makeAiBattle('goblin-chief');
+    isolateSkill(state, 'aurora-oracle', 0);
+    heroOf(state, 'shield-knight').statuses.push({
+      kind: 'plague', value: 0.1, remaining: 0, cleansable: true, sourceAtk: 100, sourceId: 'boss', damageType: 'magic',
+      spreadEvery: 6, spreadTimer: 6, growth: 1.25, generation: 0,
+    });
+    expect(getCoopAiCommands(state, ['aurora-oracle'])).toContainEqual(cast('aurora-oracle', 0));
+  });
+
   it('ignores a status that is not cleansable when deciding to cleanse', () => {
     const state = makeAiBattle('goblin-chief');
     isolateSkill(state, 'aurora-oracle', 0);

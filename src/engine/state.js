@@ -73,6 +73,8 @@ function initialLog(heroList, formationId) {
     abilityUses: [], comboUses: [], deaths: [], minHeroHpRatio: 1, minionSeconds: 0,
     bossShieldsExpired: 0, bossShieldsBroken: 0, healingDone: 0,
     statusExpiries: {},
+    statusSpreads: {},
+    plaguePeak: 0,
     statusRecords: [],
     heroStats,
     formation: [newSegment(formationId, 0)],

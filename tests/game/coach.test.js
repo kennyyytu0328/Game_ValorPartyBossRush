@@ -188,3 +188,14 @@ describe('困難模式全隊必殺時的教練', async () => {
     expect(['mitigate', 'heal']).toContain(prompt.need);
   });
 });
+
+describe('瘟疫的應對', () => {
+  const cleanser = hero('c', '淨化者', { name: '淨化', responds: ['cleanse'], target: 'allAllies', effects: [{ type: 'cleanse' }] }, {}, { role: 'support' });
+  const plague = { kind: 'plague', value: 0.1, remaining: 0, cleansable: true, sourceAtk: 100, sourceId: 'boss', spreadEvery: 6, spreadTimer: 6, growth: 1.25, generation: 0 };
+  it('有英雄帶瘟疫時需要 cleanse,可用的解除技能發亮', () => {
+    const s = battle({ heroes: [knight, cleanser] });
+    const sick = { ...s, heroes: s.heroes.map((h) => (h.id === 'k' ? { ...h, statuses: [plague] } : h)) };
+    expect(getNeeds(sick)).toContain('cleanse');
+    expect(getResponseSkills(sick)).toContainEqual({ heroId: 'c', skillIndex: 0 });
+  });
+});

@@ -22,6 +22,7 @@ function star3Met(result, bossDef) {
   if (star3.type === 'allAbilityUsesCountered') return star3Uses(result, bossDef).every((use) => use.ok);
   if (star3.type === 'minHeroHpRatioAtLeast') return result.log.minHeroHpRatio >= star3.threshold;
   if (star3.type === 'noStatusExpired') return (result.log.statusExpiries?.[star3.kind] ?? 0) === 0;
+  if (star3.type === 'noStatusSpread') return (result.log.statusSpreads?.[star3.kind] ?? 0) === 0;
   return false;
 }
 

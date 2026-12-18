@@ -13,8 +13,10 @@ export const RESPONSE_LABEL = textMap(RESPONSE_CLASSES, 'response', 'label');
 
 export const EFFECT_TYPES = ['damage', 'heal', 'shield', 'status', 'cleanse', 'interrupt', 'summon', 'bossShield'];
 export const STATUS_KINDS = [
-  'dot', 'regen', 'mitigate', 'slow', 'freeze', 'vulnerable', 'haste', 'atkUp', 'reflect', 'immune', 'stagger', 'seal', 'guard',
+  'dot', 'regen', 'mitigate', 'slow', 'freeze', 'vulnerable', 'haste', 'atkUp', 'reflect', 'immune', 'stagger', 'seal', 'guard', 'plague',
 ];
+// 瘟疫:沒有時限、會在英雄之間傳染,只能靠解除或倒下結束
+export const PLAGUE_KIND = 'plague';
 export const PASSIVE_TYPES = [
   'none', 'lifesteal', 'bonusVsMinions', 'stackingHaste', 'crit', 'healOnAttack', 'lowHpMitigation', 'bonusVsControlled',
 ];
@@ -39,7 +41,7 @@ export const CAST_TIME_RANGE = { min: 2.5, max: 3 };
 export const FINAL_NUKE_CAST_RANGE = { min: 4.5, max: 5.5 };
 // 全隊防守最短持續 3.5 秒:巨浪讀條剩這麼多秒以內才提示或代打防守,較長的讀條(最終巨浪)效果才不會在打到前消失
 export const NUKE_ANSWER_WINDOW = 3;
-export const STAR3_TYPES = ['allAbilityUsesCountered', 'minHeroHpRatioAtLeast', 'noStatusExpired'];
+export const STAR3_TYPES = ['allAbilityUsesCountered', 'minHeroHpRatioAtLeast', 'noStatusExpired', 'noStatusSpread'];
 export const STAR3_OUTCOMES = ['mitigated', 'interrupted', 'mitigatedOrHealed'];
 // 守護(guard)的分擔比例上限:守護不能變成免費無敵
 export const GUARD_MAX_SHARE = 0.5;
