@@ -3,6 +3,7 @@
 
 import { HERO_BY_ID, smallSkill } from '../../src/data/heroes.js';
 import { SMALL_SKILL_COOLDOWN } from '../../src/data/vocab.js';
+import { HARD_MIN_ATTACK_INTERVAL } from '../../src/data/hard.js';
 
 const KNOB_SEPARATOR = ':';
 const VARIANT_KNOBS = ['vpower', 'vcd'];
@@ -65,11 +66,66 @@ const SCALARS = {
   minionAtkMult: scaleMinions,
 };
 
+// Phase knobs: phaseStats[<phase>] must already exist on the resolved def.
+function mapPhase(def, phase, change) {
+  const stats = def.phaseStats?.[phase];
+  if (!stats) throw new Error(`Boss has no phaseStats for phase ${phase}`);
+  return copyWith(def, { phaseStats: { ...def.phaseStats, [phase]: change(stats) } });
+}
+
+function setPhaseInterval(def, phase, seconds) {
+  if (!(seconds >= HARD_MIN_ATTACK_INTERVAL)) throw new Error(`phaseInterval must be at least ${HARD_MIN_ATTACK_INTERVAL} (got ${seconds})`);
+  return mapPhase(def, phase, (stats) => ({ ...stats, attackInterval: seconds }));
+}
+
+function setPhaseEvery(def, phase, abilityId, seconds) {
+  if (!def.abilities.some((a) => a.id === abilityId)) throw new Error(`Unknown ability for knob: ${abilityId}`);
+  const withEvery = (stats) => ({
+    ...stats,
+    abilities: { ...stats.abilities, [abilityId]: { ...stats.abilities?.[abilityId], every: seconds } },
+  });
+  return mapPhase(def, phase, withEvery);
+}
+
+// Applies `change` to every effect that `matches`; throws when the ability has none.
+function mapEffects(matches, missing, change) {
+  return (ability) => {
+    if (!ability.effects.some(matches)) throw new Error(`Ability ${ability.id} has no ${missing}`);
+    return copyWith(ability, { effects: ability.effects.map((e) => (matches(e) ? change(e) : { ...e })) });
+  };
+}
+
+const isPlague = (e) => e.type === 'status' && e.kind === 'plague';
+const mapPlague = (change) => mapEffects(isPlague, 'plague effect', change);
+
+function plagueGrowth(value) {
+  if (!(value >= 1)) throw new Error(`plagueGrowth must be at least 1 (got ${value})`);
+  return mapPlague((e) => ({ ...e, spread: { ...e.spread, growth: value } }));
+}
+
+function surgeBonus(value) {
+  if (!(value > 1)) throw new Error(`surgeBonus must be above 1 (got ${value})`);
+  const hasBonus = (e) => e.type === 'damage' && e.bonusIfStatus;
+  return mapEffects(hasBonus, 'surge bonus (bonusIfStatus) for the surgeBonus knob', (e) => ({ ...e, bonusIfStatus: { ...e.bonusIfStatus, mult: value } }));
+}
+
+// kind -> (def, args, value); args are the ':'-separated parts after the kind.
+const PREFIX_KNOBS = {
+  power: (def, [id], value) => mapAbility(def, id, scalePower(value)),
+  every: (def, [id], value) => mapAbility(def, id, setTrigger('every', value)),
+  first: (def, [id], value) => mapAbility(def, id, setTrigger('first', value)),
+  phaseAtk: (def, [phase], value) => mapPhase(def, phase, (stats) => ({ ...stats, atkMult: value })),
+  phaseInterval: (def, [phase], value) => setPhaseInterval(def, phase, value),
+  phaseEvery: (def, [phase, id], value) => setPhaseEvery(def, phase, id, value),
+  plaguePower: (def, [id], value) => mapAbility(def, id, mapPlague((e) => ({ ...e, value: e.value * value }))),
+  plagueEvery: (def, [id], value) => mapAbility(def, id, mapPlague((e) => ({ ...e, spread: { ...e.spread, every: value } }))),
+  plagueGrowth: (def, [id], value) => mapAbility(def, id, plagueGrowth(value)),
+  surgeBonus: (def, [id], value) => mapAbility(def, id, surgeBonus(value)),
+};
+
 function applyOne(def, name, value) {
-  const [kind, abilityId] = name.split(KNOB_SEPARATOR);
-  if (kind === 'power' && abilityId) return mapAbility(def, abilityId, scalePower(value));
-  if (kind === 'every' && abilityId) return mapAbility(def, abilityId, setTrigger('every', value));
-  if (kind === 'first' && abilityId) return mapAbility(def, abilityId, setTrigger('first', value));
+  const [kind, ...args] = name.split(KNOB_SEPARATOR);
+  if (PREFIX_KNOBS[kind] && args.length > 0 && args.every(Boolean)) return PREFIX_KNOBS[kind](def, args, value);
   if (name === 'star3Threshold') return copyWith(def, { star3: { ...def.star3, threshold: value } });
   if (SCALARS[name]) return SCALARS[name](def, { [name]: value });
   throw new Error(`Unknown knob: ${name}`);

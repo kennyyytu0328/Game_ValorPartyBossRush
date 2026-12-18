@@ -1,5 +1,7 @@
 // Balance tuner: grid-searches knob values (tools/sim/knobs.mjs) against target bands.
 // Usage: npm run tune -- --boss <id> --difficulty normal|hard --profile <name> --knob hpMult=0.9,1,1.1 --target winRate=0.6:0.75
+// Per-phase and plague knobs: phaseAtk:<phase>, phaseInterval:<phase>, phaseEvery:<phase>:<abilityId>,
+// plaguePower:<id>, plagueEvery:<id>, plagueGrowth:<id>, surgeBonus:<id> (also power:/every:/first:<id>).
 import { pathToFileURL } from 'node:url';
 import { BOSS_BY_ID } from '../../src/data/bosses.js';
 import { resolveBossDef } from '../../src/game/difficulty.js';

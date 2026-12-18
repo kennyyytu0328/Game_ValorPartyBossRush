@@ -258,3 +258,99 @@ describe('tune: variantShowcase', () => {
     expect(opts).toMatchObject({ heroId: 'ember-gunner', confirmRuns: 20 });
   });
 });
+
+const PHASE_TWO = 2;
+const MIN_INTERVAL = 1.5;
+const plagueFixture = () => ({
+  id: 'fixture',
+  base: { hp: 1000, atk: 10, attackInterval: 3 },
+  phases: [1, 0.5],
+  phaseStats: { 2: { atkMult: 1.5, attackInterval: 2.5, abilities: { slam: { every: 20 } } } },
+  abilities: [
+    { id: 'slam', trigger: { type: 'interval', every: 15 }, effects: [{ type: 'damage', power: 2 }] },
+    {
+      id: 'rot',
+      trigger: { type: 'interval', every: 18 },
+      effects: [{ type: 'status', kind: 'plague', value: 4, cleansable: true, spread: { every: 5, growth: 1.2 } }],
+    },
+    {
+      id: 'surge',
+      trigger: { type: 'interval', every: 25 },
+      effects: [{ type: 'damage', power: 3, bonusIfStatus: { kind: 'plague', mult: 2 } }],
+    },
+    { id: 'late', phases: [2], trigger: { type: 'interval', every: 12 }, effects: [{ type: 'damage', power: 5 }] },
+  ],
+});
+
+describe('applyKnobs: phase and plague knobs', () => {
+  const ability = (def, id) => def.abilities.find((a) => a.id === id);
+  const unchanged = (knobs) => {
+    const def = plagueFixture();
+    applyKnobs(def, knobs);
+    expect(def).toEqual(plagueFixture());
+  };
+
+  it('phaseAtk and phaseInterval set their phase fields', () => {
+    const out = applyKnobs(plagueFixture(), { 'phaseAtk:2': 2.2, 'phaseInterval:2': 1.8 });
+    expect(out.phaseStats[PHASE_TWO]).toMatchObject({ atkMult: 2.2, attackInterval: 1.8 });
+    expect(out.phaseStats[PHASE_TWO].abilities.slam.every).toBe(20);
+    unchanged({ 'phaseAtk:2': 2.2, 'phaseInterval:2': 1.8 });
+  });
+
+  it('phase knobs error on a missing phase entry and a too-fast interval', () => {
+    expect(() => applyKnobs(plagueFixture(), { 'phaseAtk:3': 1 })).toThrow();
+    expect(() => applyKnobs(plagueFixture(), { 'phaseInterval:1': 2 })).toThrow();
+    expect(() => applyKnobs(plagueFixture(), { 'phaseInterval:2': MIN_INTERVAL - 0.1 })).toThrow();
+    expect(applyKnobs(plagueFixture(), { 'phaseInterval:2': MIN_INTERVAL }).phaseStats[PHASE_TWO].attackInterval).toBe(MIN_INTERVAL);
+  });
+
+  it('phaseEvery sets or creates the per-phase ability entry', () => {
+    const out = applyKnobs(plagueFixture(), { 'phaseEvery:2:slam': 9, 'phaseEvery:2:rot': 11 });
+    expect(out.phaseStats[PHASE_TWO].abilities).toEqual({ slam: { every: 9 }, rot: { every: 11 } });
+    unchanged({ 'phaseEvery:2:slam': 9, 'phaseEvery:2:rot': 11 });
+  });
+
+  it('phaseEvery errors on an unknown ability or phase', () => {
+    expect(() => applyKnobs(plagueFixture(), { 'phaseEvery:2:nope': 9 })).toThrow('nope');
+    expect(() => applyKnobs(plagueFixture(), { 'phaseEvery:3:slam': 9 })).toThrow();
+  });
+
+  it('plague knobs change only the plague effect fields', () => {
+    const out = applyKnobs(plagueFixture(), { 'plaguePower:rot': 2, 'plagueEvery:rot': 3, 'plagueGrowth:rot': 1.5 });
+    expect(ability(out, 'rot').effects[0]).toEqual({
+      type: 'status', kind: 'plague', value: 8, cleansable: true, spread: { every: 3, growth: 1.5 },
+    });
+    expect(ability(out, 'slam')).toEqual(ability(plagueFixture(), 'slam'));
+    unchanged({ 'plaguePower:rot': 2, 'plagueEvery:rot': 3, 'plagueGrowth:rot': 1.5 });
+  });
+
+  it('plague knobs error without a plague effect, and growth below 1', () => {
+    for (const name of ['plaguePower', 'plagueEvery', 'plagueGrowth']) {
+      expect(() => applyKnobs(plagueFixture(), { [`${name}:slam`]: 2 })).toThrow('plague');
+    }
+    expect(() => applyKnobs(plagueFixture(), { 'plagueGrowth:rot': 0.9 })).toThrow();
+  });
+
+  it('surgeBonus sets bonusIfStatus.mult and errors without one or at 1 or less', () => {
+    const out = applyKnobs(plagueFixture(), { 'surgeBonus:surge': 3 });
+    expect(ability(out, 'surge').effects[0].bonusIfStatus).toEqual({ kind: 'plague', mult: 3 });
+    unchanged({ 'surgeBonus:surge': 3 });
+    expect(() => applyKnobs(plagueFixture(), { 'surgeBonus:slam': 3 })).toThrow('surge');
+    expect(() => applyKnobs(plagueFixture(), { 'surgeBonus:surge': 1 })).toThrow();
+  });
+
+  it('power reaches an ability that only a later phase or Hard row adds', () => {
+    const out = applyKnobs(plagueFixture(), { 'power:late': 2 });
+    expect(ability(out, 'late').effects[0].power).toBe(10);
+  });
+
+  it('splitKnobs routes the new knobs to bossValues', () => {
+    const values = {
+      'phaseAtk:2': 1, 'phaseInterval:2': 2, 'phaseEvery:2:slam': 9, 'plaguePower:rot': 1,
+      'plagueEvery:rot': 4, 'plagueGrowth:rot': 1.1, 'surgeBonus:surge': 2,
+    };
+    const { bossValues, simOptions } = splitKnobs(values);
+    expect(bossValues).toEqual(values);
+    expect(simOptions).toEqual({});
+  });
+});
