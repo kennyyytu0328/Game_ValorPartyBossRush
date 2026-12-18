@@ -198,4 +198,27 @@ describe('瘟疫的應對', () => {
     expect(getNeeds(sick)).toContain('cleanse');
     expect(getResponseSkills(sick)).toContainEqual({ heroId: 'c', skillIndex: 0 });
   });
+
+  const touch = { id: 'plague-touch', hint: 'h', trigger: { type: 'interval', every: 30, first: 1 }, castTime: 2.5,
+    interruptible: false, target: 'lowestHpBack', responds: ['cleanse'],
+    effects: [{ type: 'status', kind: 'plague', value: 0.1, cleansable: true, spread: { every: 6, growth: 1.25 } }] };
+  const touching = (heroes) => run(battle({ heroes, boss: bossDef({ abilities: [touch], base: { attackInterval: 999 } }) }), 1.2).state;
+  it('瘟疫之觸讀條時不要求解除(瘟疫要讀條結束才上身,現在解除只是白費)', () => {
+    const s = touching([knight, cleanser]);
+    expect(s.boss.cast?.abilityId).toBe('plague-touch');
+    expect(getNeeds(s)).not.toContain('cleanse');
+    expect(getResponseSkills(s)).toEqual([]);
+    expect(getCoachPrompt(s)).toBeNull();
+  });
+  it('瘟疫上身後(讀條中也一樣)有英雄帶瘟疫就要求解除', () => {
+    const s = touching([knight, cleanser]);
+    const sick = { ...s, heroes: s.heroes.map((h) => (h.id === 'k' ? { ...h, statuses: [plague] } : h)) };
+    expect(getNeeds(sick)).toContain('cleanse');
+    expect(getCoachPrompt(sick)).toMatchObject({ heroId: 'c', need: 'cleanse' });
+  });
+  it('第一到六章的 [heal, cleanse] 讀條需求維持不變', () => {
+    const wave = { ...smash, id: 'wave', responds: ['heal', 'cleanse'] };
+    const s = run(battle({ heroes: [knight, cleanser], boss: bossDef({ abilities: [wave], base: { attackInterval: 999 } }) }), 1.2).state;
+    expect(getNeeds(s)).toEqual(['heal', 'cleanse']);
+  });
 });

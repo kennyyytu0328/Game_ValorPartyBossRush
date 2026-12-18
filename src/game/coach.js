@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.js';
 import { getFocus, getLowestAlly } from '../engine/targeting.js';
 import { isSealed } from '../engine/statuses.js';
-import { BACK_ROW_TARGET, NUKE_ANSWER_WINDOW, SEAL_TARGET } from '../data/vocab.js';
+import { BACK_ROW_TARGET, NUKE_ANSWER_WINDOW, PLAGUE_KIND, SEAL_TARGET } from '../data/vocab.js';
 
 export const COACH_HP_DANGER = 0.35;
 
@@ -14,11 +14,16 @@ function currentAbility(state) {
   return cast ? def.abilities.find((a) => a.id === cast.abilityId) : undefined;
 }
 
-// 虛空牢籠讀條時封印還沒生效,現在解除什麼都解不掉;等有人被封印(conditionNeeds)再提示解除
+// 虛空牢籠、瘟疫之觸讀條時狀態還沒上身,現在解除什麼都解不掉(解除還白白進冷卻);
+// 等有人真的帶著狀態(conditionNeeds)再提示解除
+const landsAtCastEnd = (ability) => (
+  ability.target === SEAL_TARGET || ability.effects?.some((e) => e.type === 'status' && e.kind === PLAGUE_KIND)
+);
+
 function castNeeds(state) {
   const ability = currentAbility(state);
   const needs = ability?.responds ?? [];
-  return ability?.target === SEAL_TARGET ? needs.filter((need) => need !== CLEANSE) : needs;
+  return ability && landsAtCastEnd(ability) ? needs.filter((need) => need !== CLEANSE) : needs;
 }
 
 // 技能實際碰得到被點名的後排英雄:全隊技能、剛好選中他的最低血量技能、或他自己的技能
