@@ -91,8 +91,9 @@ describe('第四章配隊', () => {
 describe('連攜絕招的傷害占比', () => {
   it('新連攜的占比不低於既有連攜最低者的三分之二', () => {
     const shares = measureComboShares({ runs: COMBO_RUNS });
-    // 守護連攜(requiresUnlock)不打人,不算傷害占比
-    const existing = COMBOS.filter((c) => !NEW_COMBO_IDS.includes(c.id) && !c.requiresUnlock).map((c) => shares[c.id]);
+    // 守護連攜(只有護盾、守護、反射等,沒有任何 damage 效果)不打人,不算傷害占比
+    const dealsDamage = (c) => c.parts.some((p) => p.effects.some((e) => e.type === 'damage'));
+    const existing = COMBOS.filter((c) => !NEW_COMBO_IDS.includes(c.id) && dealsDamage(c)).map((c) => shares[c.id]);
     const floor = Math.min(...existing) * COMBO_SHARE_FLOOR;
     expect(Math.min(...existing)).toBeGreaterThan(0);
     for (const id of NEW_COMBO_IDS) expect(shares[id], id).toBeGreaterThanOrEqual(floor);
