@@ -1,29 +1,32 @@
-// Abyss Siren (stage 6-2): a queen of the deep. Blue scale mail with gold edges and shell plates covers her from the
-// collar to the hips, where it meets a long teal tail that coils once on the sand and ends in a wide see-through fin. She
-// has a real face with violet eyes under a crown of coral, long layered hair, and webbed forearms. Her right hand lifts
-// a bubble of jellyfish-blue light and small bubbles drift up beside her. Hair and fin sway, the bubble pulses and the
-// small bubbles rise in `idle(t)`.
+// Abyss Siren (stage 6-2): a little princess of the deep with a large head on a small body. Blue scale mail with gold edges
+// and shell plates covers her from the collar to the hips, where it meets a teal tail that coils once on the sand and ends
+// in a wide see-through fin. She has huge violet eyes, rosy cheeks and a small smile under a crown of coral. Her right
+// hand lifts a bubble of jellyfish-blue light and small bubbles drift up beside her. Hair and fin sway, the bubble pulses
+// and the small bubbles rise in `idle(t)`.
 import { SphereGeometry } from '../vendor/three-slim.js';
 import { addDetail, hideOnDeath, mat } from '../model-parts.js';
 import { glowSprite, vertexMesh } from '../model-kit.js';
-import { humanEye } from '../eyes.js';
+import { cuteEye } from '../eyes.js';
 import { SEA_COLORS as C, pivotAt } from './sea-ruins-parts.js';
 import {
-  EYES, HEAD, SCALE_MAIL, SIREN, buildArm, buildHair, buildTailFin, crownParts, earFins, faceParts, finSheet, hipFins, mailParts, shoulderGuards, skinParts, tailParts, trimParts,
+  EYES, FIGURE, HEAD, SCALE_MAIL, SIREN, buildArm, buildHair, buildTailFin, crownParts, earFins, faceParts, finSheet, hipFins, mailParts, shoulderGuards, skinParts, tailParts, trimParts,
 } from './abyss-siren-parts.js';
 
 // Measured top of the model at rest (the crown); the rig contract wants it within 0.15.
 const HEAD_HEIGHT = 4.5;
-const RADIUS = 2.0;
+const RADIUS = 1.8;
 const ARM_RAISE = 0.45; // her hands reach forward at rest: a full swing would put the bubble behind her head
-const HEAD_SCALE = 1.12;
-const ORB = { radius: 0.25, halo: 1.1, emissive: 1.5 };
+const HEAD_SCALE = 1.85;
+const ORB = { radius: 0.32, halo: 1.3, emissive: 1.5 };
 const BUBBLES = [[-1.1, 0.8, 0.5, 0.11], [1.25, 1.1, 0.7, 0.08], [-1.0, 1.9, 0.9, 0.09], [1.1, 2.6, 0.6, 0.12], [0.7, 3.4, 0.9, 0.07]];
 const BUBBLE = { rise: 0.35, range: 1.4 };
 const IDLE = { sway: 0.8, swayAmp: 0.05, fin: 1.1, finAmp: 0.16, pulse: 1.9, pulseAmp: 0.12 };
 const TRIM = { baseColor: SIREN.trim, roughness: 0.28, metalness: 0.45 };
 
-function buildTorso(body, flash) {
+function buildTorso(root, flash) {
+  const body = pivotAt(root, [0, 0, 0]);
+  body.scale.setScalar(FIGURE);
+  body.userData.part = 'figure';
   vertexMesh(body, skinParts(), { baseColor: SIREN.skin, roughness: 0.5, metalness: 0 }, flash).userData.part = 'skin';
   vertexMesh(body, mailParts(), SCALE_MAIL, flash).userData.part = 'armour';
   vertexMesh(body, trimParts(), TRIM, flash);
@@ -32,6 +35,7 @@ function buildTorso(body, flash) {
   const hips = hipFins();
   finSheet(body, hips.sheets, null).castShadow = false;
   vertexMesh(body, hips.bones, { baseColor: SIREN.shell, roughness: 0.5, metalness: 0 }, null).castShadow = false;
+  return buildTailFin(body, flash);
 }
 
 function buildHead(body, flash) {
@@ -42,8 +46,7 @@ function buildHead(body, flash) {
   finSheet(head, ears.sheets, null).castShadow = false;
   vertexMesh(head, crownParts(), { ...TRIM, metalness: 0.2 }, flash);
   for (const side of [-1, 1]) {
-    const eye = humanEye(head, { x: side * EYES.x, y: EYES.y, z: EYES.z, radius: EYES.radius, iris: C.violet, lash: SIREN.hairDark, lid: SIREN.blush, lidDrop: 0.33, glow: 0.5, yaw: side * 0.12, pitch: 0.12 });
-    eye.rotation.z = side * EYES.slant;
+    cuteEye(head, { x: side * EYES.x, y: EYES.y, z: EYES.z, radius: EYES.radius, iris: C.violet, lid: SIREN.hairDark, lidDrop: 0.13, tilt: side * 0.12, glow: 0.35, yaw: side * 0.16, pitch: 0.08 });
   }
   return buildHair(head, flash);
 }
@@ -80,8 +83,7 @@ function makeIdle({ hair, fin, halo, bubbles }) {
 }
 
 export function buildAbyssSiren(body, flashMeshes) {
-  buildTorso(body, flashMeshes);
-  const fin = buildTailFin(body, flashMeshes);
+  const fin = buildTorso(body, flashMeshes);
   const hair = buildHead(body, flashMeshes);
   const bubbles = buildBubbles(body);
   const right = buildArm(body, flashMeshes, -1);

@@ -14,6 +14,9 @@ export const SIREN = Object.freeze({
   hair: 0x1fae9e, hairDark: 0x0b5a5e, hairLight: 0x9af0dc, shell: 0xff8fa0, shellLight: 0xffe2da, pearl: 0xf6fbff,
 });
 
+// Everything below the head is built full size and shown this much smaller, which makes her head look large.
+export const FIGURE = 0.72;
+
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
 const SMOOTH = { roughness: 0.5, metalness: 0 };
 export const SCALE_MAIL = { baseColor: SIREN.armour, roughness: 0.32, metalness: 0.35, detail: 'scales', bump: 0.15 };
@@ -53,7 +56,7 @@ export function trimParts() {
     const angle = (i / 12) * TAU;
     const long = i % 2 ? 0.52 : 0.72;
     return {
-      geo: limb([[0, 0, 0], [0, -long * 0.5, 0.13], [0, -long, 0.2]], [[0.13, 0.03], [0.16, 0.035], [0.02, 0.015]], { segs: 6, steps: 2 }),
+      geo: limb([[0, 0, 0], [0, -long * 0.5, 0.13], [0, -long, 0.2]], [[0.13, 0.03], [0.16, 0.035], [0.02, 0.015]], { segs: 5, steps: 2 }),
       x: Math.sin(angle) * 0.5, y: 1.96, z: Math.cos(angle) * 0.42, ry: angle, gradient: i % 2 ? [SIREN.armourLight, SIREN.armour] : [SIREN.shellLight, SIREN.shell],
     };
   });
@@ -78,7 +81,7 @@ export function tailParts() {
     const at = [[0, 1.55, -0.55], [0.03, 1.3, -0.6], [0.06, 1.05, -0.68], [0.14, 0.82, -0.8], [0.34, 0.62, -0.88], [0.66, 0.52, -0.84], [0.98, 0.5, -0.62]][i];
     return { geo: limb([[0, 0, 0.12], [0, 0.06, -0.05], [0, 0.12, -0.28 + t * 0.12]], [[0.03, 0.1], [0.025, 0.09], [0.008, 0.01]], { segs: 5, steps: 1 }), x: at[0], y: at[1], z: at[2], ry: -t * 0.9, gradient: [SIREN.tail, SIREN.fin] };
   });
-  return [{ geo: limb(TAIL_PATH, TAIL_RADII, { segs: 14, steps: 4, side: [0.2, 0.15, 1] }), paint }, ...crest];
+  return [{ geo: limb(TAIL_PATH, TAIL_RADII, { segs: 13, steps: 3, side: [0.2, 0.15, 1] }), paint }, ...crest];
 }
 
 const FIN_SHEET = { baseColor: SIREN.fin, roughness: 0.35, metalness: 0, opacity: 0.72, side: DoubleSide };
@@ -103,7 +106,7 @@ export function buildTailFin(body, flash) {
   const fin = pivotAt(body, TAIL_END);
   fin.userData.part = 'fin';
   const lobes = (u) => 1.12 * (0.5 + 0.5 * Math.min(1, Math.abs(u) * 1.9)) * (1 - 0.3 * u ** 6) * (1 + 0.035 * Math.cos(u * 10 * Math.PI));
-  const { sheet, bones } = finPair({ sweep: 2.7, radiusAt: lobes, liftAt: (u, out) => 0.1 * Math.sin(u * 6) * out * out - 0.18 * out * out, rays: 9, segs: 36 }, { rx: 0.35, ry: -0.35, rz: 0.5 });
+  const { sheet, bones } = finPair({ sweep: 2.7, radiusAt: lobes, liftAt: (u, out) => 0.1 * Math.sin(u * 6) * out * out - 0.18 * out * out, rays: 9, segs: 30 }, { rx: 0.35, ry: -0.35, rz: 0.5 });
   vertexMesh(fin, [sheet], FIN_SHEET, flash).castShadow = false;
   vertexMesh(fin, bones, { baseColor: SIREN.shell, ...SMOOTH }, null).castShadow = false;
   return fin;
@@ -122,35 +125,31 @@ export const finSheet = (parent, parts, flash) => vertexMesh(parent, parts, FIN_
 
 // ---------------------------------------------------------------- head
 
-export const HEAD = Object.freeze({ y: 3.62, z: 0.07 });
-export const EYES = Object.freeze({ x: 0.135, y: 0.01, z: 0.235, radius: 0.092, slant: 0.2 });
+export const HEAD = Object.freeze({ y: 2.86, z: 0.06 });
+export const EYES = Object.freeze({ x: 0.155, y: -0.035, z: 0.228, radius: 0.125 });
 
 function facePaint({ x, y, z }) {
-  const cheek = Math.exp(-(((Math.abs(x) - 0.17) ** 2) + (y + 0.1) ** 2) / 0.006) * (z > 0.1 ? 1 : 0);
-  return mixHex(mixHex(SIREN.skinShade, SIREN.skin, clamp01((z + 0.15) * 3.2)), SIREN.blush, cheek * 0.55);
+  const cheek = Math.exp(-(((Math.abs(x) - 0.235) ** 2) + (y + 0.17) ** 2) / 0.007) * (z > 0.05 ? 1 : 0);
+  return mixHex(mixHex(SIREN.skinShade, SIREN.skin, clamp01((z + 0.15) * 3.2)), SIREN.blush, cheek * 0.85);
 }
 
-// Skull with a narrow chin and hollow eye sockets, then nose, lips, and brows drawn together.
+// A round child-like face: soft cheeks, a button nose, a small knowing smile and short brows.
 export function faceParts() {
   const skull = sculpt(new SphereGeometry(1, 18, 13), (v) => {
     const low = Math.max(0, -v.y);
-    const socket = 0.025 * Math.exp(-(((Math.abs(v.x) - 0.42) ** 2) + (v.y - 0.02) ** 2) / 0.05) * (v.z > 0 ? 1 : 0);
-    v.set(v.x * 0.32 * (1 - 0.42 * low * low), v.y * 0.38, v.z * (0.31 - 0.05 * low) - socket + (v.z > 0 ? 0.03 * low : 0));
+    v.set(v.x * 0.38 * (1 - 0.24 * low * low), v.y * 0.36, v.z * (0.34 - 0.03 * low));
   });
-  const brows = [-1, 1].map((side) => ({ geo: limb([[side * 0.05, 0.125, 0.3], [side * 0.14, 0.168, 0.28], [side * 0.25, 0.155, 0.2]], [0.012, 0.017, 0.006], { segs: 5, steps: 2, side: [0, 0, 1] }), color: SIREN.hairDark }));
-  const lips = [
-    { geo: limb([[-0.085, -0.185, 0.245], [-0.03, -0.165, 0.285], [0, -0.173, 0.29], [0.03, -0.165, 0.285], [0.085, -0.185, 0.245]], [0.006, 0.018, 0.014, 0.018, 0.006], { segs: 5, steps: 2, side: [0, 0, 1] }), color: SIREN.lip },
-    { geo: limb([[-0.07, -0.192, 0.25], [0, -0.207, 0.283], [0.07, -0.192, 0.25]], [0.006, 0.022, 0.006], { segs: 5, steps: 2, side: [0, 0, 1] }), color: mixHex(SIREN.lip, SIREN.blush, 0.4) },
-  ];
-  const nose = { geo: limb([[0, 0.05, 0.285], [0, -0.04, 0.325], [0, -0.09, 0.345], [0, -0.115, 0.3]], [[0.018, 0.02], [0.024, 0.024], [0.036, 0.026], [0.02, 0.01]], { segs: 7, steps: 2 }), color: mixHex(SIREN.skin, SIREN.blush, 0.12) };
-  return [{ geo: skull, paint: facePaint }, nose, ...lips, ...brows];
+  const brows = [-1, 1].map((side) => ({ geo: limb([[side * 0.08, 0.125, 0.315], [side * 0.16, 0.155, 0.3], [side * 0.235, 0.15, 0.265]], [0.01, 0.015, 0.006], { segs: 5, steps: 2, side: [0, 0, 1] }), color: SIREN.hairDark }));
+  const smile = { geo: limb([[-0.062, -0.195, 0.288], [-0.03, -0.216, 0.29], [0, -0.222, 0.29], [0.03, -0.216, 0.29], [0.066, -0.186, 0.288]], [0.006, 0.013, 0.015, 0.013, 0.006], { segs: 5, steps: 2, side: [0, 0, 1] }), color: SIREN.lip };
+  const nose = { geo: new SphereGeometry(0.02, 8, 6), y: -0.135, z: 0.322, color: mixHex(SIREN.skin, SIREN.blush, 0.35) };
+  return [{ geo: skull, paint: facePaint }, nose, smile, ...brows];
 }
 
 // Fins where ears would be.
 export function earFins() {
   const pairs = [-1, 1].map((side) => finPair(
     { sweep: 1.3, radiusAt: (u) => 0.36 * (1 - 0.3 * u * u) * (1 + 0.06 * Math.cos(u * 4 * Math.PI)), liftAt: () => 0, rays: 4, segs: 12, ray: 0.012 },
-    { x: side * 0.29, y: 0.0, z: 0.0, ry: side * 0.6, rz: -side * 1.15 },
+    { x: side * 0.35, y: -0.02, z: 0.0, ry: side * 0.6, rz: -side * 1.15 },
   ));
   return { sheets: pairs.map(({ sheet }) => sheet), bones: pairs.flatMap(({ bones }) => bones) };
 }
@@ -159,9 +158,9 @@ export function earFins() {
 const CROWN_STEMS = [[-1.25, 0.3], [-0.82, 0.42], [-0.4, 0.5], [0, 0.6], [0.4, 0.5], [0.82, 0.42], [1.25, 0.3]];
 
 export function crownParts() {
-  const band = { geo: new TorusGeometry(1, 0.1, 5, 18), y: 0.2, z: -0.01, rx: Math.PI / 2 - 0.16, sx: 0.31, sy: 0.3, sz: 0.31, color: SIREN.trim };
+  const band = { geo: new TorusGeometry(1, 0.1, 5, 18), y: 0.2, z: -0.01, rx: Math.PI / 2 - 0.16, sx: 0.35, sy: 0.33, sz: 0.31, color: SIREN.trim };
   const stems = CROWN_STEMS.flatMap(([angle, height]) => {
-    const base = [Math.sin(angle) * 0.29, 0.2 + Math.cos(angle) * 0.04, Math.cos(angle) * 0.28];
+    const base = [Math.sin(angle) * 0.33, 0.2 + Math.cos(angle) * 0.04, Math.cos(angle) * 0.31];
     const [ox, oz] = [Math.sin(angle) * 0.3, Math.cos(angle) * 0.1 - 0.05];
     const point = (t, spread = 0) => [base[0] + ox * height * t + spread, base[1] + height * 0.95 * t, base[2] + oz * height * t];
     const stem = (points, radii) => ({ geo: limb(points, radii, { segs: 5, steps: 1, side: [0.2, 0.1, 1] }), paint: ({ y }) => mixHex(SIREN.shell, SIREN.shellLight, clamp01((y - 0.25) * 1.9)) });
@@ -171,7 +170,7 @@ export function crownParts() {
       stem([point(0.5), point(0.68, -0.04), point(0.86, -0.06)], [0.028, 0.02, 0.01]),
     ];
   });
-  const pearls = CROWN_STEMS.slice(1, -1).map(([angle], i) => ({ geo: new SphereGeometry(i === 2 ? 0.05 : 0.034, 6, 4), x: Math.sin(angle + 0.2 * (i < 2 ? 1 : i > 2 ? -1 : 0)) * 0.33, y: 0.24, z: Math.cos(angle) * 0.31, color: SIREN.pearl }));
+  const pearls = CROWN_STEMS.slice(1, -1).map(([angle], i) => ({ geo: new SphereGeometry(i === 2 ? 0.05 : 0.034, 6, 4), x: Math.sin(angle + 0.2 * (i < 2 ? 1 : i > 2 ? -1 : 0)) * 0.37, y: 0.24, z: Math.cos(angle) * 0.345, color: SIREN.pearl }));
   return [band, ...stems, ...pearls];
 }
 
@@ -184,12 +183,15 @@ const LOCKS = [
   [1.2, 1.55, 0.36, 0.115, 0], [-1.2, 1.55, 0.36, 0.115, 0], [1.6, 1.2, 0.26, 0.085, 1], [-1.6, 1.2, 0.26, 0.085, 1],
 ];
 
-function lock([heading, length, swing, radius, layer], index) {
+const LOCK_LENGTH = 0.56; // her head is large, so the hair is short against it
+
+function lock([heading, full, swing, radius, layer], index) {
+  const length = full * LOCK_LENGTH;
   const [out, back] = [Math.sin(heading), -Math.cos(heading)];
   const wave = (index % 2 ? 1 : -1) * 0.07;
   const at = (reach, y, bend = 0) => [out * reach + back * bend, y, back * reach - out * bend];
   const points = [at(0.12, 0.05), at(0.35, -0.12), at(swing * 0.86, -length * 0.38, wave), at(swing * 1.02, -length * 0.68, -wave), at(swing * 1.1, -length, wave * 1.4)];
-  const geo = limb(points, [[radius * 0.9, radius * 0.6], [radius * 1.25, radius * 0.7], [radius * 1.3, radius * 0.7], [radius, radius * 0.6], [0.015, 0.012]], { segs: 6, steps: 2, side: [-back, 0, out] });
+  const geo = limb(points, [[radius * 0.9, radius * 0.6], [radius * 1.25, radius * 0.7], [radius * 1.3, radius * 0.7], [radius, radius * 0.6], [0.015, 0.012]], { segs: 5, steps: 2, side: [-back, 0, out] });
   const [low, high] = layer ? [SIREN.hairLight, SIREN.hair] : [SIREN.hair, SIREN.hairDark];
   return { geo, gradient: [low, high] };
 }
@@ -200,10 +202,11 @@ export function buildHair(head, flash) {
   const cap = sculpt(new SphereGeometry(1, 16, 8, 0, TAU, 0, 1.9), (v) => {
     const front = Math.max(0, v.z);
     const part = 0.05 * Math.exp(-((v.x / 0.12) ** 2)) * front;
-    v.set(v.x * 0.365, Math.max(v.y, -0.28 + front * 0.62) * 0.29 - part, v.z * 0.355);
+    v.set(v.x * 0.425, Math.max(v.y, -0.5 + front * 0.72) * 0.27 - part, v.z * 0.385);
   });
   const fringe = [-1, 1].flatMap((side) => [
-    { geo: limb([[side * 0.02, 0.24, 0.26], [side * 0.2, 0.12, 0.31], [side * 0.33, -0.12, 0.17], [side * 0.36, -0.5, 0.1], [side * 0.31, -0.86, 0.16]], [[0.05, 0.04], [0.09, 0.05], [0.085, 0.05], [0.06, 0.045], [0.01, 0.01]], { segs: 6, steps: 2, side: [0, 0, 1] }), gradient: [SIREN.hairLight, SIREN.hair] },
+    { geo: limb([[side * 0.04, 0.17, 0.33], [side * 0.27, 0.06, 0.34], [side * 0.39, -0.14, 0.2], [side * 0.42, -0.36, 0.15], [side * 0.36, -0.56, 0.2]], [[0.06, 0.05], [0.095, 0.05], [0.09, 0.055], [0.065, 0.05], [0.012, 0.012]], { segs: 7, steps: 2, side: [1, 0.2, 0] }), gradient: [SIREN.hairLight, SIREN.hair] },
+    { geo: limb([[side * 0.03, 0.16, 0.34], [side * 0.1, 0.06, 0.385], [side * 0.19, -0.01, 0.36]], [[0.05, 0.03], [0.055, 0.03], [0.008, 0.008]], { segs: 6, steps: 2, side: [1, 0.2, 0] }), gradient: [SIREN.hairLight, SIREN.hair] },
   ]);
   const parts = [{ geo: cap, gradient: [SIREN.hairDark, SIREN.hair] }, ...LOCKS.map(lock), ...fringe];
   vertexMesh(hair, parts, { baseColor: SIREN.hair, roughness: 0.42, metalness: 0.05 }, flash);
@@ -239,9 +242,9 @@ function handParts(wrist, palm, up, side) {
 // Shoulder guard of two overlapping scallops, edged in gold.
 function guardParts(side) {
   const guard = (radius, y, tilt) => ({
-    geo: sculpt(new SphereGeometry(1, 24, 4, 0, TAU, 0, 1.45), (v) => {
+    geo: sculpt(new SphereGeometry(1, 16, 3, 0, TAU, 0, 1.45), (v) => {
       const angle = Math.atan2(v.z, v.x);
-      const groove = 1 + 0.05 * Math.cos(angle * 8) * (1 - v.y);
+      const groove = 1 + 0.05 * Math.cos(angle * 5) * (1 - v.y);
       v.set(v.x * radius * groove, v.y * radius * 0.72, v.z * radius * groove);
     }),
     x: side * 0.03, y, rz: -side * tilt, gradient: [SIREN.shell, SIREN.shellLight],
@@ -256,7 +259,8 @@ export function shoulderGuards() {
 
 // One arm. Returns the group and where the bubble floats above the palm.
 export function buildArm(body, flash, side) {
-  const arm = pivotAt(body, [side * SHOULDER.x, SHOULDER.y, SHOULDER.z]);
+  const arm = pivotAt(body, [side * SHOULDER.x, SHOULDER.y, SHOULDER.z].map((n) => n * FIGURE));
+  arm.scale.setScalar(FIGURE);
   const pose = POSES[side];
   const flip = ([x, y, z]) => [side * x, y, z];
   const [elbow, wrist, palm] = [pose.elbow, pose.wrist, pose.palm].map(flip);

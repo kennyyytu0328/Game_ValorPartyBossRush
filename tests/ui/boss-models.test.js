@@ -306,6 +306,9 @@ const MIN_MATERIALS = 3;
 const EYE_GLOW_CLEAR = 0.4;
 const REMODEL_OLD_TOP = { 'coral-crab': 4.0, 'abyss-siren': 4.5, 'abyss-leviathan': 4.8 };
 
+// The owner asked for cute bosses: big shiny eyes, measured against the whole figure.
+const CUTE_EYE_SHARE = 0.09;
+
 describe('remodelled bosses', () => {
   const ownMeshes = (rig) => meshes(rig).filter((mesh) => {
     for (let n = mesh; n; n = n.parent) if (n.userData.sharedOverlay) return false;
@@ -335,6 +338,18 @@ describe('remodelled bosses', () => {
     sources.forEach((source) => expect(source).not.toMatch(/import \{[^}]*\beye\b[^}]*\} from '\.\.\/model-kit\.js'/));
   });
 
+  it.each(REMODELLED)('%s: has two big cute eyes', (id) => {
+    const rig = build(id);
+    rig.root.updateMatrixWorld(true);
+    const eyes = [];
+    rig.root.traverse((n) => { if (n.userData.cute) eyes.push(n); });
+    expect(eyes).toHaveLength(2);
+    eyes.forEach((eye) => {
+      const heights = pointsUnder(eye).map((p) => p.y);
+      expect((Math.max(...heights) - Math.min(...heights)) / rig.headHeight).toBeGreaterThan(CUTE_EYE_SHARE);
+    });
+  });
+
   // World-space vertices of the part marked userData.part, children included.
   function pointsOf(rig, part) {
     rig.root.updateMatrixWorld(true);
@@ -362,17 +377,19 @@ describe('remodelled bosses', () => {
     const rig = build('abyss-siren');
     rig.root.updateMatrixWorld(true);
     const ray = new Raycaster();
-    const torso = rig.body.children.filter((n) => n.isMesh);
+    const figure = rig.body.children.find((n) => n.userData.part === 'figure');
+    const torso = figure.children.filter((n) => n.isMesh);
+    const size = figure.scale.y;
     torso.forEach((n) => { n.material.side = DoubleSide; });
     for (let k = 0; k < 24; k += 1) {
       const angle = (k / 24) * Math.PI * 2;
       for (let y = 1.8; y <= 3.05; y += 0.1) {
-        ray.set(new Vector3(Math.sin(angle) * 4, y, Math.cos(angle) * 4), new Vector3(-Math.sin(angle), 0, -Math.cos(angle)));
+        ray.set(new Vector3(Math.sin(angle) * 4, y * size, Math.cos(angle) * 4), new Vector3(-Math.sin(angle), 0, -Math.cos(angle)));
         const [hit] = ray.intersectObjects(torso, false);
         if (hit) expect(hit.object.userData.part, `skin shows at height ${y.toFixed(1)}`).not.toBe('skin');
       }
     }
-    expect(rig.body.children.some((n) => n.userData.part === 'guards')).toBe(true);
+    expect(figure.children.some((n) => n.userData.part === 'guards')).toBe(true);
   });
 
   it('the siren holds her bubble in the right hand and keeps it before her face while she casts and strikes', () => {
@@ -465,7 +482,7 @@ describe('remodelled bosses', () => {
       });
     }).flat();
     expect(Math.min(...gaps)).toBeGreaterThan(-0.02);
-    expect(Math.min(...gaps)).toBeLessThan(0.12);
+    expect(Math.min(...gaps)).toBeLessThan(0.25); // measured between the middles of two blunt tips
     expect(Math.max(...gaps)).toBeGreaterThan(0.4);
   });
 

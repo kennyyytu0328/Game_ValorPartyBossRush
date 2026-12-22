@@ -1,13 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Color, Group, Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
 import { applyDeathLook, restoreDeathLook } from '../../src/ui/3d/model-parts.js';
-import { beadEye, humanEye, lidEye } from '../../src/ui/3d/eyes.js';
+import { beadEye, cuteEye, humanEye, lidEye } from '../../src/ui/3d/eyes.js';
 import { mixHex } from '../../src/ui/3d/palette.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 const AT = { x: 0, y: 0, z: 0, radius: 0.3 };
 const LID = { ...AT, iris: 0xffd040, lid: 0x204080 };
 const HUMAN = { ...AT, iris: 0xa070ff, lash: 0x201030 };
+const CUTE = { ...AT, iris: 0xffc020, lid: 0x204080, lidDrop: 0.2 };
 const BEAD = { ...AT, color: 0x101018 };
 
 beforeAll(stubCanvas);
@@ -43,7 +44,7 @@ function colouredPoints(root, hex) {
 }
 
 describe('eyes', () => {
-  it.each([['lidEye', lidEye, LID], ['humanEye', humanEye, HUMAN], ['beadEye', beadEye, BEAD]])(
+  it.each([['lidEye', lidEye, LID], ['humanEye', humanEye, HUMAN], ['beadEye', beadEye, BEAD], ['cuteEye', cuteEye, CUTE]])(
     '%s is at most 3 meshes, casts no shadow, has no glow sprite and is marked as an eye',
     (_name, build, params) => {
       const group = build(new Group(), params);
@@ -55,6 +56,13 @@ describe('eyes', () => {
       expect(group.userData.eye).toBe(true);
     },
   );
+
+  it('a cute eye is mostly iris, with a big pupil', () => {
+    const group = cuteEye(new Group(), CUTE);
+    const irisMesh = nodes(group, (n) => n.material === group.userData.irisMaterial)[0];
+    expect(bounds(group, irisMesh).width).toBeGreaterThan(CUTE.radius * 2 * 0.7);
+    expect(partOf(group, 'pupil')).toBeTruthy();
+  });
 
   it('lids cover more of the eye as lidDrop grows', () => {
     const edge = (lidDrop) => {

@@ -9,8 +9,8 @@ import { BLACK, TAU } from '../constants.js';
 import { SEA_COLORS as C, pivotAt } from './sea-ruins-parts.js';
 
 export const CRAB = Object.freeze({
-  shell: 0xf0505a, shellDark: 0xb02440, shellRim: 0xffb494, belly: 0xf0c8b0, bellyShade: 0xb06a60,
-  joint: 0x5e1a2c, tooth: 0xfff0dc, tip: 0x3c1220, mouth: 0x2a0a14, barnacle: 0xe6dccb, barnacleDark: 0x6a5a58,
+  shell: 0xff6468, shellDark: 0xd23a50, shellRim: 0xffc4a4, belly: 0xffe0c8, bellyShade: 0xb06a60,
+  joint: 0xa03048, tooth: 0xfff0dc, tip: 0xa82840, mouth: 0x5a1228, cheek: 0xffa8b4, iris: 0x2fb4c8, barnacle: 0xe6dccb, barnacleDark: 0x6a5a58,
 });
 
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
@@ -18,18 +18,19 @@ const clamp01 = (n) => Math.min(1, Math.max(0, n));
 // ---------------------------------------------------------------- carapace
 
 // Three plates, each tucked under the one before it: [rx, ry, rz, y, z].
-const PLATES = [[1.62, 0.92, 0.95, 1.5, 0.38], [1.78, 0.96, 0.95, 1.46, -0.18], [1.48, 0.8, 0.85, 1.36, -0.78]];
+const PLATES = [[1.5, 1.22, 1.2, 1.5, 0.28], [1.56, 1.2, 1.05, 1.46, -0.2], [1.28, 1.0, 0.95, 1.36, -0.78]];
 const PLATE_DETAIL = [[28, 13], [24, 11], [24, 11]]; // sphere segments, front plate first
 const RIM = { lobes: 13, depth: 0.05, band: 0.3 };
-const RIDGE = { width: 0.24, height: 0.11 };
-const HUMP = { x: 0.62, spread: 0.13, height: 0.13 };
+const RIDGE = { width: 0.4, height: 0.04 };
+const HUMP = { x: 0.62, spread: 0.2, height: 0.05 };
+const CHEEK = { x: 0.86, y: 1.72, spread: 0.06 };
 
 function plate([rx, ry, rz], detail) {
   return sculpt(new SphereGeometry(1, ...detail), (v) => {
     const angle = Math.atan2(v.z, v.x);
     const rim = 1 + RIM.depth * Math.cos(angle * RIM.lobes) * Math.exp(-((v.y / RIM.band) ** 2));
     const crown = v.y > 0 ? RIDGE.height * Math.exp(-((v.x / RIDGE.width) ** 2)) + HUMP.height * Math.exp(-(((Math.abs(v.x) - HUMP.x) ** 2) / HUMP.spread)) : 0;
-    const under = v.y < 0 ? 0.42 : 1; // flat below, domed above
+    const under = v.y < 0 ? 0.55 : 1; // flatter below, domed above
     v.set(v.x * rx * rim, v.y * ry * under + crown * v.y, v.z * rz * rim);
   });
 }
@@ -39,37 +40,37 @@ function shellPaint({ x, y, z }) {
   const height = clamp01((y - 1.25) / 1.1);
   const mottle = 0.5 + 0.5 * Math.sin(x * 5.1 + z * 2.3) * Math.sin(z * 6.7 - x * 1.9);
   const base = mixHex(CRAB.shellDark, CRAB.shell, clamp01(0.15 + height * 1.05 + (mottle - 0.5) * 0.4));
-  return mixHex(base, CRAB.shellRim, clamp01((height - 0.72) * 1.6) * 0.55);
+  const cheek = z > 0.6 ? Math.exp(-((Math.abs(x) - CHEEK.x) ** 2 + (y - CHEEK.y) ** 2) / CHEEK.spread) : 0;
+  return mixHex(mixHex(base, CRAB.shellRim, clamp01((height - 0.72) * 1.6) * 0.45), CRAB.cheek, cheek * 0.8);
 }
 
-// Blunt spikes round the edge, longest at the shoulders.
+// Round nubs along the edge.
 function rimSpikes() {
   return [-1, 1].flatMap((side) => Array.from({ length: 6 }, (_, i) => {
     const angle = -0.75 + i * 0.36;
-    const [x, z] = [side * Math.cos(angle) * 1.74, Math.sin(angle) * -1.2 - 0.12];
-    const length = 0.5 - Math.abs(i - 2) * 0.05;
+    const [x, z] = [side * Math.cos(angle) * 1.46, Math.sin(angle) * -1.1 - 0.12];
+    const length = 0.3 - Math.abs(i - 2) * 0.03;
     const out = [side * Math.cos(angle), Math.sin(angle) * -0.8];
     return {
-      geo: limb([[x, 1.42, z], [x + out[0] * length * 0.6, 1.5, z + out[1] * length * 0.6], [x + out[0] * length, 1.66, z + out[1] * length]], [0.19, 0.12, 0.015], { segs: 6, steps: 1, side: [0, 1, 0] }),
+      geo: limb([[x, 1.42, z], [x + out[0] * length * 0.6, 1.5, z + out[1] * length * 0.6], [x + out[0] * length, 1.66, z + out[1] * length]], [0.18, 0.15, 0.07], { segs: 7, steps: 1, side: [0, 1, 0] }),
       paint: ({ y }) => mixHex(CRAB.shellDark, CRAB.shellRim, clamp01((y - 1.4) / 0.26)),
     };
   }));
 }
 
-// A heavy brow of shell above the eye stalks: low in the middle, high outside, so the crab scowls.
-function brow() {
-  return [-1, 1].map((side) => ({
-    geo: limb([[side * 0.02, 1.98, 1.2], [side * 0.48, 2.2, 1.12], [side * 0.98, 2.24, 0.85], [side * 1.36, 1.98, 0.55]], [0.13, 0.17, 0.16, 0.07], { segs: 8, steps: 3, side: [0, 0, 1] }),
-    paint: ({ y }) => mixHex(CRAB.shellDark, CRAB.shell, clamp01((y - 1.9) / 0.4)),
-  }));
+// A grumpy pout on the front of the shell, with one small tooth at each corner.
+function pout() {
+  const line = [[-0.4, 1.58, 1.43], [-0.2, 1.73, 1.47], [0, 1.77, 1.48], [0.2, 1.73, 1.47], [0.4, 1.58, 1.43]];
+  const teeth = [-1, 1].map((side) => ({ geo: limb([[side * 0.24, 1.68, 1.45], [side * 0.24, 1.77, 1.49], [side * 0.23, 1.87, 1.47]], [0.065, 0.055, 0.02], { segs: 6, steps: 1 }), color: CRAB.tooth }));
+  return [{ geo: limb(line, [0.025, 0.05, 0.055, 0.05, 0.025], { segs: 6, steps: 3, side: [0, 0, 1] }), color: CRAB.mouth }, ...teeth];
 }
 
 export function carapaceParts() {
   const plates = PLATES.map((spec, i) => ({ geo: plate(spec, PLATE_DETAIL[i]), y: spec[3], z: spec[4], paint: shellPaint }));
-  return [...plates, ...rimSpikes(), ...brow()];
+  return [...plates, ...rimSpikes(), ...pout()];
 }
 
-// ---------------------------------------------------------------- belly, mouth and legs
+// ---------------------------------------------------------------- belly and legs
 
 const BELLY_BANDS = 3;
 
@@ -77,13 +78,7 @@ export function bellyParts() {
   const bands = Array.from({ length: BELLY_BANDS }, (_, i) => ({
     geo: new SphereGeometry(1, 14, 6), y: 1.02 - i * 0.1, z: 0.42 - i * 0.4, sx: 1.36 - i * 0.12, sy: 0.4, sz: 0.62, gradient: [CRAB.bellyShade, CRAB.belly],
   }));
-  const mouth = { geo: new SphereGeometry(1, 10, 6), y: 1.16, z: 1.02, sx: 0.5, sy: 0.24, sz: 0.24, color: CRAB.mouth };
-  // Mouth legs folded over the mouth like a pair of shutters, with small feelers below.
-  const shutters = [-1, 1].flatMap((side) => [
-    { geo: limb([[side * 0.52, 1.36, 1.02], [side * 0.36, 1.12, 1.3], [side * 0.1, 0.92, 1.26]], [[0.17, 0.1], [0.19, 0.11], [0.06, 0.05]], { segs: 7, steps: 2 }), gradient: [CRAB.bellyShade, CRAB.shellRim] },
-    { geo: limb([[side * 0.66, 1.2, 0.95], [side * 0.62, 0.84, 1.2], [side * 0.36, 0.66, 1.24]], [0.09, 0.08, 0.03], { segs: 5, steps: 2 }), gradient: [CRAB.joint, CRAB.shell] },
-  ]);
-  return [...bands, mouth, ...shutters];
+  return bands;
 }
 
 // Walking legs, front to back: [z at the hip, how far back the foot stands, reach].
@@ -93,7 +88,7 @@ const LEGS = [[0.42, 0.75, 0.93], [-0.02, 0.2, 1], [-0.45, -0.5, 1], [-0.85, -1.
 export function legParts() {
   return [-1, 1].flatMap((side) => LEGS.flatMap(([hip, foot, reach]) => {
     const at = (x, y, share) => [side * x * reach, y, hip + foot * share];
-    const [a, b, c, d] = [at(1.15, 1.08, 0), at(2.0, 1.82, 0.35), at(2.55, 0.98, 0.75), at(2.74, 0.02, 1)];
+    const [a, b, c, d] = [at(1.1, 1.02, 0), at(1.72, 1.4, 0.35), at(2.08, 0.72, 0.75), at(2.14, 0.08, 1)];
     const segment = (points, radii) => ({
       geo: limb(points, radii, { segs: 7, steps: 2, side: [0, 0, 1] }),
       paint: ({ y }) => mixHex(CRAB.shellDark, CRAB.shellRim, clamp01(y / 2.1) * 0.75),
@@ -101,11 +96,11 @@ export function legParts() {
     const between = (p, q, t, lift = 0) => p.map((n, i) => n + (q[i] - n) * t + (i === 1 ? lift : 0));
     const joint = (at_, size) => ({ geo: new SphereGeometry(size, 6, 4), x: at_[0], y: at_[1], z: at_[2], color: CRAB.joint });
     return [
-      segment([a, between(a, b, 0.55, 0.12), b], [[0.17, 0.13], [0.24, 0.16], [0.15, 0.12]]),
-      joint(b, 0.125),
-      segment([between(b, c, 0.06), between(b, c, 0.5, 0.06), c], [[0.16, 0.12], [0.17, 0.12], [0.11, 0.09]]),
-      joint(c, 0.095),
-      { geo: limb([between(c, d, 0.05), between(c, d, 0.45), d], [0.11, 0.09, 0.012], { segs: 6, steps: 1, side: [0, 0, 1] }), paint: ({ y }) => mixHex(CRAB.tip, CRAB.shell, clamp01((y - 0.15) / 0.6)) },
+      segment([a, between(a, b, 0.55, 0.12), b], [[0.22, 0.18], [0.29, 0.23], [0.2, 0.17]]),
+      joint(b, 0.17),
+      segment([between(b, c, 0.06), between(b, c, 0.5, 0.06), c], [[0.2, 0.17], [0.22, 0.18], [0.16, 0.14]]),
+      joint(c, 0.14),
+      { geo: limb([between(c, d, 0.05), between(c, d, 0.45), d], [0.16, 0.14, 0.07], { segs: 7, steps: 1, side: [0, 0, 1] }), paint: ({ y }) => mixHex(CRAB.tip, CRAB.shell, clamp01((y - 0.15) / 0.6)) },
     ];
   }));
 }
@@ -115,11 +110,11 @@ export function legParts() {
 const REEF_SEED = 88;
 // Coral stems: [x, z, height, colour, tip colour].
 const STEMS = [
-  [-0.78, -0.4, 1.6, C.coralTeal, C.coralTealLight], [0.6, -0.55, 1.75, C.coralPink, 0xffe0d8], [-0.05, -0.95, 1.2, C.violet, 0xe0ccff],
-  [1.14, -0.42, 0.95, C.coralTeal, C.coralTealLight],
+  [-0.72, -0.5, 1.05, C.coralTeal, C.coralTealLight], [0.6, -0.6, 1.15, C.coralPink, 0xffe0d8], [-0.05, -1.0, 0.95, C.violet, 0xe0ccff],
+  [1.05, -0.5, 0.7, C.coralTeal, C.coralTealLight],
 ];
 
-const shellTop = (x, z) => 1.42 + 0.92 * Math.sqrt(Math.max(0, 1 - (x / 1.8) ** 2 - ((z + 0.2) / 1.35) ** 2));
+const shellTop = (x, z) => 1.42 + 1.16 * Math.sqrt(Math.max(0, 1 - (x / 1.56) ** 2 - ((z + 0.2) / 1.35) ** 2));
 
 // One coral: a stem that forks twice, every branch ending in a pale knob.
 function coralTree(rand, [x, z, height, color, tip]) {
@@ -146,9 +141,9 @@ export function reefParts() {
 }
 
 // Barnacles in clumps: little open volcanoes with a dark mouth.
-const CLUMPS = [[-1.05, 0.25, 6], [0.98, 0.18, 6], [0.1, -0.35, 4], [1.2, -0.85, 3]];
+const CLUMPS = [[-1.0, -0.15, 4], [1.0, -0.1, 4], [0.1, -0.35, 3]];
 
-const PLATE_LIFT = 0.13; // the overlapping plates stand this far over the plain dome of shellTop
+const PLATE_LIFT = 0.08; // the overlapping plates stand this far over the plain dome of shellTop
 
 export function barnacleParts() {
   const rand = seededRand(REEF_SEED + 1);
@@ -165,7 +160,7 @@ export function barnacleParts() {
 
 // Jellyfish-blue anemones between the corals, the only part that glows: a ring of soft arms each.
 export function anemoneParts() {
-  return [[-0.28, 0.02, 0.36], [0.42, 0.12, 0.3], [0.2, -0.5, 0.28]].flatMap(([x, z, size]) => {
+  return [[-0.25, -0.2, 0.32], [0.25, -0.15, 0.28], [0.2, -0.6, 0.26]].flatMap(([x, z, size]) => {
     const y = shellTop(x, z) - 0.04;
     return Array.from({ length: 7 }, (_, i) => {
       const heading = (i / 7) * TAU;
@@ -179,21 +174,21 @@ export function anemoneParts() {
 
 const SHOULDER = { x: 1.34, y: 1.3, z: 0.72 };
 const ELBOW = [0.62, 0.1, 0.42];
-const WRIST = [0.5, 0.02, 0.98];
-const FINGER = { teeth: 4, hinge: [0, 0.2, 0.42] };
+const WRIST = [0.5, 0.02, 0.86];
+const FINGER = { teeth: 2, hinge: [0, 0.2, 0.42] };
 
 // A curved finger from the palm to a dark tip, `up` = 1 above the bite and -1 below it, with teeth along the bite.
 // `base` is how far along the bite the finger is placed, because `paint` sees placed positions.
 function fingerParts(up, base = 0) {
-  const curve = [[0, up * 0.12, 0], [0, up * 0.36, 0.42], [0, up * 0.3, 0.84], [0, up * 0.03, 1.18]];
-  const radii = [[0.2, 0.2], [0.18, 0.2], [0.13, 0.15], [0.015, 0.02]];
+  const curve = [[0, up * 0.14, 0], [0, up * 0.36, 0.34], [0, up * 0.3, 0.68], [0, up * 0.08, 0.92]];
+  const radii = [[0.3, 0.26], [0.32, 0.25], [0.24, 0.2], [0.07, 0.07]];
   const teeth = Array.from({ length: FINGER.teeth }, (_, i) => {
-    const z = 0.26 + i * 0.2;
-    const size = 0.095 - i * 0.01;
-    return { geo: new ConeGeometry(size, 0.2, 6), y: up * (0.17 - Math.abs(i - 2) * 0.012), z, rx: up > 0 ? Math.PI : 0, color: CRAB.tooth };
+    const z = 0.34 + i * 0.24 + (up > 0 ? 0.11 : 0); // the rows mesh when the claw shuts
+    const size = 0.075 - i * 0.01;
+    return { geo: new ConeGeometry(size, 0.15, 6), y: up * (0.09 + i * 0.01), z, rx: up > 0 ? Math.PI : 0, color: CRAB.tooth };
   });
   return [
-    { geo: limb(curve, radii, { segs: 8, steps: 2 }), paint: ({ z }) => mixHex(CRAB.shell, CRAB.tip, clamp01((z - base - 0.55) / 0.5)) },
+    { geo: limb(curve, radii, { segs: 8, steps: 2 }), paint: ({ z }) => mixHex(CRAB.shell, CRAB.tip, clamp01((z - base - 0.5) / 0.4)) },
     ...teeth,
   ];
 }
@@ -205,7 +200,7 @@ function palmPaint({ y, z }) {
 function palmParts() {
   const palm = sculpt(new SphereGeometry(1, 16, 10), (v) => {
     const knuckle = 1 + 0.1 * Math.exp(-(((v.z - 0.45) ** 2) + (v.y - 0.5) ** 2) / 0.12);
-    v.set(v.x * 0.42 * knuckle, v.y * 0.55 * knuckle, v.z * 0.66);
+    v.set(v.x * 0.52 * knuckle, v.y * 0.6 * knuckle, v.z * 0.62);
   });
   const bumps = [[0.55, -0.2], [0.58, 0.08], [0.48, 0.34]].map(([y, z]) => ({ geo: new ConeGeometry(0.1, 0.24, 6), y, z, color: CRAB.shellRim }));
   return [{ geo: palm, paint: palmPaint }, ...bumps, ...fingerParts(-1, FINGER.hinge[2]).map((part) => ({ ...part, y: (part.y ?? 0) - 0.12, z: (part.z ?? 0) + FINGER.hinge[2] }))];

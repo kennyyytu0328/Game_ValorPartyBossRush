@@ -1,9 +1,9 @@
-// Abyss Leviathan (stage 6-3): the great beast of the deep, rising out of the sand with its body sinking back into it. A
-// broad anglerfish skull with a heavy scarred brow juts over a bowl of a lower jaw full of long uneven teeth, and golden
-// eyes under half-closed lids look down at the party. A torn fin runs down its back, tentacle arms with suckers reach
-// forward, rows of cold light mark its flanks and a lure of jellyfish-blue light arches over its head. The jaw opens and
-// closes, the lure sways and the flank glow pulses in `idle(t)`.
-import { lidEye } from '../eyes.js';
+// Abyss Leviathan (stage 6-3): a chubby young sea monster rising out of the sand with its body sinking back into it. A big
+// round head with pink cheeks and huge golden eyes under half-lowered lids looks down at the party over a wide grin with a
+// few small round teeth. A torn fin runs down its back, short tentacle arms with suckers reach forward, rows of cold light
+// mark its flanks and a lure of jellyfish-blue light arches over its head. The jaw opens and closes, the lure sways and
+// the flank glow pulses in `idle(t)`.
+import { cuteEye } from '../eyes.js';
 import { vertexMesh } from '../model-kit.js';
 import { SEA_COLORS as C, haloAt } from './sea-ruins-parts.js';
 import {
@@ -14,14 +14,14 @@ import {
 const HEAD_HEIGHT = 4.72;
 const RADIUS = 3.1;
 const STRIKE_DIP = 0.1; // the tentacles rest just above the sand: a full downswing would go through it
-const EYES = { x: 0.88, y: 3.02, z: 2.02, radius: 0.36, lidDrop: 0.34, tilt: 0.34, pitch: 0.34, yaw: 0.16, glow: 0.55 };
+const EYES = { x: 0.74, y: 3.24, z: 1.98, radius: 0.58, lidDrop: 0.2, tilt: 0.26, pitch: 0.17, yaw: 0.06, glow: 0.35 };
 const SPOT_EMISSIVE = 1.2;
 const FLANK_HALO = { size: 1.5, at: [2.0, 2.1, -1.0] };
 const IDLE = { jaw: 0.9, jawAmp: 0.07, lure: 0.8, lureAmp: 0.12, pulse: 1.5, pulseAmp: 0.12, spots: 1.1 };
 
 function buildEyes(body) {
   for (const side of [-1, 1]) {
-    lidEye(body, {
+    cuteEye(body, {
       x: side * EYES.x, y: EYES.y, z: EYES.z, radius: EYES.radius, iris: C.eyeGold, lid: BEAST.back, lidDrop: EYES.lidDrop, tilt: -side * EYES.tilt, pitch: EYES.pitch, yaw: side * EYES.yaw, glow: EYES.glow,
     });
   }

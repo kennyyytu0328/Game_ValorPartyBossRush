@@ -18,15 +18,17 @@ const LIFT = { limbus: 1.01, iris: 1.02, pupil: 1.05, glint: 1.12, lid: 1.12 };
 const LOWER_LID = 0.72;
 const LID_DROP_MAX = 0.86; // where the upper lid meets the lower one: the eye is shut
 const LIMBUS = { edge: 0.9, dark: 0.7 };
+// The layers of a cute eye stand well apart: they are wide, so their flat facets would cut through each other otherwise.
+const CUTE = { iris: [0.74, 0.82], pupil: [0.44, 0.52], white: 0xfbfdff, rows: 12, lift: { ring: 1.03, iris: 1.055, shade: 1.08, pupil: 1.105, glint: 1.13, lid: 1.17 } };
 const HUMAN = { iris: 0.56, pupil: 0.27, stretch: 1.3, squash: 0.86, ball: [12, 8], lidDrop: 0.29, lash: 0.16, white: 0xeef2f4 };
 
 // A thin patch hugging a ball of radius r at its +Z pole, with half width w and half height h; pointed at both ends
 // when it is a slit, an ellipse otherwise.
-function patch(r, w, h, at = [0, 0]) {
+function patch(r, w, h, at = [0, 0], rows = PATCH_ROWS) {
   const positions = [];
   const index = [];
-  for (let row = 0; row <= PATCH_ROWS; row += 1) {
-    const v = (row / PATCH_ROWS) * 2 - 1;
+  for (let row = 0; row <= rows; row += 1) {
+    const v = -Math.cos((row / rows) * Math.PI); // closer rows at the ends keep the outline round
     const half = w * Math.sqrt(Math.max(0, 1 - v * v));
     for (let col = 0; col <= PATCH_COLUMNS; col += 1) {
       const x = at[0] + half * ((col / PATCH_COLUMNS) * 2 - 1);
@@ -35,7 +37,7 @@ function patch(r, w, h, at = [0, 0]) {
     }
   }
   const stride = PATCH_COLUMNS + 1;
-  for (let row = 0; row < PATCH_ROWS; row += 1) {
+  for (let row = 0; row < rows; row += 1) {
     for (let col = 0; col < PATCH_COLUMNS; col += 1) {
       const a = row * stride + col;
       index.push(a, a + 1, a + stride, a + 1, a + stride + 1, a + stride);
@@ -119,6 +121,28 @@ export function humanEye(parent, { radius, iris, lash, lid = lash, lidDrop = HUM
     { geo: patch(radius * LIFT.limbus, ring, ring), color: mixHex(iris, BLACK, LIMBUS.dark) },
   ], 0.18);
   addDetail(gaze, dark, darkMaterial, 0, 0, 0).userData.part = 'pupil'; // the ring turns with the gaze too
+  return group;
+}
+
+// Big shining eye of a cute monster: a white ball almost filled by a tall ringed iris that is lighter below, a large round
+// pupil and two highlights. With a `lid` colour an upper lid covers `lidDrop` of it, slanted by `tilt` as in lidEye.
+export function cuteEye(parent, { radius, iris, lid = null, lidDrop = 0, tilt = 0, glow = 0, ...place }) {
+  const { group, gaze } = eyeGroup(parent, place);
+  group.userData.cute = true;
+  const upper = Math.acos(1 - 2 * Math.min(LID_DROP_MAX, Math.max(0, lidDrop)));
+  const covers = lid === null || upper === 0 ? [] : [{ geo: new SphereGeometry(radius * CUTE.lift.lid, 16, 5, 0, TAU, 0, upper), rz: -tilt, color: lid }];
+  const [ball, ballMaterial] = painted([{ geo: new SphereGeometry(radius, 14, 10), color: CUTE.white }, ...covers], 0.25);
+  addDetail(group, ball, ballMaterial, 0, 0, 0).userData.part = 'lid';
+  const disc = (lift, w, h, at = [0, 0]) => patch(radius * lift, radius * w, radius * h, at.map((n) => n * radius), CUTE.rows);
+  addIris(group, gaze, disc(CUTE.lift.iris, ...CUTE.iris), iris, glow);
+  const [detail, material] = painted([
+    { geo: disc(CUTE.lift.ring, CUTE.iris[0] + 0.07, CUTE.iris[1] + 0.07), color: mixHex(iris, BLACK, LIMBUS.dark) },
+    { geo: disc(CUTE.lift.shade, 0.42, 0.22, [0, -0.46]), color: mixHex(iris, WHITE, 0.55) },
+    { geo: disc(CUTE.lift.pupil, ...CUTE.pupil, [0, 0.05]), color: PUPIL_COLOR },
+    { geo: disc(CUTE.lift.glint, 0.2, 0.23, [-0.24, 0.3]), color: WHITE },
+    { geo: disc(CUTE.lift.glint, 0.1, 0.11, [0.24, -0.24]), color: WHITE },
+  ], 0.12);
+  addDetail(gaze, detail, material, 0, 0, 0).userData.part = 'pupil';
   return group;
 }
 
