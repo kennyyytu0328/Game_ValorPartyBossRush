@@ -14,8 +14,9 @@ const PATCH_ROWS = 10;
 const PUPIL_COLOR = 0x06060a;
 // Half width and half height of a pupil, as fractions of the eye radius.
 const PUPILS = Object.freeze({ round: [0.36, 0.36], slit: [0.13, 0.62] });
-const LIFT = { iris: 1.02, pupil: 1.05, glint: 1.12, lid: 1.12 };
+const LIFT = { limbus: 1.01, iris: 1.02, pupil: 1.05, glint: 1.12, lid: 1.12 };
 const LOWER_LID = 0.72;
+const LID_DROP_MAX = 0.86; // where the upper lid meets the lower one: the eye is shut
 const LIMBUS = { edge: 0.9, dark: 0.7 };
 const HUMAN = { iris: 0.56, pupil: 0.27, stretch: 1.3, squash: 0.86, lashFrom: 0.42, white: 0xeef2f4 };
 
@@ -75,8 +76,8 @@ function addPupil(gaze, radius, w, h) {
   addDetail(gaze, patch(radius * LIFT.pupil, w * radius, h * radius), glossy(PUPIL_COLOR), 0, 0, 0).userData.part = 'pupil';
 }
 
-// Beast eye: a coloured ball under a heavy upper lid and a thin lower one. `lidDrop` (0 to 1) is how much of the eye the
-// upper lid hides, `tilt` slants the lids (positive lowers the +x end), `lid` is their colour.
+// Beast eye: a coloured ball under a heavy upper lid and a thin lower one. `lidDrop` (0 open to 0.86 shut) is how much of the eye
+// the upper lid hides, `tilt` slants the lids (positive lowers the +x end), `lid` is their colour.
 export function lidEye(parent, { radius, iris, pupil = 'round', lid, lidDrop = 0.35, tilt = 0, glow = 0, ...place }) {
   const shape = PUPILS[pupil];
   if (!shape) throw new Error(`unknown pupil: ${pupil}`);
@@ -84,12 +85,13 @@ export function lidEye(parent, { radius, iris, pupil = 'round', lid, lidDrop = 0
   addIris(group, gaze, new SphereGeometry(radius, ...BALL), iris, glow);
   addPupil(gaze, radius, ...shape);
   const cover = radius * LIFT.lid;
-  const upper = Math.acos(1 - 2 * lidDrop);
+  const drop = Math.min(LID_DROP_MAX, Math.max(0, lidDrop));
+  const upper = Math.acos(1 - 2 * drop);
   const lower = Math.acos(LOWER_LID);
   const [geometry, material] = painted([
     { geo: new SphereGeometry(cover, 14, 6, 0, TAU, 0, upper), color: lid },
     { geo: new SphereGeometry(cover, 14, 4, 0, TAU, Math.PI - lower, lower), color: mixHex(lid, BLACK, 0.25) },
-    { geo: patch(radius * LIFT.glint, radius * 0.1, radius * 0.1, [-radius * 0.3, radius * Math.min(0.28, 0.8 - 2 * lidDrop)]), color: WHITE },
+    { geo: patch(radius * LIFT.glint, radius * 0.1, radius * 0.1, [-radius * 0.3, radius * Math.min(0.28, 0.8 - 2 * drop)]), color: WHITE },
   ], 0.45);
   const lids = addDetail(group, geometry, material, 0, 0, 0, 0, 0, -tilt);
   lids.userData.part = 'lid';
@@ -103,13 +105,17 @@ export function humanEye(parent, { radius, iris, lash, glow = 0, ...place }) {
   const cover = radius * LIFT.lid;
   const [geometry, material] = painted([
     { geo: new SphereGeometry(radius, ...BALL), color: HUMAN.white },
-    { geo: patch(radius * 1.01, radius * HUMAN.iris / LIMBUS.edge, radius * HUMAN.iris / LIMBUS.edge), color: mixHex(iris, BLACK, LIMBUS.dark) },
     { geo: new SphereGeometry(cover, 14, 5, 0, TAU, 0, Math.acos(HUMAN.lashFrom)), color: lash },
     { geo: patch(radius * LIFT.glint, radius * 0.12, radius * 0.12, [-radius * 0.2, radius * 0.2]), color: WHITE },
   ], 0.25);
   addDetail(group, geometry, material, 0, 0, 0);
   addIris(group, gaze, patch(radius * LIFT.iris, radius * HUMAN.iris, radius * HUMAN.iris), iris, glow);
-  addPupil(gaze, radius, HUMAN.pupil, HUMAN.pupil);
+  const ring = (radius * HUMAN.iris) / LIMBUS.edge;
+  const [dark, darkMaterial] = painted([
+    { geo: patch(radius * LIFT.pupil, HUMAN.pupil * radius, HUMAN.pupil * radius), color: PUPIL_COLOR },
+    { geo: patch(radius * LIFT.limbus, ring, ring), color: mixHex(iris, BLACK, LIMBUS.dark) },
+  ], 0.18);
+  addDetail(gaze, dark, darkMaterial, 0, 0, 0).userData.part = 'pupil'; // the ring turns with the gaze too
   return group;
 }
 

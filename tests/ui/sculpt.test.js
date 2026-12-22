@@ -96,6 +96,14 @@ describe('sculpt', () => {
       expect(out.attributes.position.getX(i)).toBeCloseTo(source.attributes.position.getX(i) + source.attributes.position.getY(i), 5);
     }
   });
+
+  it('does not keep the bounds of a source that was already measured', () => {
+    const source = lathe([[0.001, 0], [1, 0.5], [0.001, 1]], 8);
+    source.computeBoundingBox();
+    source.computeBoundingSphere();
+    const out = sculpt(source, (v) => { v.y += 5; });
+    expect([out.boundingBox, out.boundingSphere]).toEqual([null, null]);
+  });
 });
 
 describe('surface detail', () => {

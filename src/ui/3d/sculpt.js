@@ -42,6 +42,8 @@ export function sculpt(geometry, move) {
     pos.setXYZ(i, v.x, v.y, v.z);
   }
   pos.needsUpdate = true;
+  geo.boundingBox = null; // a copy also carries the source's bounds, which no longer fit
+  geo.boundingSphere = null;
   return smoothNormals(geo);
 }
 

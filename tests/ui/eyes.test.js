@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Group, Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
+import { Color, Group, Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
 import { applyDeathLook, restoreDeathLook } from '../../src/ui/3d/model-parts.js';
 import { beadEye, humanEye, lidEye } from '../../src/ui/3d/eyes.js';
+import { mixHex } from '../../src/ui/3d/palette.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 const AT = { x: 0, y: 0, z: 0, radius: 0.3 };
@@ -29,6 +30,18 @@ function bounds(root, mesh) {
   return { x, y, width: x[1] - x[0], height: y[1] - y[0], centre: { x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2 } };
 }
 
+// World-space points of every vertex painted in one colour.
+function colouredPoints(root, hex) {
+  root.updateMatrixWorld(true);
+  const want = new Color(hex).toArray();
+  return nodes(root, (n) => n.isMesh && n.geometry.attributes.color).flatMap((mesh) => {
+    const { position, color } = mesh.geometry.attributes;
+    return Array.from({ length: position.count }, (_, i) => i)
+      .filter((i) => want.every((n, k) => Math.abs(color.array[i * 3 + k] - n) < 1e-5))
+      .map((i) => new Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld));
+  });
+}
+
 describe('eyes', () => {
   it.each([['lidEye', lidEye, LID], ['humanEye', humanEye, HUMAN], ['beadEye', beadEye, BEAD]])(
     '%s is at most 3 meshes, casts no shadow, has no glow sprite and is marked as an eye',
@@ -46,11 +59,23 @@ describe('eyes', () => {
   it('lids cover more of the eye as lidDrop grows', () => {
     const edge = (lidDrop) => {
       const group = lidEye(new Group(), { ...LID, lidDrop });
-      const pos = partOf(group, 'lid').geometry.attributes.position;
-      const front = Array.from({ length: pos.count }, (_, i) => [pos.getY(i), pos.getZ(i)]).filter(([y, z]) => z > 0 && y > -LID.radius * 0.6);
-      return Math.min(...front.map(([y]) => y));
+      return Math.min(...colouredPoints(group, LID.lid).map(({ y }) => y)); // the upper lid only: the lower one is darker
     };
     expect(edge(0.7)).toBeLessThan(edge(0.2) - 0.1);
+  });
+
+  it.each([-0.1, 0, 1, 1.1])('lidDrop %s still gives a lid that can be drawn', (lidDrop) => {
+    const lid = partOf(lidEye(new Group(), { ...LID, lidDrop }), 'lid');
+    expect(Array.from(lid.geometry.attributes.position.array).every(Number.isFinite)).toBe(true);
+  });
+
+  it('the dark ring round a human iris follows the gaze', () => {
+    const middle = (yaw) => {
+      const xs = colouredPoints(humanEye(new Group(), { ...HUMAN, yaw }), mixHex(HUMAN.iris, 0x000000, 0.7)).map(({ x }) => x);
+      return (Math.min(...xs) + Math.max(...xs)) / 2;
+    };
+    expect(middle(0)).toBeCloseTo(0, 5);
+    expect(middle(0.4)).toBeGreaterThan(0.05);
   });
 
   it('a slit pupil is taller than wide, a round one is not', () => {
