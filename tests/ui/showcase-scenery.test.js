@@ -7,7 +7,8 @@ import { CHAPTER_LOOK, bossLook } from '../../src/ui/3d/appearance.js';
 import { sceneRecipe } from '../../src/ui/3d/scene-recipes.js';
 import { applySky } from '../../src/ui/3d/sky.js';
 import { addScenery, propsOutside } from '../../src/ui/3d/showcase/scenery.js';
-import { addHubFloor, hubStageRecipe, roleRecipe } from '../../src/ui/3d/showcase/hub.js';
+import { luminanceOf } from '../../src/ui/3d/palette.js';
+import { addHubFloor, hubStageRecipe, roleRecipe, turntableRecipe } from '../../src/ui/3d/showcase/hub.js';
 import { withSkyMotif } from '../../src/ui/3d/showcase/common.js';
 import { makePedestal, pedestalDepth } from '../../src/ui/3d/showcase/pedestal.js';
 import { measureRig } from '../../src/ui/3d/showcase/framing.js';
@@ -76,11 +77,21 @@ describe('showcase scenery helpers', () => {
     expect(recipe.fill.intensity).toBe(stage.fill.intensity);
   });
 
+  it.each([['a boss', hubStageRecipe()], ['a hero', roleRecipe(HEROES[0].role)]])('the turntable of %s is brighter than the stage: sky, light and light colour', (_who, base) => {
+    const bright = turntableRecipe(base);
+    for (const name of ['skyTop', 'skyHorizon']) expect(luminanceOf(bright[name])).toBeGreaterThan(luminanceOf(base[name]) * 2);
+    expect(bright.key.intensity).toBeGreaterThan(base.key.intensity);
+    expect(bright.fill.intensity).toBeGreaterThan(base.fill.intensity);
+    expect(luminanceOf(bright.key.color)).toBeGreaterThan(luminanceOf(base.key.color));
+    expect(luminanceOf(bright.fill.sky)).toBeGreaterThan(luminanceOf(base.fill.sky));
+    expect(bright.rim).toEqual(base.rim);
+  });
+
   it('the hub sky shows a nebula as well as stars', () => {
     expect(sceneRecipe('hub').skyMotif).toBe('nebula');
   });
 
-  it('the party stage and boss turntable are dark hub screens, lit stronger than the title', () => {
+  it('the party stage is a dark hub screen, lit stronger than the title', () => {
     const hub = sceneRecipe('hub');
     const stage = hubStageRecipe();
     expect(stage.tone).toBe('dark');

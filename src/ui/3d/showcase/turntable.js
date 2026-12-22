@@ -16,7 +16,7 @@ import { bossLook } from '../appearance.js';
 import { applySky } from '../sky.js';
 import { addSceneLights } from '../lighting.js';
 import { addScenery, propsOutside } from './scenery.js';
-import { addHubFloor, hubStageRecipe, roleRecipe } from './hub.js';
+import { addHubFloor, hubStageRecipe, roleRecipe, turntableRecipe } from './hub.js';
 import { makePedestal, pedestalDepth } from './pedestal.js';
 import {
   bossTheme,
@@ -57,9 +57,9 @@ export function createTurntableShowcase({ container, kind, id }) {
   }
 
   const accent = isHero ? (ROLE_HEX[def.role] ?? 0x60a5fa) : bossTheme(id).ring;
-  // Hub screens stay dark: the hub's sky and lights (tinted by role for a hero), whatever ground a boss stands on.
+  // The hub's sky and lights (tinted by role for a hero), brightened, whatever ground a boss stands on.
   const stageColor = isHero ? roleBackdrop(def.role).stage : HUB_SCENE.stage;
-  const recipe = isHero ? roleRecipe(def.role) : hubStageRecipe();
+  const recipe = turntableRecipe(isHero ? roleRecipe(def.role) : hubStageRecipe());
   const scene = new Scene();
   applySky(scene, recipe);
 

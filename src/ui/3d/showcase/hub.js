@@ -1,8 +1,10 @@
 // The hub look shared by the title, the party stage and the turntables: the arcane-sanctuary floor and skies and lights
-// built from the hub recipe. Hub screens stay dark (spec 5.1), whatever the scene they show on the ground.
+// built from the hub recipe. Hub screens stay dark (spec 5.1), whatever the scene they show on the ground; only the
+// turntables are lifted, so the model being turned is easy to see (user feedback 2026-12-22).
 import { CircleGeometry, Mesh, MeshStandardMaterial } from '../vendor/three-slim.js';
 import { createTitleBumpTexture, createTitleFloorTexture } from '../textures.js';
 import { mixHex, roleBackdrop, ROLE_HEX } from '../palette.js';
+import { WHITE } from '../constants.js';
 import { sceneRecipe } from '../scene-recipes.js';
 
 const FLOOR_SEGMENTS = 48;
@@ -15,6 +17,11 @@ const ROLE_HORIZON_MIX = 0.25;
 // the hub's key and fill are lifted; the sky and the dark tone stay the hub's.
 const STAGE_KEY_INTENSITY = 1.4;
 const STAGE_FILL_INTENSITY = 1.0;
+// The turntables are small boxes showing one model, so they get a lighter sky and stronger, whiter light than the stage.
+const TURNTABLE = {
+  skyTint: 0x8fa4f0, skyTopMix: 0.32, skyHorizonMix: 0.5,
+  keyIntensity: 2.3, keyWhiten: 0.6, fillIntensity: 2.0, fillWhiten: 0.65, groundWhiten: 0.35,
+};
 
 export function addHubFloor(parent, { radius, y = 0 }) {
   const floor = new Mesh(
@@ -45,6 +52,22 @@ export function roleRecipe(role) {
     skyTop: roleBackdrop(role).sky,
     skyHorizon: mixHex(hub.skyHorizon, tint, ROLE_HORIZON_MIX),
     rim: { ...hub.rim, color: tint },
+  };
+}
+
+// A stage or role recipe brightened for a turntable. The rim light keeps its colour, so a hero's role still shows.
+export function turntableRecipe(recipe) {
+  const { key, fill } = recipe;
+  return {
+    ...recipe,
+    skyTop: mixHex(recipe.skyTop, TURNTABLE.skyTint, TURNTABLE.skyTopMix),
+    skyHorizon: mixHex(recipe.skyHorizon, TURNTABLE.skyTint, TURNTABLE.skyHorizonMix),
+    key: { ...key, color: mixHex(key.color, WHITE, TURNTABLE.keyWhiten), intensity: TURNTABLE.keyIntensity },
+    fill: {
+      sky: mixHex(fill.sky, WHITE, TURNTABLE.fillWhiten),
+      ground: mixHex(fill.ground, WHITE, TURNTABLE.groundWhiten),
+      intensity: TURNTABLE.fillIntensity,
+    },
   };
 }
 
