@@ -2,10 +2,11 @@
 // flat outer floor, the liquid and the backdrop ring. The fighting circle (ARENA_CLEAR_RADIUS) always stays flat.
 import { requireRecipe } from '../scene-recipes.js';
 import { buildBoardwalk } from './boardwalk.js';
+import { buildIceLake } from './ice-lake.js';
 import { buildSeabed } from './seabed.js';
 import { buildTerrace } from './terrace.js';
 
-const BUILDERS = Object.freeze({ seabed: buildSeabed, boardwalk: buildBoardwalk, terrace: buildTerrace });
+const BUILDERS = Object.freeze({ seabed: buildSeabed, boardwalk: buildBoardwalk, terrace: buildTerrace, iceLake: buildIceLake });
 
 export const TERRAIN_KINDS = Object.freeze(Object.keys(BUILDERS));
 

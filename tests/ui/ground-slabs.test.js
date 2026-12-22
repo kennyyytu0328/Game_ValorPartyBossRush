@@ -66,7 +66,6 @@ const bumpMoves = (layout, scene) => {
 
 describe.each([['meadow', 'stone-golem'], ['void', 'void-mage'], ['cave', 'spore-king'], ['camp', 'goblin-chief'],
   ['basalt', 'lava-colossus'], ['basalt', 'flame-shaman'], ['basalt', 'magma-dragon'],
-  ['snow', 'frost-yeti'], ['snow', 'ice-lich'], ['snow', 'frost-wyrm'],
   ['void', 'abyss-gargoyle'], ['void', 'abyss-assassin']])('slabsFor(%s)', (layout, id) => {
   const scene = sceneOf(id);
 

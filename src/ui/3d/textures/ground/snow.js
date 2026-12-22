@@ -1,145 +1,121 @@
-// Snow layout (chapter 3): wind-swept snow that is darkened and blue-shaded so it keeps its shape under bright
-// light, drifts, patches and veins of blue ice, warm flat rocks half buried with snow on their edges, a frozen
-// glaze round the pond, fallen pine needles and a scatter of ice glints. Every colour comes from the scene
-// recipe: dominant is the snow, secondaryA the ice, secondaryB the rock, accent the pine.
+// Lake ice layout (chapter 3): a sheet of thick blue ice, darker where the water below is deep, with white cracks that run
+// out from a few hard knocks, trapped bubbles, and snow blown across it that gathers at the rim. Every colour comes
+// from the scene recipe: liquidColor and secondaryA the ice, dominant the snow.
 import { css, mixHex } from '../../palette.js';
 import { seededRand } from '../core.js';
-import { BLACK, TAU, WHITE } from '../../constants.js';
-import {
-  CLEAR_FRACTION, REFERENCE_SIZE, outsidePoint, paintBlobs, paintBrushStrokes, paintGradientBase, paintPondBank,
-  paintVignette, paintWanderingLines, softBlob,
-} from './brushes.js';
-import { slabsFor, paintCracks, paintSlabs } from './slabs.js';
+import { ARENA_DISC_RADIUS, BLACK, TAU, WHITE } from '../../constants.js';
+import { REFERENCE_SIZE, outsidePoint, paintBlobs, paintGradientBase, paintVignette, softBlob } from './brushes.js';
 
-// How far each colour is pulled towards black or white, or towards the ice, from the recipe colours. Snow is near
-// white, so the ground is darkened: lit by a bright key it would otherwise clip to a flat white sheet.
-const SNOW_MIX = Object.freeze({
-  centre: 0.3,
-  mid: 0.38,
-  rim: 0.55,
-  iceTint: 0.12,
-  rimTint: 0.3,
-  drift: 0.12,
-  shade: 0.42,
-  shadeTint: 0.35,
-  glaze: 0.3,
-  rockLight: 0.3,
-  rockDark: 0.45,
-  gap: 0.55,
-  crack: 0.3,
-  glint: 0.55,
-  needle: 0.15,
-});
-const GAP_WIDTH = 5;
-const ICE_VEINS = Object.freeze({ count: 18, steps: 4, reach: 40, halo: 8, core: 2.2, haloAlpha: 0.14, coreAlpha: 0.7 });
-const ICE_PATCH_COUNT = 22;
-const ICE_PATCH_ALPHA = 0.16;
-const DRIFT_COUNT = 42;
-const DRIFT_LENGTH = [34, 90];
-const DRIFT_THICKNESS = 0.22;
-const NEEDLE_COUNT = 420;
-const NEEDLE_LENGTH = 7;
-const GLINT_COUNT = 300;
+// Where the ice was struck, in world units, and how many cracks run from each.
+const KNOCKS = { count: 5, from: 2.6, to: 7.4, rays: 6 };
+const CRACK = { steps: 7, step: 0.62, wander: 0.55, branch: 0.35, width: 0.075 };
+const RINGS = [[2.7, 0.06], [6.1, 0.07]]; // two pale rings, as if skated, that carry the fighting circle
+const BUBBLES = 150;
+const DRIFTS = 46;
+const BUMP = { field: '#808080', crack: '#2c2c2c' };
 
-function snowPalette(recipe) {
-  const { dominant, secondaryA, secondaryB, accent } = recipe;
-  const tinted = mixHex(dominant, secondaryA, SNOW_MIX.iceTint);
+const inPixels = (size) => (units) => (units / (ARENA_DISC_RADIUS * 2)) * size;
+
+function icePalette({ dominant, secondaryA, liquidColor }) {
+  const ice = mixHex(liquidColor, secondaryA, 0.4);
   return {
-    centre: mixHex(dominant, BLACK, SNOW_MIX.centre),
-    mid: mixHex(tinted, BLACK, SNOW_MIX.mid),
-    rim: mixHex(mixHex(dominant, secondaryA, SNOW_MIX.rimTint), BLACK, SNOW_MIX.rim),
-    drift: mixHex(dominant, BLACK, SNOW_MIX.drift),
-    shade: mixHex(mixHex(dominant, secondaryA, SNOW_MIX.shadeTint), BLACK, SNOW_MIX.shade),
-    ice: secondaryA,
-    glaze: mixHex(secondaryA, dominant, SNOW_MIX.glaze),
-    crack: mixHex(secondaryA, BLACK, SNOW_MIX.crack),
-    glint: mixHex(secondaryA, WHITE, SNOW_MIX.glint),
-    needle: mixHex(accent, BLACK, SNOW_MIX.needle),
-    stone: {
-      field: mixHex(dominant, BLACK, SNOW_MIX.mid),
-      light: mixHex(secondaryB, WHITE, SNOW_MIX.rockLight),
-      mid: secondaryB,
-      dark: mixHex(secondaryB, BLACK, SNOW_MIX.rockDark),
-      hi: dominant,
-      gap: mixHex(secondaryA, BLACK, SNOW_MIX.gap),
-      gapWidth: GAP_WIDTH,
-    },
+    light: mixHex(ice, WHITE, 0.12), mid: mixHex(ice, BLACK, 0.12), deep: mixHex(ice, BLACK, 0.34), crack: mixHex(ice, WHITE, 0.72), under: mixHex(ice, BLACK, 0.68), snow: mixHex(dominant, BLACK, 0.12), rim: mixHex(ice, BLACK, 0.28),
   };
 }
 
-function paintSnowTerrain(ctx, size, rand, pal) {
-  paintGradientBase(ctx, size, [[0, pal.centre], [0.6, pal.mid], [1, pal.rim]]);
-  paintBlobs(ctx, size, rand, [pal.drift, pal.shade, pal.mid, pal.centre], 110, [60, 170], 0.24);
-  paintBrushStrokes(ctx, size, rand, [pal.drift, pal.shade, pal.rim], 1300, 0.28);
+// Broken lines in world units: [[x, z] ...] each. Same seed, same cracks at any size, so colour and bump agree.
+function crackLines(seed) {
+  const rand = seededRand(seed);
+  const walk = (x, z, heading, steps) => {
+    const points = [[x, z]];
+    let turn = heading;
+    for (let s = 0; s < steps; s += 1) {
+      turn += (rand() - 0.5) * CRACK.wander;
+      const [px, pz] = points[points.length - 1];
+      points.push([px + Math.cos(turn) * CRACK.step, pz + Math.sin(turn) * CRACK.step]);
+    }
+    return { points, turn };
+  };
+  return Array.from({ length: KNOCKS.count }, (_, k) => {
+    const at = ((k + rand() * 0.6) / KNOCKS.count) * TAU;
+    const radius = KNOCKS.from + rand() * (KNOCKS.to - KNOCKS.from);
+    return Array.from({ length: KNOCKS.rays }, (_unused, r) => {
+      const main = walk(Math.cos(at) * radius, Math.sin(at) * radius, ((r + rand() * 0.5) / KNOCKS.rays) * TAU, CRACK.steps);
+      const from = main.points[3];
+      return rand() < CRACK.branch ? [main.points, walk(...from, main.turn + 0.9, 3).points] : [main.points];
+    }).flat();
+  }).flat();
 }
 
-// Wind-swept drifts: a long pale ridge with a blue shadow on its lee side.
-function paintDrifts(ctx, size, rand, pal) {
+function strokeCracks(ctx, px, lines, width, style, shift = 0) {
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = style;
+  lines.forEach((points) => points.slice(1).forEach(([x, z], i) => {
+    ctx.lineWidth = Math.max(1, px(width * (1 - i / points.length)));
+    ctx.beginPath();
+    ctx.moveTo(px(points[i][0]) + shift, px(points[i][1]) + shift);
+    ctx.lineTo(px(x) + shift, px(z) + shift);
+    ctx.stroke();
+  }));
+}
+
+function paintBubbles(ctx, size, rand, pal) {
+  const unit = size / REFERENCE_SIZE;
+  for (let i = 0; i < BUBBLES; i += 1) {
+    const [x, y] = outsidePoint(rand, size, 0.02, 0.4);
+    ctx.fillStyle = css(pal.crack, 0.12 + rand() * 0.25);
+    ctx.beginPath();
+    ctx.arc(x, y, (1 + rand() * 3.4) * unit, 0, TAU);
+    ctx.fill();
+  }
+}
+
+// Snow lies thin across the ice in streaks, and thick along the rim.
+function paintSnowDrifts(ctx, size, rand, pal) {
   const unit = size / REFERENCE_SIZE;
   const wind = rand() * TAU;
-  for (let i = 0; i < DRIFT_COUNT; i += 1) {
-    const [x, y] = outsidePoint(rand, size, CLEAR_FRACTION + 0.02, 0.47);
-    const length = (DRIFT_LENGTH[0] + rand() * (DRIFT_LENGTH[1] - DRIFT_LENGTH[0])) * unit;
-    const turn = wind + (rand() - 0.5) * 0.5;
-    const lee = length * DRIFT_THICKNESS;
-    ctx.fillStyle = css(pal.shade, 0.3);
+  for (let i = 0; i < DRIFTS; i += 1) {
+    const [x, y] = outsidePoint(rand, size, 0.2, 0.42);
+    ctx.fillStyle = css(pal.snow, 0.16 + rand() * 0.2);
     ctx.beginPath();
-    ctx.ellipse(x + Math.sin(turn) * lee, y - Math.cos(turn) * lee, length, length * DRIFT_THICKNESS, turn, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = css(pal.drift, 0.5);
-    ctx.beginPath();
-    ctx.ellipse(x, y, length, length * DRIFT_THICKNESS, turn, 0, TAU);
+    ctx.ellipse(x, y, (30 + rand() * 60) * unit, (5 + rand() * 9) * unit, wind + (rand() - 0.5) * 0.4, 0, TAU);
     ctx.fill();
   }
-}
-
-function paintIcePatches(ctx, size, rand, pal) {
-  const unit = size / REFERENCE_SIZE;
-  for (let i = 0; i < ICE_PATCH_COUNT; i += 1) {
-    const [x, y] = outsidePoint(rand, size, CLEAR_FRACTION + 0.03, 0.46);
-    softBlob(ctx, x, y, (40 + rand() * 70) * unit, pal.ice, ICE_PATCH_ALPHA);
-  }
-}
-
-// Fallen pine needles: short dark strokes over the outer ground.
-function paintNeedles(ctx, size, rand, pal) {
-  const unit = size / REFERENCE_SIZE;
-  ctx.lineCap = 'round';
-  ctx.lineWidth = 1.4 * unit;
-  for (let i = 0; i < NEEDLE_COUNT; i += 1) {
-    const [x, y] = outsidePoint(rand, size, CLEAR_FRACTION + 0.02, 0.48);
-    const heading = rand() * TAU;
-    ctx.strokeStyle = css(pal.needle, 0.35 + rand() * 0.4);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + Math.cos(heading) * NEEDLE_LENGTH * unit, y + Math.sin(heading) * NEEDLE_LENGTH * unit);
-    ctx.stroke();
-  }
-}
-
-function paintGlints(ctx, size, rand, pal) {
-  const unit = size / REFERENCE_SIZE;
-  for (let i = 0; i < GLINT_COUNT; i += 1) {
-    const [x, y] = outsidePoint(rand, size, CLEAR_FRACTION, 0.49);
-    ctx.fillStyle = css(pal.glint, 0.3 + rand() * 0.5);
-    ctx.beginPath();
-    ctx.arc(x, y, (0.7 + rand() * 1.3) * unit, 0, TAU);
-    ctx.fill();
+  for (let i = 0; i < DRIFTS; i += 1) {
+    const [x, y] = outsidePoint(rand, size, 0.36, 0.42);
+    softBlob(ctx, x, y, (34 + rand() * 44) * unit, pal.snow, 0.6);
   }
 }
 
 export function paintSnow(ctx, size, scene) {
   const rand = seededRand(scene.seed);
-  const pal = snowPalette(scene.recipe);
-  const slabs = slabsFor('snow', scene);
-  paintSnowTerrain(ctx, size, rand, pal);
-  paintDrifts(ctx, size, rand, pal);
-  paintIcePatches(ctx, size, rand, pal);
-  paintPondBank(ctx, size, pal.glaze, scene.liquid);
-  paintSlabs(ctx, slabs, size, pal.stone, rand);
-  paintCracks(ctx, slabs, size, rand, pal.crack, false);
-  paintWanderingLines(ctx, size, rand, pal.glint, ICE_VEINS);
-  paintNeedles(ctx, size, rand, pal);
-  paintGlints(ctx, size, rand, pal);
-  paintVignette(ctx, size, pal.rim, 0.4);
+  const pal = icePalette(scene.recipe);
+  const px = inPixels(size);
+  const lines = crackLines(scene.slabSeed);
+  paintGradientBase(ctx, size, [[0, pal.light], [0.55, pal.mid], [1, pal.rim]]);
+  paintBlobs(ctx, size, rand, [pal.deep, pal.mid, pal.light], 70, [50, 150], 0.3);
+  paintBubbles(ctx, size, rand, pal);
+  ctx.save();
+  ctx.translate(size / 2, size / 2);
+  RINGS.forEach(([radius, width]) => {
+    ctx.strokeStyle = css(pal.crack, 0.55);
+    ctx.lineWidth = px(width);
+    ctx.beginPath(); ctx.arc(0, 0, px(radius), 0, TAU); ctx.stroke();
+  });
+  strokeCracks(ctx, px, lines, CRACK.width * 2.2, css(pal.under, 0.4), px(0.05));
+  strokeCracks(ctx, px, lines, CRACK.width, css(pal.crack, 0.85));
+  ctx.restore();
+  paintSnowDrifts(ctx, size, rand, pal);
+  paintVignette(ctx, size, pal.rim, 0.3);
+}
+
+export function paintSnowBump(ctx, size, scene) {
+  const px = inPixels(size);
+  ctx.fillStyle = BUMP.field;
+  ctx.fillRect(0, 0, size, size);
+  ctx.save();
+  ctx.translate(size / 2, size / 2);
+  strokeCracks(ctx, px, crackLines(scene.slabSeed), CRACK.width, BUMP.crack);
+  ctx.restore();
 }

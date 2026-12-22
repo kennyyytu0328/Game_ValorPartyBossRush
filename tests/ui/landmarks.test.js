@@ -10,7 +10,8 @@ import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 const CHAPTER_6 = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
 const CHAPTER_7 = ['bog-crocodile', 'sticky-slime', 'plague-matron'];
 const CHAPTER_5 = ['temple-warden', 'storm-hawk-knight', 'fallen-angel'];
-const CONVERTED = [...CHAPTER_5, ...CHAPTER_6, ...CHAPTER_7];
+const CHAPTER_3 = ['frost-yeti', 'ice-lich', 'frost-wyrm'];
+const CONVERTED = [...CHAPTER_3, ...CHAPTER_5, ...CHAPTER_6, ...CHAPTER_7];
 const [MAX_MESHES, MAX_TRIANGLES, MAX_CASTERS] = [4, 4500, 2];
 const MIN_HEIGHT = 2.5;
 const BEHIND_BOSS = -7;
@@ -114,7 +115,7 @@ describe('landmarks', () => {
     expect(skull.filter((p) => p.y < 0).length / skull.length).toBeGreaterThan(0.2);
   });
 
-  it.each([5, 6, 7])('chapter %i: no map landmark reaches into a pedestal', (chapter) => {
+  it.each([3, 5, 6, 7])('chapter %i: no map landmark reaches into a pedestal', (chapter) => {
     const { props, recipe } = CHAPTER_LOOK[chapter].map;
     const points = landmarksOf(props).flatMap((prop) => pointsOf(build(prop.kind, prop, SCENE_RECIPES[recipe])));
     PEDESTALS_X.forEach((x) => expect(Math.min(...points.map((p) => Math.hypot(p.x - x, p.z)))).toBeGreaterThanOrEqual(PEDESTAL_CLEAR));

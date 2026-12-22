@@ -15,6 +15,9 @@ import { addWhaleRibs } from './whale-ribs.js';
 import { addSunkenBoat } from './sunken-boat.js';
 import { addSlimeCauldron } from './slime-cauldron.js';
 import { addCocoonTree } from './cocoon-tree.js';
+import { addSnowCave } from './snow-cave.js';
+import { addFrozenThrone } from './frozen-throne.js';
+import { addIceNest } from './ice-nest.js';
 import { addTempleGate } from './temple-gate.js';
 import { addHawkNest } from './hawk-nest.js';
 import { addRoseWindow } from './rose-window.js';
@@ -29,6 +32,9 @@ const LANDMARKS = {
   sunkenBoat: addSunkenBoat,
   slimeCauldron: addSlimeCauldron,
   cocoonTree: addCocoonTree,
+  snowCave: addSnowCave,
+  frozenThrone: addFrozenThrone,
+  iceNest: addIceNest,
   templeGate: addTempleGate,
   hawkNest: addHawkNest,
   roseWindow: addRoseWindow,

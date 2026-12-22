@@ -1,5 +1,6 @@
 // Data-driven look of every boss, minion and chapter map. Adding content means adding rows here.
 // A missing record throws: there is deliberately no fallback to another chapter's or boss's look.
+import { LICH_LAKE, WYRM_LAKE, YETI_LAKE, iceMapProps, lichProps, wyrmProps, yetiProps } from './appearance-ch3.js';
 import { ANGEL_TERRACE, HAWK_TERRACE, WARDEN_TERRACE, angelProps, hawkProps, templeMapProps, wardenProps } from './appearance-ch5.js';
 import { STREAM_ARC } from './stream-arc.js';
 import {
@@ -269,47 +270,6 @@ const dragonProps = () => [
   { kind: 'braziers', spots: [[-5.6, -5.8], [6.0, -3.8], [6.8, 3.0], [-0.2, -7.6]] },
 ];
 
-// Snow fields of chapter 3 (tone bright): warm rock with snow on top, dark pines, blue ice spires and a frozen pond.
-// Spots are [x, z, scale]; ruins and bones add [rotation, kind], lanterns [x, z]. Solid props stand at least 5.2
-// clear of the pond and its shore.
-const ICE_STYLE = { style: 'ice' };
-const YETI_POOL = { shape: 'pond', at: [-10.2, -4.6], ...ICE_STYLE };
-const LICH_POOL = { shape: 'pond', at: [10.0, -5.8], ...ICE_STYLE };
-const WYRM_POOL = { shape: 'pond', at: [10.6, 2.0], ...ICE_STYLE };
-const frostRocks = (spots) => ({ kind: 'rocks', spots, color: 'secondaryB', style: 'frosted', texture: 'stone' });
-const pines = (spots) => ({ kind: 'pines', spots, color: 'accent' });
-const icicles = (spots) => ({ kind: 'icicles', spots, color: 'secondaryA' });
-
-const yetiProps = () => [
-  { kind: 'backdrop', shape: 'peaks' },
-  frostRocks([[9.6, -5.0, 1.5], [5.8, -9.6, 1.4], [-3.0, -10.6, 1.4], [10.8, 1.8, 1.3], [-10.0, 5.6, 1.2], [9.6, 6.8, 1.0]]),
-  pines([[-4.4, -9.6, 1.2], [1.8, -10.8, 1.3], [8.0, -8.2, 1.2], [11.6, -2.2, 1.1], [-8.4, 8.2, 1.0], [10.6, 5.8, 1.1], [-12.2, 1.0, 1.0]]),
-  icicles([[-6.4, -8.6, 1.2], [4.2, -9.6, 1.2], [11.2, -0.6, 1.2], [-9.6, 4.4, 1.0]]),
-  { kind: 'lanterns', spots: [[6.4, -3.6], [7.2, 3.4], [-7.0, 3.4], [3.0, -8.2]], color: 'secondaryA' },
-];
-
-const lichProps = () => [
-  { kind: 'backdrop', shape: 'pillars' },
-  frostRocks([[-9.4, -5.6, 1.4], [-5.6, -9.6, 1.3], [1.6, -10.6, 1.4], [-11.0, 1.2, 1.2], [9.8, 3.0, 1.2], [-9.0, 6.8, 1.0]]),
-  icicles([[-7.2, -7.4, 1.2], [-2.6, -10.2, 1.3], [5.2, -10.4, 1.2], [-11.4, -2.6, 1.2], [10.8, 1.8, 1.1], [-10.4, 5.4, 1.0]]),
-  {
-    kind: 'ruins',
-    spots: [[0, -11.8, 1.4, 0, 'arch'], [-8.2, -6.8, 1.1, 0.4, 'pillar'], [-11.6, -1.6, 1.1, 0.8, 'pillar'], [-5.6, -10.6, 1.1, 0.3, 'pillar']],
-  },
-  pines([[-8.8, -9.0, 1.1], [-12.4, 3.0, 1.0], [10.8, 5.6, 1.0], [4.0, -11.6, 1.0]]),
-];
-
-const wyrmProps = () => [
-  { kind: 'backdrop', shape: 'islands' },
-  frostRocks([[-9.6, -5.4, 1.5], [-5.2, -9.8, 1.4], [3.4, -10.6, 1.4], [-11.0, 1.6, 1.3], [9.0, -7.4, 1.2], [-9.2, 6.6, 1.0]]),
-  {
-    kind: 'bones',
-    spots: [[-4.6, -8.8, 1.6, 0.3, 'ribs'], [5.4, -8.4, 1.3, 1.2, 'long'], [-8.0, -3.4, 1.2, 0.5, 'skull'], [7.4, -6.4, 1.1, 2.0, 'long']],
-  },
-  icicles([[-7.8, -7.6, 1.3], [0.6, -10.8, 1.2], [8.2, -8.4, 1.1], [-11.6, -2.2, 1.2], [-10.2, 4.6, 1.0]]),
-  pines([[-6.4, -10.4, 1.2], [10.4, -4.8, 1.1], [2.8, -11.4, 1.0], [-12.6, -0.4, 1.1], [-8.6, 8.4, 1.0]]),
-];
-
 // Dark voids of stage 4-1 and 4-2 (the mage's is above). Spots are [x, z, scale]; ruins add [rotation, kind], shards
 // [height], banners [x, z, rotation], braziers and lanterns [x, z]. Solid props stand at least 5.2 clear of the pool.
 // The gargoyle's bastion is ruined stone and ember light; the assassin's alley is broken pillars, crystal and shards.
@@ -400,9 +360,9 @@ export const BOSS_LOOK = {
   'lava-colossus': bossRecord('lava-colossus', false, PROJ_DEFAULT, liquid('lava', COLOSSUS_POOL), colossusProps()),
   'flame-shaman': bossRecord('flame-shaman', true, PROJ_DEFAULT, liquid('lava', SHAMAN_POOL), shamanProps()),
   'magma-dragon': bossRecord('magma-dragon', true, PROJ_DEFAULT, liquid('lava', DRAGON_POOL), dragonProps()),
-  'frost-yeti': bossRecord('frost-yeti', false, PROJ_FROST, liquid('ice', YETI_POOL), yetiProps()),
-  'ice-lich': bossRecord('ice-lich', true, PROJ_FROST, liquid('ice', LICH_POOL), lichProps()),
-  'frost-wyrm': bossRecord('frost-wyrm', true, PROJ_FROST, liquid('ice', WYRM_POOL), wyrmProps()),
+  'frost-yeti': bossRecord('frost-yeti', false, PROJ_FROST, null, yetiProps(), YETI_LAKE),
+  'ice-lich': bossRecord('ice-lich', true, PROJ_FROST, null, lichProps(), LICH_LAKE),
+  'frost-wyrm': bossRecord('frost-wyrm', true, PROJ_FROST, null, wyrmProps(), WYRM_LAKE),
   'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_VOID, liquid('starPool', GARGOYLE_POOL), gargoyleProps()),
   'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_VOID, liquid('starPool', ASSASSIN_POOL), assassinProps()),
   'void-mage': bossRecord('void-mage', true, PROJ_VOID, liquid('starPool', VOID_POOL), voidMageProps()),
@@ -455,14 +415,6 @@ const lavaMapProps = () => [
   },
   { kind: 'stalagmites', spots: [[-1.6, -9.4, 1.2], [7.4, -7.2, 1.2], [11.4, -1.8, 1.1], [-11.0, 0.6, 1.1]], color: 'dominant' },
   { kind: 'braziers', spots: [[-3.1, -3.6], [3.1, -3.6], [-9.4, 2.4], [9.4, 2.4]] },
-];
-
-const iceMapProps = () => [
-  frostRocks([[-9.4, -4.6, 1.4], [-3.8, -8.4, 1.3], [-11.0, 2.0, 1.2], [10.6, 2.6, 1.1]]),
-  icicles([[-6.8, -7.6, 1.2], [-1.2, -9.6, 1.2], [-10.2, -1.0, 1.1], [6.4, -9.0, 1.1]]),
-  pines([[-8.8, -9.0, 1.1], [-12.4, 4.0, 1.0], [11.4, 5.4, 1.0], [3.6, -11.0, 1.0]]),
-  { kind: 'ruins', spots: [[0, -11.4, 1.4, 0, 'arch'], [-8.0, -6.6, 1.1, 0.4, 'pillar']] },
-  pathLanterns('secondaryA'),
 ];
 
 const voidMapProps = () => [

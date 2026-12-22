@@ -21,6 +21,7 @@ const FRONT_TOP = 1.2;
 const CONVERTED = BOSSES.map((b) => b.id).filter((id) => BOSS_LOOK[id].terrain);
 const SEABEDS = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'seabed');
 const DECKS = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'boardwalk');
+const LAKES = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'iceLake');
 const TERRACES = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'terrace');
 const chapterOf = (id) => BOSSES.find((b) => b.id === id).chapter;
 const newAnim = () => ({ crystals: [], flames: [], floaters: [], tickers: [] });
@@ -51,7 +52,8 @@ const arenaPoints = (id, keep) => {
 const nearest = (points) => points.reduce((low, p) => Math.min(low, Math.hypot(p.x, p.z)), Infinity);
 
 describe('arenas with a terrain of their own', () => {
-  it('covers chapters 5 to 7', () => {
+  it('covers chapters 3 and 5 to 7', () => {
+    expect(LAKES).toEqual(['frost-yeti', 'ice-lich', 'frost-wyrm']);
     expect(TERRACES).toEqual(['temple-warden', 'storm-hawk-knight', 'fallen-angel']);
     expect(DECKS).toEqual(['bog-crocodile', 'sticky-slime', 'plague-matron']);
     expect(CONVERTED).toEqual(expect.arrayContaining(['coral-crab', 'abyss-siren', 'abyss-leviathan']));
@@ -112,6 +114,26 @@ describe('arenas with a terrain of their own', () => {
     }
     const at = (t) => { anim.tickers.forEach((tick) => tick(t)); return web.material.map.offset.x; };
     expect(at(1)).not.toBe(at(3));
+  });
+
+  it.each(LAKES)('%s: dark water lies in the cracks, and the floes stay low, outside the circle, and bob', (id) => {
+    const { root, anim, part } = partsOf(id);
+    const yOf = (node) => { const { position } = node.geometry.attributes; return Array.from({ length: position.count }, (_, i) => position.getY(i)); };
+    expect(Math.max(...yOf(part('water')))).toBeLessThan(-0.15);
+    expect(solidPoints(root, (n) => n === part('floes')).length).toBe(0);
+    const { position } = part('floes').geometry.attributes;
+    for (let i = 0; i < position.count; i += 1) expect(Math.hypot(position.getX(i), position.getZ(i))).toBeGreaterThan(CLEAR);
+    const heights = [0, 0.8, 1.6, 2.4].map((t) => { anim.tickers.forEach((tick) => tick(t)); return part('floes').position.y; });
+    expect(new Set(heights).size).toBeGreaterThan(2);
+    heights.forEach((y) => expect(Math.abs(y)).toBeLessThanOrEqual(0.05));
+  });
+
+  it.each(LAKES)('%s: the snow banks rise behind the boss, stay low in front, and each boss has its own cliffs', (id) => {
+    const { position } = partsOf(id).part('banks').geometry.attributes;
+    const top = (keep) => Array.from({ length: position.count }, (_, i) => i).filter((i) => keep(position.getZ(i))).reduce((high, i) => Math.max(high, position.getY(i)), -1);
+    expect(top((z) => z < -14)).toBeGreaterThan(1);
+    expect(top((z) => z > FRONT_Z)).toBeLessThanOrEqual(FRONT_TOP);
+    expect(new Set(LAKES.map((other) => JSON.stringify(BOSS_LOOK[other].terrain.cliffs))).size).toBe(3);
   });
 
   it.each(TERRACES)('%s: the clouds lie below the floor and drift', (id) => {
