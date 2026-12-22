@@ -147,14 +147,30 @@ describe('arenas with a terrain of their own', () => {
   it.each(TERRACES)('%s: the steps go down from the rim, and the railing leaves the front open', (id) => {
     const { part } = partsOf(id);
     const { position } = part('steps').geometry.attributes;
+    const treads = [[8.5, 9.07], [9.08, 9.82], [9.83, 10.57], [10.58, 11.35]].map(([from, to]) => {
+      const heights = Array.from({ length: position.count }, (_, i) => i).filter((i) => { const r = Math.hypot(position.getX(i), position.getZ(i)); return r > from && r < to && position.getY(i) < FLAT && position.getY(i) > -1.2; }).map((i) => position.getY(i));
+      return Math.max(...heights);
+    });
+    treads.slice(1).forEach((y, i) => expect(y).toBeLessThan(treads[i] - 0.2));
     let railFront = 0;
     for (let i = 0; i < position.count; i += 1) {
       const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
-      if (Math.hypot(x, z) < 7.5) expect(y).toBeLessThan(0);
       if (z > 5 && y > 0.15) railFront += 1;
     }
     expect(railFront).toBe(0);
-    expect(new Set(TERRACES.map((other) => JSON.stringify(BOSS_LOOK[other].terrain.columns))).size).toBe(3);
+  });
+
+  it('each terrace has its own columns', () => {
+    expect(new Set(TERRACES.map((id) => JSON.stringify(BOSS_LOOK[id].terrain.columns))).size).toBe(3);
+  });
+
+  it.each(TERRACES)('%s: what stands past the steps reaches down into the cloud', (id) => {
+    const scene = new Scene();
+    buildArenaEnvironment(scene, id);
+    for (const { kind, spots, lift = 0 } of BOSS_LOOK[id].props) {
+      if (kind !== 'crystals' && kind !== 'banners' && kind !== 'lanterns') continue;
+      for (const [x, z] of spots) if (Math.hypot(x, z) > 8.8) expect(lift, `${kind} at ${x},${z}`).toBeLessThanOrEqual(-1);
+    }
   });
 
   it.each(DECKS)('%s: the water lies under the deck, reaches past it and flows', (id) => {

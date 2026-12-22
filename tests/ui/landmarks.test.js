@@ -121,6 +121,34 @@ describe('landmarks', () => {
     PEDESTALS_X.forEach((x) => expect(Math.min(...points.map((p) => Math.hypot(p.x - x, p.z)))).toBeGreaterThanOrEqual(PEDESTAL_CLEAR));
   });
 
+  // Share of a landmark's points above the floor that the battle camera sees: under the HP bar's band and not behind the
+  // boss (a box as wide and tall as a boss).
+  const CAMERA = { from: new Vector3(0, 12.2, 16.8), at: new Vector3(0, 0.65, 0.25), fov: 42, aspect: 16 / 9 };
+  const HUD_BAND = 0.72; // in half pictures from the middle
+  const BOSS_BOX = { z: -4.2, half: 1.7, top: 4.3 };
+  const MIN_SEEN = 0.2; // the least of the landmarks the user has approved
+
+  function seenShare(points) {
+    const forward = CAMERA.at.clone().sub(CAMERA.from).normalize();
+    const right = new Vector3().crossVectors(forward, new Vector3(0, 1, 0)).normalize();
+    const up = new Vector3().crossVectors(right, forward);
+    const half = Math.tan((CAMERA.fov * Math.PI) / 360);
+    const seen = points.filter((p) => {
+      const ray = p.clone().sub(CAMERA.from);
+      const depth = ray.dot(forward) * half;
+      const [x, y] = [ray.dot(right) / depth / CAMERA.aspect, ray.dot(up) / depth];
+      const atBoss = CAMERA.from.clone().addScaledVector(ray, (BOSS_BOX.z - CAMERA.from.z) / ray.z);
+      return Math.abs(x) < 1 && y > -1 && y < HUD_BAND && !(Math.abs(atBoss.x) < BOSS_BOX.half && atBoss.y < BOSS_BOX.top);
+    });
+    return seen.length / points.length;
+  }
+
+  it.each(CONVERTED)('%s: the landmark shows beside the boss and under the HP bar', (id) => {
+    const [row] = landmarksOf(BOSS_LOOK[id].props);
+    const share = seenShare(pointsOf(build(row.kind, row, SCENE_RECIPES[id])).filter((p) => p.y > 0));
+    expect(share).toBeGreaterThanOrEqual(MIN_SEEN);
+  });
+
   it('the top of the shell throne stays inside the battle picture', () => {
     const [throne] = landmarksOf(BOSS_LOOK['abyss-siren'].props);
     expect(boundsOf(build(throne.kind, throne, SCENE_RECIPES['abyss-siren'])).max.y).toBeLessThanOrEqual(FRAME_TOP);

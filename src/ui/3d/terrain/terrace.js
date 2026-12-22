@@ -12,7 +12,7 @@ import { seededRand } from '../textures.js';
 import { cachedBuild, keyOf } from '../props/geometry-cache.js';
 import { BLACK, SEED_RANGE, TAU, WHITE } from '../constants.js';
 
-const CLOUD = { from: 10, to: 46, rings: 8, sectors: 40, y: -1.7, bump: 0.45, base: -5 };
+const CLOUD = { from: 10, to: 46, rings: 8, sectors: 40, y: -1.7, bump: 0.45 };
 const PUFFS = { near: 14, from: 15.5, to: 24, far: 11, farFrom: 25, farTo: 35 };
 const DRIFT = { speed: 0.05, reach: 0.12 };
 const STEP_PROFILE = [[8.55, -0.03], [9.05, -0.03], [9.1, -0.3], [9.8, -0.32], [9.85, -0.62], [10.55, -0.64], [10.6, -0.95], [11.3, -0.97], [11.1, -3.4]];

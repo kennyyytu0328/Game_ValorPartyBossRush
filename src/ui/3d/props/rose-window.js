@@ -49,7 +49,7 @@ export function addRoseWindow(root, params, anim, recipe) {
   const glass = [recipe.accent, mixHex(recipe.secondaryA, recipe.accent, 0.15), recipe.secondaryB, mixHex(recipe.skyTop, WHITE, 0.15)].map((hex) => mixHex(hex, BLACK, 0.05));
   const meshes = addLandmark(root, 'roseWindow', params, recipe, [
     { name: 'stone', parts: () => stoneParts(marbleColours(recipe)), mesh: { cast: true, roughness: 0.7 } },
-    { name: 'glass', parts: () => glassParts(glass), mesh: { flat: false, roughness: 0.15, side: 2, emissive: recipe.accent, emissiveIntensity: GLOW.base } },
+    { name: 'glass', parts: () => glassParts(glass), mesh: { flat: false, roughness: 0.15, twoSided: true, emissive: recipe.accent, emissiveIntensity: GLOW.base } },
   ]);
   anim.tickers?.push((t) => meshes.forEach((mesh, i) => { if (i % 2) mesh.material.emissiveIntensity = GLOW.base + Math.sin(t * GLOW.speed) * GLOW.amp; }));
 }
