@@ -60,7 +60,7 @@ function crackParts(c) {
 }
 
 export function addIceNest(root, params, anim, recipe) {
-  const c = { ...iceColours(recipe), egg: mixHex(recipe.accent, recipe.liquidColor, 0.35) };
+  const c = { ...iceColours(recipe), egg: mixHex(mixHex(recipe.accent, recipe.liquidColor, 0.55), WHITE, 0.25) };
   const meshes = addLandmark(root, 'iceNest', params, recipe, [
     { name: 'spikes', parts: () => nestParts(c), mesh: { cast: true, roughness: 0.22, emissive: c.ice, emissiveIntensity: 0.14 } },
     { name: 'eggs', parts: () => [...snowParts(c), ...eggParts(c)], mesh: { cast: true, flat: false, roughness: 0.6 } },

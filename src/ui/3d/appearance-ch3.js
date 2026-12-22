@@ -41,9 +41,9 @@ export const wyrmProps = () => [
 
 // The chapter map: spots stay at least 3.6 from the pedestals (x -6.2, 0, 6.2) and out of the front strip.
 export const iceMapProps = () => [
-  landmark('frozenThrone', [0, -11.4, 0.75]),
-  landmark('snowCave', [-10.8, -8.2, 0.75, 0.5]),
-  landmark('iceNest', [10.8, -8.0, 0.75, -0.5]),
-  pines([[-5.4, -11.8, 1.1], [5.4, -11.8, 1.1], [-12.6, 3.4, 1.0], [12.8, 3.6, 1.0]]),
-  iceLanterns([[-10.0, -1.2], [10.0, -1.2]]),
+  landmark('frozenThrone', [3.2, -9.8, 0.6, -0.1]),
+  landmark('snowCave', [-3.2, -9.8, 0.55, 0.1]),
+  landmark('iceNest', [10.8, -6.8, 0.7, -0.5]),
+  pines([[-10.2, -7.4, 1.2], [-7.4, -10.4, 1.1], [-12.6, 3.4, 1.0], [12.8, 3.6, 1.0]]),
+  iceLanterns([[-3.1, -5.4], [3.1, -5.4]]),
 ];
