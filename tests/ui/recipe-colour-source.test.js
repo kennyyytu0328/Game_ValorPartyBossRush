@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Group } from '../../src/ui/3d/vendor/three-slim.js';
 import { BOSS_LOOK } from '../../src/ui/3d/appearance.js';
 import { SCENE_RECIPES } from '../../src/ui/3d/scene-recipes.js';
+import { buildTerrain } from '../../src/ui/3d/terrain/index.js';
 import { PROP_BUILDERS } from '../../src/ui/3d/props/index.js';
 import { buildLiquidShape } from '../../src/ui/3d/props/water.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
@@ -74,14 +75,16 @@ describe('every prop builder of a recipe scene takes its colours from the recipe
 
     it.each(look.props.map((prop) => [prop.kind, prop]))('%s props are neutral under a grey recipe', (_kind, prop) => {
       const root = new Group();
-      PROP_BUILDERS[prop.kind](root, prop, { crystals: [], flames: [], floaters: [] }, recipe);
+      PROP_BUILDERS[prop.kind](root, prop, { crystals: [], flames: [], floaters: [], tickers: [] }, recipe);
       expect(root.children.length).toBeGreaterThan(0);
       expect(chromaticParts(root)).toEqual([]);
     });
 
-    it('the liquid shape is neutral under a grey recipe', () => {
-      const { group } = buildLiquidShape(look.liquid, recipe);
-      expect(chromaticParts(group)).toEqual([]);
+    it('the liquid shape or the terrain is neutral under a grey recipe', () => {
+      const root = new Group();
+      if (look.terrain) buildTerrain(root, look.terrain, recipe, { crystals: [], flames: [], floaters: [], tickers: [] });
+      else root.add(buildLiquidShape(look.liquid, recipe).group);
+      expect(chromaticParts(root)).toEqual([]);
     });
   });
 

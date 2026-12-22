@@ -13,6 +13,18 @@ import { BLACK, CRYSTAL_HEIGHT, TAU, WHITE } from '../constants.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
 import { mergedMesh, mergeParts } from '../merge.js';
 
+// Lanterns and braziers are slim enough to stand nearer the fight than any other solid prop.
+export function isSlimLight(node) {
+  for (let at = node; at; at = at.parent) if (at.userData.slimLight) return true;
+  return false;
+}
+
+function addLight(root, node) {
+  node.userData.slimLight = true;
+  root.add(node);
+  return node;
+}
+
 const GLOW_SIZE = 2.8;
 const GLOW_OPACITY = 0.55;
 const PRONGS = 3;
@@ -55,10 +67,10 @@ export function addLanterns(root, { spots, color }, anim, recipe) {
     const stone = stoneTint(recipe);
     return mergeParts(spots.flatMap(([x, z]) => lanternStone(x, z, stone)));
   });
-  root.add(mergedMesh(geometry, { cast: true, roughness: 0.75 }));
+  addLight(root, mergedMesh(geometry, { cast: true, roughness: 0.75 }));
   for (const [x, z] of spots) {
     const crystal = buildRecipeLantern(x, z, glow);
-    root.add(crystal);
+    addLight(root, crystal);
     anim.crystals.push(crystal);
   }
 }
@@ -87,18 +99,18 @@ export function addBraziers(root, { spots }, anim, recipe) {
   const fire = recipe.secondaryB;
   const iron = mixHex(recipe.secondaryA, BLACK, IRON_DARKEN);
   const geometry = cachedBuild(recipe, keyOf('braziers', { spots }), () => mergeParts(spots.flatMap(([x, z]) => brazierIron(x, z, iron))));
-  root.add(mergedMesh(geometry, { cast: true, roughness: 0.6 }));
+  addLight(root, mergedMesh(geometry, { cast: true, roughness: 0.6 }));
   for (const [x, z] of spots) {
     const material = new MeshStandardMaterial({
       color: mixHex(fire, BLACK, FIRE_DEEPEN), emissive: fire, emissiveIntensity: FLAME_EMISSIVE, roughness: FLAME_ROUGHNESS, flatShading: true,
     });
     const flame = new Mesh(new ConeGeometry(FLAME_RADIUS, FLAME_LENGTH, FLAME_SIDES), material);
     flame.position.set(x, FLAME_HEIGHT, z);
-    root.add(flame);
+    addLight(root, flame);
     anim.flames.push(flame);
     const halo = glowSprite(fire, FLAME_GLOW_SIZE);
     halo.material.opacity = FLAME_GLOW_OPACITY;
     halo.position.set(x, FLAME_HEIGHT, z);
-    root.add(halo);
+    addLight(root, halo);
   }
 }

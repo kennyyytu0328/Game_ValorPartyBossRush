@@ -1,5 +1,6 @@
 // Arena assembly for each boss. Every scene has a colour recipe (SCENE_RECIPES): it gets warm and cool lights, a
-// painted ground with a feathered edge, a textured outer floor, a shaped liquid with a shoreline and its props.
+// painted ground with a feathered edge and its props. Round that lies either a terrain (terrain/) or a textured outer
+// floor with a shaped liquid and its shoreline.
 import {
   AdditiveBlending,
   AmbientLight,
@@ -26,6 +27,7 @@ import { applyBattleBackground } from './sky.js';
 import { addSceneLights, applyLightingOverrides, phaseLightingOverrides } from './lighting.js';
 import { sceneRecipe } from './scene-recipes.js';
 import { buildProps, makeGroundDisc, stepProps } from './scenery-parts.js';
+import { buildTerrain } from './terrain/index.js';
 import { FLOOR_Y } from './constants.js';
 
 const OUTER_SIZE = 80;
@@ -74,10 +76,12 @@ function buildSetting(scene, root, bossId, recipe, liquid) {
   applyBattleBackground(scene, recipe);
   const lights = addSceneLights(root, recipe, { heroFill: true });
   root.add(makeGroundDisc(bossId));
+  const setting = { ringColor: recipe.ringColor, particleColor: recipe.particleColor, liquidTex: null, lights };
+  if (!liquid) return setting; // a scene with a terrain: the terrain is its outer floor and its water
   addOuterFloor(root, new MeshStandardMaterial({ map: createOuterFloorTexture(bossId, recipe), roughness: 1 }));
   const water = buildLiquidShape(liquid, recipe);
   root.add(water.group);
-  return { ringColor: recipe.ringColor, particleColor: recipe.particleColor, liquidTex: water.tex, lights };
+  return { ...setting, liquidTex: water.tex };
 }
 
 // ---------------------------------------------------------------- shared update
@@ -118,7 +122,7 @@ function buildController({ root, recipe, spellLight, runeRing, runeRingMat, sett
     },
     update(dt, time) {
       runeRing.rotation.y = time * 0.14;
-      setting.liquidTex.offset.x = (setting.liquidTex.offset.x + dt * liquid.flowSpeed) % 1;
+      if (setting.liquidTex) setting.liquidTex.offset.x = (setting.liquidTex.offset.x + dt * liquid.flowSpeed) % 1;
       stepProps(anim, time);
       updateParticles(particles, dt, time);
       if (spellFlash > 0) {
@@ -140,7 +144,7 @@ export function buildArenaEnvironment(scene, bossId) {
   spellLight.position.set(0, 3.5, 0);
   root.add(spellLight);
 
-  const { liquid } = look;
+  const { liquid, terrain } = look;
   const setting = buildSetting(scene, root, bossId, recipe, liquid);
 
   // Glowing battle rune ring on ground
@@ -152,6 +156,7 @@ export function buildArenaEnvironment(scene, bossId) {
   root.add(runeRing);
 
   const anim = buildProps(root, look.props, recipe);
+  if (terrain) buildTerrain(root, terrain, recipe, anim);
 
   const particles = buildAmbientParticles(setting.particleColor, PARTICLE_COUNT);
   root.add(particles.points);

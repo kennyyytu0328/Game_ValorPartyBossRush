@@ -27,15 +27,15 @@ export function addScenery(parent, { sceneId, props, drop = 0 }) {
 
   root.add(makeGroundDisc(sceneId));
   const liquid = bossLook(sceneId).liquid;
-  const water = buildLiquidShape(liquid, recipe);
-  root.add(water.group);
+  const water = liquid ? buildLiquidShape(liquid, recipe) : null; // a scene with a terrain has no pond
+  if (water) root.add(water.group);
 
   const anim = buildProps(root, props, recipe);
 
   return {
     root,
     update(dt, t) {
-      water.tex.offset.x = (water.tex.offset.x + dt * liquid.flowSpeed) % 1;
+      if (water) water.tex.offset.x = (water.tex.offset.x + dt * liquid.flowSpeed) % 1;
       stepProps(anim, t);
     },
   };

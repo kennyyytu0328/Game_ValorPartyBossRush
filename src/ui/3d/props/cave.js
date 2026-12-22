@@ -9,13 +9,14 @@ import {
   IcosahedronGeometry,
   Mesh,
   MeshBasicMaterial,
+  PlaneGeometry,
 } from '../vendor/three-slim.js';
 import { glowSprite, jitter, lathe } from '../model-kit.js';
 import { mixHex } from '../palette.js';
 import { roleColour } from '../scene-recipes.js';
 import { BLACK, SEED_RANGE, TAU, WHITE } from '../constants.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
-import { mergedMesh, mergeParts, propRand, vary } from '../merge.js';
+import { mergedMesh, mergeParts, placed, propRand, vary } from '../merge.js';
 
 // ---------------------------------------------------------------- mushrooms
 
@@ -101,24 +102,32 @@ export function addMushrooms(root, params, _anim, recipe) {
 // ---------------------------------------------------------------- light shafts
 
 const SHAFT_HEIGHT = 12;
-const SHAFT_TOP = 1.4; // top radius over bottom radius: a shaft widens as it rises
-const SHAFT_SEGMENTS = 14;
-const SHAFT_ROWS = 6;
-const SHAFT_STRENGTH = 0.045; // faint: two faces overlap and the sum stays well under the backdrop's own light
+const SHAFT_TOP = 1.4; // top width over bottom width: a shaft widens as it rises
+const SHAFT_WIDTH = 1.7; // half width of a sheet over the shaft radius: wide, because its sides fade away
+const SHAFT_COLUMNS = 10;
+const SHAFT_ROWS = 8;
+const SHAFT_STRENGTH = 0.042; // faint: the sheets overlap and the sum stays well under the backdrop's own light
 const SHAFT_FADE = 1.2;
+const SHAFT_TURNS = [-0.45, 0.45];
 
-// An open, additive column. The colour fades to black at both ends (a tent over the height), so the light is
-// strongest mid-air and melts into the ground and into the dark above.
+// Two crossed, additive sheets. The light is a tent over the height and fades to nothing at both sides, so a shaft has
+// no edge: it melts into the ground, into the dark above and into the air beside it.
 function shaftGeometry(radius, recipe) {
-  const geometry = new CylinderGeometry(radius * SHAFT_TOP, radius, SHAFT_HEIGHT, SHAFT_SEGMENTS, SHAFT_ROWS, true);
-  const pos = geometry.attributes.position;
   const [r, g, b] = new Color(recipe.key.color).toArray();
   const colours = [];
-  for (let i = 0; i < pos.count; i += 1) {
-    const height = pos.getY(i) / SHAFT_HEIGHT + 0.5;
-    const strength = SHAFT_STRENGTH * (1 - Math.abs(2 * height - 1)) ** SHAFT_FADE;
-    colours.push(r * strength, g * strength, b * strength);
-  }
+  const sheets = SHAFT_TURNS.map((turn) => placed(new PlaneGeometry(2, SHAFT_HEIGHT, SHAFT_COLUMNS, SHAFT_ROWS), { ry: turn }));
+  const flat = new PlaneGeometry(2, SHAFT_HEIGHT, SHAFT_COLUMNS, SHAFT_ROWS).attributes.position;
+  sheets.forEach(({ attributes: { position } }) => {
+    for (let i = 0; i < position.count; i += 1) {
+      const height = flat.getY(i) / SHAFT_HEIGHT + 0.5;
+      const half = radius * SHAFT_WIDTH * (1 + (SHAFT_TOP - 1) * height);
+      position.setXYZ(i, position.getX(i) * half, position.getY(i), position.getZ(i) * half);
+      const side = Math.cos((flat.getX(i) * Math.PI) / 2) ** 2;
+      const strength = SHAFT_STRENGTH * (1 - Math.abs(2 * height - 1)) ** SHAFT_FADE * side;
+      colours.push(r * strength, g * strength, b * strength);
+    }
+  });
+  const geometry = mergeParts(sheets.map((geo) => ({ geo })));
   geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
   return geometry;
 }

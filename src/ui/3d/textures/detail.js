@@ -92,7 +92,23 @@ function paintBarnacle(ctx, rand) {
   }
 }
 
+// Sand: fine ripples with grain.
+function paintSand(ctx, rand) {
+  for (let row = 0; row < 16; row += 1) {
+    for (const [shift, value, alpha, width] of [[0, 110, 0.3, 4], [-4, 255, 0.45, 3]]) {
+      ctx.strokeStyle = grey(value, alpha);
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      for (let x = 0; x <= SIZE; x += 8) ctx.lineTo(x, (row + 0.5) * 16 + shift + Math.sin((x / SIZE) * TAU * 2 + row * 0.8) * 4);
+      ctx.stroke();
+    }
+  }
+  blots(ctx, rand, { count: 30, size: [14, 40], value: 120, alpha: 0.12 });
+  blots(ctx, rand, { count: 260, size: [0.7, 1.6], value: 90, alpha: 0.35 });
+}
+
 const DETAIL = Object.freeze({
+  sand: { paint: paintSand, repeat: [1, 1] },
   shell: { paint: paintShell, repeat: [2, 1] },
   skin: { paint: paintSkin, repeat: [2, 2] },
   scales: { paint: paintScales, repeat: [2, 2] },
@@ -109,5 +125,36 @@ export function createDetailTexture(kind) {
     spec.paint(ctx, seededRand(SEED));
     const [rx, ry] = spec.repeat;
     return finishTexture(canvas, { repeat: true, rx, ry });
+  });
+}
+
+const WEB_CELLS = 34;
+const WEB_STEP = 1;
+const WEB_WIDTH = 9;
+const WEB_BEND = 7;
+
+// Light through moving water: bright webs where the nearest two cell centres are equally far, on black, for an additive
+// sheet. Repeats at the edges.
+export function createCausticTexture() {
+  return cached('caustics', () => {
+    const { canvas, ctx } = makeCanvas(SIZE);
+    const rand = seededRand(SEED);
+    const cells = Array.from({ length: WEB_CELLS }, () => [rand() * SIZE, rand() * SIZE]);
+    const gap = (a, b) => { const d = Math.abs(a - b) % SIZE; return Math.min(d, SIZE - d); };
+    for (let y = 0; y < SIZE; y += WEB_STEP) {
+      for (let x = 0; x < SIZE; x += WEB_STEP) {
+        const [px, py] = [x + Math.sin((y / SIZE) * TAU * 3) * WEB_BEND, y + Math.sin((x / SIZE) * TAU * 2 + 1) * WEB_BEND];
+        let [near, next] = [Infinity, Infinity];
+        for (const [cx, cy] of cells) {
+          const d = Math.hypot(gap(px, cx), gap(py, cy));
+          if (d < near) [near, next] = [d, near]; else if (d < next) next = d;
+        }
+        const patch = 0.55 + 0.45 * Math.sin((x / SIZE) * TAU + 2) * Math.sin((y / SIZE) * TAU);
+        const light = Math.round(255 * patch * Math.max(0, 1 - (next - near) / WEB_WIDTH) ** 2.4);
+        ctx.fillStyle = `rgb(${light},${light},${light})`;
+        ctx.fillRect(x, y, WEB_STEP, WEB_STEP);
+      }
+    }
+    return finishTexture(canvas, { repeat: true });
   });
 }

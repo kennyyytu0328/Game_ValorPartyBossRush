@@ -2,7 +2,7 @@
 // A missing record throws: there is deliberately no fallback to another chapter's or boss's look.
 import { STREAM_ARC } from './stream-arc.js';
 import {
-  CRAB_POND, LEVIATHAN_POND, SIREN_POND, crabProps, leviathanProps, seaMapProps, seaWater, sirenProps,
+  CRAB_SEABED, LEVIATHAN_SEABED, SIREN_SEABED, crabProps, leviathanProps, seaMapProps, sirenProps,
 } from './appearance-ch6.js';
 import {
   CROCODILE_POND, MATRON_POND, SLIME_POND, bogWater, crocodileProps, matronProps, mireMapProps, slimeProps,
@@ -443,7 +443,8 @@ const angelProps = () => [
   { kind: 'banners', spots: [[-8.6, -1.2, 1.1], [8.0, 2.6, -1.1], [-4.0, -9.6, 0.2]] },
 ];
 
-const bossRecord = (model, ranged, projColor, liquidRow, props) => ({ model, ranged, projColor, liquid: liquidRow, props });
+// A boss has either a liquid (a pond or river on the shared round floor) or a terrain (terrain/), never both.
+const bossRecord = (model, ranged, projColor, liquidRow, props, terrain = null) => ({ model, ranged, projColor, liquid: liquidRow, props, terrain });
 
 export const BOSS_LOOK = {
   'stone-golem': bossRecord('stone-golem', false, PROJ_DEFAULT, liquid('water', MEADOW_STREAM), meadowProps()),
@@ -461,9 +462,9 @@ export const BOSS_LOOK = {
   'temple-warden': bossRecord('temple-warden', false, PROJ_DEFAULT, cloudSea([-9.6, -6.6]), wardenProps()),
   'storm-hawk-knight': bossRecord('storm-hawk-knight', false, PROJ_DEFAULT, cloudSea([10.4, -4.2]), hawkProps()),
   'fallen-angel': bossRecord('fallen-angel', true, PROJ_SKY, cloudSea([8.8, -8.0]), angelProps()),
-  'coral-crab': bossRecord('coral-crab', false, PROJ_DEFAULT, seaWater(CRAB_POND), crabProps()),
-  'abyss-siren': bossRecord('abyss-siren', true, PROJ_SEA, seaWater(SIREN_POND), sirenProps()),
-  'abyss-leviathan': bossRecord('abyss-leviathan', false, PROJ_DEFAULT, seaWater(LEVIATHAN_POND), leviathanProps()),
+  'coral-crab': bossRecord('coral-crab', false, PROJ_DEFAULT, null, crabProps(), CRAB_SEABED),
+  'abyss-siren': bossRecord('abyss-siren', true, PROJ_SEA, null, sirenProps(), SIREN_SEABED),
+  'abyss-leviathan': bossRecord('abyss-leviathan', false, PROJ_DEFAULT, null, leviathanProps(), LEVIATHAN_SEABED),
   'bog-crocodile': bossRecord('bog-crocodile', false, PROJ_DEFAULT, bogWater(CROCODILE_POND), crocodileProps()),
   'sticky-slime': bossRecord('sticky-slime', false, PROJ_DEFAULT, bogWater(SLIME_POND), slimeProps()),
   'plague-matron': bossRecord('plague-matron', false, PROJ_DEFAULT, bogWater(MATRON_POND), matronProps()),

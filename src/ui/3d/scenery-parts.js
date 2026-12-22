@@ -40,14 +40,15 @@ export function makeGroundDisc(sceneId) {
   return ground;
 }
 
-// Builds each prop row into `root`; returns the lists of things stepProps animates.
+// Builds each prop row into `root`; returns the lists of things stepProps animates (`tickers` are (t) => void).
 export function buildProps(root, props, recipe) {
-  const anim = { crystals: [], flames: [], floaters: [] };
+  const anim = { crystals: [], flames: [], floaters: [], tickers: [] };
   for (const prop of props) PROP_BUILDERS[prop.kind](root, prop, anim, recipe);
   return anim;
 }
 
 export function stepProps(anim, t) {
+  anim.tickers.forEach((tick) => tick(t));
   anim.crystals.forEach((c, i) => {
     c.position.y = CRYSTAL_HEIGHT + Math.sin(t * CRYSTAL_BOB_SPEED + i * CRYSTAL_BOB_PHASE) * CRYSTAL_BOB_AMP;
     c.rotation.y = t * CRYSTAL_SPIN + i;

@@ -136,7 +136,7 @@ describe('chapter maps', () => {
     });
   };
 
-  it.each(maps)('chapter %s keeps its scene liquid clear of the three pedestals', (_id, map) => {
+  it.each(maps.filter(([, map]) => BOSS_LOOK[map.recipe].liquid))('chapter %s keeps its scene liquid clear of the three pedestals', (_id, map) => {
     for (const { at, reach } of liquidPoints(BOSS_LOOK[map.recipe].liquid)) {
       for (const px of PEDESTAL_X) {
         expect(Math.hypot(at[0] - px, at[1]), `liquid at ${at}`).toBeGreaterThanOrEqual(reach + PEDESTAL_REACH);
@@ -174,14 +174,14 @@ describe('arena prop placement', () => {
     expect(new Set(BOSS_LOOK[id].props.map((p) => p.kind)).size).toBeGreaterThanOrEqual(4);
   });
 
-  it.each(SCENES)('%s has a shaped liquid with a position', (id) => {
+  it.each(SCENES.filter((id) => BOSS_LOOK[id].liquid))('%s has a shaped liquid with a position', (id) => {
     const { shape, at, arc } = BOSS_LOOK[id].liquid;
     expect(['pond', 'river']).toContain(shape);
     if (shape === 'pond') expect(at).toHaveLength(2);
     else expect(Object.keys(arc).sort()).toEqual(['from', 'radius', 'to']);
   });
 
-  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, 'abyss-gargoyle', 'abyss-assassin', ...CHAPTER_5, ...CHAPTER_6, ...CHAPTER_7])('%s keeps solid props off its pond and shore', (id) => {
+  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, 'abyss-gargoyle', 'abyss-assassin', ...CHAPTER_5, ...CHAPTER_7])('%s keeps solid props off its pond and shore', (id) => {
     const { at } = BOSS_LOOK[id].liquid;
     for (const prop of BOSS_LOOK[id].props.filter((p) => !GROUND_COVER.includes(p.kind))) {
       for (const [x, z] of prop.spots) {
@@ -402,10 +402,9 @@ describe('chapter 5 arenas', () => {
 describe('chapter 6 arenas', () => {
   const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
 
-  it.each(CHAPTER_6)('%s has a slow sea-water pond on the recipe path', (id) => {
-    const { kind, shape, style, flowSpeed } = BOSS_LOOK[id].liquid;
-    expect([kind, shape, style]).toEqual(['seaWater', 'pond', 'seaWater']);
-    expect(flowSpeed, id).toBeLessThanOrEqual(0.08);
+  it.each(CHAPTER_6)('%s lies on the seabed and has no pond', (id) => {
+    expect(BOSS_LOOK[id].liquid).toBeNull();
+    expect(BOSS_LOOK[id].terrain.kind).toBe('seabed');
   });
 
   it.each(CHAPTER_6)('%s has coral and kelp among at least four prop kinds', (id) => {
@@ -414,10 +413,9 @@ describe('chapter 6 arenas', () => {
     expect(kindsOf(id)).toContain('kelp');
   });
 
-  it('the three scenes have different props, backdrops and pond spots', () => {
+  it('the three scenes have different props, and none of the shared rocks, ruins and backdrops', () => {
     expect(new Set(CHAPTER_6.map((id) => JSON.stringify(BOSS_LOOK[id].props))).size).toBe(3);
-    expect(new Set(CHAPTER_6.map((id) => BOSS_LOOK[id].props.find((p) => p.kind === 'backdrop').shape)).size).toBe(3);
-    expect(new Set(CHAPTER_6.map((id) => BOSS_LOOK[id].liquid.at.join())).size).toBe(3);
+    for (const id of CHAPTER_6) for (const kind of ['rocks', 'ruins', 'backdrop']) expect(kindsOf(id), id).not.toContain(kind);
   });
 
   it('each scene has its own ground seeds', () => {
