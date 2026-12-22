@@ -1,36 +1,28 @@
 // Arena assembly for each boss. Every scene has a colour recipe (SCENE_RECIPES): it gets warm and cool lights, a
-// painted ground with a feathered edge and its props. Round that lies either a terrain (terrain/) or a textured outer
-// floor with a shaped liquid and its shoreline.
+// painted ground with a feathered edge, its props and, round that, its terrain (terrain/).
 import {
   AdditiveBlending,
   AmbientLight,
   BufferGeometry,
   Float32BufferAttribute,
   Group,
-  Mesh,
-  MeshStandardMaterial,
-  PlaneGeometry,
   PointLight,
   Points,
   PointsMaterial,
 } from './vendor/three-slim.js';
 import {
   createGlowTexture,
-  createOuterFloorTexture,
   seededRand,
 } from './textures.js';
 import { bossLook } from './appearance.js';
 import { PROP_BUILDERS } from './props/index.js';
-import { buildLiquidShape } from './props/water.js';
 import { makeGroundRing, markerStyleFor, styleMarker } from './markers.js';
 import { applyBattleBackground } from './sky.js';
 import { addSceneLights, applyLightingOverrides, phaseLightingOverrides } from './lighting.js';
 import { sceneRecipe } from './scene-recipes.js';
 import { buildProps, makeGroundDisc, stepProps } from './scenery-parts.js';
 import { buildTerrain } from './terrain/index.js';
-import { FLOOR_Y } from './constants.js';
 
-const OUTER_SIZE = 80;
 const PARTICLE_COUNT = 72;
 const PARTICLE_SEED = 7;
 const RING_OPACITY = 0.32;
@@ -62,26 +54,13 @@ function buildAmbientParticles(colorHex, count = 70) {
   return { points, phases };
 }
 
-function addOuterFloor(root, material) {
-  const outerFloor = new Mesh(new PlaneGeometry(OUTER_SIZE, OUTER_SIZE), material);
-  outerFloor.rotation.x = -Math.PI / 2;
-  outerFloor.position.y = FLOOR_Y;
-  outerFloor.receiveShadow = true;
-  root.add(outerFloor);
-}
-
 // ---------------------------------------------------------------- setting
 
-function buildSetting(scene, root, bossId, recipe, { liquid, terrain }) {
+function buildSetting(scene, root, bossId, recipe, terrain) {
   applyBattleBackground(scene, recipe);
   const lights = addSceneLights(root, recipe, { heroFill: true });
-  root.add(makeGroundDisc(bossId, terrain?.discRadius));
-  const setting = { ringColor: recipe.ringColor, particleColor: recipe.particleColor, liquidTex: null, lights };
-  if (!liquid) return setting; // a scene with a terrain: the terrain is its outer floor and its water
-  addOuterFloor(root, new MeshStandardMaterial({ map: createOuterFloorTexture(bossId, recipe), roughness: 1 }));
-  const water = buildLiquidShape(liquid, recipe);
-  root.add(water.group);
-  return { ...setting, liquidTex: water.tex };
+  root.add(makeGroundDisc(bossId, terrain.discRadius));
+  return { ringColor: recipe.ringColor, particleColor: recipe.particleColor, lights };
 }
 
 // ---------------------------------------------------------------- shared update
@@ -99,7 +78,7 @@ function updateParticles(ambient, dt, time) {
 }
 
 // The object the battle scene drives: spell flashes, threat colour and the per-frame animation.
-function buildController({ root, recipe, spellLight, runeRing, runeRingMat, setting, liquid, anim, particles }) {
+function buildController({ root, recipe, spellLight, runeRing, runeRingMat, setting, anim, particles }) {
   let spellFlash = 0;
   return {
     root,
@@ -122,7 +101,6 @@ function buildController({ root, recipe, spellLight, runeRing, runeRingMat, sett
     },
     update(dt, time) {
       runeRing.rotation.y = time * 0.14;
-      if (setting.liquidTex) setting.liquidTex.offset.x = (setting.liquidTex.offset.x + dt * liquid.flowSpeed) % 1;
       stepProps(anim, time);
       updateParticles(particles, dt, time);
       if (spellFlash > 0) {
@@ -144,8 +122,8 @@ export function buildArenaEnvironment(scene, bossId) {
   spellLight.position.set(0, 3.5, 0);
   root.add(spellLight);
 
-  const { liquid, terrain } = look;
-  const setting = buildSetting(scene, root, bossId, recipe, look);
+  const { terrain } = look;
+  const setting = buildSetting(scene, root, bossId, recipe, terrain);
 
   // Glowing battle rune ring on ground
   const { group: runeRing, mat: runeRingMat } = makeGroundRing({
@@ -156,11 +134,11 @@ export function buildArenaEnvironment(scene, bossId) {
   root.add(runeRing);
 
   const anim = buildProps(root, look.props, recipe);
-  if (terrain) buildTerrain(root, terrain, recipe, anim);
+  buildTerrain(root, terrain, recipe, anim);
 
   const particles = buildAmbientParticles(setting.particleColor, PARTICLE_COUNT);
   root.add(particles.points);
-  return buildController({ root, recipe, spellLight, runeRing, runeRingMat, setting, liquid, anim, particles });
+  return buildController({ root, recipe, spellLight, runeRing, runeRingMat, setting, anim, particles });
 }
 
 export { PROP_BUILDERS };

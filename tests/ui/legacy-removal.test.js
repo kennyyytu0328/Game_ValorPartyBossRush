@@ -12,7 +12,7 @@ import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 const SRC = join(__dirname, '..', '..', 'src');
 const VENDOR_DIRS = ['vendor'];
-const REMOVED_NAMES = ['classic', 'ENV_PRESETS', 'env-presets', 'addLegacyLights', 'legacyLiquid', 'buildLegacySetting'];
+const REMOVED_NAMES = ['classic', 'ENV_PRESETS', 'env-presets', 'addLegacyLights', 'legacyLiquid', 'buildLegacySetting', 'buildLiquidShape', 'addBackdrop', 'addRocks', 'riverArc', 'liquidRow'];
 
 function sourceFiles(dir) {
   return readdirSync(dir).flatMap((name) => {

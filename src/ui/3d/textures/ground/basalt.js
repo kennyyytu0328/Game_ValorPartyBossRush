@@ -5,7 +5,7 @@ import { css, hueOf, mixHex } from '../../palette.js';
 import { seededRand } from '../core.js';
 import { BLACK, TAU, WHITE } from '../../constants.js';
 import {
-  CLEAR_FRACTION, REFERENCE_SIZE, outsidePoint, paintBlobs, paintBrushStrokes, paintGradientBase, paintPondBank,
+  CLEAR_FRACTION, REFERENCE_SIZE, outsidePoint, paintBlobs, paintBrushStrokes, paintGradientBase,
   paintVignette, paintWanderingLines, softBlob,
 } from './brushes.js';
 import { slabsFor, paintCracks, paintSlabs } from './slabs.js';
@@ -101,7 +101,6 @@ export function paintBasalt(ctx, size, scene) {
   const slabs = slabsFor('basalt', scene);
   paintBasaltTerrain(ctx, size, rand, pal);
   paintHeatGlow(ctx, size, rand, pal);
-  paintPondBank(ctx, size, pal.scorch, scene.liquid);
   paintSlabs(ctx, slabs, size, pal.stone, rand);
   paintCracks(ctx, slabs, size, rand, pal.lava, true);
   paintWanderingLines(ctx, size, rand, pal.mineral, VEINS);

@@ -42,14 +42,13 @@ function groundTheme(id) {
 
 export const groundLayout = (id) => groundTheme(id).layout;
 
-// What a painter receives for scene `id`: { recipe, seed, slabSeed, liquid, props }. The recipe resolves on first
+// What a painter receives for scene `id`: { recipe, seed, slabSeed, props }. The recipe resolves on first
 // read, so the bump path never needs one.
 function groundScene(id) {
   const row = groundTheme(id);
   return {
     seed: row.seed,
     slabSeed: row.slabSeed,
-    liquid: BOSS_LOOK[id]?.liquid ?? null,
     props: BOSS_LOOK[id]?.props ?? [],
     get recipe() {
       return sceneRecipe(id);

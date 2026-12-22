@@ -4,7 +4,6 @@ import { BOSS_LOOK } from '../../src/ui/3d/appearance.js';
 import { SCENE_RECIPES } from '../../src/ui/3d/scene-recipes.js';
 import { buildTerrain } from '../../src/ui/3d/terrain/index.js';
 import { PROP_BUILDERS } from '../../src/ui/3d/props/index.js';
-import { buildLiquidShape } from '../../src/ui/3d/props/water.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 // A recipe scene takes every colour from its recipe. Feed the builders a recipe whose colours are all one grey:
@@ -80,10 +79,9 @@ describe('every prop builder of a recipe scene takes its colours from the recipe
       expect(chromaticParts(root)).toEqual([]);
     });
 
-    it('the liquid shape or the terrain is neutral under a grey recipe', () => {
+    it('the terrain is neutral under a grey recipe', () => {
       const root = new Group();
-      if (look.terrain) buildTerrain(root, look.terrain, recipe, { crystals: [], flames: [], floaters: [], tickers: [] });
-      else root.add(buildLiquidShape(look.liquid, recipe).group);
+      buildTerrain(root, look.terrain, recipe, { crystals: [], flames: [], floaters: [], tickers: [] });
       expect(chromaticParts(root)).toEqual([]);
     });
   });
@@ -91,7 +89,7 @@ describe('every prop builder of a recipe scene takes its colours from the recipe
   it('the check itself notices a hue (a literal wood colour)', () => {
     const recipe = greyRecipe(SCENE_RECIPES['stone-golem']);
     const root = new Group();
-    PROP_BUILDERS.rocks(root, { spots: [[8, 0, 1]], color: 'secondaryA', texture: 'stone' }, {}, recipe);
+    PROP_BUILDERS.trees(root, { spots: [[8, 0, 1]] }, {}, recipe);
     expect(chromaticParts(root)).toEqual([]);
     root.children[0].material.emissive.setHex(0xff0000);
     expect(chromaticParts(root)).toEqual(['Mesh material emissive']);

@@ -2,16 +2,14 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Color, Group } from '../../src/ui/3d/vendor/three-slim.js';
 import { PROP_BUILDERS } from '../../src/ui/3d/props/index.js';
 import { clearGeometryCache } from '../../src/ui/3d/props/geometry-cache.js';
-import { buildLiquidShape } from '../../src/ui/3d/props/water.js';
 import { liquidPalette, LIQUID_STYLES, recipeLiquidTexture } from '../../src/ui/3d/textures/liquid.js';
-import { luminanceOf, mixHex, saturationOf, hueOf } from '../../src/ui/3d/palette.js';
+import { luminanceOf, hueOf } from '../../src/ui/3d/palette.js';
 import { countTree } from '../../src/ui/3d/budget.js';
 import { sceneRecipe } from '../../src/ui/3d/scene-recipes.js';
 import { veinColour } from '../../src/ui/3d/textures/ground/basalt.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 const lava = sceneRecipe('lava-colossus');
-const CREST_MAX_SATURATION = 0.6;
 const COOL_MIN_HUE = 160;
 const COOL_MAX_HUE = 280;
 const freshAnim = () => ({ crystals: [], flames: [], floaters: [] });
@@ -79,50 +77,9 @@ describe('stalagmites', () => {
   });
 });
 
-describe('basalt rocks', () => {
-  const ROCKS = { spots: [[-9, -5, 1.3], [8, -7, 1.2]], color: 'dominant', texture: 'stone' };
-  const body = (params, recipe = lava) => meshesOf(build('rocks', params, recipe)).find((m) => m.castShadow);
-
-  it('are darker than the default pastel rock of the same recipe', () => {
-    expect(meanLuminance(body({ ...ROCKS, style: 'basalt' }))).toBeLessThan(meanLuminance(body(ROCKS)));
-  });
-
-  it('crown with a muted crest: a faint lava glow, not a saturated cap', () => {
-    const crest = meshesOf(build('rocks', { ...ROCKS, style: 'basalt' }, lava)).find((m) => !m.castShadow);
-    expect(crest.material.emissive.getHex()).not.toBe(new Color(lava.secondaryB).getHex());
-    expect(saturationOf(crest.material.emissive.getHex())).toBeLessThan(CREST_MAX_SATURATION);
-    const [r, g, b] = Array.from(crest.geometry.attributes.color.array.slice(0, 3));
-    expect(saturationOf(new Color().setRGB(r, g, b).getHex())).toBeLessThan(CREST_MAX_SATURATION);
-    expect(crest.material.emissiveIntensity).toBeGreaterThan(0);
-    expect(crest.material.emissiveIntensity).toBeLessThanOrEqual(0.25);
-  });
-
-  it('keep the glow to a small crown: far fewer crest triangles than a default rock cap', () => {
-    const capTriangles = (params) => {
-      const cap = meshesOf(build('rocks', params, lava)).find((m) => !m.castShadow);
-      return cap.geometry.attributes.position.count / 3;
-    };
-    expect(capTriangles({ ...ROCKS, style: 'basalt' })).toBeLessThan(capTriangles(ROCKS) / 2);
-  });
-
-  it('leave a rock row without a style exactly as before', () => {
-    const plain = body(ROCKS);
-    const withDefault = body({ ...ROCKS, style: undefined });
-    expect(Array.from(withDefault.geometry.attributes.color.array)).toEqual(Array.from(plain.geometry.attributes.color.array));
-    const caps = meshesOf(build('rocks', ROCKS, lava)).find((m) => !m.castShadow);
-    expect(caps.material.emissive.getHex()).toBe(new Color(mixHex(lava.dominant, 0xffffff, 0.12)).getHex());
-  });
-
-  it('an unknown style throws', () => {
-    expect(() => build('rocks', { ...ROCKS, style: 'nope' }, lava)).toThrow('missing appearance: rock style nope');
-  });
-});
-
 describe('lava liquid style', () => {
-  const POND = { kind: 'lava', shape: 'pond', at: [-9, -7], emissiveIntensity: 1.1, flowSpeed: 0.1 };
-
-  it('knows the default, ice, lava and star pool styles', () => {
-    expect(Object.keys(LIQUID_STYLES).sort()).toEqual(['bogWater', 'default', 'ice', 'lava', 'starPool']);
+  it('knows water, lava and bog water', () => {
+    expect(Object.keys(LIQUID_STYLES).sort()).toEqual(['bogWater', 'default', 'lava']);
   });
 
   it('paints glowing molten rock: no sparkles on a dark scene and a warm highlight, not a white one', () => {
@@ -142,22 +99,8 @@ describe('lava liquid style', () => {
 
   it('an unknown style throws', () => {
     expect(() => liquidPalette(lava, 'nope')).toThrow('missing appearance: liquid style nope');
-    expect(() => buildLiquidShape({ ...POND, style: 'nope' }, lava)).toThrow('missing appearance: liquid style nope');
   });
 
-  it('builds an opaque, glowing surface with a scorched shore, unlike the default pool', () => {
-    const surface = (liquid) => {
-      const { group } = buildLiquidShape(liquid, lava);
-      return { shore: group.children[0].material, water: group.children[1].material };
-    };
-    const molten = surface({ ...POND, style: 'lava' });
-    const calm = surface(POND);
-    expect(molten.water.opacity).toBe(1);
-    expect(calm.water.opacity).toBeLessThan(1);
-    expect(molten.water.metalness).toBeLessThan(calm.water.metalness);
-    expect(molten.water.emissive.getHex()).toBe(new Color(lava.liquidColor).getHex());
-    expect(molten.shore.emissiveIntensity).toBeGreaterThan(calm.shore.emissiveIntensity);
-  });
 });
 
 describe('basalt mineral veins', () => {

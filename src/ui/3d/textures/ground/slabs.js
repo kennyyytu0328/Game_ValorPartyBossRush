@@ -4,7 +4,6 @@
 import { css, mixHex } from '../../palette.js';
 import { seededRand } from '../core.js';
 import { TAU } from '../../constants.js';
-import { riverArc } from '../../stream-arc.js';
 import { CENTRE, REFERENCE_SIZE, lerp, scatter, softBlob } from './brushes.js';
 
 const CORE_K = 0.32;
@@ -23,8 +22,8 @@ const SLAB_LAYOUTS = Object.freeze({
     rings: [
       { r0: 0.07, r1: 0.145, n: 9, core: true },
       { r0: 0.155, r1: 0.235, n: 14, core: true },
-      { r0: 0.285, r1: 0.35, n: 24, wobble: 0.014 },
-      { r0: 0.36, r1: 0.41, n: 32, wobble: 0.02, skip: 0.45, stream: true },
+      { r0: 0.285, r1: 0.35, n: 24, wobble: 0.014, skip: 0.5 },
+      { r0: 0.36, r1: 0.41, n: 32, wobble: 0.02, skip: 0.7 },
     ],
   },
   // Mossy cave floor: two small cores, then rough rings with many gaps where moss shows through.
@@ -61,11 +60,6 @@ const SLAB_LAYOUTS = Object.freeze({
 
 const wobbleAt = (angle, phase) => 0.6 * Math.sin(3 * angle + phase[0]) + 0.4 * Math.sin(5 * angle + phase[1]);
 
-function inStream(angle, arc) {
-  const wrapped = Math.atan2(Math.sin(angle), Math.cos(angle));
-  return wrapped > arc.from && wrapped < arc.to;
-}
-
 function slabPoints(ring, a0, a1, rand, phase) {
   const inset = 0.005 / ((ring.r0 + ring.r1) / 2);
   const along = [0, 0.38, 0.7, 1].map((t) => lerp(a0 + inset, a1 - inset, t));
@@ -75,21 +69,21 @@ function slabPoints(ring, a0, a1, rand, phase) {
   return [...inner, ...outer].map(([a, r]) => [CENTRE + Math.cos(a) * r, CENTRE + Math.sin(a) * r]);
 }
 
-function makeSlab(ring, a0, a1, rand, phase, streamArc) {
+function makeSlab(ring, a0, a1, rand, phase) {
   const mid = (a0 + a1) / 2;
   const skipRoll = rand();
   const tone = rand();
   const points = slabPoints(ring, a0, a1, rand, phase);
-  const skipped = skipRoll < (ring.skip ?? 0) || (ring.stream && inStream(mid, streamArc));
+  const skipped = skipRoll < (ring.skip ?? 0);
   if (skipped) return null;
   return { points, tone, k: ring.core ? CORE_K : 1, mid, radius: (ring.r0 + ring.r1) / 2 };
 }
 
-function ringSlabs(ring, rand, phase, streamArc) {
+function ringSlabs(ring, rand, phase) {
   const step = TAU / ring.n;
   const start = rand() * TAU;
   const edges = Array.from({ length: ring.n }, (_, i) => start + (i + scatter(rand) * EDGE_JITTER) * step);
-  const slabs = edges.map((a0, i) => makeSlab(ring, a0, i + 1 < ring.n ? edges[i + 1] : edges[0] + TAU, rand, phase, streamArc));
+  const slabs = edges.map((a0, i) => makeSlab(ring, a0, i + 1 < ring.n ? edges[i + 1] : edges[0] + TAU, rand, phase));
   return slabs.filter(Boolean);
 }
 
@@ -113,21 +107,18 @@ function hexagonSlabs({ size, reach, core, rim, skip, gap }, rand) {
   return slabs;
 }
 
-// `liquid` is the scene's liquid record: a ring marked `stream` leaves the flagstones off the river's arc, so a
-// layout with such a ring needs a river liquid (a record without one throws).
-export function buildSlabs(layout, seed, liquid = null) {
+export function buildSlabs(layout, seed) {
   const spec = SLAB_LAYOUTS[layout];
   if (!spec) throw new Error(`unknown ground layout: ${layout}`);
   if (spec.hexagons) return hexagonSlabs(spec.hexagons, seededRand(seed));
-  const streamArc = spec.rings.some((ring) => ring.stream) ? riverArc(liquid) : null;
   const rand = seededRand(seed);
   const phase = [rand() * TAU, rand() * TAU];
-  return spec.rings.flatMap((ring) => ringSlabs(ring, rand, phase, streamArc));
+  return spec.rings.flatMap((ring) => ringSlabs(ring, rand, phase));
 }
 
 // The one place a scene's stones are made: the colour painter and the bump painter both call it, so they always
-// draw the same stones, and the seed and river come from the scene.
-export const slabsFor = (layout, scene) => buildSlabs(layout, scene.slabSeed, scene.liquid);
+// draw the same stones, and the seed comes from the scene.
+export const slabsFor = (layout, scene) => buildSlabs(layout, scene.slabSeed);
 
 export function traceSlab(ctx, slab, size) {
   const p = slab.points.map(([x, y]) => [x * size, y * size]);

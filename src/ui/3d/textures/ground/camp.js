@@ -3,9 +3,9 @@
 import { css, mixHex } from '../../palette.js';
 import { seededRand } from '../core.js';
 import { BLACK, TAU, WHITE } from '../../constants.js';
-import { worldLengthToCanvas } from '../../stream-arc.js';
+import { worldLengthToCanvas } from '../../ground-units.js';
 import {
-  CLEAR_FRACTION, REFERENCE_SIZE, lerp, outsidePoint, paintBlobs, paintBrushStrokes, paintGradientBase, paintPondBank,
+  CLEAR_FRACTION, REFERENCE_SIZE, lerp, outsidePoint, paintBlobs, paintBrushStrokes, paintGradientBase,
   paintVignette, polar, propSpotsOnCanvas, scatter, softBlob,
 } from './brushes.js';
 import { slabsFor, paintCracks, paintSlabs } from './slabs.js';
@@ -175,7 +175,6 @@ export function paintCamp(ctx, size, scene) {
   const pal = campPalette(scene.recipe);
   const slabs = slabsFor('camp', scene);
   paintCampTerrain(ctx, size, rand, pal);
-  paintPondBank(ctx, size, pal.mud, scene.liquid);
   paintRuts(ctx, size, rand, pal);
   paintFootprints(ctx, size, rand, pal);
   paintSlabs(ctx, slabs, size, pal.stone, rand);

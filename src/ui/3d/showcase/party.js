@@ -57,7 +57,7 @@ export function createPartyShowcase({ container, bossId }) {
   camera.lookAt(0, 1.05, 0);
 
   addSceneLights(scene, recipe, { shadowExtent: PARTY_SHADOW_EXTENT });
-  // The platform stands on the ground of the boss's own arena: its painted ground, pond and props round the edge.
+  // The platform stands on the ground of the boss's own arena: its painted ground and props round the edge.
   const scenery = addScenery(scene, { sceneId: bossId, props: arenaProps, drop: STAGE_DROP });
 
   // Circular staging platform with a plinth, trim band and a curb of stone blocks

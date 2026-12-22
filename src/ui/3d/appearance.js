@@ -1,12 +1,12 @@
 // Data-driven look of every boss, minion and chapter map. Adding content means adding rows here.
 // A missing record throws: there is deliberately no fallback to another chapter's or boss's look.
 import { LICH_LAKE, WYRM_LAKE, YETI_LAKE, iceMapProps, lichProps, wyrmProps, yetiProps } from './appearance-ch3.js';
+import { CAMP_CLEARING, GOLEM_CLEARING, SPORE_CLEARING, forestMapProps, goblinProps, golemProps, sporeProps } from './appearance-ch1.js';
 import { COLOSSUS_LAKE, DRAGON_LAKE, SHAMAN_LAKE, colossusProps, dragonProps, lavaMapProps, shamanProps } from './appearance-ch2.js';
 import {
   ASSASSIN_RUIN, GARGOYLE_RUIN, MAGE_RUIN, assassinProps, gargoyleProps, voidMageProps, voidMapProps,
 } from './appearance-ch4.js';
 import { ANGEL_TERRACE, HAWK_TERRACE, WARDEN_TERRACE, angelProps, hawkProps, templeMapProps, wardenProps } from './appearance-ch5.js';
-import { STREAM_ARC } from './stream-arc.js';
 import {
   CRAB_SEABED, LEVIATHAN_SEABED, SIREN_SEABED, crabProps, leviathanProps, seaMapProps, sirenProps,
 } from './appearance-ch6.js';
@@ -26,166 +26,31 @@ const PROJ_SEA = 0x7ee8fa;
 // looks from the hero side towards the boss, so a tall prop in that strip would hide a stand position.
 export const PROP_KEEP_OUT = 6.0;
 
-const LAVA_EMISSIVE = 1.1;
-const LAVA_FLOW = 0.1;
-const CALM_EMISSIVE = 0.35;
-const CALM_FLOW = 0.18;
-// A frozen pond hardly glows (a glowing sheet over a snow field reads as a flat colour) and hardly drifts.
-const ICE_EMISSIVE = 0.12;
-const ICE_FLOW = 0.02;
-
-const LIQUID_FEEL = {
-  lava: { emissiveIntensity: LAVA_EMISSIVE, flowSpeed: LAVA_FLOW },
-  ice: { emissiveIntensity: ICE_EMISSIVE, flowSpeed: ICE_FLOW },
-};
-const CALM_FEEL = { emissiveIntensity: CALM_EMISSIVE, flowSpeed: CALM_FLOW };
-
-// `shape` ('pond' | 'river') and its placement: a pond has `at` ([x, z], world units), a river has `arc` (canvas
-// units, see stream-arc.js). The liquid's colours come from the recipe (liquidColor), never from this row. A
-// placement may override the feel.
-const liquid = (kind, placement = {}) => ({ kind, ...(LIQUID_FEEL[kind] ?? CALM_FEEL), ...placement });
-
-const MEADOW_STREAM = { shape: 'river', arc: STREAM_ARC };
-
-// Sunlit meadow of stage 1-1. Colours name a recipe role ('dominant' | 'secondaryA' | 'secondaryB' | 'accent').
-// Spots are [x, z, scale]; the stream arcs round the back-right edge of the
-// ground (radius about 12) so nothing is placed on it.
-const meadowProps = () => [
-  { kind: 'backdrop', shape: 'trees' },
-  {
-    kind: 'rocks',
-    spots: [
-      [-8.8, -5.2, 1.35], [-6.0, -9.0, 1.15], [-10.4, 0.4, 1.25], [-8.6, 4.8, 1.05], [9.9, 1.6, 1.2],
-      [3.4, -9.4, 0.95], [7.2, -6.6, 1.1], [9.6, 6.0, 0.95], [-9.4, 7.0, 0.9],
-    ],
-    color: 'secondaryA',
-    texture: 'moss-stone',
-  },
-  {
-    kind: 'trees',
-    spots: [[-10.6, -6.4, 0.9], [-4.2, -10.4, 1.0], [-12.4, -2.4, 0.85], [12.8, 4.6, 0.85]],
-  },
-  {
-    kind: 'stumps',
-    spots: [[-11.2, -4.0, 1.1, 0.4, 'stump'], [-6.8, -8.0, 1.2, 0.5, 'log'], [7.6, 7.4, 1.0, 0, 'stump'], [-7.6, 8.0, 0.9, 1.2, 'stump']],
-  },
-  {
-    kind: 'grass',
-    spots: [
-      [-7.4, -3.6, 1.1], [-9.8, -3.0, 1.2], [-5.3, -7.4, 1.0], [-7.9, -7.4, 1.2], [-9.2, 2.8, 1.1], [-8.0, 1.6, 0.9],
-      [-7.2, 5.6, 1.0], [-10.2, 6.0, 1.1], [2.2, -8.6, 1.1], [5.0, -8.4, 1.0], [6.2, -5.4, 1.1], [8.4, -4.2, 1.0],
-      [8.2, 0.4, 1.0], [8.8, 3.2, 1.1], [7.3, 5.2, 1.0], [10.4, 5.2, 1.1], [6.6, 8.0, 0.9], [-3.6, -8.6, 1.0],
-      [-1.0, -9.6, 1.1], [11.2, 1.0, 1.0],
-    ],
-  },
-  {
-    kind: 'flowers',
-    spots: [
-      [-8.4, -1.8, 1.0], [-6.6, -6.2, 1.1], [-9.0, 3.6, 1.0], [-6.9, 6.4, 1.0], [4.0, -8.1, 1.0],
-      [7.4, -2.4, 1.1], [9.2, 2.0, 1.0], [8.4, 6.4, 1.0], [-4.6, -9.6, 1.0],
-    ],
-  },
-  { kind: 'lanterns', spots: [[-6.6, -3.4], [6.6, -3.4], [-7.0, 3.4], [7.0, 3.4]], color: 'secondaryB' },
-];
-
-// Spore cave of stage 1-2. Spots are [x, z, scale]; a pond sits back-left, so no solid prop stands within
-// about 5 units of it, and the light shafts fall on the back corners.
-const SPORE_POOL = { shape: 'pond', at: [-8.8, -6.6], emissiveIntensity: 0.6, flowSpeed: 0.1 };
-
-const caveProps = () => [
-  { kind: 'backdrop', shape: 'pillars' },
-  {
-    kind: 'mushrooms',
-    color: 'accent',
-    spots: [
-      [-4.2, -10.0, 1.9], [3.8, -10.2, 1.7], [0.2, -11.8, 1.5], [8.6, -6.4, 1.6], [11.0, -0.6, 1.3],
-      [-11.2, 0.2, 1.4], [9.4, 5.6, 1.0], [-9.6, 6.0, 1.05], [6.4, -9.6, 1.2],
-    ],
-  },
-  {
-    kind: 'rocks',
-    spots: [
-      [-7.0, -1.0, 1.2], [7.8, -1.4, 1.1], [0.2, -8.8, 1.4], [-11.4, 3.4, 1.2], [10.8, 3.6, 1.0],
-      [5.4, -8.4, 1.0], [-9.2, 7.2, 0.9],
-    ],
-    color: 'secondaryA',
-    texture: 'stone',
-  },
-  { kind: 'crystals', spots: [[4.8, -8.0, 1.2], [-10.8, -0.2, 1.1], [10.4, -3.4, 1.1], [-7.6, 5.6, 1.0], [8.0, 6.2, 0.9]] },
-  { kind: 'lanterns', spots: [[-6.6, -1.6], [6.6, -3.4], [-6.8, 3.4], [6.8, 3.4]], color: 'secondaryB' },
-  { kind: 'shafts', spots: [[-6.6, -8.0, 1.5], [7.8, -8.4, 1.3]] },
-  {
-    kind: 'grass',
-    spots: [
-      [-5.6, -8.6, 1.0], [-2.2, -9.6, 1.1], [2.0, -9.0, 1.0], [7.2, -7.4, 1.1], [9.6, -2.6, 1.0], [8.8, 1.4, 1.1],
-      [-8.4, 2.0, 1.0], [-10.2, 4.8, 1.0], [-6.8, 6.8, 1.0], [7.4, 6.8, 1.0], [11.4, 3.0, 1.0], [-11.0, -3.4, 1.1],
-    ],
-  },
-];
-
-// Goblin camp of stage 1-3: a trodden yard with banners and braziers, a murky pond on the right. Spots are
-// [x, z, scale]; banners are [x, z, rotation], braziers [x, z], stumps and bones [x, z, scale, rotation, kind].
-const CAMP_POOL = { shape: 'pond', at: [10.8, -4.4] };
-
-const goblinProps = () => [
-  { kind: 'backdrop', shape: 'peaks' },
-  {
-    kind: 'rocks',
-    spots: [[-9.6, -2.8, 1.4], [-5.4, -9.2, 1.3], [1.8, -10.0, 1.3], [-11.2, 3.0, 1.2], [10.8, 3.6, 1.1], [-9.4, 6.4, 1.0]],
-    color: 'secondaryA',
-    texture: 'stone',
-  },
-  {
-    kind: 'trees',
-    spots: [[-11.0, -6.6, 0.95], [-5.0, -11.0, 1.0], [-13.2, -1.2, 0.9], [3.0, -11.4, 1.0], [13.0, 5.4, 0.85], [-12.6, 5.8, 0.9]],
-  },
-  {
-    kind: 'stumps',
-    spots: [[-7.2, -7.4, 1.1, 0.4, 'stump'], [-9.8, 2.4, 1.2, 0.6, 'log'], [7.2, 7.0, 1.0, 0, 'stump'], [8.4, -9.6, 1.0, 0.8, 'log']],
-  },
-  { kind: 'banners', spots: [[-7.0, -5.6, 0.5], [-8.0, 0.4, 1.1], [-2.6, -9.6, 0.2], [6.2, -9.4, -0.5]] },
-  { kind: 'braziers', spots: [[-5.8, -3.4], [4.4, -6.4], [-6.6, 3.2], [6.6, 4.0]] },
-  {
-    kind: 'bones',
-    spots: [
-      [-6.6, -1.8, 1.0, 0.3, 'skull'], [5.6, -8.0, 1.0, 1.2, 'ribs'], [-8.4, 2.2, 1.0, 2.0, 'long'],
-      [7.0, 3.0, 1.1, 0.5, 'skull'], [-4.2, -8.0, 1.0, 0.8, 'long'],
-    ],
-  },
-  {
-    kind: 'grass',
-    spots: [
-      [-6.0, -6.2, 1.0], [-2.0, -9.0, 1.1], [3.6, -9.2, 1.0], [7.4, -7.0, 1.0], [-10.6, -0.6, 1.1], [-10.0, 4.4, 1.0],
-      [-7.2, 7.0, 1.0], [8.2, 6.6, 1.0], [11.8, 2.2, 1.0], [-11.8, -4.0, 1.1],
-    ],
-  },
-];
-
-// A boss has either a liquid (a pond or river on the shared round floor) or a terrain (terrain/), never both.
-const bossRecord = (model, ranged, projColor, liquidRow, props, terrain = null) => ({ model, ranged, projColor, liquid: liquidRow, props, terrain });
+// `terrain` is the place round the painted ground: its shape, its water and its far scenery (terrain/).
+const bossRecord = (model, ranged, projColor, props, terrain) => ({ model, ranged, projColor, props, terrain });
 
 export const BOSS_LOOK = {
-  'stone-golem': bossRecord('stone-golem', false, PROJ_DEFAULT, liquid('water', MEADOW_STREAM), meadowProps()),
-  'spore-king': bossRecord('spore-king', true, PROJ_SPORE, liquid('spore', SPORE_POOL), caveProps()),
-  'goblin-chief': bossRecord('goblin-chief', false, PROJ_DEFAULT, liquid('water', CAMP_POOL), goblinProps()),
-  'lava-colossus': bossRecord('lava-colossus', false, PROJ_DEFAULT, null, colossusProps(), COLOSSUS_LAKE),
-  'flame-shaman': bossRecord('flame-shaman', true, PROJ_DEFAULT, null, shamanProps(), SHAMAN_LAKE),
-  'magma-dragon': bossRecord('magma-dragon', true, PROJ_DEFAULT, null, dragonProps(), DRAGON_LAKE),
-  'frost-yeti': bossRecord('frost-yeti', false, PROJ_FROST, null, yetiProps(), YETI_LAKE),
-  'ice-lich': bossRecord('ice-lich', true, PROJ_FROST, null, lichProps(), LICH_LAKE),
-  'frost-wyrm': bossRecord('frost-wyrm', true, PROJ_FROST, null, wyrmProps(), WYRM_LAKE),
-  'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_VOID, null, gargoyleProps(), GARGOYLE_RUIN),
-  'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_VOID, null, assassinProps(), ASSASSIN_RUIN),
-  'void-mage': bossRecord('void-mage', true, PROJ_VOID, null, voidMageProps(), MAGE_RUIN),
-  'temple-warden': bossRecord('temple-warden', false, PROJ_DEFAULT, null, wardenProps(), WARDEN_TERRACE),
-  'storm-hawk-knight': bossRecord('storm-hawk-knight', false, PROJ_DEFAULT, null, hawkProps(), HAWK_TERRACE),
-  'fallen-angel': bossRecord('fallen-angel', true, PROJ_SKY, null, angelProps(), ANGEL_TERRACE),
-  'coral-crab': bossRecord('coral-crab', false, PROJ_DEFAULT, null, crabProps(), CRAB_SEABED),
-  'abyss-siren': bossRecord('abyss-siren', true, PROJ_SEA, null, sirenProps(), SIREN_SEABED),
-  'abyss-leviathan': bossRecord('abyss-leviathan', false, PROJ_DEFAULT, null, leviathanProps(), LEVIATHAN_SEABED),
-  'bog-crocodile': bossRecord('bog-crocodile', false, PROJ_DEFAULT, null, crocodileProps(), CROCODILE_DECK),
-  'sticky-slime': bossRecord('sticky-slime', false, PROJ_DEFAULT, null, slimeProps(), SLIME_DECK),
-  'plague-matron': bossRecord('plague-matron', false, PROJ_DEFAULT, null, matronProps(), MATRON_DECK),
+  'stone-golem': bossRecord('stone-golem', false, PROJ_DEFAULT, golemProps(), GOLEM_CLEARING),
+  'spore-king': bossRecord('spore-king', true, PROJ_SPORE, sporeProps(), SPORE_CLEARING),
+  'goblin-chief': bossRecord('goblin-chief', false, PROJ_DEFAULT, goblinProps(), CAMP_CLEARING),
+  'lava-colossus': bossRecord('lava-colossus', false, PROJ_DEFAULT, colossusProps(), COLOSSUS_LAKE),
+  'flame-shaman': bossRecord('flame-shaman', true, PROJ_DEFAULT, shamanProps(), SHAMAN_LAKE),
+  'magma-dragon': bossRecord('magma-dragon', true, PROJ_DEFAULT, dragonProps(), DRAGON_LAKE),
+  'frost-yeti': bossRecord('frost-yeti', false, PROJ_FROST, yetiProps(), YETI_LAKE),
+  'ice-lich': bossRecord('ice-lich', true, PROJ_FROST, lichProps(), LICH_LAKE),
+  'frost-wyrm': bossRecord('frost-wyrm', true, PROJ_FROST, wyrmProps(), WYRM_LAKE),
+  'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_VOID, gargoyleProps(), GARGOYLE_RUIN),
+  'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_VOID, assassinProps(), ASSASSIN_RUIN),
+  'void-mage': bossRecord('void-mage', true, PROJ_VOID, voidMageProps(), MAGE_RUIN),
+  'temple-warden': bossRecord('temple-warden', false, PROJ_DEFAULT, wardenProps(), WARDEN_TERRACE),
+  'storm-hawk-knight': bossRecord('storm-hawk-knight', false, PROJ_DEFAULT, hawkProps(), HAWK_TERRACE),
+  'fallen-angel': bossRecord('fallen-angel', true, PROJ_SKY, angelProps(), ANGEL_TERRACE),
+  'coral-crab': bossRecord('coral-crab', false, PROJ_DEFAULT, crabProps(), CRAB_SEABED),
+  'abyss-siren': bossRecord('abyss-siren', true, PROJ_SEA, sirenProps(), SIREN_SEABED),
+  'abyss-leviathan': bossRecord('abyss-leviathan', false, PROJ_DEFAULT, leviathanProps(), LEVIATHAN_SEABED),
+  'bog-crocodile': bossRecord('bog-crocodile', false, PROJ_DEFAULT, crocodileProps(), CROCODILE_DECK),
+  'sticky-slime': bossRecord('sticky-slime', false, PROJ_DEFAULT, slimeProps(), SLIME_DECK),
+  'plague-matron': bossRecord('plague-matron', false, PROJ_DEFAULT, matronProps(), MATRON_DECK),
 };
 
 export const MINION_LOOK = {
@@ -199,30 +64,15 @@ export const MINION_LOOK = {
 
 // Chapter maps: three pedestals at x -6.2, 0 and 6.2 on the ground of one scene (`recipe` names it: its recipe, painted
 // ground, liquid and lights), with scenery behind and beside them. `props` has the BOSS_LOOK format; spots stay at least
-// 3.6 from every pedestal and out of the front strip, and each scene's pond stays clear of the pedestals. Each map names
+// 3.6 from every pedestal and out of the front strip. Each map names
 // the motif of its painted sky; battles paint no sky.
-const pathLanterns = (color) => ({ kind: 'lanterns', spots: [[-3.1, -3.6], [3.1, -3.6]], color });
-
-const meadowMapProps = () => [
-  {
-    kind: 'rocks',
-    spots: [[-9.8, -3.4, 1.2], [-3.2, -6.6, 1.0], [3.4, -7.4, 0.95], [10.4, -1.6, 1.15], [-10.6, 3.4, 1.0]],
-    color: 'secondaryA',
-    texture: 'moss-stone',
-  },
-  { kind: 'trees', spots: [[-10.6, -6.4, 0.9], [-5.4, -9.4, 1.0], [-12.2, 0.2, 0.9], [11.8, 2.8, 0.85]] },
-  { kind: 'flowers', spots: [[-8.4, -4.8, 1.0], [-4.8, -5.2, 1.0], [4.6, -5.6, 1.0], [8.8, -4.0, 1.0], [9.4, 3.4, 1.0]] },
-  { kind: 'grass', spots: [[-10.4, 0.6, 1.0], [-2.6, -8.8, 1.1], [7.0, -8.0, 1.0], [10.6, 5.0, 1.0], [-10.0, 6.4, 1.0]] },
-  pathLanterns('secondaryB'),
-];
-
 export const CHAPTER_LOOK = {
   1: {
     map: {
       recipe: 'stone-golem',
       skyMotif: 'canopy',
       particleColor: 0xb8ff94,
-      props: meadowMapProps(),
+      props: forestMapProps(),
     },
   },
   2: {

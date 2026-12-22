@@ -3,9 +3,9 @@
 import { css, mixHex } from '../../palette.js';
 import { seededRand } from '../core.js';
 import { BLACK, TAU, WHITE } from '../../constants.js';
-import { worldLengthToCanvas } from '../../stream-arc.js';
+import { worldLengthToCanvas } from '../../ground-units.js';
 import {
-  CLEAR_FRACTION, REFERENCE_SIZE, outsidePoint, paintBlobs, paintBrushStrokes, paintGradientBase, paintPondBank,
+  CLEAR_FRACTION, REFERENCE_SIZE, outsidePoint, paintBlobs, paintBrushStrokes, paintGradientBase,
   paintVignette, propSpotsOnCanvas, scatter, softBlob,
 } from './brushes.js';
 import { slabsFor, paintCracks, paintSlabs } from './slabs.js';
@@ -136,7 +136,6 @@ export function paintCave(ctx, size, scene) {
   const pal = cavePalette(scene.recipe);
   const slabs = slabsFor('cave', scene);
   paintCaveTerrain(ctx, size, rand, pal);
-  paintPondBank(ctx, size, pal.damp, scene.liquid);
   paintSlabs(ctx, slabs, size, pal.stone, rand);
   paintCracks(ctx, slabs, size, rand, pal.glow, true);
   paintVeins(ctx, size, rand, pal);

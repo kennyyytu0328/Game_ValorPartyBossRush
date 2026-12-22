@@ -2,17 +2,7 @@ import { TAU, BLACK, WHITE } from '../constants.js';
 import { css, mixHex } from '../palette.js';
 import { cached, makeCanvas, seededRand, finishTexture } from './core.js';
 
-const LIQUID_PALETTES = {
-  lava: { base: '#9e1c0e', mid: '#ff5500', hi: '#ffe46b' },
-  ice: { base: '#0c4a6e', mid: '#38bdf8', hi: '#e0f2fe' },
-};
-
-// The fixed-colour liquids createLiquidTexture draws (the boss models' lava and ice); any other name throws.
-// Arena liquids are coloured from their scene recipe by recipeLiquidTexture.
-export const LIQUID_KINDS = Object.freeze(Object.keys(LIQUID_PALETTES));
-
 const SPARKLE_COUNT = 46;
-const STAR_POOL_SPARKLE_COUNT = 150; // a night pool thick with mirrored stars
 
 // Tiny bright points, like stars mirrored in a night pool.
 function paintSparkles(ctx, rand, size, colour, count) {
@@ -28,7 +18,6 @@ function paintSparkles(ctx, rand, size, colour, count) {
 
 const LIQUID_SIZE = 256;
 const SEED_DEFAULT = 411;
-const LIQUID_SEEDS = Object.freeze({ lava: 611 });
 // How far the recipe's liquid colour is pushed to black (base) and white (highlight) in each tone.
 const TONE_SHADES = Object.freeze({
   bright: { shade: 0.35, light: 0.75 },
@@ -37,40 +26,20 @@ const TONE_SHADES = Object.freeze({
 });
 const MOLTEN_SHADE = 0.7;
 const MOLTEN_LIGHT = 0.45;
-const FROZEN_SHADE = 0.3;
-const FROZEN_LIGHT = 0.7;
-const STAR_SHADE = 0.8;
-const STAR_LIGHT = 0.85;
 const BOG_SHADE = 0.45;
 const BOG_LIGHT = 0.22;
 const BOG_SPARKLE_COUNT = 14;
 
-// How a recipe scene's liquid is drawn and lit, named by a liquid row's `style` (absent means 'default'). 'lava' is
-// glowing molten rock: opaque, matte, a warm highlight instead of a white one, no sparkles, and a hotter shore.
-// 'ice' is a frozen pool: glossy and nearly opaque, glinting even in daylight, with a pale frosted rim.
-// 'starPool' is the void's pool: deep and dark, dense with bright specks that glow through the emissive map.
+// How a scene's liquid is painted (absent means 'default', running water). 'lava' is molten rock with a warm highlight
+// instead of a white one; 'bogWater' is thick and dull, with a few pale bubbles breaking the surface.
 // `shade` / `light` of null means the tone decides (TONE_SHADES); `sparkle` of null means dark scenes sparkle.
 export const LIQUID_STYLES = Object.freeze({
-  default: Object.freeze({
-    shade: null, light: null, sparkle: null, sparkleCount: SPARKLE_COUNT, roughness: 0.18, metalness: 0.25, opacity: 0.92, shoreGlow: 0.25, scorched: false, frosted: false,
-  }),
-  lava: Object.freeze({
-    shade: MOLTEN_SHADE, light: MOLTEN_LIGHT, sparkle: false, sparkleCount: 0, roughness: 0.55, metalness: 0, opacity: 1, shoreGlow: 0.6, scorched: true, frosted: false,
-  }),
-  ice: Object.freeze({
-    shade: FROZEN_SHADE, light: FROZEN_LIGHT, sparkle: true, sparkleCount: SPARKLE_COUNT, roughness: 0.1, metalness: 0.2, opacity: 0.97, shoreGlow: 0, scorched: false, frosted: true,
-  }),
-  starPool: Object.freeze({
-    shade: STAR_SHADE, light: STAR_LIGHT, sparkle: true, sparkleCount: STAR_POOL_SPARKLE_COUNT, roughness: 0.15, metalness: 0.25, opacity: 0.94, shoreGlow: 0.25, scorched: false, frosted: false,
-  }),
-  // 'bogWater' is the poison mire's standing pool: thick, dull and fully opaque, a few pale bubbles breaking the surface
-  // and a faint sickly rim. Barely lit, so it reads as sludge rather than water.
-  bogWater: Object.freeze({
-    shade: BOG_SHADE, light: BOG_LIGHT, sparkle: true, sparkleCount: BOG_SPARKLE_COUNT, roughness: 0.9, metalness: 0, opacity: 1, shoreGlow: 0.12, scorched: false, frosted: false,
-  }),
+  default: Object.freeze({ shade: null, light: null, sparkle: null, sparkleCount: SPARKLE_COUNT }),
+  lava: Object.freeze({ shade: MOLTEN_SHADE, light: MOLTEN_LIGHT, sparkle: false, sparkleCount: 0 }),
+  bogWater: Object.freeze({ shade: BOG_SHADE, light: BOG_LIGHT, sparkle: true, sparkleCount: BOG_SPARKLE_COUNT }),
 });
 
-export function liquidStyle(name = 'default') {
+function liquidStyle(name = 'default') {
   const style = LIQUID_STYLES[name];
   if (!style) throw new Error(`missing appearance: liquid style ${name}`);
   return style;
@@ -119,16 +88,7 @@ function paintLiquid(palette, seed) {
   return finishTexture(canvas, { repeat: true, rx: 3, ry: 1 });
 }
 
-// Seamless repeatable animated liquid texture of a boss model's fixed-colour liquid (see LIQUID_KINDS).
-export function createLiquidTexture(kind) {
-  return cached(`liquid:${kind}`, () => {
-    const palette = LIQUID_PALETTES[kind];
-    if (!palette) throw new Error(`missing appearance: liquid kind ${kind}`);
-    return paintLiquid(palette, LIQUID_SEEDS[kind] ?? SEED_DEFAULT);
-  });
-}
-
-// The same painter, coloured from a scene recipe and drawn in one of its liquid styles.
+// A seamless, repeatable texture of flowing liquid, coloured from a scene recipe and drawn in one of its liquid styles.
 export function recipeLiquidTexture(recipe, style = 'default') {
   return cached(`liquid:recipe:${recipe.tone}:${recipe.liquidColor}:${style}`, () => paintLiquid(liquidPalette(recipe, style), SEED_DEFAULT));
 }

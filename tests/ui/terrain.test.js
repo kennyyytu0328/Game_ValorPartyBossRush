@@ -9,6 +9,7 @@ import { WATER_Y } from '../../src/ui/3d/terrain/boardwalk.js';
 import { createArenaGroundTexture } from '../../src/ui/3d/textures/ground.js';
 import { SCENE_RECIPES } from '../../src/ui/3d/scene-recipes.js';
 import { TERRAIN_KINDS, buildTerrain } from '../../src/ui/3d/terrain/index.js';
+import { forestHeight } from '../../src/ui/3d/terrain/forest.js';
 import { duneHeight } from '../../src/ui/3d/terrain/seabed.js';
 import { countTree } from '../../src/ui/3d/budget.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
@@ -24,6 +25,7 @@ const DECKS = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'boardwalk
 const LAKES = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'iceLake');
 const VOIDS = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'voidRuin');
 const LAVAS = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'lavaLake');
+const FORESTS = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'forest');
 const TERRACES = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'terrace');
 const chapterOf = (id) => BOSSES.find((b) => b.id === id).chapter;
 const newAnim = () => ({ crystals: [], flames: [], floaters: [], tickers: [] });
@@ -54,7 +56,9 @@ const arenaPoints = (id, keep) => {
 const nearest = (points) => points.reduce((low, p) => Math.min(low, Math.hypot(p.x, p.z)), Infinity);
 
 describe('arenas with a terrain of their own', () => {
-  it('covers chapters 2 to 7', () => {
+  it('covers all seven chapters', () => {
+    expect(CONVERTED).toHaveLength(BOSSES.length);
+    expect(FORESTS).toEqual(['stone-golem', 'spore-king', 'goblin-chief']);
     expect(LAVAS).toEqual(['lava-colossus', 'flame-shaman', 'magma-dragon']);
     expect(VOIDS).toEqual(['abyss-gargoyle', 'abyss-assassin', 'void-mage']);
     expect(LAKES).toEqual(['frost-yeti', 'ice-lich', 'frost-wyrm']);
@@ -138,6 +142,36 @@ describe('arenas with a terrain of their own', () => {
     expect(top((z) => z < -14)).toBeGreaterThan(1);
     expect(top((z) => z > FRONT_Z)).toBeLessThanOrEqual(FRONT_TOP);
     expect(new Set(LAKES.map((other) => JSON.stringify(BOSS_LOOK[other].terrain.cliffs))).size).toBe(3);
+  });
+
+  it.each(FORESTS)('%s: the forest floor is flat inside, climbs behind the boss and stays low in front', (id) => {
+    const { terrain } = BOSS_LOOK[id];
+    expect(forestHeight(terrain, 0, -8.5)).toBeCloseTo(0, 5);
+    expect(forestHeight(terrain, -3, -18)).toBeGreaterThan(1);
+    expect(Math.abs(forestHeight(terrain, -3, 14))).toBeLessThan(0.6);
+    const { position, normal } = partsOf(id).part('ground').geometry.attributes;
+    for (let i = 0; i < position.count; i += 1) {
+      expect(normal.getY(i)).toBeGreaterThan(0);
+      if (Math.hypot(position.getX(i), position.getZ(i)) < CLEAR + 1) expect(position.getY(i)).toBeLessThan(0.01);
+    }
+  });
+
+  it.each(FORESTS)('%s: the stream lies in its bed, flows, and the waterfall drops into it', (id) => {
+    const { terrain } = BOSS_LOOK[id];
+    const { anim, part } = partsOf(id);
+    const { position } = part('water').geometry.attributes;
+    const points = Array.from({ length: position.count }, (_, i) => new Vector3().fromBufferAttribute(position, i));
+    expect(Math.max(...points.map((p) => p.y))).toBeGreaterThan(2);
+    const bank = (from, to) => Math.max(...[from, to].map((r) => forestHeight(terrain, Math.cos(terrain.stream[1] - 0.3) * r, Math.sin(terrain.stream[1] - 0.3) * r)));
+    const near = points.filter((p) => Math.abs(Math.atan2(p.z, p.x) - (terrain.stream[1] - 0.3)) < 0.1);
+    expect(near.length).toBeGreaterThan(0);
+    near.forEach((p) => expect(p.y).toBeLessThan(bank(10.2, 13.6)));
+    const at = (t) => { anim.tickers.forEach((tick) => tick(t)); return part('water').material.map.offset.y; };
+    expect(at(1)).not.toBe(at(1.7));
+  });
+
+  it('each clearing has its own trees', () => {
+    expect(new Set(FORESTS.map((id) => JSON.stringify(BOSS_LOOK[id].terrain.trunks))).size).toBe(3);
   });
 
   it.each(LAVAS)('%s: the lava lies all round, below the floor, and creeps', (id) => {
@@ -328,11 +362,8 @@ describe('arenas with a terrain of their own', () => {
     expect(TERRAIN_KINDS).toEqual(expect.arrayContaining([...kinds.keys()]));
   });
 
-  it('a boss has either a terrain or a liquid', () => {
-    BOSSES.forEach(({ id }) => {
-      const { terrain, liquid } = BOSS_LOOK[id];
-      expect(Boolean(terrain), id).toBe(liquid === null);
-    });
+  it('every boss has a terrain', () => {
+    BOSSES.forEach(({ id }) => expect(BOSS_LOOK[id].terrain, id).toBeTruthy());
   });
 
   it('an unknown terrain kind throws', () => {

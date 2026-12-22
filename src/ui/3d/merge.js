@@ -134,32 +134,3 @@ export function mergedMesh(source, opts = {}) {
   return mesh;
 }
 
-// Keeps the faces of a non-indexed solid whose centre lies above minY (with a ragged edge), pushed out a
-// hair so the piece sits on top of the original. Used for moss caps that follow the boulder's own shape.
-export function topCap(geometry, minY, rand, grow = 1.04) {
-  const pos = geometry.attributes.position;
-  const kept = [];
-  for (let face = 0; face + 2 < pos.count; face += 3) {
-    const centreY = (pos.getY(face) + pos.getY(face + 1) + pos.getY(face + 2)) / 3;
-    if (centreY + vary(rand, 0.18) > minY) kept.push(face, face + 1, face + 2);
-  }
-  const out = new Float32Array(kept.length * POSITION_SIZE);
-  kept.forEach((vertex, i) => {
-    out[i * POSITION_SIZE] = pos.getX(vertex) * grow;
-    out[i * POSITION_SIZE + 1] = pos.getY(vertex) * grow;
-    out[i * POSITION_SIZE + 2] = pos.getZ(vertex) * grow;
-  });
-  const cap = new BufferGeometry();
-  cap.setAttribute('position', new Float32BufferAttribute(out, POSITION_SIZE));
-  const uv = geometry.attributes.uv;
-  if (uv) {
-    const uvOut = new Float32Array(kept.length * UV_SIZE);
-    kept.forEach((vertex, i) => {
-      uvOut[i * UV_SIZE] = uv.getX(vertex);
-      uvOut[i * UV_SIZE + 1] = uv.getY(vertex);
-    });
-    cap.setAttribute('uv', new Float32BufferAttribute(uvOut, UV_SIZE));
-  }
-  cap.computeVertexNormals();
-  return cap;
-}

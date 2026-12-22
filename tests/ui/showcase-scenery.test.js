@@ -22,14 +22,14 @@ describe('showcase scenery helpers', () => {
   beforeAll(stubCanvas);
   afterAll(unstubCanvas);
 
-  it('propsOutside drops the backdrop and every spot inside the radius, without touching its input', () => {
+  it('propsOutside drops landmarks and every spot inside the radius, without touching its input', () => {
     const input = [
-      { kind: 'backdrop', shape: 'trees' },
-      { kind: 'rocks', spots: [[1, 1, 1], [8, 0, 1]] },
+      { kind: 'shipwreck', spots: [[9, 0, 1]] },
+      { kind: 'trees', spots: [[1, 1, 1], [8, 0, 1]] },
       { kind: 'lanterns', spots: [[2, 2]] },
     ];
     const kept = propsOutside(input, 5);
-    expect(kept).toEqual([{ kind: 'rocks', spots: [[8, 0, 1]] }]);
+    expect(kept).toEqual([{ kind: 'trees', spots: [[8, 0, 1]] }]);
     expect(input[1].spots).toHaveLength(2);
   });
 

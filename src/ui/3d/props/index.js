@@ -1,5 +1,5 @@
 import { addFlowers, addGrass, addStumps, addTrees } from './nature.js';
-import { addCrystals, addRocks, addRuins, addShards } from './stone.js';
+import { addCrystals, addRuins, addShards } from './stone.js';
 import { addMushrooms, addShafts } from './cave.js';
 import { addBanners, addBones } from './camp.js';
 import { addStalagmites } from './lava.js';
@@ -7,7 +7,6 @@ import { addIcicles, addPines } from './frost.js';
 import { addCoral, addKelp } from './sea.js';
 import { addBogFog, addDeadTrees, addReeds, addSlimePuddles } from './swamp.js';
 import { addTrappedJaguar } from './trapped-jaguar.js';
-import { addBackdrop } from './backdrop.js';
 import { addLanterns, addBraziers } from './lights.js';
 import { addShipwreck } from './shipwreck.js';
 import { addShellThrone } from './shell-throne.js';
@@ -18,6 +17,9 @@ import { addCocoonTree } from './cocoon-tree.js';
 import { addSnowCave } from './snow-cave.js';
 import { addFrozenThrone } from './frozen-throne.js';
 import { addIceNest } from './ice-nest.js';
+import { addStoneCircle } from './stone-circle.js';
+import { addHollowLog } from './hollow-log.js';
+import { addGoblinThrone } from './goblin-throne.js';
 import { addForge } from './forge.js';
 import { addTotemAltar } from './totem-altar.js';
 import { addDragonNest } from './dragon-nest.js';
@@ -41,6 +43,9 @@ const LANDMARKS = {
   snowCave: addSnowCave,
   frozenThrone: addFrozenThrone,
   iceNest: addIceNest,
+  stoneCircle: addStoneCircle,
+  hollowLog: addHollowLog,
+  goblinThrone: addGoblinThrone,
   forge: addForge,
   totemAltar: addTotemAltar,
   dragonNest: addDragonNest,
@@ -56,7 +61,6 @@ export const LANDMARK_KINDS = Object.freeze(Object.keys(LANDMARKS));
 
 const BUILDERS = {
   ...LANDMARKS,
-  rocks: addRocks,
   trees: addTrees,
   grass: addGrass,
   flowers: addFlowers,
@@ -64,7 +68,6 @@ const BUILDERS = {
   ruins: addRuins,
   crystals: addCrystals,
   shards: addShards,
-  backdrop: addBackdrop,
   mushrooms: addMushrooms,
   shafts: addShafts,
   banners: addBanners,

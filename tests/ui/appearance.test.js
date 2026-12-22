@@ -10,10 +10,9 @@ import { SCENE_RECIPES, ROLE_NAMES } from '../../src/ui/3d/scene-recipes.js';
 import { ENEMY_BUILDERS } from '../../src/ui/3d/models.js';
 import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
 import * as environments from '../../src/ui/3d/environments.js';
-import { arcToWorld, riverArc } from '../../src/ui/3d/stream-arc.js';
 import { SKY_MOTIFS } from '../../src/ui/3d/textures/sky.js';
 import {
-  GROUND_THEMES, GROUND_PAINTERS, SURFACE_KINDS, LIQUID_KINDS, createArenaGroundTexture, createLiquidTexture, liquidPalette,
+  GROUND_THEMES, GROUND_PAINTERS, SURFACE_KINDS, createArenaGroundTexture, liquidPalette,
 } from '../../src/ui/3d/textures.js';
 import { buildSlabs } from '../../src/ui/3d/textures/ground/slabs.js';
 import { paintGround, paintGroundBump } from '../../src/ui/3d/textures/ground/index.js';
@@ -121,28 +120,6 @@ describe('chapter maps', () => {
     }
   });
 
-  // A pond reaches 3 x 1.27 (its wobble) from its centre, a river 1.5 either side of its arc; a pedestal is 2.45 wide.
-  const POND_REACH = 3 * 1.27;
-  const RIVER_REACH = 1.5;
-  const PEDESTAL_REACH = 2.45;
-  const ARC_SAMPLES = 24;
-  const liquidPoints = (liquid) => {
-    if (liquid.shape === 'pond') return [{ at: liquid.at, reach: POND_REACH }];
-    const arc = arcToWorld(riverArc(liquid));
-    return Array.from({ length: ARC_SAMPLES + 1 }, (_, i) => {
-      const angle = arc.from + ((arc.to - arc.from) * i) / ARC_SAMPLES;
-      return { at: [Math.cos(angle) * arc.radius, Math.sin(angle) * arc.radius], reach: RIVER_REACH };
-    });
-  };
-
-  it.each(maps.filter(([, map]) => BOSS_LOOK[map.recipe].liquid))('chapter %s keeps its scene liquid clear of the three pedestals', (_id, map) => {
-    for (const { at, reach } of liquidPoints(BOSS_LOOK[map.recipe].liquid)) {
-      for (const px of PEDESTAL_X) {
-        expect(Math.hypot(at[0] - px, at[1]), `liquid at ${at}`).toBeGreaterThanOrEqual(reach + PEDESTAL_REACH);
-      }
-    }
-  });
-
   it('every chapter names its own sky motif, chapter 3 the aurora', () => {
     const motifs = maps.map(([, map]) => map.skyMotif);
     for (const motif of motifs) expect(SKY_MOTIFS).toContain(motif);
@@ -165,28 +142,14 @@ describe('arena prop placement', () => {
   });
 
   const SCENES = ['stone-golem', 'spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, ...CHAPTER_4, ...CHAPTER_5, ...CHAPTER_6, ...CHAPTER_7];
-  // A pond reaches about 3 x 1.27 out and its shore 1.25 further; a solid prop must stand clear of both.
-  const POND_CLEARANCE = 5.2;
-  const GROUND_COVER = ['grass', 'flowers', 'backdrop', 'shafts'];
 
   it.each(SCENES)('%s uses at least four distinct prop kinds', (id) => {
     expect(new Set(BOSS_LOOK[id].props.map((p) => p.kind)).size).toBeGreaterThanOrEqual(4);
   });
 
-  it.each(SCENES.filter((id) => BOSS_LOOK[id].liquid))('%s has a shaped liquid with a position', (id) => {
-    const { shape, at, arc } = BOSS_LOOK[id].liquid;
-    expect(['pond', 'river']).toContain(shape);
-    if (shape === 'pond') expect(at).toHaveLength(2);
-    else expect(Object.keys(arc).sort()).toEqual(['from', 'radius', 'to']);
-  });
-
-  it.each(['spore-king', 'goblin-chief'])('%s keeps solid props off its pond and shore', (id) => {
-    const { at } = BOSS_LOOK[id].liquid;
-    for (const prop of BOSS_LOOK[id].props.filter((p) => !GROUND_COVER.includes(p.kind))) {
-      for (const [x, z] of prop.spots) {
-        expect(Math.hypot(x - at[0], z - at[1]), `${prop.kind} at ${x},${z}`).toBeGreaterThanOrEqual(POND_CLEARANCE);
-      }
-    }
+  it.each(['stone-golem', 'spore-king', 'goblin-chief'])('%s is a clearing in the forest and has no pond of its own', (id) => {
+    expect(BOSS_LOOK[id].terrain.kind).toBe('forest');
+    for (const kind of ['rocks', 'backdrop']) expect(BOSS_LOOK[id].props.map((p) => p.kind)).not.toContain(kind);
   });
 
   it('each chapter 1 scene has its own props, not a copy of another scene', () => {
@@ -201,7 +164,6 @@ describe('chapter 2 arenas', () => {
   const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
 
   it.each(CHAPTER_2)('%s stands in a lake of lava and has no pond', (id) => {
-    expect(BOSS_LOOK[id].liquid).toBeNull();
     expect(BOSS_LOOK[id].terrain.kind).toBe('lavaLake');
   });
 
@@ -230,7 +192,6 @@ describe('chapter 3 arenas', () => {
   const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
 
   it.each(CHAPTER_3)('%s stands on a frozen lake and has no pond', (id) => {
-    expect(BOSS_LOOK[id].liquid).toBeNull();
     expect(BOSS_LOOK[id].terrain.kind).toBe('iceLake');
   });
 
@@ -264,7 +225,6 @@ describe('chapter 4 arenas', () => {
   const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
 
   it.each(CHAPTER_4)('%s hangs over the abyss and has no pool', (id) => {
-    expect(BOSS_LOOK[id].liquid).toBeNull();
     expect(BOSS_LOOK[id].terrain.kind).toBe('voidRuin');
   });
 
@@ -276,12 +236,6 @@ describe('chapter 4 arenas', () => {
     const rows = BOSS_LOOK[id].props.filter((p) => p.kind === 'shards');
     expect(rows.length).toBeGreaterThan(0);
     rows.forEach((row) => expect(row.style, id).toBe('obsidian'));
-  });
-
-  it('the star pool is speckled with more stars than the default dark pool', () => {
-    const recipe = SCENE_RECIPES['void-mage'];
-    expect(liquidPalette(recipe, 'starPool').sparkle).toBe(true);
-    expect(liquidPalette(recipe, 'starPool').sparkleCount).toBeGreaterThan(liquidPalette(recipe).sparkleCount);
   });
 
   it.each(CHAPTER_4)('%s has at least four prop kinds', (id) => {
@@ -314,7 +268,6 @@ describe('chapter 5 arenas', () => {
   const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
 
   it.each(CHAPTER_5)('%s stands above the clouds and has no pond', (id) => {
-    expect(BOSS_LOOK[id].liquid).toBeNull();
     expect(BOSS_LOOK[id].terrain.kind).toBe('terrace');
   });
 
@@ -364,7 +317,6 @@ describe('chapter 6 arenas', () => {
   const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
 
   it.each(CHAPTER_6)('%s lies on the seabed and has no pond', (id) => {
-    expect(BOSS_LOOK[id].liquid).toBeNull();
     expect(BOSS_LOOK[id].terrain.kind).toBe('seabed');
   });
 
@@ -417,7 +369,6 @@ describe('chapter 7 arenas', () => {
   const FOG_MAX_DENSITY = 0.04;
 
   it.each(CHAPTER_7)('%s stands over the mire and has no pond', (id) => {
-    expect(BOSS_LOOK[id].liquid).toBeNull();
     expect(BOSS_LOOK[id].terrain.kind).toBe('boardwalk');
   });
 
@@ -610,10 +561,6 @@ describe('recipe scenes take every colour from their recipe', () => {
     expect(Object.keys(GROUND_THEMES[id]).sort()).toEqual(['layout', 'seed', 'slabSeed']);
   });
 
-  it('only the boss model liquids remain: lava and ice', () => {
-    expect([...LIQUID_KINDS].sort()).toEqual(['ice', 'lava']);
-  });
-
   it.each(RECIPE_SCENES)('%s liquid palette is built from liquidColor', (id) => {
     const recipe = SCENE_RECIPES[id];
     const palette = liquidPalette(recipe);
@@ -632,10 +579,6 @@ describe('recipe scenes take every colour from their recipe', () => {
 describe('missing appearance data throws instead of falling back', () => {
   it('an unknown ground theme', () => {
     expect(() => createArenaGroundTexture('nope')).toThrow('missing appearance: ground theme nope');
-  });
-
-  it('an unknown liquid kind', () => {
-    expect(() => createLiquidTexture('nope')).toThrow('missing appearance: liquid kind nope');
   });
 
   it('an unknown slab layout', () => {

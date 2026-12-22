@@ -3,7 +3,6 @@
 import {
   AdditiveBlending,
   Color,
-  CylinderGeometry,
   DoubleSide,
   Float32BufferAttribute,
   IcosahedronGeometry,

@@ -1,108 +1,15 @@
 import {
   BoxGeometry,
   CylinderGeometry,
-  IcosahedronGeometry,
   OctahedronGeometry,
   TorusGeometry,
 } from '../vendor/three-slim.js';
-import { glowSprite, jitter, lathe } from '../model-kit.js';
+import { glowSprite, lathe } from '../model-kit.js';
 import { crystalHues, mixHex, stoneTint } from '../palette.js';
-import { roleColour } from '../scene-recipes.js';
-import { BLACK, SEED_RANGE, TAU, WHITE } from '../constants.js';
+import { BLACK, TAU, WHITE } from '../constants.js';
 import { createSurfaceTexture } from '../textures.js';
 import { cachedBuild, keyOf } from './geometry-cache.js';
-import { mergedMesh, mergeParts, propRand, settle, topCap, vary } from '../merge.js';
-
-// ---------------------------------------------------------------- rocks
-
-const CAP_LEVEL = 0.5;
-const ROCK_STRETCH = [1.25, 0.8, 1];
-const ROCK_COMPANIONS = [
-  { dx: 1.05, dz: 0.55, size: 0.6, lift: 0.3, capped: true },
-  { dx: -0.9, dz: 0.75, size: 0.3, lift: 0.14, capped: false },
-];
-
-// A recipe row names a role; the rock is that role colour lightened towards white by the scene's tone.
-const ROCK_LIGHTEN = Object.freeze({ bright: 0.45, mid: 0.54, dark: 0.63 });
-
-// A rock row's `style` (absent means the tone's pastel rock). 'basalt' is dark rock that barely lightens, with a hot
-// crest lit from secondaryB, so lava fields get black rock with glowing tops instead of lilac stone. 'frosted' keeps
-// the row's own rock colour (warm rock) and lets the scene's snow settle on it, with no glow.
-const BASALT_LIGHTEN = 0.14;
-// The crest is a small dark crown (only the top of the boulder) that glows faintly, so the rock body stays dominant.
-const BASALT_CAP_LEVEL = 0.78;
-// The crest is the rock itself, a little darker, with a faint hint of lava and a muted glow (no saturated cap).
-const BASALT_CREST_DARKEN = 0.25;
-const BASALT_CREST_LAVA = 0.12;
-const BASALT_CREST_GLOW_MIX = 0.6; // glow colour: lava pulled this far towards the rock colour
-const BASALT_CREST_GLOW = 0.22;
-const FROSTED_LIGHTEN = 0.1;
-const FROSTED_CAP_LEVEL = 0.42;
-const ROCK_STYLES = Object.freeze({
-  basalt: Object.freeze({ lighten: BASALT_LIGHTEN, capLevel: BASALT_CAP_LEVEL, crest: true }),
-  frosted: Object.freeze({ lighten: FROSTED_LIGHTEN, capLevel: FROSTED_CAP_LEVEL, crest: false }),
-});
-
-function rockStyleOf(name) {
-  if (name === undefined) return null;
-  const style = ROCK_STYLES[name];
-  if (!style) throw new Error(`missing appearance: rock style ${name}`);
-  return style;
-}
-
-function rockColourOf(recipe, color, style) {
-  if (style) return mixHex(roleColour(recipe, color), WHITE, style.lighten);
-  const lighten = ROCK_LIGHTEN[recipe.tone];
-  if (lighten === undefined) throw new Error(`missing appearance: rock tone ${recipe.tone}`);
-  return mixHex(roleColour(recipe, color), WHITE, lighten);
-}
-
-function boulderParts(rand, [x, z, scale], rockColour, capColour, capLevel) {
-  const bodies = [];
-  const caps = [];
-  const pieces = [{ dx: 0, dz: 0, size: 1, lift: 0.5, capped: true }, ...ROCK_COMPANIONS];
-  pieces.forEach((piece) => {
-    const base = jitter(new IcosahedronGeometry(1, 1), 0.17, Math.floor(rand() * SEED_RANGE));
-    const turn = rand() * TAU;
-    const size = piece.size * scale;
-    const place = {
-      x: x + piece.dx * scale, y: piece.lift * scale, z: z + piece.dz * scale, ry: turn,
-      sx: ROCK_STRETCH[0] * size, sy: ROCK_STRETCH[1] * size, sz: ROCK_STRETCH[2] * size,
-    };
-    bodies.push({ ...place, geo: base, color: mixHex(rockColour, rand() < 0.5 ? WHITE : BLACK, rand() * 0.18) });
-    if (piece.capped) caps.push({ ...place, geo: topCap(base, capLevel, rand), color: mixHex(capColour, WHITE, rand() * 0.14) });
-  });
-  return { bodies, caps };
-}
-
-// Moss in a bright scene, softly glowing lichen in a dark one, a hot crest on basalt.
-function capColourOf(recipe, rockColour, style) {
-  if (style?.crest) return mixHex(mixHex(rockColour, BLACK, BASALT_CREST_DARKEN), recipe.secondaryB, BASALT_CREST_LAVA);
-  return recipe.tone === 'dark' ? mixHex(recipe.dominant, WHITE, 0.12) : mixHex(recipe.dominant, BLACK, 0.08);
-}
-
-// What a cap glows with and how strongly: the recipe's lichen colour, or a basalt crest's lava.
-function capGlowOf(recipe, capColour, style, glows, rockColour) {
-  if (!glows) return { emissive: BLACK, emissiveIntensity: 0 };
-  if (style?.crest) return { emissive: mixHex(recipe.secondaryB, rockColour, BASALT_CREST_GLOW_MIX), emissiveIntensity: BASALT_CREST_GLOW };
-  return { emissive: capColour, emissiveIntensity: 0.25 };
-}
-
-export function addRocks(root, params, _anim, recipe) {
-  const { spots, color, texture = 'moss-stone' } = params;
-  const style = rockStyleOf(params.style);
-  const rockColour = rockColourOf(recipe, color, style);
-  const capColour = capColourOf(recipe, rockColour, style);
-  const { bodies, caps } = cachedBuild(recipe, keyOf('rocks', params), () => {
-    const rand = propRand('rocks', { spots });
-    const built = spots.map(([x, z, scale]) => boulderParts(rand, [x, z, scale], rockColour, capColour, style?.capLevel ?? CAP_LEVEL));
-    return { bodies: mergeParts(built.flatMap((b) => b.bodies)), caps: mergeParts(built.flatMap((b) => b.caps)) };
-  });
-  const rockTex = createSurfaceTexture(texture);
-  root.add(mergedMesh(bodies, { cast: true, map: rockTex, bump: 0.1, roughness: 0.85 }));
-  const glows = style ? style.crest : recipe.tone === 'dark';
-  root.add(mergedMesh(caps, { roughness: 0.8, bump: 0.1, ...capGlowOf(recipe, capColour, style, glows, rockColour) }));
-}
+import { mergedMesh, mergeParts, propRand, settle, vary } from '../merge.js';
 
 // ---------------------------------------------------------------- ruins
 

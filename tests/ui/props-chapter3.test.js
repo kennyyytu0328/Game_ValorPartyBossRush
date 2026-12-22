@@ -2,12 +2,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Color, Group } from '../../src/ui/3d/vendor/three-slim.js';
 import { PROP_BUILDERS } from '../../src/ui/3d/props/index.js';
 import { clearGeometryCache } from '../../src/ui/3d/props/geometry-cache.js';
-import { buildLiquidShape } from '../../src/ui/3d/props/water.js';
-import { liquidPalette, LIQUID_STYLES, recipeLiquidTexture } from '../../src/ui/3d/textures/liquid.js';
-import { luminanceOf, mixHex } from '../../src/ui/3d/palette.js';
+import { luminanceOf } from '../../src/ui/3d/palette.js';
 import { countTree } from '../../src/ui/3d/budget.js';
 import { sceneRecipe } from '../../src/ui/3d/scene-recipes.js';
-import { floorPalette } from '../../src/ui/3d/textures/outer-floor.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 const snow = sceneRecipe('frost-yeti');
@@ -94,91 +91,3 @@ describe('colours come from the named role', () => {
   });
 });
 
-describe('frosted rocks', () => {
-  const ROCKS = { spots: [[-9, -5, 1.3], [8, -7, 1.2]], color: 'secondaryB', texture: 'stone' };
-  const parts = (params, recipe = snow) => {
-    const meshes = meshesOf(build('rocks', params, recipe));
-    return { body: meshes.find((m) => m.castShadow), cap: meshes.find((m) => !m.castShadow) };
-  };
-
-  it('keep the warm rock colour where the default lightens it towards white', () => {
-    expect(meanLuminance(parts({ ...ROCKS, style: 'frosted' }).body)).toBeLessThan(meanLuminance(parts(ROCKS).body));
-  });
-
-  it('wear snow on top (the dominant) and never glow', () => {
-    const { cap } = parts({ ...ROCKS, style: 'frosted' });
-    expect(cap.material.emissiveIntensity).toBe(0);
-    expect(meanLuminance(cap)).toBeGreaterThan(meanLuminance(parts({ ...ROCKS, style: 'frosted' }).body));
-    expect(colourArray(parts({ ...ROCKS, style: 'frosted' }, { ...snow, dominant: 0x336644 }).cap)).not.toEqual(colourArray(cap));
-  });
-
-  it('leave the basalt style as it was', () => {
-    const lava = sceneRecipe('lava-colossus');
-    const { cap } = parts({ ...ROCKS, color: 'dominant', style: 'basalt' }, lava);
-    // The basalt crest is muted since Task 15 fix 2: a faint lava glow, not the full secondaryB.
-    expect(cap.material.emissive.getHex()).not.toBe(new Color(lava.secondaryB).getHex());
-    expect(cap.material.emissiveIntensity).toBeGreaterThan(0);
-  });
-});
-
-describe('ice liquid style', () => {
-  const POND = { kind: 'ice', shape: 'pond', at: [-9, -7], emissiveIntensity: 0.15, flowSpeed: 0.02 };
-  const surface = (liquid) => {
-    const { group } = buildLiquidShape(liquid, snow);
-    return { shore: group.children[0].material, water: group.children[1].material };
-  };
-
-  it('is a named style', () => {
-    expect(Object.keys(LIQUID_STYLES)).toContain('ice');
-  });
-
-  it('is glossy and almost opaque, with ice glints on a bright scene', () => {
-    expect(liquidPalette(snow, 'ice').sparkle).toBe(true);
-    expect(liquidPalette(snow).sparkle).toBe(false);
-    const ice = surface({ ...POND, style: 'ice' });
-    const calm = surface(POND);
-    expect(ice.water.roughness).toBeLessThan(calm.water.roughness);
-    expect(ice.water.opacity).toBeGreaterThan(calm.water.opacity);
-    expect(ice.water.opacity).toBeLessThan(1);
-  });
-
-  it('has its own texture and keeps the default one for the other styles', () => {
-    expect(recipeLiquidTexture(snow, 'ice')).not.toBe(recipeLiquidTexture(snow));
-  });
-
-  it('frosts its shore: a pale rim fading into snow, lighter than the default dark wet edge', () => {
-    const shoreEdge = (style) => {
-      const { group } = buildLiquidShape({ ...POND, style }, snow);
-      const colours = group.children[0].geometry.attributes.color;
-      const hex = new Color().setRGB(colours.getX(0), colours.getY(0), colours.getZ(0)).getHex();
-      return luminanceOf(hex);
-    };
-    expect(shoreEdge('ice')).toBeGreaterThan(shoreEdge('default'));
-    const { shore } = surface({ ...POND, style: 'ice' });
-    expect(shore.emissiveIntensity).toBe(0);
-  });
-
-  it('uses the recipe liquid colour for the surface', () => {
-    expect(surface({ ...POND, style: 'ice' }).water.emissive.getHex()).toBe(new Color(snow.liquidColor).getHex());
-    expect(liquidPalette(snow, 'ice').mid).toBe(`#${snow.liquidColor.toString(16).padStart(6, '0')}`);
-    expect(mixHex(snow.liquidColor, 0xffffff, 0.5)).not.toBe(snow.liquidColor);
-  });
-});
-
-describe('outer floor of a snow scene', () => {
-  const CHAPTER_3 = ['frost-yeti', 'ice-lich', 'frost-wyrm'];
-  const MAX_NEAR_LUMINANCE = 0.55;
-
-  it.each(CHAPTER_3)('%s is darkened so lit snow does not clip to a flat white sheet', (id) => {
-    expect(luminanceOf(floorPalette(sceneRecipe(id)).near)).toBeLessThanOrEqual(MAX_NEAR_LUMINANCE);
-  });
-
-  it('leaves the other bright and dark scenes as they were', () => {
-    ['stone-golem', 'goblin-chief'].forEach((id) => {
-      const recipe = sceneRecipe(id);
-      expect(floorPalette(recipe).near).toBe(mixHex(recipe.dominant, 0x000000, 0.2));
-    });
-    const dark = sceneRecipe('void-mage');
-    expect(floorPalette(dark).near).toBe(mixHex(dark.dominant, 0x000000, 0.8));
-  });
-});

@@ -1,7 +1,7 @@
 // Painting helpers shared by every ground layout.
 import { css } from '../../palette.js';
 import { ARENA_DISC_RADIUS, TAU } from '../../constants.js';
-import { worldLengthToCanvas, worldToCanvas } from '../../stream-arc.js';
+import { worldToCanvas } from '../../ground-units.js';
 
 export const CENTRE = 0.5;
 export const REFERENCE_SIZE = 1024;
@@ -86,18 +86,6 @@ export function paintWanderingLines(ctx, size, rand, colour, spec) {
     ctx.strokeStyle = css(colour, spec.coreAlpha);
     ctx.stroke();
   }
-}
-
-// Wet ground round a pond liquid (`liquid.at`, world units): two soft rings of `color`. Any other liquid shape
-// has no pond to dampen, so nothing is painted.
-const POND_BANK_REACH = 4.8;
-const POND_BANK_RINGS = [[1, 0.5], [0.7, 0.4]];
-
-export function paintPondBank(ctx, size, color, liquid) {
-  if (liquid?.shape !== 'pond') return;
-  const [x, y] = worldToCanvas(...liquid.at).map((fraction) => fraction * size);
-  const reach = worldLengthToCanvas(POND_BANK_REACH) * size;
-  POND_BANK_RINGS.forEach(([share, alpha]) => softBlob(ctx, x, y, reach * share, color, alpha));
 }
 
 // The spots of one prop kind in a scene's props (`scene.props`, absent in a bare test scene), as canvas pixels.

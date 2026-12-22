@@ -1,9 +1,8 @@
-// Meadow layout (1-1): grass terrain, a damp band along the stream, a sand ring, trails, mossy flagstones,
+// Meadow layout (1-1): grass terrain, a sand ring, trails, mossy flagstones,
 // tufts, flowers and painted sunlight. Every colour comes from the scene recipe.
 import { css, mixHex } from '../../palette.js';
 import { seededRand } from '../core.js';
 import { BLACK, TAU, WHITE } from '../../constants.js';
-import { riverArc } from '../../stream-arc.js';
 import {
   CLEAR_FRACTION, REFERENCE_SIZE, lerp, outsidePoint, paintBlobs, paintBrushStrokes, paintGradientBase, paintVignette,
   polar, scatter, softBlob, pick,
@@ -11,7 +10,7 @@ import {
 import { slabsFor, paintCracks, paintSlabs, slabBounds, traceSlab } from './slabs.js';
 
 function meadowPalette(recipe) {
-  const { dominant, secondaryA, accent, particleColor, liquidColor } = recipe;
+  const { dominant, secondaryA, accent, particleColor } = recipe;
   const shadow = mixHex(mixHex(dominant, BLACK, 0.45), recipe.skyTop, 0.12);
   const deep = mixHex(shadow, BLACK, 0.4);
   return {
@@ -20,7 +19,6 @@ function meadowPalette(recipe) {
     grassDark: mixHex(dominant, shadow, 0.7),
     grassDeep: deep,
     sunGrass: mixHex(dominant, secondaryA, 0.4),
-    damp: mixHex(mixHex(dominant, liquidColor, 0.28), deep, 0.45),
     bloomA: particleColor,
     bloomB: accent,
     bloomCore: mixHex(secondaryA, WHITE, 0.55),
@@ -43,27 +41,6 @@ function paintMeadowTerrain(ctx, size, rand, pal) {
   paintGradientBase(ctx, size, [[0, pal.grassLight], [0.6, pal.grass], [1, pal.grassDark]]);
   paintBlobs(ctx, size, rand, [pal.grassLight, pal.grassDark, pal.sunGrass, pal.grass, pal.grassDeep], 110, [60, 170], 0.3);
   paintBrushStrokes(ctx, size, rand, [pal.grassLight, pal.grassDark, pal.sunGrass, pal.grassDeep], 1800, 0.34);
-}
-
-// The bank follows the stream arc of the scene's liquid record.
-export function dampBandPoints(size, rand, arc) {
-  return Array.from({ length: 16 }, (_, i) => {
-    const a = lerp(arc.from - 0.12, arc.to + 0.12, i / 15);
-    return polar(size, arc.radius + 0.025 * Math.sin(i * 1.3 + rand()), a);
-  });
-}
-
-function paintDampBand(ctx, size, rand, pal, arc) {
-  const points = dampBandPoints(size, rand, arc);
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  [[110, 0.3], [76, 0.34], [44, 0.4]].forEach(([width, alpha]) => {
-    ctx.beginPath();
-    points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.lineWidth = width * (size / REFERENCE_SIZE);
-    ctx.strokeStyle = css(pal.damp, alpha);
-    ctx.stroke();
-  });
 }
 
 function paintSandBand(ctx, size, rand, pal) {
@@ -198,7 +175,6 @@ export function paintMeadow(ctx, size, scene) {
   const pal = meadowPalette(scene.recipe);
   const slabs = slabsFor('meadow', scene);
   paintMeadowTerrain(ctx, size, rand, pal);
-  paintDampBand(ctx, size, rand, pal, riverArc(scene.liquid));
   paintSandBand(ctx, size, rand, pal);
   paintTrail(ctx, size, rand, pal, 1.75);
   paintTrail(ctx, size, rand, pal, 3.5);

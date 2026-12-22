@@ -17,7 +17,6 @@ const DRIFT = { count: 30, from: 10.9, reach: 5.2, top: -0.35, fall: 0.42, speed
 const BRIDGE = { start: 9.3, width: 2.3, slab: 0.95, rail: 0.62 };
 const ISLAND_DROP = 1.15;
 
-const clamp01 = (n) => Math.min(1, Math.max(0, n));
 const newSeed = (rand) => Math.floor(rand() * SEED_RANGE);
 
 export function voidColours({ dominant, secondaryA, secondaryB, accent, liquidColor, skyTop }) {
