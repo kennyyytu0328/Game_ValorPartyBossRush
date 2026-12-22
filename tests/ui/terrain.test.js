@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Group, Scene, Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
+import { Group, Raycaster, Scene, Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
 import { BOSSES } from '../../src/data/bosses.js';
 import { BOSS_LOOK } from '../../src/ui/3d/appearance.js';
 import { buildArenaEnvironment } from '../../src/ui/3d/environments.js';
@@ -196,6 +196,54 @@ describe('arenas with a terrain of their own', () => {
     expect(drift(part('water'), anim.tickers, (p) => p.y > 0.2, (p) => p.y)).toBeLessThan(0);
     const away = (p) => Math.acos(Math.min(1, (p.x * ax + p.z * az) / Math.hypot(p.x, p.z)));
     expect(drift(part('water'), anim.tickers, (p) => Math.abs(p.y + 0.3) < 0.01, away)).toBeGreaterThan(0);
+  });
+
+  // Measured on the ground as it is built, not on forestHeight: the mesh is coarser than the function.
+  const DOWN = new Vector3(0, -1, 0);
+  const WATER = -0.3;
+  function builtHeight(ground, r, heading) {
+    ground.updateMatrixWorld(true);
+    return new Raycaster(new Vector3(Math.cos(heading) * r, 20, Math.sin(heading) * r), DOWN).intersectObject(ground)[0].point.y;
+  }
+
+  it.each(FORESTS)('%s: open water fills the bed from its middle to both banks, right up to the foot of the fall', (id) => {
+    const { terrain } = BOSS_LOOK[id];
+    const ground = partsOf(id).part('ground');
+    const [from, to] = terrain.stream;
+    const heading = terrain.fall[0];
+    const headings = [heading, ...Array.from({ length: 13 }, (_, i) => from + ((i + 1) / 14) * (to - from))];
+    headings.forEach((a) => [11.4, 11.9, 12.35].forEach((r) => expect(builtHeight(ground, r, a), `r ${r} at ${a}`).toBeLessThan(WATER - 0.1)));
+  });
+
+  it.each(FORESTS)('%s: the edges of the stream are buried in its banks', (id) => {
+    const { part } = partsOf(id);
+    const [ground, { position }] = [part('ground'), part('water').geometry.attributes];
+    const flat = Array.from({ length: position.count }, (_, i) => new Vector3().fromBufferAttribute(position, i)).filter((p) => Math.abs(p.y - WATER) < 0.001);
+    const rims = flat.filter((p) => Math.abs(Math.hypot(p.x, p.z) - 11.9) > 1.15);
+    expect(rims.length).toBeGreaterThan(30);
+    rims.forEach((p) => expect(builtHeight(ground, Math.hypot(p.x, p.z), Math.atan2(p.z, p.x)), `at ${p.x}, ${p.z}`).toBeGreaterThan(WATER - 0.12));
+  });
+
+  it.each(FORESTS)('%s: the stream is as wide as its waterfall where the water lands, and thins out at its far end', (id) => {
+    const { terrain } = BOSS_LOOK[id];
+    const { position } = partsOf(id).part('water').geometry.attributes;
+    const flat = Array.from({ length: position.count }, (_, i) => new Vector3().fromBufferAttribute(position, i)).filter((p) => Math.abs(p.y - WATER) < 0.001);
+    const width = (heading) => {
+      const across = flat.filter((p) => Math.abs(Math.sin((Math.atan2(p.z, p.x) - heading) / 2)) < 0.02).map((p) => Math.hypot(p.x, p.z));
+      return Math.max(...across) - Math.min(...across);
+    };
+    const [from, to] = terrain.stream;
+    expect(width(terrain.fall[0])).toBeGreaterThan(1.8);
+    expect(width(terrain.fall[0] === from ? to : from)).toBeLessThan(0.6);
+  });
+
+  it.each(FORESTS)('%s: no mushroom, stump or crystal stands in the stream', (id) => {
+    const { terrain, props } = BOSS_LOOK[id];
+    const [middle, reach] = [(terrain.stream[0] + terrain.stream[1]) / 2, Math.abs(terrain.stream[1] - terrain.stream[0]) / 2];
+    (typeof props === 'function' ? props() : props).flatMap(({ spots }) => spots).forEach(([x, z]) => {
+      const turn = Math.atan2(z, x) - middle;
+      if (Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < reach) expect(Math.abs(Math.hypot(x, z) - 11.9), `${x}, ${z}`).toBeGreaterThan(1.3);
+    });
   });
 
   it('each clearing has its own trees', () => {

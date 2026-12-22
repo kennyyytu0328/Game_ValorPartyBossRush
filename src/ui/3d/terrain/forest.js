@@ -12,8 +12,10 @@ import { recipeLiquidTexture, seededRand } from '../textures.js';
 import { cachedBuild, keyOf } from '../props/geometry-cache.js';
 import { BLACK, SEED_RANGE, TAU, WHITE } from '../constants.js';
 
-const GROUND = { from: 8.6, to: 46, rings: 12, sectors: 64, flat: 9.4, reach: 13, rise: 3.6, sink: 0.05 };
-const STREAM = { radius: 11.9, half: 1.05, depth: 0.75, water: -0.3, steps: 26, flow: 0.12, ends: 0.18 };
+// The ground's rings lie close together where the bed of the stream needs a shape, and wide apart far out.
+const RINGS = [8.6, 9.4, 10.3, 10.85, 11.37, 12.43, 12.95, 13.5, 15.2, 18, 22, 28, 36, 46];
+const GROUND = { sectors: 64, flat: 9.4, reach: 13, rise: 3.6, sink: 0.05 };
+const STREAM = { radius: 11.9, half: 1.05, sheet: 1.32, depth: 0.75, water: -0.3, steps: 26, flow: 0.12, ends: 0.18 };
 const FALL = { width: 1.25, back: 1.5, lip: 0.92 };
 const TREE = { height: 9, roots: 4 };
 const RIM_ROOTS = 9;
@@ -49,10 +51,10 @@ export function forestHeight(terrain, x, z) {
 function addGround(root, terrain, recipe) {
   const c = forestColours(recipe);
   const geometry = cachedBuild(recipe, keyOf('forest-ground', terrain), () => {
-    const span = GROUND.to - GROUND.from;
-    const sheet = sculpt(new RingGeometry(GROUND.from, GROUND.to, GROUND.sectors, GROUND.rings).rotateX(-Math.PI / 2), (v) => {
+    const last = RINGS.length - 1;
+    const sheet = sculpt(new RingGeometry(1, 1 + last, GROUND.sectors, last).rotateX(-Math.PI / 2), (v) => {
       const r = Math.hypot(v.x, v.z);
-      const out = GROUND.from + span * clamp01((r - GROUND.from) / span) ** 1.9; // small cells near the clearing
+      const out = RINGS[Math.round(r) - 1];
       const [x, z] = [(v.x / r) * out, (v.z / r) * out];
       v.set(x, forestHeight(terrain, x, z) - GROUND.sink, z);
     });
@@ -80,15 +82,17 @@ function fallPlace({ fall: [heading, height] }) {
 
 function waterParts(terrain, c) {
   const [from, to] = terrain.stream;
+  const upstream = terrain.fall[0] === from ? 1 : -1;
   const strip = sculpt(new PlaneGeometry(1, 1, 3, STREAM.steps), (v) => {
     const u = 0.5 - v.y;
     const heading = from + (to - from) * u;
-    const half = STREAM.half * (0.92 + 0.1 * Math.sin(u * 17 + terrain.seed)) * smooth((1 - u) * 7);
+    const left = upstream > 0 ? 1 - u : u; // how much of the stream is still to come: it thins out at its far end
+    const half = STREAM.sheet * (0.97 + 0.03 * Math.sin(u * 17 + terrain.seed)) * smooth(left * 7);
     const r = STREAM.radius + v.x * 2 * half;
     v.set(Math.cos(heading) * r, STREAM.water, Math.sin(heading) * r);
   });
   const { uv } = strip.attributes;
-  const upstream = terrain.fall[0] === from ? 1 : -1; // the pattern moves towards lower v: away from the fall, and down it
+  // The pattern moves towards lower v: away from the fall, and down it.
   for (let i = 0; i < uv.count; i += 1) uv.setY(i, uv.getY(i) * 7 * upstream);
   const { ox, oz, height, x, z } = fallPlace(terrain);
   const at = (out, y) => [x + ox * out, y, z + oz * out];

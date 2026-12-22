@@ -24,7 +24,7 @@ export const golemProps = () => [
 
 export const sporeProps = () => [
   landmark('hollowLog', [5.0, -9.7, 0.78, -0.8, -0.1]),
-  { kind: 'mushrooms', color: 'accent', spots: [[-6.6, -8.4, 1.05], [-10.6, 1.0, 1.1], [10.6, 1.4, 1.1], [-9.8, 4.8, 0.7], [9.6, 5.2, 0.65], [-2.6, -11.6, 1.2]] },
+  { kind: 'mushrooms', color: 'accent', spots: [[-6.6, -8.4, 1.05], [-9.4, 1.0, 1.0], [10.6, 1.4, 1.1], [-8.7, 4.2, 0.62], [9.6, 5.2, 0.65], [-2.6, -11.6, 1.2]] },
   { kind: 'crystals', spots: [[8.5, -1.0, 0.7], [-8.4, -2.2, 0.7]] },
   { kind: 'lanterns', spots: [[-6.6, -4.2], [6.6, -4.2], [-7.4, 3.2], [7.4, 3.2]], color: 'secondaryB' },
   { kind: 'shafts', spots: [[-7.0, -8.6, 1.4], [8.6, -9.4, 1.4]] },
