@@ -3,6 +3,7 @@ import { Group, Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
 import { BOSS_LOOK, CHAPTER_LOOK } from '../../src/ui/3d/appearance.js';
 import { LANDMARK_KINDS, PROP_BUILDERS } from '../../src/ui/3d/props/index.js';
 import { SCENE_RECIPES } from '../../src/ui/3d/scene-recipes.js';
+import { duneHeight } from '../../src/ui/3d/terrain/seabed.js';
 import { countTree } from '../../src/ui/3d/budget.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
@@ -10,6 +11,9 @@ const CHAPTER_6 = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
 const [MAX_MESHES, MAX_TRIANGLES, MAX_CASTERS] = [4, 4500, 2];
 const MIN_HEIGHT = 2.5;
 const BEHIND_BOSS = -7;
+const PEDESTALS_X = [-6.2, 0, 6.2];
+const PEDESTAL_CLEAR = 3.6;
+const FRAME_TOP = 5.3; // top edge of a 16:9 battle picture at the throne's depth
 const landmarksOf = (props) => props.filter((prop) => LANDMARK_KINDS.includes(prop.kind));
 
 beforeAll(stubCanvas);
@@ -20,6 +24,15 @@ function build(kind, params, recipe = SCENE_RECIPES['coral-crab']) {
   PROP_BUILDERS[kind](root, params, { crystals: [], flames: [], floaters: [], tickers: [] }, recipe);
   root.updateMatrixWorld(true);
   return root;
+}
+
+function pointsOf(mesh) {
+  const points = [];
+  mesh.traverse((node) => {
+    const pos = node.geometry?.attributes.position;
+    for (let i = 0; i < (pos?.count ?? 0); i += 1) points.push(new Vector3().fromBufferAttribute(pos, i).applyMatrix4(node.matrixWorld));
+  });
+  return points;
 }
 
 function boundsOf(root) {
@@ -70,6 +83,34 @@ describe('landmarks', () => {
     const [landmark] = landmarksOf(BOSS_LOOK[id].props);
     expect(landmark.spots[0][1]).toBeLessThan(BEHIND_BOSS);
     expect(boundsOf(build(landmark.kind, landmark, SCENE_RECIPES[id])).max.y).toBeGreaterThan(MIN_HEIGHT);
+  });
+
+  it('the leviathan skull and trench show above the dunes', () => {
+    const id = 'abyss-leviathan';
+    const [landmark] = landmarksOf(BOSS_LOOK[id].props);
+    const root = build(landmark.kind, landmark, SCENE_RECIPES[id]);
+    const share = (points) => points.filter((p) => p.y > duneHeight(BOSS_LOOK[id].terrain, p.x, p.z)).length / points.length;
+    expect(share(pointsOf(root.children[1]))).toBeGreaterThan(0.5);
+    const skull = pointsOf(root.children[0]).filter((p) => p.x < -4.8 && p.z > -10);
+    expect(share(skull)).toBeGreaterThan(0.4); // half in the sand on purpose
+  });
+
+  it('no map landmark reaches into a pedestal', () => {
+    const { props, recipe } = CHAPTER_LOOK[6].map;
+    const points = landmarksOf(props).flatMap((prop) => pointsOf(build(prop.kind, prop, SCENE_RECIPES[recipe])));
+    PEDESTALS_X.forEach((x) => expect(Math.min(...points.map((p) => Math.hypot(p.x - x, p.z)))).toBeGreaterThanOrEqual(PEDESTAL_CLEAR));
+  });
+
+  it('the top of the shell throne stays inside the battle picture', () => {
+    const [throne] = landmarksOf(BOSS_LOOK['abyss-siren'].props);
+    expect(boundsOf(build(throne.kind, throne, SCENE_RECIPES['abyss-siren'])).max.y).toBeLessThanOrEqual(FRAME_TOP);
+  });
+
+  it('the harp strings shimmer', () => {
+    const [root, anim] = [new Group(), { crystals: [], flames: [], floaters: [], tickers: [] }];
+    PROP_BUILDERS.shellThrone(root, { spots: [[0, -10, 1, 0]] }, anim, SCENE_RECIPES['abyss-siren']);
+    const glow = (t) => { anim.tickers.forEach((tick) => tick(t)); return root.children.map((mesh) => mesh.material.emissiveIntensity); };
+    expect(glow(0)).not.toEqual(glow(1));
   });
 
   it('the chapter 6 map shows landmarks instead of ruins and rocks', () => {

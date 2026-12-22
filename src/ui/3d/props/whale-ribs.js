@@ -41,7 +41,8 @@ function spineParts(colours) {
   }).flat();
 }
 
-const SKULL_AT = { x: -6.3, y: 0.5, z: 1.5, ry: 0.6, rx: 0.12, rz: 0.14, sx: 1.25 };
+const TRENCH_TOP = 1.3;
+const SKULL_AT = { x: -6.3, y: 1.05, z: 1.5, ry: 0.6, rx: 0.12, rz: 0.14, sx: 1.25 };
 
 // A long toothed skull: a domed brain case, a beak that narrows forwards, a jaw bone fallen open in the sand.
 function skullParts(colours) {
@@ -63,18 +64,19 @@ function skullParts(colours) {
   return [{ geo: head, ...SKULL_AT, gradient: bone }, ...sockets, ...brows, jaw, ...teeth];
 }
 
-// The trench: a black gash with a broken stone lip, lying across the back.
+// The trench: a black gash in a mound of broken stone across the back, high enough to show over the dunes in front of it.
 function trenchParts(rand, colours) {
   const [cx, cz, wide, deep] = [0, -ARCHES * ARCH_GAP - 1.6, 5.6, 1.7];
-  const lip = Array.from({ length: 22 }, (_, i) => {
-    const angle = (i / 22) * TAU;
-    const size = 0.45 + rand() * 0.55;
+  // The side towards the camera stays open, so the dark shows.
+  const lip = Array.from({ length: 16 }, (_, i) => {
+    const angle = Math.PI - 0.35 + (i / 15) * (Math.PI + 0.7);
+    const size = 0.6 + rand() * 0.5;
     return {
       geo: jitter(new IcosahedronGeometry(1, 0), 0.18, Math.floor(rand() * SEED_RANGE)),
-      x: cx + Math.cos(angle) * wide, y: 0.15, z: cz + Math.sin(angle) * deep, ry: rand() * TAU, sx: size * 1.3, sy: size * 0.75, sz: size, gradient: [colours.hollow, colours.rock],
+      x: cx + Math.cos(angle) * wide, y: 0.75, z: cz + Math.sin(angle) * deep, ry: rand() * TAU, sx: size * 1.3, sy: 0.75 + size * 0.35, sz: size, gradient: [colours.hollow, colours.rock],
     };
   });
-  return [{ geo: new CircleGeometry(1, 24), x: cx, y: 0.32, z: cz, rx: -Math.PI / 2, sx: wide, sy: deep, sz: 1, color: colours.hollow }, ...lip];
+  return [{ geo: new CircleGeometry(1, 24), x: cx, y: TRENCH_TOP, z: cz, rx: -Math.PI / 2 + 0.32, sx: wide, sy: deep, sz: 1, color: colours.hollow }, ...lip];
 }
 
 export function addWhaleRibs(root, params, _anim, recipe) {

@@ -6,6 +6,7 @@ import { buildArenaEnvironment } from '../../src/ui/3d/environments.js';
 import { isSlimLight } from '../../src/ui/3d/props/lights.js';
 import { SCENE_RECIPES } from '../../src/ui/3d/scene-recipes.js';
 import { TERRAIN_KINDS, buildTerrain } from '../../src/ui/3d/terrain/index.js';
+import { duneHeight } from '../../src/ui/3d/terrain/seabed.js';
 import { countTree } from '../../src/ui/3d/budget.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
@@ -71,6 +72,46 @@ describe('arenas with a terrain of their own', () => {
     const { meshes, triangles } = countTree(root);
     expect(meshes).toBeLessThanOrEqual(8);
     expect(triangles).toBeLessThanOrEqual(9000);
+  });
+
+  const partsOf = (id) => {
+    const [root, anim] = [new Group(), newAnim()];
+    buildTerrain(root, BOSS_LOOK[id].terrain, SCENE_RECIPES[id], anim);
+    const part = (name) => root.children.find((node) => node.userData.part === name);
+    return { root, anim, part };
+  };
+
+  it.each(CONVERTED)('%s: the ground sheet itself rises, faces up and is flat at its inner edge', (id) => {
+    const { position, normal } = partsOf(id).part('dunes').geometry.attributes;
+    const all = Array.from({ length: position.count }, (_, i) => i);
+    const behind = all.filter((i) => position.getZ(i) < -9 && position.getZ(i) > -17);
+    expect(Math.max(...behind.map((i) => position.getY(i)))).toBeGreaterThanOrEqual(1.5);
+    expect(all.every((i) => normal.getY(i) > 0)).toBe(true);
+    all.filter((i) => Math.hypot(position.getX(i), position.getZ(i)) < CLEAR + 0.01).forEach((i) => expect(position.getY(i)).toBeCloseTo(0, 6));
+  });
+
+  it.each(CONVERTED)('%s: the light web is faint, stays above the sand and drifts', (id) => {
+    const { anim, part } = partsOf(id);
+    const web = part('caustics');
+    expect(web.material.opacity).toBeLessThanOrEqual(0.18);
+    const { position } = web.geometry.attributes;
+    for (let i = 0; i < position.count; i += 1) {
+      expect(position.getY(i)).toBeGreaterThan(duneHeight(BOSS_LOOK[id].terrain, position.getX(i), position.getZ(i)));
+    }
+    for (let i = 0; i < web.geometry.index.count; i += 3) {
+      const [x, y, z] = ['getX', 'getY', 'getZ'].map((get) => [0, 1, 2].reduce((sum, k) => sum + position[get](web.geometry.index.getX(i + k)), 0) / 3);
+      expect(y).toBeGreaterThan(duneHeight(BOSS_LOOK[id].terrain, x, z));
+    }
+    const at = (t) => { anim.tickers.forEach((tick) => tick(t)); return web.material.map.offset.x; };
+    expect(at(1)).not.toBe(at(3));
+  });
+
+  it.each(CONVERTED)('%s: bubbles rise outside the fighting circle', (id) => {
+    const { anim, part } = partsOf(id);
+    const { position } = part('bubbles').geometry.attributes;
+    for (let i = 0; i < position.count; i += 1) expect(Math.hypot(position.getX(i), position.getZ(i))).toBeGreaterThan(CLEAR);
+    const heights = (t) => { anim.tickers.forEach((tick) => tick(t)); return Array.from(position.array); };
+    expect(heights(1)).not.toEqual(heights(1.5));
   });
 
   it('two bosses of one chapter never share a terrain row, and two chapters never share a kind', () => {

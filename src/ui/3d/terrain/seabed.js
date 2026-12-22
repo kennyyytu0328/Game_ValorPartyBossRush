@@ -26,7 +26,7 @@ const GAP_SHARE = 0.18;
 const GAP_SOFT = 0.35;
 const WAVE_SHARE = 0.3;
 const SAND_TILE = 5;
-const CAUSTIC = { reach: 21, rings: 14, sectors: 48, lift: 0.025, opacity: 0.15, tile: 8.5, drift: [0.012, 0.008], sway: 0.05 };
+const CAUSTIC = { reach: 21, rings: 14, sectors: 48, lift: 0.025, slopeLift: 0.24, opacity: 0.15, tile: 8.5, drift: [0.012, 0.008], sway: 0.05 };
 const BUBBLES = { spots: [[-9.4, -7.2], [8.8, -8.6], [10.4, 1.6]], count: 14, spread: 0.45, range: 7, speed: 0.55, size: 0.3 };
 const PLANKS = 13;
 const STONES = 16;
@@ -67,7 +67,7 @@ function drape(terrain, { from, to, rings, sectors, lift, tile, power = 1, colou
       const heading = ((s % sectors) / sectors) * TAU;
       const [x, z] = [Math.cos(heading) * radius, Math.sin(heading) * radius];
       const y = duneHeight(terrain, x, z);
-      positions.push(x, y + lift, z);
+      positions.push(x, y + lift(radius), z);
       uvs.push(x / tile, z / tile);
       if (colourAt) colours.push(...colourAt(y, radius));
     }
@@ -93,17 +93,20 @@ function addDunes(root, terrain, recipe) {
   const [hollow, crest, far] = [sand.slope, sand.crest, sand.deep].map((hex) => new Color(hex));
   const colourAt = (y, radius) => hollow.clone().lerp(crest, Math.min(1, y / terrain.dune)).lerp(far, smooth(14, 34, radius)).toArray();
   const geometry = cachedBuild(recipe, keyOf('dunes', terrain), () => drape(terrain, {
-    from: ARENA_CLEAR_RADIUS, to: REACH, rings: RINGS, sectors: SECTORS, lift: 0, tile: SAND_TILE, power: RING_POWER, colourAt,
+    from: ARENA_CLEAR_RADIUS, to: REACH, rings: RINGS, sectors: SECTORS, lift: () => 0, tile: SAND_TILE, power: RING_POWER, colourAt,
   }));
   const map = createDetailTexture('sand');
   const dunes = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map, bumpMap: map, bumpScale: 0.5 }));
   dunes.receiveShadow = true;
+  dunes.userData.part = 'dunes';
   root.add(dunes);
 }
 
 // Sun through moving water: one additive sheet of bright webs over the floor and the slopes.
 function addCaustics(root, terrain, recipe, anim) {
-  const { reach, rings, sectors, lift, tile, opacity, drift, sway } = CAUSTIC;
+  const { reach, rings, sectors, tile, opacity, drift, sway } = CAUSTIC;
+  // The sheet is coarser than the dunes, so it floats higher over the slopes than over the flat floor.
+  const lift = (radius) => CAUSTIC.lift + CAUSTIC.slopeLift * smooth(ARENA_CLEAR_RADIUS - 0.5, ARENA_CLEAR_RADIUS + 1.5, radius);
   const web = new Color(recipe.secondaryB).lerp(new Color(recipe.key.color), 0.5);
   const colourAt = (_y, radius) => web.clone().multiplyScalar(1 - smooth(reach * 0.55, reach, radius)).toArray();
   const geometry = cachedBuild(recipe, keyOf('caustics', terrain), () => drape(terrain, { from: 0, to: reach, rings, sectors, lift, tile, colourAt }));
@@ -111,6 +114,7 @@ function addCaustics(root, terrain, recipe, anim) {
   const sheet = new Mesh(geometry, new MeshBasicMaterial({
     vertexColors: true, map, transparent: true, opacity, blending: AdditiveBlending, depthWrite: false, fog: false,
   }));
+  sheet.userData.part = 'caustics';
   root.add(sheet);
   anim.tickers.push((t) => {
     map.offset.set((t * drift[0] + Math.sin(t * 0.4) * sway) % 1, (t * drift[1] + Math.cos(t * 0.33) * sway) % 1);
@@ -120,20 +124,24 @@ function addCaustics(root, terrain, recipe, anim) {
 function addBubbles(root, terrain, recipe, anim) {
   const rand = seededRand(terrain.seed);
   const seeds = BUBBLES.spots.flatMap(([x, z]) => Array.from({ length: BUBBLES.count }, () => (
-    { x: x + vary(rand, BUBBLES.spread), z: z + vary(rand, BUBBLES.spread), at: rand() })));
+    { x: x + vary(rand, BUBBLES.spread), z: z + vary(rand, BUBBLES.spread), at: rand() }))).map((seed) => ({ ...seed, floor: duneHeight(terrain, seed.x, seed.z) }));
   const geo = new BufferGeometry();
-  const place = (t) => seeds.flatMap(({ x, z, at }, i) => {
+  const position = new Float32BufferAttribute(new Float32Array(seeds.length * 3), 3);
+  const place = (t) => seeds.forEach(({ x, z, at, floor }, i) => {
     const rise = (at + (t * BUBBLES.speed) / BUBBLES.range) % 1;
-    return [x + Math.sin(t * 1.7 + i) * 0.12, duneHeight(terrain, x, z) + rise * BUBBLES.range, z];
+    position.setXYZ(i, x + Math.sin(t * 1.7 + i) * 0.12, floor + rise * BUBBLES.range, z);
   });
-  geo.setAttribute('position', new Float32BufferAttribute(place(0), 3));
-  root.add(new Points(geo, new PointsMaterial({
+  place(0);
+  geo.setAttribute('position', position);
+  const bubbles = new Points(geo, new PointsMaterial({
     size: BUBBLES.size, map: createGlowTexture('rgba(255,255,255,0.25)', 'rgba(255,255,255,0.8)', 'rgba(255,255,255,0)'),
     color: recipe.particleColor, transparent: true, opacity: 0.7, depthWrite: false,
-  })));
+  }));
+  bubbles.userData.part = 'bubbles';
+  root.add(bubbles);
   anim.tickers.push((t) => {
-    geo.attributes.position.array.set(place(t));
-    geo.attributes.position.needsUpdate = true;
+    place(t);
+    position.needsUpdate = true;
   });
 }
 

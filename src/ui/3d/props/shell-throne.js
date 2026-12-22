@@ -39,7 +39,7 @@ function shellParts(colours) {
 }
 
 function branch(points, radii, colours) {
-  return { geo: limb(points, radii, { segs: 6, steps: 3, side: [0.2, 0.1, 1] }), gradient: [colours.coral, colours.coralTip] };
+  return { geo: limb(points, radii, { segs: 6, steps: 3, side: [1, 0.2, 0] }), gradient: [colours.coral, colours.coralTip] };
 }
 
 // Coral growing up either side of the seat as arm rests.
