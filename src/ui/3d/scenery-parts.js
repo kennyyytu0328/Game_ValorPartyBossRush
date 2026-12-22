@@ -8,9 +8,9 @@ import { ARENA_DISC_RADIUS, CRYSTAL_HEIGHT } from './constants.js';
 
 const GROUND_SEGMENTS = 48;
 const GROUND_ORDER = -2;
-const GROUND_BUMP_SCALE = 0.14;
-const GROUND_ROUGHNESS = 0.86;
-const GROUND_METALNESS = 0.06;
+export const GROUND_BUMP_SCALE = 0.14;
+export const GROUND_ROUGHNESS = 0.86;
+export const GROUND_METALNESS = 0.06;
 const FLOATER_SPEED = 0.8;
 const FLOATER_DRIFT_RATIO = 0.35; // a drifting floater sways slower than it bobs
 const CRYSTAL_BOB_SPEED = 2.4;

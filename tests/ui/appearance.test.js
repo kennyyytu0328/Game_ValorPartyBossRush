@@ -11,7 +11,6 @@ import { ENEMY_BUILDERS } from '../../src/ui/3d/models.js';
 import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
 import * as environments from '../../src/ui/3d/environments.js';
 import { arcToWorld, riverArc } from '../../src/ui/3d/stream-arc.js';
-import { liquidStyle } from '../../src/ui/3d/textures/liquid.js';
 import { SKY_MOTIFS } from '../../src/ui/3d/textures/sky.js';
 import {
   GROUND_THEMES, GROUND_PAINTERS, SURFACE_KINDS, LIQUID_KINDS, createArenaGroundTexture, createLiquidTexture, liquidPalette,

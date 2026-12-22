@@ -13,7 +13,7 @@ const LENGTH = 3.1; // half
 const STRAKES = 9;
 const TILT = { rx: 0.3, rz: 0.34, y: 1.05 };
 const EGGS = [[-0.5, 0.2, 0.46], [0.35, 0.35, 0.5], [0.05, -0.4, 0.44], [0.72, -0.25, 0.4]];
-const NEST = [-3.6, 2.5];
+const NEST = [2.6, 2.1]; // on the outer side, clear of the boss and the posts
 
 const fullness = (x) => Math.max(0, 1 - Math.abs(x / LENGTH) ** 2.6) ** 0.5;
 // Point on the hull at length x and angle a (0 = +z edge, PI / 2 = keel, PI = -z edge).

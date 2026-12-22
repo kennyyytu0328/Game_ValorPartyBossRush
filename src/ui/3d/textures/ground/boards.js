@@ -6,8 +6,9 @@ import { seededRand } from '../core.js';
 import { ARENA_DISC_RADIUS, BLACK, TAU, WHITE } from '../../constants.js';
 import { CLEAR_FRACTION, REFERENCE_SIZE, outsidePoint, paintBlobs, paintGradientBase, softBlob } from './brushes.js';
 
-export const DECK_RADIUS = 8.1; // world units
+export const DECK_RADIUS = 9.1; // world units: covers the longest plank ends of terrain/boardwalk.js
 export const PLANK_WIDTH = 0.82;
+export const PLANK_ROWS = 23; // odd: the middle plank lies across the centre of the deck
 const DECK_SHARE = DECK_RADIUS / (ARENA_DISC_RADIUS * 2);
 const GAP = 4.5;
 const GRAINS = 5;
@@ -17,7 +18,7 @@ const SPORE_COUNT = 60;
 const BUMP_TOP = '#a8a8a8';
 const BUMP_GAP = '#303030';
 
-// Shared by the painted deck and the plank ends round it (terrain/boardwalk.js), so the seam does not show.
+// Shared by the painted deck and the posts round it (terrain/boardwalk.js).
 export function boardColours({ dominant, secondaryA, secondaryB, accent, liquidColor }) {
   const wood = mixHex(dominant, WHITE, 0.2);
   return {
@@ -36,11 +37,11 @@ export function boardColours({ dominant, secondaryA, secondaryB, accent, liquidC
 function plankRows(size, seed) {
   const rand = seededRand(seed);
   const height = (PLANK_WIDTH / (ARENA_DISC_RADIUS * 2)) * size;
-  const count = Math.ceil((DECK_SHARE * 2 * size) / height) + 1;
+  const count = PLANK_ROWS;
   return Array.from({ length: count }, (_, i) => {
     const joints = [];
     for (let x = size * (0.5 - DECK_SHARE) + rand() * 0.15 * size; x < size * (0.5 + DECK_SHARE); x += size * (JOINT.min + rand() * (JOINT.max - JOINT.min))) joints.push(x);
-    return { y: size * 0.5 + (i - count / 2) * height, height, joints, tilt: (rand() - 0.5) * 0.008, shade: rand(), tones: joints.map(() => rand()) };
+    return { y: size * 0.5 + (i - (count - 1) / 2) * height, height, joints, tilt: (rand() - 0.5) * 0.008, shade: rand(), tones: joints.map(() => rand()) };
   });
 }
 

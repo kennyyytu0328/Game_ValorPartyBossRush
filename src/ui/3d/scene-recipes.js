@@ -347,9 +347,9 @@ export const SCENE_RECIPES = Object.freeze({
       rim: { color: 0xff4a3a, intensity: 1.6 },
     },
   }),
-  // Chapter 7: the poison mire (tone dark) on one murky olive-brown mud dominant under a low green-black sky. Moss green
+  // Chapter 7: the poison mire (tone dark) on weathered olive-brown planks under a low green-black sky. Moss green
   // is the stone and bark colour, the cold teal of standing water the cool secondary, and toxic lime is only an accent
-  // (spores, venom, glints). The ring is a pale lime so it reads on dark mud. Slices 2 and 3 add their scenes below.
+  // (spores, venom, glints). The ring is a pale lime so it reads on dark wood.
   'bog-crocodile': freezeRecipe({
     tone: 'dark',
     dominant: 0x7a6838,
@@ -366,8 +366,8 @@ export const SCENE_RECIPES = Object.freeze({
     liquidColor: 0x5c8426,
     ringColor: 0xc8e65a,
   }),
-  // 7-2, another spot in the same mire: the same palette family, but greener and wetter. Slime and moss on a cooler
-  // olive mud under a teal-green sky, with a mint key so the glassy slime catches the light.
+  // 7-2, another spot in the same mire: the same palette family, but greener and wetter. Slime and moss on cooler
+  // olive planks under a teal-green sky, with a mint key so the glassy slime catches the light.
   'sticky-slime': freezeRecipe({
     tone: 'dark',
     dominant: 0x726a3a,
@@ -384,7 +384,7 @@ export const SCENE_RECIPES = Object.freeze({
     liquidColor: 0x3f8a4c,
     ringColor: 0x9ef0c0,
   }),
-  // 7-3, the rotten heart of the mire: the sickest scene of the chapter. A fouler, yellower olive mud under a bruised
+  // 7-3, the rotten heart of the mire: the sickest scene of the chapter. A fouler, yellower olive wood under a bruised
   // green-black sky, with a pale bile-yellow key and a poisonous lime rim; moss turns grey-green and the water cold.
   'plague-matron': freezeRecipe({
     tone: 'dark',

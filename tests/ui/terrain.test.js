@@ -4,6 +4,9 @@ import { BOSSES } from '../../src/data/bosses.js';
 import { BOSS_LOOK } from '../../src/ui/3d/appearance.js';
 import { buildArenaEnvironment } from '../../src/ui/3d/environments.js';
 import { isSlimLight } from '../../src/ui/3d/props/lights.js';
+import { PROP_BUILDERS } from '../../src/ui/3d/props/index.js';
+import { WATER_Y } from '../../src/ui/3d/terrain/boardwalk.js';
+import { createArenaGroundTexture } from '../../src/ui/3d/textures/ground.js';
 import { SCENE_RECIPES } from '../../src/ui/3d/scene-recipes.js';
 import { TERRAIN_KINDS, buildTerrain } from '../../src/ui/3d/terrain/index.js';
 import { duneHeight } from '../../src/ui/3d/terrain/seabed.js';
@@ -119,6 +122,56 @@ describe('arenas with a terrain of their own', () => {
     expect(Math.max(...radii)).toBeGreaterThan(35);
     const at = (t) => { anim.tickers.forEach((tick) => tick(t)); return part('water').material.map.offset.x; };
     expect(at(1)).not.toBe(at(9));
+  });
+
+  it.each(DECKS)('%s: every solid prop stands in the water, none hovers over it', (id) => {
+    for (const prop of BOSS_LOOK[id].props.filter(({ kind }) => kind !== 'bogFog')) {
+      const root = new Group();
+      PROP_BUILDERS[prop.kind](root, prop, newAnim(), SCENE_RECIPES[id]);
+      root.updateMatrixWorld(true);
+      let low = Infinity;
+      const v = new Vector3();
+      root.traverse((n) => {
+        if (!n.isMesh) return;
+        const pos = n.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i += 1) low = Math.min(low, v.fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld).y);
+      });
+      expect(low, prop.kind).toBeLessThan(WATER_Y + 0.05);
+    }
+  });
+
+  it('the trapped jaguar lies clear of the posts and the great trees', () => {
+    const { props, terrain } = BOSS_LOOK['plague-matron'];
+    const [x, z] = props.find(({ kind }) => kind === 'trappedJaguar').spots[0];
+    const root = new Group();
+    PROP_BUILDERS.trappedJaguar(root, props.find(({ kind }) => kind === 'trappedJaguar'), newAnim(), SCENE_RECIPES['plague-matron']);
+    root.updateMatrixWorld(true);
+    const v = new Vector3();
+    let nearest = Infinity;
+    root.traverse((n) => {
+      if (!n.isMesh) return;
+      const pos = n.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i += 1) { v.fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld); nearest = Math.min(nearest, Math.hypot(v.x, v.z)); }
+    });
+    expect(nearest).toBeGreaterThan(9.2);
+    terrain.trees.forEach(([tx, tz]) => expect(Math.hypot(tx - x, tz - z)).toBeGreaterThan(5));
+  });
+
+  it.each(DECKS)('%s: the plank ends carry on the painted planks and stay out of the fighting circle', (id) => {
+    const { part } = partsOf(id);
+    const { map, bumpMap } = part('planks').material;
+    expect(map).toBe(createArenaGroundTexture(id));
+    expect(bumpMap).toBeTruthy();
+    const { position, uv } = part('planks').geometry.attributes;
+    for (let i = 0; i < position.count; i += 1) {
+      expect(position.getY(i)).toBeLessThan(0); // under the disc, so no marker on it is covered
+      expect(uv.getX(i)).toBeCloseTo(0.5 + position.getX(i) / 29, 4);
+      expect(uv.getY(i)).toBeCloseTo(0.5 - position.getZ(i) / 29, 4);
+    }
+  });
+
+  it('each deck has its own great trees', () => {
+    expect(new Set(DECKS.map((id) => JSON.stringify(BOSS_LOOK[id].terrain.trees))).size).toBe(DECKS.length);
   });
 
   it.each(DECKS)('%s: only the deck is painted, so the water shows round it', (id) => {

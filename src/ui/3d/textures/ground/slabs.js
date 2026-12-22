@@ -71,15 +71,6 @@ const SLAB_LAYOUTS = Object.freeze({
       { r0: 0.36, r1: 0.43, n: 24, wobble: 0.006, skip: 0.28 },
     ],
   },
-  // Sunken stepping stones: a few small flat stones in the mud, most of the rings missing.
-  bog: {
-    rings: [
-      { r0: 0.05, r1: 0.12, n: 7, core: true, skip: 0.2 },
-      { r0: 0.2, r1: 0.26, n: 10, wobble: 0.014, skip: 0.45 },
-      { r0: 0.3, r1: 0.37, n: 16, wobble: 0.02, skip: 0.6 },
-      { r0: 0.39, r1: 0.44, n: 22, wobble: 0.02, skip: 0.7 },
-    ],
-  },
   void: {
     rings: [
       { r0: 0.04, r1: 0.115, n: 8, core: true },

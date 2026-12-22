@@ -15,6 +15,7 @@ import { addWhaleRibs } from './whale-ribs.js';
 import { addSunkenBoat } from './sunken-boat.js';
 import { addSlimeCauldron } from './slime-cauldron.js';
 import { addCocoonTree } from './cocoon-tree.js';
+import { Group } from '../vendor/three-slim.js';
 import { requireRecipe } from '../scene-recipes.js';
 
 // The one big thing behind a boss. A showcase leaves these out: they are built for the battle camera.
@@ -58,11 +59,18 @@ const BUILDERS = {
   trappedJaguar: addTrappedJaguar,
 };
 
+function liftedInto(root, lift) {
+  const group = new Group();
+  group.position.y = lift;
+  root.add(group);
+  return group;
+}
+
 // Prop kinds usable in BOSS_LOOK[*].props; each takes (root, params, anim, recipe). anim is
-// { crystals, flames, floaters, tickers }. Every colour comes from the scene recipe, so each builder refuses to run without one.
+// { crystals, flames, floaters, tickers }. A row's `lift` raises or sinks the whole prop. Every colour comes from the scene recipe, so each builder refuses to run without one.
 export const PROP_BUILDERS = Object.fromEntries(
   Object.entries(BUILDERS).map(([kind, build]) => [
     kind,
-    (root, params, anim, recipe) => build(root, params, anim, requireRecipe(recipe, kind)),
+    (root, params, anim, recipe) => build(params.lift ? liftedInto(root, params.lift) : root, params, anim, requireRecipe(recipe, kind)),
   ]),
 );

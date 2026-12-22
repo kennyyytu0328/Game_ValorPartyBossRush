@@ -1,7 +1,7 @@
 // The trapped jaguar of stage 7-3: the swamp jaguar hero (built by the same body helper the hero uses) lying on its side
-// mid-left in the arena, wrapped in thorny vines and pinned to the mud, inside a ring of low mist. It is static: no
+// mid-left in the arena, wrapped in thorny vines and pinned to a raft of logs, inside a ring of low mist. It is static: no
 // flash meshes, no idle, and nothing in it casts a shadow, so it only adds draw calls, never shadow casters.
-import { ConeGeometry, Group, TorusGeometry } from '../vendor/three-slim.js';
+import { ConeGeometry, CylinderGeometry, Group, TorusGeometry } from '../vendor/three-slim.js';
 import { glowSprite, tube } from '../model-kit.js';
 import { mixHex } from '../palette.js';
 import { BLACK, TAU, WHITE } from '../constants.js';
@@ -23,6 +23,8 @@ const COAT_RING_TUBE = 0.034;
 const COAT_THORNS = 7;
 const GROUND_VINES = 6;
 const GROUND_REACH = 2.1;
+const GROUND_END = -0.3; // under the water round the raft
+const RAFT = { logs: 7, length: 3.5, radius: 0.2, y: -0.12 };
 const GROUND_ROOT = [0.35, 0.6];
 const VINE_TUBE = 0.05;
 const THORN = { radius: 0.045, length: 0.22, sides: 4 };
@@ -58,16 +60,23 @@ function coatParts(colours, rand) {
   });
 }
 
-// Vines from the cat's flank down into the mud, each studded with thorns, in the prop's frame.
+// Vines from the cat's flank down into the water, each studded with thorns, in the prop's frame.
 function groundParts(colours, rand) {
   return Array.from({ length: GROUND_VINES }, (_, i) => {
     const angle = (i / GROUND_VINES) * TAU + vary(rand, 0.25);
     const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
     const reach = GROUND_REACH * (0.8 + rand() * 0.4);
-    const path = [[dx * GROUND_ROOT[0], GROUND_ROOT[1], dz * GROUND_ROOT[0]], [dx * reach * 0.55, 0.85, dz * reach * 0.55], [dx * reach, 0.04, dz * reach]];
+    const path = [[dx * GROUND_ROOT[0], GROUND_ROOT[1], dz * GROUND_ROOT[0]], [dx * reach * 0.55, 0.85, dz * reach * 0.55], [dx * reach, GROUND_END, dz * reach]];
     const thorns = [0.35, 0.65].map((u) => thornOn(dx * reach * u, 0.7 * (1 - u) + 0.1, dz * reach * u, angle, 0.5, colours.thorn, rand));
     return [{ geo: tube(path, VINE_TUBE, { tubular: 8, radial: 4, endScale: 0.5 }), x: 0, z: 0, gradient: [colours.vine, colours.vineTop] }, ...thorns];
   }).flat();
+}
+
+// A raft of old logs under the cat, in the prop's frame.
+function raftParts(colours, rand) {
+  return Array.from({ length: RAFT.logs }, (_, i) => ({
+    geo: new CylinderGeometry(RAFT.radius, RAFT.radius * 0.9, RAFT.length * (0.85 + rand() * 0.25), 7), x: vary(rand, 0.15), y: RAFT.y, z: (i - (RAFT.logs - 1) / 2) * RAFT.radius * 1.95, rz: HALF_PI, ry: vary(rand, 0.05), color: mixHex(colours.log, BLACK, rand() * 0.35),
+  }));
 }
 
 // The cat on its side: `facing` turns it on the spot, `pose` rolls it over; the body is in `coat`, the vines go in `pose` too.
@@ -103,7 +112,7 @@ function mistRing(tint, [x, z, scale], anim) {
 export function addTrappedJaguar(root, params, anim, recipe) {
   const green = mixHex(recipe.secondaryA, recipe.dominant, 0.4);
   const colours = {
-    vine: mixHex(green, BLACK, VINE_DARKEN), vineTop: mixHex(green, WHITE, VINE_PALE), thorn: mixHex(recipe.dominant, WHITE, THORN_PALE),
+    vine: mixHex(green, BLACK, VINE_DARKEN), vineTop: mixHex(green, WHITE, VINE_PALE), thorn: mixHex(recipe.dominant, WHITE, THORN_PALE), log: mixHex(recipe.dominant, WHITE, 0.08),
   };
   const tint = mixHex(mixHex(recipe.secondaryA, recipe.accent, MIST_TINT), WHITE, 0.15);
   params.spots.forEach((spot) => {
@@ -111,7 +120,7 @@ export function addTrappedJaguar(root, params, anim, recipe) {
     const rand = propRand('trappedJaguar', { spots: [spot] });
     const { facing, pose } = lyingCat();
     const coat = cachedBuild(recipe, keyOf('trappedJaguar:coat', { spot }), () => mergeParts(coatParts(colours, rand)));
-    const ground = cachedBuild(recipe, keyOf('trappedJaguar:ground', { spot }), () => mergeParts(groundParts(colours, rand)));
+    const ground = cachedBuild(recipe, keyOf('trappedJaguar:ground', { spot }), () => mergeParts([...groundParts(colours, rand), ...raftParts(colours, rand)]));
     pose.add(mergedMesh(coat, { cast: false, roughness: 0.9 }));
     const group = new Group();
     group.position.set(x, 0, z);
