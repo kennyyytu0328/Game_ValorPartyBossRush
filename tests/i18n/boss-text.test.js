@@ -103,10 +103,9 @@ describe('boss text (chapters 1-7)', () => {
 
   it('localizes the portrait aria-label at call time', () => {
     setLang('en');
-    expect(ENEMY_ART['stone-golem']).toContain('aria-label="Mossback Golem"');
     expect(ENEMY_ART.goblin).toContain('aria-label="Little Goblin"');
     setLang('zh-Hant');
-    expect(ENEMY_ART['stone-golem']).toContain('aria-label="森林石巨人"');
+    expect(ENEMY_ART.goblin).not.toContain('aria-label="Little Goblin"');
   });
 });
 

@@ -1,5 +1,5 @@
 // Paints the 1080x1920 share card on a 2D canvas. Every text goes through fitText so nothing overflows.
-import { ENEMY_ART } from '../../data/art/enemies.js';
+import { BOSS_AVATAR } from '../../data/art/boss-avatars.js';
 import { HERO_ART } from '../../data/art/heroes.js';
 import { getLang } from '../../i18n/index.js';
 import { GAME_URL, cardStrings, shareFileName } from './card-model.js';
@@ -237,7 +237,7 @@ export async function loadCardImages(model, loadImage = defaultLoadImage) {
   const heroIds = model.heroes.map((x) => x.heroId);
   const [background, boss, ...heroImgs] = await Promise.all([
     settle(BG_SRC),
-    settle(svgSrc(ENEMY_ART[model.bossId])),
+    settle(BOSS_AVATAR[model.bossId]),
     ...heroIds.map((id) => settle(svgSrc(HERO_ART[id]))),
   ]);
   return { background, boss, heroes: Object.fromEntries(heroIds.map((id, i) => [id, heroImgs[i]])) };

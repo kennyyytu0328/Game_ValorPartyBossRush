@@ -1,0 +1,25 @@
+// Boss avatars: photos of the 3D models, made by `npm run avatars` (tools/build-boss-avatars.mjs).
+// Whole paths on purpose: tools/bundle.mjs finds them by text and inlines the files.
+export const BOSS_AVATAR = {
+  'stone-golem': 'assets/boss-stone-golem.webp',
+  'spore-king': 'assets/boss-spore-king.webp',
+  'goblin-chief': 'assets/boss-goblin-chief.webp',
+  'lava-colossus': 'assets/boss-lava-colossus.webp',
+  'flame-shaman': 'assets/boss-flame-shaman.webp',
+  'magma-dragon': 'assets/boss-magma-dragon.webp',
+  'frost-yeti': 'assets/boss-frost-yeti.webp',
+  'ice-lich': 'assets/boss-ice-lich.webp',
+  'frost-wyrm': 'assets/boss-frost-wyrm.webp',
+  'abyss-gargoyle': 'assets/boss-abyss-gargoyle.webp',
+  'abyss-assassin': 'assets/boss-abyss-assassin.webp',
+  'void-mage': 'assets/boss-void-mage.webp',
+  'temple-warden': 'assets/boss-temple-warden.webp',
+  'storm-hawk-knight': 'assets/boss-storm-hawk-knight.webp',
+  'fallen-angel': 'assets/boss-fallen-angel.webp',
+  'coral-crab': 'assets/boss-coral-crab.webp',
+  'abyss-siren': 'assets/boss-abyss-siren.webp',
+  'abyss-leviathan': 'assets/boss-abyss-leviathan.webp',
+  'bog-crocodile': 'assets/boss-bog-crocodile.webp',
+  'sticky-slime': 'assets/boss-sticky-slime.webp',
+  'plague-matron': 'assets/boss-plague-matron.webp',
+};

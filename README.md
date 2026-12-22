@@ -123,7 +123,7 @@ Known limitations:
 All the data is in `src/data/`:
 
 - Heroes: `src/data/heroes.js`; their art is in `src/data/art/heroes.js`.
-- Bosses and minions: `src/data/bosses.js`; their art is in `src/data/art/enemies.js`.
+- Bosses and minions: `src/data/bosses.js`. Minion art is in `src/data/art/enemies.js`; boss avatars are photos of the 3D models (`assets/boss-*.webp`), remade with `npm run avatars` after a model changes.
 - Enumerations such as roles, effects and statuses are in `src/data/vocab.js`; experience and growth constants are in `src/data/progression.js`.
 
 After a change, run `npm test` first (`src/data/validate.js` checks the data structure, and there are also tests for skill cooldowns and hero gender balance), then run `npm run sim` for a balance simulation, and `npm run test:balance` after a balance change.

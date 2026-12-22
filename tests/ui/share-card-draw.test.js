@@ -64,7 +64,8 @@ describe('loadCardImages', () => {
     expect(images.boss).not.toBeNull();
     expect(Object.keys(images.heroes)).toHaveLength(5);
     expect(Object.values(images.heroes).every(Boolean)).toBe(true);
-    expect(images.boss.src.startsWith('data:image/svg+xml;charset=utf-8,')).toBe(true);
+    expect(images.boss.src).toBe('assets/boss-abyss-leviathan.webp');
+    expect(Object.values(images.heroes).every((x) => x.src.startsWith('data:image/svg+xml;charset=utf-8,'))).toBe(true);
   });
 });
 
