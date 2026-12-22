@@ -42,7 +42,7 @@ export const leviathanProps = () => [
 
 // The chapter map: spots stay at least 3.6 from the pedestals (x -6.2, 0, 6.2) and out of the front strip.
 export const seaMapProps = () => [
-  landmark('whaleRibs', [1.2, -9.6, 0.85, -0.3]),
+  { ...landmark('whaleRibs', [1.2, -9.6, 0.85, -0.3, -0.55]), trench: false },
   landmark('shipwreck', [-10.6, -8.6, 0.7, 0.5]),
   coral([[-10.4, 0.8, 1.1], [-3.2, -5.4, 1.0], [3.4, -5.6, 1.0], [10.0, 2.6, 1.0]], 'accent'),
   kelp([[-6.6, -9.4, 1.2], [-1.4, -9.8, 1.1], [11.6, -3.6, 1.1], [-11.8, -3.8, 1.1]]),

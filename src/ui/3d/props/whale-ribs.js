@@ -79,6 +79,7 @@ function trenchParts(rand, colours) {
   return [{ geo: new CircleGeometry(1, 24), x: cx, y: TRENCH_TOP, z: cz, rx: -Math.PI / 2 + 0.32, sx: wide, sy: deep, sz: 1, color: colours.hollow }, ...lip];
 }
 
+// `trench: false` leaves the trench out: it needs dunes to stand in, and the chapter map is flat.
 export function addWhaleRibs(root, params, _anim, recipe) {
   const old = mixHex(recipe.secondaryA, WHITE, 0.45);
   const colours = {
@@ -87,6 +88,6 @@ export function addWhaleRibs(root, params, _anim, recipe) {
   };
   addLandmark(root, 'whaleRibs', params, recipe, [
     { name: 'bones', parts: () => [...ribParts(seededRand(SEED), colours), ...spineParts(colours), ...skullParts(colours)], mesh: { cast: true, flat: false, roughness: 0.75 } },
-    { name: 'trench', parts: () => trenchParts(seededRand(SEED + 1), colours), mesh: { roughness: 1 } },
+    ...(params.trench === false ? [] : [{ name: 'trench', parts: () => trenchParts(seededRand(SEED + 1), colours), mesh: { roughness: 1 } }]),
   ]);
 }

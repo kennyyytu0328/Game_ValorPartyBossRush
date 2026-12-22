@@ -301,6 +301,7 @@ describe('chapter 4 boss size', () => {
 // Bosses of the 2026-12 remodel: shaped eyes, real materials and more form, at the size they had.
 const REMODELLED = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
 const REMODEL_FLOOR = 6500;
+const JAW_TEETH_TOP = 2.35; // the underside of the leviathan's upper lip
 const MIN_MATERIALS = 3;
 const EYE_GLOW_CLEAR = 0.4;
 const REMODEL_OLD_TOP = { 'coral-crab': 4.0, 'abyss-siren': 4.5, 'abyss-leviathan': 4.8 };
@@ -412,6 +413,7 @@ describe('remodelled bosses', () => {
     const rig = build('abyss-leviathan');
     const top = () => Math.max(...pointsOf(rig, 'jaw').map((p) => p.y));
     const rest = top();
+    expect(rest).toBeLessThan(JAW_TEETH_TOP);
     const tops = Array.from({ length: 16 }, (_, i) => { rig.idle(i * 0.5); return top(); });
     expect(Math.max(...tops)).toBeLessThanOrEqual(rest + 0.02);
     expect(Math.min(...tops)).toBeLessThan(rest - 0.03);
@@ -432,6 +434,21 @@ describe('remodelled bosses', () => {
       });
     }
     expect(worst).toBeLessThan(0.08);
+  });
+
+  it.each(REMODELLED)('%s: the arms stay above the floor while they sway at rest', (id) => {
+    const rig = build(id);
+    const unit = {
+      id, side: 'enemy', kind: 'boss', rig, basePos: new Vector3(), alive: true, phase: 0, attackAnim: 0, hitAnim: 0, castAnim: 0, spawnAnim: 0, deathProgress: 0, casting: false,
+    };
+    let lowest = Infinity;
+    for (let t = 0; t < 8; t += 0.2) {
+      stepUnit(unit, 0.02, t);
+      rig.body.position.y = 0; // the bob is shared by every boss
+      rig.root.updateMatrixWorld(true);
+      [rig.leftArm, rig.rightArm].forEach((arm) => { lowest = Math.min(lowest, ...pointsUnder(arm).map((p) => p.y)); });
+    }
+    expect(lowest).toBeGreaterThan(-0.05);
   });
 
   it('the crab closes its pincers without crossing them', () => {

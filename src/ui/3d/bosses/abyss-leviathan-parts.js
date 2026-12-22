@@ -140,7 +140,7 @@ export function buildJaw(body, flash) {
   });
   const jawPaint = ({ y, z }) => mixHex(BEAST.belly, BEAST.hide, clamp01((y + 0.5) / 0.55 - z * 0.04));
   const lip = { geo: limb(Array.from({ length: 9 }, (_, i) => jawPoint((i / 8) * 2 - 1, 0.02, 0.06)), Array.from({ length: 9 }, () => [0.12, 0.13]), { segs: 6, steps: 2, side: [0, 1, 0] }), paint: ({ y }) => mixHex(BEAST.hide, BEAST.gum, clamp01(y / 0.12)) };
-  const barbels = [-0.55, 0, 0.55].map((x) => ({ geo: limb([[x, -0.36, 1.75], [x * 1.1, -0.62, 1.95], [x * 1.2, -0.92, 1.88]], [0.07, 0.05, 0.015], { segs: 5, steps: 2 }), gradient: [BEAST.hideLight, BEAST.belly] }));
+  const barbels = [-0.55, 0, 0.55].map((x) => ({ geo: limb([[x, -0.2, 1.7], [x * 1.1, -0.56, 1.93], [x * 1.2, -0.92, 1.88]], [0.07, 0.05, 0.015], { segs: 5, steps: 2 }), gradient: [BEAST.hideLight, BEAST.belly] }));
   vertexMesh(hinge, [{ geo: bowl, paint: jawPaint }, lip, ...barbels], HIDE, flash);
   const floor = { geo: new SphereGeometry(1, 18, 6), y: -0.06, z: 0.72, sx: 1.34, sy: 0.12, sz: 1.24, color: BEAST.gum };
   const tongue = { geo: limb([[0, 0, 0.1], [0, 0.16, 0.7], [0.05, 0.12, 1.25], [0.12, 0.17, 1.6]], [[0.4, 0.14], [0.44, 0.15], [0.36, 0.11], [0.1, 0.05]], { segs: 10, steps: 3 }), gradient: [BEAST.gum, BEAST.tongue] };

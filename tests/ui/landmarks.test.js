@@ -91,8 +91,24 @@ describe('landmarks', () => {
     const root = build(landmark.kind, landmark, SCENE_RECIPES[id]);
     const share = (points) => points.filter((p) => p.y > duneHeight(BOSS_LOOK[id].terrain, p.x, p.z)).length / points.length;
     expect(share(pointsOf(root.children[1]))).toBeGreaterThan(0.5);
+    // The dark itself, not only its rocks: the disc is the last-merged flat fan, found by its even radius round the middle.
+    const [x, z, , turn] = landmark.spots[0];
+    const middle = new Vector3(0, 0, -6 * 1.35 - 1.6).applyAxisAngle(new Vector3(0, 1, 0), turn).add(new Vector3(x, 0, z));
+    const centre = pointsOf(root.children[1]).filter((p) => Math.hypot(p.x - middle.x, p.z - middle.z) < 0.05);
+    expect(centre.length).toBeGreaterThan(0);
+    expect(share(centre)).toBe(1);
     const skull = pointsOf(root.children[0]).filter((p) => p.x < -4.8 && p.z > -10);
     expect(share(skull)).toBeGreaterThan(0.4); // half in the sand on purpose
+  });
+
+  it('the flat map shows the skeleton half in the ground and no trench hanging over it', () => {
+    const { props, recipe } = CHAPTER_LOOK[6].map;
+    const ribs = props.find((prop) => prop.kind === 'whaleRibs');
+    const root = build(ribs.kind, ribs, SCENE_RECIPES[recipe]);
+    expect(root.children).toHaveLength(1);
+    const skull = pointsOf(root.children[0]).filter((p) => p.x < -2.6 && p.z > -10.5);
+    expect(skull.length).toBeGreaterThan(50);
+    expect(skull.filter((p) => p.y < 0).length / skull.length).toBeGreaterThan(0.2);
   });
 
   it('no map landmark reaches into a pedestal', () => {

@@ -162,7 +162,6 @@ function stepArms(unit, dt, t, bob) {
       rig.leftArm.rotation.x = -0.65 * (wind + strike);
       rig.leftArm.rotation.z = -0.28 * strike;
     }
-    limitSwing(unit, out, dir);
   } else if (unit.castAnim > 0) {
     unit.castAnim = Math.max(0, unit.castAnim - dt * CAST_RATE);
     const p = 1 - unit.castAnim;
@@ -179,7 +178,6 @@ function stepArms(unit, dt, t, bob) {
     out.sx = 1 - charge * 0.04 + unleash * 0.06;
     out.sz = out.sx;
     out.orbitBoost = 3.2;
-    limitSwing(unit, out, dir);
   } else if (unit.kind === 'boss' && unit.casting) {
     const pulse = Math.sin(t * 14) * 0.11;
     rig.rightArm.rotation.x = -2.1 + pulse;
@@ -192,12 +190,12 @@ function stepArms(unit, dt, t, bob) {
     out.sy = 1 - breath * 0.6;
     out.sz = 1 + breath;
     out.orbitBoost = 2.8;
-    limitSwing(unit, out, dir);
   } else {
     const sway = Math.sin(t * ARM_SWAY_SPEED + unit.phase) * ARM_SWAY;
     rig.rightArm.rotation.x = sway;
     rig.leftArm.rotation.x = -sway;
   }
+  limitSwing(unit, out, dir);
   return out;
 }
 
