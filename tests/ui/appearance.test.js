@@ -180,7 +180,7 @@ describe('arena prop placement', () => {
     else expect(Object.keys(arc).sort()).toEqual(['from', 'radius', 'to']);
   });
 
-  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, 'abyss-gargoyle', 'abyss-assassin', ...CHAPTER_5])('%s keeps solid props off its pond and shore', (id) => {
+  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, 'abyss-gargoyle', 'abyss-assassin'])('%s keeps solid props off its pond and shore', (id) => {
     const { at } = BOSS_LOOK[id].liquid;
     for (const prop of BOSS_LOOK[id].props.filter((p) => !GROUND_COVER.includes(p.kind))) {
       for (const [x, z] of prop.spots) {
@@ -343,11 +343,9 @@ describe('chapter 4 arenas', () => {
 describe('chapter 5 arenas', () => {
   const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
 
-  it.each(CHAPTER_5)('%s has a sea of cloud on the recipe path, slow and low in glow', (id) => {
-    const { kind, shape, style, emissiveIntensity, flowSpeed } = BOSS_LOOK[id].liquid;
-    expect([kind, shape, style]).toEqual(['cloudSea', 'pond', 'cloudSea']);
-    expect(emissiveIntensity, id).toBeLessThanOrEqual(0.2);
-    expect(flowSpeed, id).toBeLessThanOrEqual(0.05);
+  it.each(CHAPTER_5)('%s stands above the clouds and has no pond', (id) => {
+    expect(BOSS_LOOK[id].liquid).toBeNull();
+    expect(BOSS_LOOK[id].terrain.kind).toBe('terrace');
   });
 
   it.each(CHAPTER_5)('%s floats marble fragments among at least four prop kinds', (id) => {
@@ -357,10 +355,9 @@ describe('chapter 5 arenas', () => {
     rows.forEach((row) => expect(row.style, id).toBe('marble'));
   });
 
-  it('the three scenes have different scenery, backdrops and pond spots', () => {
+  it('the three scenes have different scenery, and none of the shared rocks, ruins and backdrops', () => {
     expect(new Set(CHAPTER_5.map((id) => kindsOf(id).sort().join())).size).toBe(3);
-    expect(new Set(CHAPTER_5.map((id) => BOSS_LOOK[id].props.find((p) => p.kind === 'backdrop').shape)).size).toBe(3);
-    expect(new Set(CHAPTER_5.map((id) => BOSS_LOOK[id].liquid.at.join())).size).toBe(3);
+    for (const id of CHAPTER_5) for (const kind of ['rocks', 'ruins', 'backdrop']) expect(kindsOf(id), id).not.toContain(kind);
   });
 
   it('each scene has its own ground seeds', () => {

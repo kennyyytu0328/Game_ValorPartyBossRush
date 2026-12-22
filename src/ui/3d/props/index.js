@@ -15,6 +15,9 @@ import { addWhaleRibs } from './whale-ribs.js';
 import { addSunkenBoat } from './sunken-boat.js';
 import { addSlimeCauldron } from './slime-cauldron.js';
 import { addCocoonTree } from './cocoon-tree.js';
+import { addTempleGate } from './temple-gate.js';
+import { addHawkNest } from './hawk-nest.js';
+import { addRoseWindow } from './rose-window.js';
 import { Group } from '../vendor/three-slim.js';
 import { requireRecipe } from '../scene-recipes.js';
 
@@ -26,6 +29,9 @@ const LANDMARKS = {
   sunkenBoat: addSunkenBoat,
   slimeCauldron: addSlimeCauldron,
   cocoonTree: addCocoonTree,
+  templeGate: addTempleGate,
+  hawkNest: addHawkNest,
+  roseWindow: addRoseWindow,
 };
 
 export const LANDMARK_KINDS = Object.freeze(Object.keys(LANDMARKS));

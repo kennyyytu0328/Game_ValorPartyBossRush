@@ -3,8 +3,9 @@
 import { requireRecipe } from '../scene-recipes.js';
 import { buildBoardwalk } from './boardwalk.js';
 import { buildSeabed } from './seabed.js';
+import { buildTerrace } from './terrace.js';
 
-const BUILDERS = Object.freeze({ seabed: buildSeabed, boardwalk: buildBoardwalk });
+const BUILDERS = Object.freeze({ seabed: buildSeabed, boardwalk: buildBoardwalk, terrace: buildTerrace });
 
 export const TERRAIN_KINDS = Object.freeze(Object.keys(BUILDERS));
 

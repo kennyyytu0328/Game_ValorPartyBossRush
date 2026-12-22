@@ -7,7 +7,7 @@ import { paintMeadow } from './meadow.js';
 import { paintBoardwalk, paintBoardwalkBump } from './boards.js';
 import { paintSeabed, paintSeabedBump } from './seabed.js';
 import { paintSnow } from './snow.js';
-import { paintTemple } from './temple.js';
+import { paintTemple, paintTempleBump } from './temple.js';
 import { paintVoid } from './void.js';
 import { paintSlabBump } from './slabs.js';
 
@@ -32,7 +32,7 @@ const BUMP_PAINTERS = Object.freeze({
   basalt: (ctx, size, scene) => paintSlabBump(ctx, size, 'basalt', scene),
   snow: (ctx, size, scene) => paintSlabBump(ctx, size, 'snow', scene),
   void: (ctx, size, scene) => paintSlabBump(ctx, size, 'void', scene),
-  temple: (ctx, size, scene) => paintSlabBump(ctx, size, 'temple', scene),
+  temple: paintTempleBump,
   seabed: paintSeabedBump,
   boardwalk: paintBoardwalkBump,
 });

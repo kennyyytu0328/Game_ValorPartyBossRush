@@ -9,7 +9,8 @@ import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 const CHAPTER_6 = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
 const CHAPTER_7 = ['bog-crocodile', 'sticky-slime', 'plague-matron'];
-const CONVERTED = [...CHAPTER_6, ...CHAPTER_7];
+const CHAPTER_5 = ['temple-warden', 'storm-hawk-knight', 'fallen-angel'];
+const CONVERTED = [...CHAPTER_5, ...CHAPTER_6, ...CHAPTER_7];
 const [MAX_MESHES, MAX_TRIANGLES, MAX_CASTERS] = [4, 4500, 2];
 const MIN_HEIGHT = 2.5;
 const BEHIND_BOSS = -7;
@@ -75,7 +76,7 @@ describe('landmarks', () => {
     expect(big.min.z).toBeCloseTo(small.min.z * 2 - 20, 4);
   });
 
-  it('each boss of chapters 6 and 7 has exactly one, and no two share a kind', () => {
+  it('each boss of chapters 5 to 7 has exactly one, and no two share a kind', () => {
     const kinds = CONVERTED.map((id) => landmarksOf(BOSS_LOOK[id].props).map((prop) => prop.kind));
     kinds.forEach((list) => expect(list).toHaveLength(1));
     expect(new Set(kinds.flat()).size).toBe(CONVERTED.length);
@@ -113,7 +114,7 @@ describe('landmarks', () => {
     expect(skull.filter((p) => p.y < 0).length / skull.length).toBeGreaterThan(0.2);
   });
 
-  it.each([6, 7])('chapter %i: no map landmark reaches into a pedestal', (chapter) => {
+  it.each([5, 6, 7])('chapter %i: no map landmark reaches into a pedestal', (chapter) => {
     const { props, recipe } = CHAPTER_LOOK[chapter].map;
     const points = landmarksOf(props).flatMap((prop) => pointsOf(build(prop.kind, prop, SCENE_RECIPES[recipe])));
     PEDESTALS_X.forEach((x) => expect(Math.min(...points.map((p) => Math.hypot(p.x - x, p.z)))).toBeGreaterThanOrEqual(PEDESTAL_CLEAR));

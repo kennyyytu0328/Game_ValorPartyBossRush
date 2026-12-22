@@ -21,6 +21,7 @@ const FRONT_TOP = 1.2;
 const CONVERTED = BOSSES.map((b) => b.id).filter((id) => BOSS_LOOK[id].terrain);
 const SEABEDS = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'seabed');
 const DECKS = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'boardwalk');
+const TERRACES = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'terrace');
 const chapterOf = (id) => BOSSES.find((b) => b.id === id).chapter;
 const newAnim = () => ({ crystals: [], flames: [], floaters: [], tickers: [] });
 
@@ -50,7 +51,8 @@ const arenaPoints = (id, keep) => {
 const nearest = (points) => points.reduce((low, p) => Math.min(low, Math.hypot(p.x, p.z)), Infinity);
 
 describe('arenas with a terrain of their own', () => {
-  it('covers chapters 6 and 7', () => {
+  it('covers chapters 5 to 7', () => {
+    expect(TERRACES).toEqual(['temple-warden', 'storm-hawk-knight', 'fallen-angel']);
     expect(DECKS).toEqual(['bog-crocodile', 'sticky-slime', 'plague-matron']);
     expect(CONVERTED).toEqual(expect.arrayContaining(['coral-crab', 'abyss-siren', 'abyss-leviathan']));
   });
@@ -110,6 +112,27 @@ describe('arenas with a terrain of their own', () => {
     }
     const at = (t) => { anim.tickers.forEach((tick) => tick(t)); return web.material.map.offset.x; };
     expect(at(1)).not.toBe(at(3));
+  });
+
+  it.each(TERRACES)('%s: the clouds lie below the floor and drift', (id) => {
+    const { anim, part } = partsOf(id);
+    const { position } = part('clouds').geometry.attributes;
+    for (let i = 0; i < position.count; i += 1) if (Math.hypot(position.getX(i), position.getZ(i)) < 12) expect(position.getY(i)).toBeLessThan(-0.4);
+    const at = (t) => { anim.tickers.forEach((tick) => tick(t)); return part('clouds').rotation.y; };
+    expect(at(1)).not.toBe(at(9));
+  });
+
+  it.each(TERRACES)('%s: the steps go down from the rim, and the railing leaves the front open', (id) => {
+    const { part } = partsOf(id);
+    const { position } = part('steps').geometry.attributes;
+    let railFront = 0;
+    for (let i = 0; i < position.count; i += 1) {
+      const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
+      if (Math.hypot(x, z) < 7.5) expect(y).toBeLessThan(0);
+      if (z > 5 && y > 0.15) railFront += 1;
+    }
+    expect(railFront).toBe(0);
+    expect(new Set(TERRACES.map((other) => JSON.stringify(BOSS_LOOK[other].terrain.columns))).size).toBe(3);
   });
 
   it.each(DECKS)('%s: the water lies under the deck, reaches past it and flows', (id) => {
@@ -185,7 +208,7 @@ describe('arenas with a terrain of their own', () => {
     expect(uv.getX(1) - 0.5).toBeCloseTo(position.getX(1) / 29, 4); // the painting keeps its scale
   });
 
-  it.each(CONVERTED)('%s: bubbles rise outside the fighting circle', (id) => {
+  it.each([...SEABEDS, ...DECKS])('%s: bubbles rise outside the fighting circle', (id) => {
     const { anim, part } = partsOf(id);
     const { position } = part('bubbles').geometry.attributes;
     for (let i = 0; i < position.count; i += 1) expect(Math.hypot(position.getX(i), position.getZ(i))).toBeGreaterThan(CLEAR);
