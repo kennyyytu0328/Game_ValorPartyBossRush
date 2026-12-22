@@ -286,6 +286,47 @@ describe('chapter 4 boss size', () => {
   });
 });
 
+// Bosses of the 2026-12 remodel: shaped eyes, real materials and more form, at the size they had.
+const REMODELLED = ['coral-crab'];
+const REMODEL_FLOOR = 6500;
+const MIN_MATERIALS = 3;
+const EYE_GLOW_CLEAR = 0.4;
+const REMODEL_OLD_TOP = { 'coral-crab': 4.0, 'abyss-siren': 4.5, 'abyss-leviathan': 4.8 };
+
+describe('remodelled bosses', () => {
+  const ownMeshes = (rig) => meshes(rig).filter((mesh) => {
+    for (let n = mesh; n; n = n.parent) if (n.userData.sharedOverlay) return false;
+    return true;
+  });
+
+  it.each(REMODELLED)('%s: has the detail of a rebuilt body', (id) => {
+    expect(countTree(build(id).root, { excludeOverlays: true }).triangles).toBeGreaterThanOrEqual(REMODEL_FLOOR);
+  });
+
+  it.each(REMODELLED)('%s: shows at least three materials, one of them with surface detail', (id) => {
+    const materials = ownMeshes(build(id)).map((mesh) => mesh.material);
+    const looks = new Set(materials.filter((m) => m.roughness !== undefined).map((m) => `${m.roughness}|${m.metalness}|${m.flatShading}`));
+    expect(looks.size).toBeGreaterThanOrEqual(MIN_MATERIALS);
+    expect(materials.some((m) => m.map && m.bumpMap)).toBe(true);
+  });
+
+  it.each(REMODELLED)('%s: has shaped eyes and no glow sprite over them', (id) => {
+    const rig = build(id);
+    rig.root.updateMatrixWorld(true);
+    const at = (node) => new Vector3().setFromMatrixPosition(node.matrixWorld);
+    const eyes = [];
+    rig.root.traverse((n) => { if (n.userData.eye) eyes.push(at(n)); });
+    expect(eyes.length).toBeGreaterThanOrEqual(2);
+    glowSprites(rig).forEach((sprite) => eyes.forEach((eye) => expect(at(sprite).distanceTo(eye)).toBeGreaterThan(EYE_GLOW_CLEAR)));
+    const sources = [`bosses/${id}.js`, `bosses/${id}-parts.js`].map((file) => readFileSync(new URL(file, SRC_3D), 'utf8'));
+    sources.forEach((source) => expect(source).not.toMatch(/import \{[^}]*\beye\b[^}]*\} from '\.\.\/model-kit\.js'/));
+  });
+
+  it.each(REMODELLED)('%s: is no taller than before', (id) => {
+    expect(meshTop(build(id))).toBeLessThanOrEqual(REMODEL_OLD_TOP[id] + HEAD_TOLERANCE);
+  });
+});
+
 describe('rebuilt minions', () => {
   it('a goblin keeps one shadow caster, its largest part, so six goblins stay inside the draw-call peak', () => {
     const volume = (mesh) => {

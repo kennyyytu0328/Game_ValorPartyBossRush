@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Group } from '../../src/ui/3d/vendor/three-slim.js';
 import { lathe, vertexMesh } from '../../src/ui/3d/model-kit.js';
+import { mergeParts } from '../../src/ui/3d/merge.js';
 import { limb, loft, sculpt } from '../../src/ui/3d/sculpt.js';
 import { createDetailTexture } from '../../src/ui/3d/textures.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
@@ -120,5 +121,18 @@ describe('surface detail', () => {
 
   it('an unknown detail kind throws', () => {
     expect(() => createDetailTexture('nope')).toThrow('missing appearance: detail texture nope');
+  });
+});
+
+describe('painted merge parts', () => {
+  it('paint colours each vertex by its placed position', () => {
+    const { position, color } = mergeParts([{ geo: loft(COLUMN), y: 5, paint: ({ y }) => (y > 5.5 ? 0xffffff : 0x000000) }]).attributes;
+    const seen = new Set();
+    for (let i = 0; i < position.count; i += 1) {
+      const white = position.getY(i) > 5.5;
+      expect(color.getX(i)).toBe(white ? 1 : 0);
+      seen.add(white);
+    }
+    expect(seen.size).toBe(2);
   });
 });

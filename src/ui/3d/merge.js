@@ -1,6 +1,7 @@
 // Geometry merging for repeated props. The vendored three has no InstancedMesh, so a builder that
 // scatters many copies (grass, flowers, shards, boulders) bakes them into one BufferGeometry and
-// draws one mesh. A part is { geo, x, y, z, rx, ry, rz, sx, sy, sz, color | gradient }.
+// draws one mesh. A part is { geo, x, y, z, rx, ry, rz, sx, sy, sz, color | gradient | paint }, where
+// paint({ x, y, z }) gives the colour of the vertex that ends up at that place.
 import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial } from './vendor/three-slim.js';
 import { seededRand } from './textures/core.js';
 
@@ -51,6 +52,13 @@ export const vary = (rand, amount) => (rand() * 2 - 1) * amount;
 function vertexColours(geo, part) {
   const count = geo.attributes.position.count;
   const out = new Float32Array(count * POSITION_SIZE);
+  if (part.paint) {
+    const pos = geo.attributes.position;
+    for (let i = 0; i < count; i += 1) {
+      tint.set(part.paint({ x: pos.getX(i), y: pos.getY(i), z: pos.getZ(i) })).toArray(out, i * POSITION_SIZE);
+    }
+    return out;
+  }
   if (part.gradient) {
     const pos = geo.attributes.position;
     let low = Infinity;
