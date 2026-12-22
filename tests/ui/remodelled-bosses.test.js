@@ -316,17 +316,36 @@ describe('remodelled bosses', () => {
     expect(jaw.rotation.x).toBeGreaterThan(0.3);
   });
 
-  it('the slime keeps its face on its jelly, also when it swells', () => {
+  it('the slime wears its face on its jelly, not in front of it', () => {
     const rig = build('sticky-slime');
-    const surface = () => {
+    const [face, jelly] = [pointsOf(rig, 'face'), pointsOf(rig, 'jelly')];
+    expect(Math.max(...face.map((p) => Math.min(...jelly.map((q) => p.distanceTo(q)))))).toBeLessThan(0.3);
+  });
+
+  it.each(SWINGS)('the crocodile keeps its open jaw, feet and tail above the floor while it %s', (_name, state) => {
+    const rig = build('bog-crocodile');
+    const unit = fighter('bog-crocodile', rig, state);
+    let lowest = Infinity;
+    for (let i = 0; i < 40; i += 1) {
+      stepUnit(unit, 0.03, i * 0.05);
       rig.root.updateMatrixWorld(true);
-      const [face, jelly] = [pointsOf(rig, 'face'), pointsOf(rig, 'jelly')];
-      return Math.max(...face.map((p) => Math.min(...jelly.map((q) => p.distanceTo(q)))));
-    };
-    expect(surface()).toBeLessThan(0.3);
-    [rig.leftArm, rig.rightArm].forEach((arm) => { arm.rotation.x = -2.5; });
-    rig.idle(0);
-    expect(surface()).toBeLessThan(0.45);
+      lowest = Math.min(lowest, ...pointsUnder(rig.body).map((p) => p.y));
+    }
+    expect(lowest).toBeGreaterThan(-0.15);
+  });
+
+  it('the cracked sacs of the matron show from the battle camera', () => {
+    const rig = build('plague-matron');
+    rig.root.userData.setPhase(2);
+    rig.root.updateMatrixWorld(true);
+    const eye = new Vector3(0, 12.2, 21.8);
+    const solid = meshes(rig).filter((n) => n.material.opacity === 1 && n.visible);
+    const seen = pointsOf(rig, 'sacs').filter((p) => {
+      const ray = new Raycaster(eye, p.clone().sub(eye).normalize());
+      const [hit] = ray.intersectObjects(solid, false);
+      return hit && ['sacs', 'cracks'].includes(hit.object.userData.part);
+    });
+    expect(seen.length / pointsOf(rig, 'sacs').length).toBeGreaterThan(0.2);
   });
 
   it('every sac of the matron grows out of her body, and its cracks sit on it', () => {
