@@ -4,13 +4,13 @@ import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 import { DoubleSide, Raycaster, Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
 
 // Bosses of the 2026-12 remodel: shaped eyes, real materials and more form, at the size they had.
-const REMODELLED = ['coral-crab', 'abyss-siren', 'abyss-leviathan', 'bog-crocodile', 'sticky-slime', 'plague-matron'];
+const REMODELLED = ['coral-crab', 'abyss-siren', 'abyss-leviathan', 'bog-crocodile', 'sticky-slime', 'plague-matron', 'temple-warden', 'storm-hawk-knight', 'fallen-angel'];
 const REMODEL_FLOOR = 6500;
 const JAW_TEETH_TOP = 2.35; // the underside of the leviathan's upper lip
 const MIN_MATERIALS = 3;
 const EYE_GLOW_CLEAR = 0.4;
-const REMODEL_OLD_TOP = { 'coral-crab': 4.0, 'abyss-siren': 4.5, 'abyss-leviathan': 4.8, 'bog-crocodile': 2.9, 'sticky-slime': 2.8, 'plague-matron': 4.4 };
-const CHAPTER_7 = ['bog-crocodile', 'sticky-slime', 'plague-matron'];
+const REMODEL_OLD_TOP = { 'coral-crab': 4.0, 'abyss-siren': 4.5, 'abyss-leviathan': 4.8, 'bog-crocodile': 2.9, 'sticky-slime': 2.8, 'plague-matron': 4.4, 'temple-warden': 4.6, 'storm-hawk-knight': 4.6, 'fallen-angel': 4.32 };
+const SWINGERS = ['bog-crocodile', 'sticky-slime', 'plague-matron', 'temple-warden', 'storm-hawk-knight', 'fallen-angel'];
 const SWINGS = [['casts', { casting: true }], ['strikes', { attackAnim: 1 }], ['uses a skill', { castAnim: 1 }], ['is hit', { hitAnim: 1 }], ['rests', {}]];
 
 // The owner asked for cute bosses: big shiny eyes, measured against the whole figure.
@@ -285,7 +285,7 @@ describe('remodelled bosses', () => {
 
   const fighter = (id, rig, state) => ({ id, side: 'enemy', kind: 'boss', rig, basePos: new Vector3(), alive: true, phase: 0, attackAnim: 0, hitAnim: 0, castAnim: 0, spawnAnim: 0, deathProgress: 0, casting: false, ...state });
 
-  it.each(CHAPTER_7.flatMap((id) => SWINGS.map(([name, state]) => [id, name, state])))('%s keeps its arms above the floor and out of its eyes while it %s', (id, _name, state) => {
+  it.each(SWINGERS.flatMap((id) => SWINGS.map(([name, state]) => [id, name, state])))('%s keeps its arms above the floor and out of its eyes while it %s', (id, _name, state) => {
     const rig = build(id);
     const unit = fighter(id, rig, state);
     const eyes = [];
@@ -354,5 +354,14 @@ describe('remodelled bosses', () => {
     const [body, sacs, cracks] = ['torso', 'sacs', 'cracks'].map((part) => pointsOf(rig, part));
     expect(near(sacs, body)).toBeLessThan(0.75);
     expect(near(cracks, sacs)).toBeLessThan(0.2);
+  });
+
+  it('the knight sits on the hawk, and stays there while it moves', () => {
+    const rig = build('storm-hawk-knight');
+    for (const t of [0, 1.5, 4]) {
+      rig.idle(t);
+      const [knight, hawk] = [pointsOf(rig, 'knight'), pointsOf(rig, 'hawk')];
+      expect(Math.min(...knight.map((p) => Math.min(...hawk.map((q) => p.distanceTo(q)))))).toBeLessThan(0.15);
+    }
   });
 });
