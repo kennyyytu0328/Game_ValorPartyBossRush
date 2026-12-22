@@ -287,3 +287,10 @@ it('the leviathan looks down at the party') // each eye's pupil world position i
 - [ ] **Step 5:** `npm run phone-check`. Expected: PASS.
 - [ ] **Step 6: Final branch review** by a different model; fix the real findings; re-run affected tests.
 - [ ] **Step 7: Gate.** Show the user before/after sheets and the numbers. The user plays it and tests on tablet and A52s. Merge only on their word. Record what they want changed in spec §5 before planning chapter 7.
+
+## 結果(2026-12-22)
+
+- 使用者看過樣本後改要「可愛但仍是魔王」,三隻魔王已照規格 5.4.1 重做,使用者表示都喜歡。
+- 完整測試 3,751 項通過;最終審查(fable)在 9880567 判定可合併,沒有 Critical 或 Important。
+- 4 倍降速的建構時間中位數與 main 相差:螃蟹 +43、海妖 +4、巨獸 −75 毫秒(上限 300)。單檔版 2,240,281 位元組。
+- 平板與 A52s 實機尚未由使用者確認。
