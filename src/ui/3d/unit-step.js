@@ -71,12 +71,16 @@ function attackStyleOf(unit) {
 
 // A low body with a long reach would push its claws through the floor on the downswing: `rig.strikeDip` (0 to 1) says how
 // much of the forward tilt and of the arms' downward swing it keeps. Rigs without it swing in full.
-function limitDip({ rig }, out, dir) {
-  if (rig.strikeDip === undefined) return;
-  const keep = (angle) => (angle > 0 ? angle * rig.strikeDip : angle);
+// `rig.armRaise` (0 to 1) does the same for the upward swing of a rig whose hands already reach forward at rest: in full
+// they would end up behind its head.
+function limitSwing({ rig }, out, dir) {
+  const { strikeDip = 1, armRaise = 1 } = rig;
+  if (strikeDip === 1 && armRaise === 1) return;
+  const keep = (angle) => angle * (angle > 0 ? strikeDip : 1);
+  const swing = (angle) => (angle > 0 ? angle * strikeDip : angle * armRaise);
   out.rotX = dir * keep(dir * out.rotX);
-  rig.rightArm.rotation.x = keep(rig.rightArm.rotation.x);
-  rig.leftArm.rotation.x = keep(rig.leftArm.rotation.x);
+  rig.rightArm.rotation.x = swing(rig.rightArm.rotation.x);
+  rig.leftArm.rotation.x = swing(rig.leftArm.rotation.x);
 }
 
 // Attack lunge, cast raise, boss windup or idle arm sway. Returns the offsets and body pose deltas.
@@ -158,7 +162,7 @@ function stepArms(unit, dt, t, bob) {
       rig.leftArm.rotation.x = -0.65 * (wind + strike);
       rig.leftArm.rotation.z = -0.28 * strike;
     }
-    limitDip(unit, out, dir);
+    limitSwing(unit, out, dir);
   } else if (unit.castAnim > 0) {
     unit.castAnim = Math.max(0, unit.castAnim - dt * CAST_RATE);
     const p = 1 - unit.castAnim;
@@ -175,6 +179,7 @@ function stepArms(unit, dt, t, bob) {
     out.sx = 1 - charge * 0.04 + unleash * 0.06;
     out.sz = out.sx;
     out.orbitBoost = 3.2;
+    limitSwing(unit, out, dir);
   } else if (unit.kind === 'boss' && unit.casting) {
     const pulse = Math.sin(t * 14) * 0.11;
     rig.rightArm.rotation.x = -2.1 + pulse;
@@ -187,6 +192,7 @@ function stepArms(unit, dt, t, bob) {
     out.sy = 1 - breath * 0.6;
     out.sz = 1 + breath;
     out.orbitBoost = 2.8;
+    limitSwing(unit, out, dir);
   } else {
     const sway = Math.sin(t * ARM_SWAY_SPEED + unit.phase) * ARM_SWAY;
     rig.rightArm.rotation.x = sway;

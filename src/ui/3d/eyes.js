@@ -104,7 +104,7 @@ export function humanEye(parent, { radius, iris, lash, lid = lash, lidDrop = HUM
   const { group, gaze } = eyeGroup(parent, place);
   group.scale.set(HUMAN.stretch, HUMAN.squash, 1);
   const cover = radius * LIFT.lid;
-  const upper = Math.acos(1 - 2 * Math.min(LID_DROP_MAX, Math.max(HUMAN.lash, lidDrop)));
+  const upper = Math.max(HUMAN.lash, Math.acos(1 - 2 * Math.min(LID_DROP_MAX, Math.max(0, lidDrop))));
   const [geometry, material] = painted([
     { geo: new SphereGeometry(radius, ...HUMAN.ball), color: HUMAN.white },
     { geo: new SphereGeometry(cover, 12, 2, 0, TAU, upper - HUMAN.lash, HUMAN.lash), color: lash },

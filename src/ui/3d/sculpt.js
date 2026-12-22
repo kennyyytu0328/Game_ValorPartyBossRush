@@ -1,5 +1,5 @@
 // Shapes for bodies that are not round: lofted torsos, limbs of changing thickness and free vertex sculpting.
-// All of them are closed, smooth-shaded and carry uv, so they take a detail texture and can be buried in each other.
+// All of them but `fan` are closed; all are smooth-shaded and carry uv, so they take a detail texture and can be buried in each other.
 import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, PlaneGeometry, Vector3 } from './vendor/three-slim.js';
 import { TAU } from './constants.js';
 

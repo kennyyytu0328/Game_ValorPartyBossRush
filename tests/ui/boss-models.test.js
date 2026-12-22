@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 import { BOSSES } from '../../src/data/bosses.js';
 import { HEROES } from '../../src/data/heroes.js';
-import { Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
+import { DoubleSide, Raycaster, Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
 import { HERO_STYLE } from '../../src/ui/3d/hero-styles.js';
 
 // Every boss and every minion a boss summons is rebuilt with the kit.
@@ -354,7 +354,41 @@ describe('remodelled bosses', () => {
       return Math.min(...from.map((p) => Math.min(...to.map((q) => p.distanceTo(q)))));
     };
     expect(gap('fin', 'tail')).toBeLessThan(0.1);
-    expect(gap('armour', 'tail')).toBeLessThan(0.2);
+    expect(gap('armour', 'tail')).toBeLessThan(0.1);
+  });
+
+  it('the siren wears her mail over the skin, and her guards stay on the shoulders', () => {
+    const rig = build('abyss-siren');
+    rig.root.updateMatrixWorld(true);
+    const ray = new Raycaster();
+    const torso = rig.body.children.filter((n) => n.isMesh);
+    torso.forEach((n) => { n.material.side = DoubleSide; });
+    for (let k = 0; k < 24; k += 1) {
+      const angle = (k / 24) * Math.PI * 2;
+      for (let y = 1.8; y <= 3.05; y += 0.1) {
+        ray.set(new Vector3(Math.sin(angle) * 4, y, Math.cos(angle) * 4), new Vector3(-Math.sin(angle), 0, -Math.cos(angle)));
+        const [hit] = ray.intersectObjects(torso, false);
+        if (hit) expect(hit.object.userData.part, `skin shows at height ${y.toFixed(1)}`).not.toBe('skin');
+      }
+    }
+    expect(rig.body.children.some((n) => n.userData.part === 'guards')).toBe(true);
+  });
+
+  it('the siren holds her bubble in the right hand and keeps it before her face while she casts and strikes', () => {
+    const rig = build('abyss-siren');
+    const orbs = [];
+    rig.rightArm.traverse((n) => { if (n.userData.part === 'orb') orbs.push(n); });
+    expect(orbs).toHaveLength(1);
+    const frontOf = (casting, attackAnim) => {
+      const unit = { id: 'abyss-siren', side: 'enemy', kind: 'boss', rig, basePos: new Vector3(), alive: true, phase: 0, attackAnim, hitAnim: 0, castAnim: 0, spawnAnim: 0, deathProgress: 0, casting };
+      return Math.min(...Array.from({ length: 30 }, (_, i) => {
+        stepUnit(unit, 0.02, i * 0.02);
+        rig.root.updateMatrixWorld(true);
+        return rig.body.worldToLocal(new Vector3().setFromMatrixPosition(orbs[0].matrixWorld)).z;
+      }));
+    };
+    expect(frontOf(true, 0)).toBeGreaterThan(0.2);
+    expect(frontOf(false, 1)).toBeGreaterThan(0.2);
   });
 
   it('the leviathan looks down at the party', () => {

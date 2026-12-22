@@ -129,30 +129,48 @@ export function createDetailTexture(kind) {
 }
 
 const WEB_CELLS = 34;
-const WEB_STEP = 1;
+const WEB_TEXELS = 128; // soft light needs no more, and this runs while a battle loads
+const WEB_STEP = SIZE / WEB_TEXELS;
 const WEB_WIDTH = 9;
 const WEB_BEND = 7;
+
+// How much further the second nearest cell centre is than the nearest, measured round the edges of the tile. Plain
+// numbers only: it runs for every texel.
+function webGap(cells, px, py) {
+  let near = Infinity;
+  let next = Infinity;
+  for (let i = 0; i < cells.length; i += 2) {
+    let dx = Math.abs(px - cells[i]);
+    let dy = Math.abs(py - cells[i + 1]);
+    if (dx > SIZE / 2) dx = SIZE - dx;
+    if (dy > SIZE / 2) dy = SIZE - dy;
+    const d = dx * dx + dy * dy;
+    if (d < near) {
+      next = near;
+      near = d;
+    } else if (d < next) next = d;
+  }
+  return Math.sqrt(next) - Math.sqrt(near);
+}
 
 // Light through moving water: bright webs where the nearest two cell centres are equally far, on black, for an additive
 // sheet. Repeats at the edges.
 export function createCausticTexture() {
   return cached('caustics', () => {
-    const { canvas, ctx } = makeCanvas(SIZE);
+    const { canvas, ctx } = makeCanvas(WEB_TEXELS);
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, WEB_TEXELS, WEB_TEXELS);
     const rand = seededRand(SEED);
-    const cells = Array.from({ length: WEB_CELLS }, () => [rand() * SIZE, rand() * SIZE]);
-    const gap = (a, b) => { const d = Math.abs(a - b) % SIZE; return Math.min(d, SIZE - d); };
-    for (let y = 0; y < SIZE; y += WEB_STEP) {
-      for (let x = 0; x < SIZE; x += WEB_STEP) {
-        const [px, py] = [x + Math.sin((y / SIZE) * TAU * 3) * WEB_BEND, y + Math.sin((x / SIZE) * TAU * 2 + 1) * WEB_BEND];
-        let [near, next] = [Infinity, Infinity];
-        for (const [cx, cy] of cells) {
-          const d = Math.hypot(gap(px, cx), gap(py, cy));
-          if (d < near) [near, next] = [d, near]; else if (d < next) next = d;
-        }
-        const patch = 0.55 + 0.45 * Math.sin((x / SIZE) * TAU + 2) * Math.sin((y / SIZE) * TAU);
-        const light = Math.round(255 * patch * Math.max(0, 1 - (next - near) / WEB_WIDTH) ** 2.4);
+    const cells = Float32Array.from({ length: WEB_CELLS * 2 }, () => rand() * SIZE);
+    const wave = (n, turns, shift = 0) => Math.sin(((n * WEB_STEP) / SIZE) * TAU * turns + shift);
+    for (let y = 0; y < WEB_TEXELS; y += 1) {
+      const [bendX, patchY] = [wave(y, 3) * WEB_BEND, wave(y, 1)];
+      for (let x = 0; x < WEB_TEXELS; x += 1) {
+        const edge = 1 - webGap(cells, x * WEB_STEP + bendX, y * WEB_STEP + wave(x, 2, 1) * WEB_BEND) / WEB_WIDTH;
+        const light = edge > 0 ? Math.round(255 * (0.55 + 0.45 * wave(x, 1, 2) * patchY) * edge ** 2.4) : 0;
+        if (light === 0) continue;
         ctx.fillStyle = `rgb(${light},${light},${light})`;
-        ctx.fillRect(x, y, WEB_STEP, WEB_STEP);
+        ctx.fillRect(x, y, 1, 1);
       }
     }
     return finishTexture(canvas, { repeat: true });

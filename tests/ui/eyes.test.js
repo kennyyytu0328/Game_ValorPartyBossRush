@@ -76,6 +76,8 @@ describe('eyes', () => {
       return Math.min(...colouredPoints(group, HUMAN.lash).map(({ y }) => y));
     };
     expect(low(0.45)).toBeLessThan(low(0.25) - 0.03);
+    expect(low(0.12)).toBeLessThan(low(0.05) - 0.005); // a small drop is not raised to the width of the lash line
+    expect(low(undefined)).toBeCloseTo(low(0.29), 5);
   });
 
   it('the dark ring round a human iris follows the gaze', () => {

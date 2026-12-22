@@ -249,6 +249,11 @@ function guardParts(side) {
   return [guard(0.3, -0.06, 0.75), guard(0.25, 0.03, 0.45), { geo: new IcosahedronGeometry(0.06, 0), x: side * 0.1, y: 0.2, z: 0.02, color: SIREN.trim }];
 }
 
+// The guards belong to the breastplate, not to the arm: an arm swung up must not carry them onto her back.
+export function shoulderGuards() {
+  return [-1, 1].flatMap((side) => guardParts(side).map((part) => ({ ...part, x: part.x + side * SHOULDER.x, y: part.y + SHOULDER.y, z: (part.z ?? 0) + SHOULDER.z })));
+}
+
 // One arm. Returns the group and where the bubble floats above the palm.
 export function buildArm(body, flash, side) {
   const arm = pivotAt(body, [side * SHOULDER.x, SHOULDER.y, SHOULDER.z]);
@@ -264,7 +269,6 @@ export function buildArm(body, flash, side) {
   const near = add(elbow, add(wrist, elbow, -1), 0.3);
   vertexMesh(arm, [
     { geo: limb([near, add(near, add(wrist, near, -1), 0.5), add(near, add(wrist, near, -1), 0.95)], [0.13, 0.108, 0.088], { segs: 12, steps: 2, side: [0, 1, 0.1] }), gradient: [SIREN.armourDark, SIREN.armourLight] },
-    ...guardParts(side),
   ], { ...TRIM, baseColor: SIREN.shell }, flash);
   const web = finPair(
     { sweep: 1.7, radiusAt: (u) => 0.34 * (1 - 0.3 * u * u) * (1 + 0.05 * Math.cos(u * 4 * Math.PI)), liftAt: () => 0, rays: 4, segs: 14, ray: 0.012 },

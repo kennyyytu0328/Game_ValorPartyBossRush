@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Group } from '../../src/ui/3d/vendor/three-slim.js';
+import { DoubleSide, Group } from '../../src/ui/3d/vendor/three-slim.js';
 import { lathe, vertexMesh } from '../../src/ui/3d/model-kit.js';
 import { mergeParts } from '../../src/ui/3d/merge.js';
 import { fan, limb, loft, sculpt } from '../../src/ui/3d/sculpt.js';
@@ -110,6 +110,12 @@ describe('sculpt', () => {
 describe('surface detail', () => {
   const build = (opts) => vertexMesh(new Group(), [{ geo: loft(COLUMN), color: 0xff0000 }], { baseColor: 0xff0000, ...opts }).material;
 
+  it('vertexMesh passes on opacity and side', () => {
+    const film = build({ opacity: 0.6, side: DoubleSide });
+    expect([film.opacity, film.transparent, film.side]).toEqual([0.6, true, DoubleSide]);
+    expect(build({}).transparent).toBe(false);
+  });
+
   it('vertexMesh with detail sets map and bumpMap, without it neither', () => {
     const plain = build({});
     expect([plain.map, plain.bumpMap]).toEqual([null, null]);
@@ -147,5 +153,12 @@ describe('fan', () => {
     expect(Math.max(...all.map(reach))).toBeCloseTo(3, 5);
     expect(Math.min(...all.map((i) => position.getY(i)))).toBeGreaterThan(-1e-5);
     all.filter((i) => reach(i) > 0.1).forEach((i) => expect(normal.getZ(i)).toBeGreaterThan(0.99));
+  });
+
+  it('liftAt moves the rim along z and leaves the hinge', () => {
+    const { position } = fan({ sweep: 1, radiusAt: () => 1, liftAt: (_u, out) => out * 0.5, segs: 4, rows: 2 }).attributes;
+    const depths = Array.from({ length: position.count }, (_, i) => position.getZ(i));
+    expect(Math.min(...depths)).toBeCloseTo(0, 5);
+    expect(Math.max(...depths)).toBeCloseTo(0.5, 5);
   });
 });
