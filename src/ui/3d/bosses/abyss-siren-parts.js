@@ -218,7 +218,7 @@ export function buildHair(head, flash) {
 const SHOULDER = { x: 0.55, y: 2.9, z: 0.02 };
 // The right arm (side -1) lifts the bubble before her, the left one opens in a commanding gesture.
 const POSES = {
-  '-1': { elbow: [0.27, -0.46, 0.16], wrist: [0.2, -0.32, 0.72], palm: [0, 0.35, 0.94], up: 1 },
+  '-1': { elbow: [0.42, -0.46, 0.14], wrist: [0.6, -0.34, 0.66], palm: [0.15, 0.35, 0.92], up: 1 },
   1: { elbow: [0.34, -0.48, 0.02], wrist: [0.62, -0.62, 0.52], palm: [0.55, -0.15, 0.82], up: 0 },
 };
 

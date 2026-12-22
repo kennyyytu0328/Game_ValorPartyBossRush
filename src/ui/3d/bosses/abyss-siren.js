@@ -13,9 +13,9 @@ import {
 } from './abyss-siren-parts.js';
 
 // Measured top of the model at rest (the crown); the rig contract wants it within 0.15.
-const HEAD_HEIGHT = 4.5;
+const HEAD_HEIGHT = 4.36;
 const RADIUS = 1.8;
-const ARM_RAISE = 0.45; // her hands reach forward at rest: a full swing would put the bubble behind her head
+const ARM_RAISE = 0.2; // her hands reach forward at rest: a larger swing would push the bubble into her face
 const HEAD_SCALE = 1.85;
 const ORB = { radius: 0.32, halo: 1.3, emissive: 1.5 };
 const BUBBLES = [[-1.1, 0.8, 0.5, 0.11], [1.25, 1.1, 0.7, 0.08], [-1.0, 1.9, 0.9, 0.09], [1.1, 2.6, 0.6, 0.12], [0.7, 3.4, 0.9, 0.07]];
@@ -42,7 +42,7 @@ function buildHead(body, flash) {
   const head = pivotAt(body, [0, HEAD.y, HEAD.z]);
   head.scale.setScalar(HEAD_SCALE);
   const ears = earFins();
-  vertexMesh(head, [...faceParts(), ...ears.bones], { baseColor: SIREN.skin, roughness: 0.5, metalness: 0 }, flash);
+  vertexMesh(head, [...faceParts(), ...ears.bones], { baseColor: SIREN.skin, roughness: 0.5, metalness: 0 }, flash).userData.part = 'face';
   finSheet(head, ears.sheets, null).castShadow = false;
   vertexMesh(head, crownParts(), { ...TRIM, metalness: 0.2 }, flash);
   for (const side of [-1, 1]) {

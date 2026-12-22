@@ -2,7 +2,6 @@
 // branching coral, barnacles and glowing blue anemones. Two big mitten claws, one larger than the other, eight stubby legs,
 // a pout with two small teeth, and huge shining eyes on short stalks under half-lowered lids. The stalks sway, the claws
 // open and close and the anemones' glow pulses in `idle(t)`.
-import { SphereGeometry } from '../vendor/three-slim.js';
 import { cuteEye } from '../eyes.js';
 import { vertexMesh } from '../model-kit.js';
 import { limb } from '../sculpt.js';
@@ -15,19 +14,18 @@ const HEAD_HEIGHT = 3.38;
 const RADIUS = 2.4;
 const STRIKE_DIP = 0.12; // the claws hang low and reach far: a full downswing would go through the floor
 
-const STALK = { x: 0.56, y: 2.2, z: 0.86, length: 0.52, eye: 0.5, lidDrop: 0.24, tilt: 0.3 };
+const STALK = { x: 0.56, y: 2.2, z: 0.86, length: 0.58, eye: 0.5, lidDrop: 0.24, tilt: 0.3 };
 const CLAW_SIZE = { crusher: 1.3, cutter: 1.02 };
 const IDLE = { sway: 0.9, swayAmp: 0.1, pulse: 1.7, pulseAmp: 0.12, bite: 0.8, biteClosed: 0.56, biteOpen: 0.45 };
 const ANEMONE_EMISSIVE = 0.9;
 const HALO = { size: 1.5, at: [0, 2.6, -0.1] };
 
-// A short stalk with a big eye in a pale cup. The lids slant down towards the middle, so the crab looks grumpy.
+// A short stalk with a big eye resting on it. The lids slant down towards the middle, so the crab looks grumpy.
 function buildStalk(body, flash, side) {
   const pivot = pivotAt(body, [side * STALK.x, STALK.y, STALK.z]);
   const top = STALK.length;
   vertexMesh(pivot, [
-    { geo: limb([[0, -0.25, -0.05], [0, top * 0.4, -0.05], [0, top - 0.1, -0.05]], [0.26, 0.24, 0.3], { segs: 10, steps: 2 }), gradient: [CRAB.shell, CRAB.shellRim] },
-    { geo: new SphereGeometry(STALK.eye * 1.06, 14, 5, 0, Math.PI * 2, 2.0, Math.PI - 2.0), y: top, color: CRAB.shell },
+    { geo: limb([[0, -0.25, -0.16], [0, top * 0.4, -0.16], [0, top - 0.1, -0.14]], [0.26, 0.24, 0.26], { segs: 10, steps: 2 }), gradient: [CRAB.shell, CRAB.shellRim] },
   ], { baseColor: CRAB.shell, roughness: 0.38, metalness: 0.05 }, flash);
   cuteEye(pivot, { x: 0, y: top, z: 0, radius: STALK.eye, iris: CRAB.iris, lid: CRAB.shell, lidDrop: STALK.lidDrop, tilt: -side * STALK.tilt, glow: 0.25, pitch: 0.16, yaw: -side * 0.08 });
   return pivot;

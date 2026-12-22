@@ -1,0 +1,283 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { stubCanvas, unstubCanvas } from './fake-canvas.js';
+import { DoubleSide, Raycaster, Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
+
+// Bosses of the 2026-12 remodel: shaped eyes, real materials and more form, at the size they had.
+const REMODELLED = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
+const REMODEL_FLOOR = 6500;
+const JAW_TEETH_TOP = 2.35; // the underside of the leviathan's upper lip
+const MIN_MATERIALS = 3;
+const EYE_GLOW_CLEAR = 0.4;
+const REMODEL_OLD_TOP = { 'coral-crab': 4.0, 'abyss-siren': 4.5, 'abyss-leviathan': 4.8 };
+
+// The owner asked for cute bosses: big shiny eyes, measured against the whole figure.
+const CUTE_EYE_SHARE = 0.09;
+const HEAD_TOLERANCE = 0.15;
+const SRC_3D = new URL('../../src/ui/3d/', import.meta.url);
+
+let createEnemyModel;
+let countTree;
+let stepUnit;
+
+beforeAll(async () => {
+  stubCanvas();
+  ({ createEnemyModel } = await import('../../src/ui/3d/models.js'));
+  ({ countTree } = await import('../../src/ui/3d/budget.js'));
+  ({ stepUnit } = await import('../../src/ui/3d/unit-step.js'));
+});
+
+afterAll(() => { unstubCanvas(); });
+
+const build = (id) => createEnemyModel({ id, kind: 'boss' }, id);
+
+function pointsUnder(node) {
+  const points = [];
+  node.traverse((n) => {
+    const pos = n.isMesh ? n.geometry.attributes.position : null;
+    for (let i = 0; i < (pos?.count ?? 0); i += 1) points.push(new Vector3().fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld));
+  });
+  return points;
+}
+
+function meshes(rig) {
+  const list = [];
+  rig.root.traverse((n) => { if (n.isMesh) list.push(n); });
+  return list;
+}
+
+function glowSprites(rig) {
+  const list = [];
+  rig.root.traverse((n) => { if (n.userData.isGlow) list.push(n); });
+  return list;
+}
+
+function meshTop(rig) {
+  rig.root.updateMatrixWorld(true);
+  const v = new Vector3();
+  let top = -Infinity;
+  rig.body.traverse((n) => {
+    if (!n.isMesh || rig.orbitals.includes(n)) return;
+    const p = n.geometry.attributes.position;
+    for (let i = 0; i < p.count; i += 1) top = Math.max(top, v.fromBufferAttribute(p, i).applyMatrix4(n.matrixWorld).y);
+  });
+  return top;
+}
+
+describe('remodelled bosses', () => {
+  const ownMeshes = (rig) => meshes(rig).filter((mesh) => {
+    for (let n = mesh; n; n = n.parent) if (n.userData.sharedOverlay) return false;
+    return true;
+  });
+
+  it.each(REMODELLED)('%s: has the detail of a rebuilt body', (id) => {
+    expect(countTree(build(id).root, { excludeOverlays: true }).triangles).toBeGreaterThanOrEqual(REMODEL_FLOOR);
+  });
+
+  it.each(REMODELLED)('%s: shows at least three materials, one of them with surface detail', (id) => {
+    const materials = ownMeshes(build(id)).map((mesh) => mesh.material);
+    const looks = new Set(materials.filter((m) => m.roughness !== undefined).map((m) => `${m.roughness}|${m.metalness}|${m.flatShading}`));
+    expect(looks.size).toBeGreaterThanOrEqual(MIN_MATERIALS);
+    expect(materials.some((m) => m.map && m.bumpMap)).toBe(true);
+  });
+
+  it.each(REMODELLED)('%s: has shaped eyes and no glow sprite over them', (id) => {
+    const rig = build(id);
+    rig.root.updateMatrixWorld(true);
+    const at = (node) => new Vector3().setFromMatrixPosition(node.matrixWorld);
+    const eyes = [];
+    rig.root.traverse((n) => { if (n.userData.eye) eyes.push(at(n)); });
+    expect(eyes.length).toBeGreaterThanOrEqual(2);
+    glowSprites(rig).forEach((sprite) => eyes.forEach((eye) => expect(at(sprite).distanceTo(eye)).toBeGreaterThan(EYE_GLOW_CLEAR)));
+    const sources = [`bosses/${id}.js`, `bosses/${id}-parts.js`].map((file) => readFileSync(new URL(file, SRC_3D), 'utf8'));
+    sources.forEach((source) => expect(source).not.toMatch(/import \{[^}]*\beye\b[^}]*\} from '\.\.\/model-kit\.js'/));
+  });
+
+  it.each(REMODELLED)('%s: has two big cute eyes', (id) => {
+    const rig = build(id);
+    rig.root.updateMatrixWorld(true);
+    const eyes = [];
+    rig.root.traverse((n) => { if (n.userData.cute) eyes.push(n); });
+    expect(eyes).toHaveLength(2);
+    eyes.forEach((eye) => {
+      const heights = pointsUnder(eye).map((p) => p.y);
+      expect((Math.max(...heights) - Math.min(...heights)) / rig.headHeight).toBeGreaterThan(CUTE_EYE_SHARE);
+    });
+  });
+
+  // World-space vertices of the part marked userData.part, children included.
+  function pointsOf(rig, part) {
+    rig.root.updateMatrixWorld(true);
+    let found = null;
+    rig.root.traverse((n) => { if (n.userData.part === part) found = n; });
+    const points = [];
+    found.traverse((n) => {
+      const pos = n.geometry?.attributes.position;
+      for (let i = 0; i < (pos?.count ?? 0); i += 1) points.push(new Vector3().fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld));
+    });
+    return points;
+  }
+
+  it('the siren is one connected figure: tail to body, and fin to tail', () => {
+    const rig = build('abyss-siren');
+    const gap = (a, b) => {
+      const [from, to] = [pointsOf(rig, a), pointsOf(rig, b)];
+      return Math.min(...from.map((p) => Math.min(...to.map((q) => p.distanceTo(q)))));
+    };
+    expect(gap('fin', 'tail')).toBeLessThan(0.1);
+    expect(gap('armour', 'tail')).toBeLessThan(0.1);
+  });
+
+  it('the siren wears her mail over the skin, and her guards stay on the shoulders', () => {
+    const rig = build('abyss-siren');
+    rig.root.updateMatrixWorld(true);
+    const ray = new Raycaster();
+    const figure = rig.body.children.find((n) => n.userData.part === 'figure');
+    const torso = figure.children.filter((n) => n.isMesh);
+    const size = figure.scale.y;
+    torso.forEach((n) => { n.material.side = DoubleSide; });
+    for (let k = 0; k < 24; k += 1) {
+      const angle = (k / 24) * Math.PI * 2;
+      for (let y = 1.8; y <= 3.05; y += 0.1) {
+        ray.set(new Vector3(Math.sin(angle) * 4, y * size, Math.cos(angle) * 4), new Vector3(-Math.sin(angle), 0, -Math.cos(angle)));
+        const [hit] = ray.intersectObjects(torso, false);
+        if (hit) expect(hit.object.userData.part, `skin shows at height ${y.toFixed(1)}`).not.toBe('skin');
+      }
+    }
+    expect(figure.children.some((n) => n.userData.part === 'guards')).toBe(true);
+  });
+
+  it('the siren holds her bubble in the right hand and keeps it before her face while she casts and strikes', () => {
+    const rig = build('abyss-siren');
+    const orbs = [];
+    rig.rightArm.traverse((n) => { if (n.userData.part === 'orb') orbs.push(n); });
+    expect(orbs).toHaveLength(1);
+    const frontOf = (casting, attackAnim) => {
+      const unit = { id: 'abyss-siren', side: 'enemy', kind: 'boss', rig, basePos: new Vector3(), alive: true, phase: 0, attackAnim, hitAnim: 0, castAnim: 0, spawnAnim: 0, deathProgress: 0, casting };
+      return Math.min(...Array.from({ length: 30 }, (_, i) => {
+        stepUnit(unit, 0.02, i * 0.02);
+        rig.root.updateMatrixWorld(true);
+        return rig.body.worldToLocal(new Vector3().setFromMatrixPosition(orbs[0].matrixWorld)).z;
+      }));
+    };
+    expect(frontOf(true, 0)).toBeGreaterThan(0.2);
+    expect(frontOf(false, 1)).toBeGreaterThan(0.2);
+  });
+
+  it.each([['casts', { casting: true }], ['strikes', { attackAnim: 1 }], ['uses a skill', { castAnim: 1 }]])('the bubble never touches the siren\'s face while she %s', (_name, state) => {
+    const rig = build('abyss-siren');
+    let [orb, face] = [null, null];
+    rig.root.traverse((n) => { if (n.userData.part === 'orb') orb = n; if (n.userData.part === 'face') face = n; });
+    const unit = { id: 'abyss-siren', side: 'enemy', kind: 'boss', rig, basePos: new Vector3(), alive: true, phase: 0, attackAnim: 0, hitAnim: 0, castAnim: 0, spawnAnim: 0, deathProgress: 0, casting: false, ...state };
+    let nearest = Infinity;
+    for (let i = 0; i < 40; i += 1) {
+      stepUnit(unit, 0.03, i * 0.03);
+      rig.root.updateMatrixWorld(true);
+      const centre = new Vector3().setFromMatrixPosition(orb.matrixWorld);
+      const radius = Math.max(...pointsUnder(orb).map((q) => q.distanceTo(centre)));
+      nearest = Math.min(nearest, ...pointsUnder(face).map((q) => q.distanceTo(centre) - radius));
+    }
+    expect(nearest).toBeGreaterThan(0.03);
+  });
+
+  it('nothing of the crab cuts into its irises', () => {
+    const rig = build('coral-crab');
+    rig.root.updateMatrixWorld(true);
+    const eyes = [];
+    rig.root.traverse((n) => { if (n.userData.cute) eyes.push(n); });
+    const inEye = (n) => { for (let m = n; m; m = m.parent) if (m.userData.cute || m.userData.sharedOverlay) return true; return false; };
+    const others = meshes(rig).filter((n) => n.visible && !inEye(n)); // the ice of a frozen boss is hidden here
+    others.forEach((n) => { n.material.side = DoubleSide; });
+    eyes.forEach((eye) => {
+      const iris = meshes({ root: eye }).find((n) => n.material === eye.userData.irisMaterial);
+      const centre = new Vector3().setFromMatrixPosition(eye.matrixWorld);
+      const cut = pointsUnder(iris).filter((q) => {
+        const out = q.clone().sub(centre).normalize();
+        const ray = new Raycaster(q.clone().addScaledVector(out, -0.04), out, 0, 0.1);
+        return ray.intersectObjects(others, false).length > 0;
+      });
+      expect(cut).toHaveLength(0);
+    });
+  });
+
+  it('the leviathan looks down at the party', () => {
+    const rig = build('abyss-leviathan');
+    rig.root.updateMatrixWorld(true);
+    const eyes = [];
+    rig.root.traverse((n) => { if (n.userData.eye) eyes.push(n); });
+    expect(eyes).toHaveLength(2);
+    eyes.forEach((eye) => {
+      let pupil = null;
+      eye.traverse((n) => { if (n.userData.part === 'pupil') pupil = n; });
+      pupil.geometry.computeBoundingSphere();
+      const from = new Vector3().setFromMatrixPosition(eye.matrixWorld);
+      const to = pupil.geometry.boundingSphere.center.clone().applyMatrix4(pupil.matrixWorld);
+      expect(to.y).toBeLessThan(from.y - 0.05);
+      expect(to.z).toBeGreaterThan(from.z + 0.1);
+    });
+  });
+
+  it('the leviathan jaw only swings open from rest, so its teeth never push up through the snout', () => {
+    const rig = build('abyss-leviathan');
+    const top = () => Math.max(...pointsOf(rig, 'jaw').map((p) => p.y));
+    const rest = top();
+    expect(rest).toBeLessThan(JAW_TEETH_TOP);
+    const tops = Array.from({ length: 16 }, (_, i) => { rig.idle(i * 0.5); return top(); });
+    expect(Math.max(...tops)).toBeLessThanOrEqual(rest + 0.02);
+    expect(Math.min(...tops)).toBeLessThan(rest - 0.03);
+  });
+
+  it.each(REMODELLED)('%s: the arms stay above the floor while it attacks', (id) => {
+    const rig = build(id);
+    const unit = {
+      id, side: 'enemy', kind: 'boss', rig, basePos: new Vector3(), alive: true, phase: 0, attackAnim: 1, hitAnim: 0, castAnim: 0, spawnAnim: 0, deathProgress: 0, casting: false,
+    };
+    let worst = 0;
+    for (let t = 0; unit.attackAnim > 0; t += 0.02) {
+      stepUnit(unit, 0.02, t);
+      rig.root.updateMatrixWorld(true);
+      [rig.leftArm, rig.rightArm].forEach((arm) => {
+        const points = pointsUnder(arm);
+        worst = Math.max(worst, points.filter((p) => p.y < -0.1).length / points.length);
+      });
+    }
+    expect(worst).toBeLessThan(0.08);
+  });
+
+  it.each(REMODELLED)('%s: the arms stay above the floor while they sway at rest', (id) => {
+    const rig = build(id);
+    const unit = {
+      id, side: 'enemy', kind: 'boss', rig, basePos: new Vector3(), alive: true, phase: 0, attackAnim: 0, hitAnim: 0, castAnim: 0, spawnAnim: 0, deathProgress: 0, casting: false,
+    };
+    let lowest = Infinity;
+    for (let t = 0; t < 8; t += 0.2) {
+      stepUnit(unit, 0.02, t);
+      rig.body.position.y = 0; // the bob is shared by every boss
+      rig.root.updateMatrixWorld(true);
+      [rig.leftArm, rig.rightArm].forEach((arm) => { lowest = Math.min(lowest, ...pointsUnder(arm).map((p) => p.y)); });
+    }
+    expect(lowest).toBeGreaterThan(-0.05);
+  });
+
+  it('the crab closes its pincers without crossing them', () => {
+    const rig = build('coral-crab');
+    const gaps = Array.from({ length: 40 }, (_, i) => {
+      rig.idle(i * 0.25);
+      rig.root.updateMatrixWorld(true);
+      return [rig.leftArm, rig.rightArm].map((arm) => {
+        const hand = arm.children.find((n) => n.isGroup);
+        const finger = hand.children.find((n) => n.isGroup);
+        const tipOf = (node) => pointsUnder(node).map((p) => hand.worldToLocal(p)).reduce((a, b) => (b.z > a.z ? b : a));
+        const [upper, lower] = [tipOf(finger), tipOf(hand.children.find((n) => n.isMesh))];
+        return upper.y - lower.y;
+      });
+    }).flat();
+    expect(Math.min(...gaps)).toBeGreaterThan(-0.02);
+    expect(Math.min(...gaps)).toBeLessThan(0.25); // measured between the middles of two blunt tips
+    expect(Math.max(...gaps)).toBeGreaterThan(0.4);
+  });
+
+  it.each(REMODELLED)('%s: is no taller than before', (id) => {
+    expect(meshTop(build(id))).toBeLessThanOrEqual(REMODEL_OLD_TOP[id] + HEAD_TOLERANCE);
+  });
+});
