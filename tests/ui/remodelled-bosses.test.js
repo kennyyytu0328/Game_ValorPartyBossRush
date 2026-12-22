@@ -4,12 +4,14 @@ import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 import { DoubleSide, Raycaster, Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
 
 // Bosses of the 2026-12 remodel: shaped eyes, real materials and more form, at the size they had.
-const REMODELLED = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
+const REMODELLED = ['coral-crab', 'abyss-siren', 'abyss-leviathan', 'bog-crocodile', 'sticky-slime', 'plague-matron'];
 const REMODEL_FLOOR = 6500;
 const JAW_TEETH_TOP = 2.35; // the underside of the leviathan's upper lip
 const MIN_MATERIALS = 3;
 const EYE_GLOW_CLEAR = 0.4;
-const REMODEL_OLD_TOP = { 'coral-crab': 4.0, 'abyss-siren': 4.5, 'abyss-leviathan': 4.8 };
+const REMODEL_OLD_TOP = { 'coral-crab': 4.0, 'abyss-siren': 4.5, 'abyss-leviathan': 4.8, 'bog-crocodile': 2.9, 'sticky-slime': 2.8, 'plague-matron': 4.4 };
+const CHAPTER_7 = ['bog-crocodile', 'sticky-slime', 'plague-matron'];
+const SWINGS = [['casts', { casting: true }], ['strikes', { attackAnim: 1 }], ['uses a skill', { castAnim: 1 }], ['is hit', { hitAnim: 1 }], ['rests', {}]];
 
 // The owner asked for cute bosses: big shiny eyes, measured against the whole figure.
 const CUTE_EYE_SHARE = 0.09;
@@ -279,5 +281,59 @@ describe('remodelled bosses', () => {
 
   it.each(REMODELLED)('%s: is no taller than before', (id) => {
     expect(meshTop(build(id))).toBeLessThanOrEqual(REMODEL_OLD_TOP[id] + HEAD_TOLERANCE);
+  });
+
+  const fighter = (id, rig, state) => ({ id, side: 'enemy', kind: 'boss', rig, basePos: new Vector3(), alive: true, phase: 0, attackAnim: 0, hitAnim: 0, castAnim: 0, spawnAnim: 0, deathProgress: 0, casting: false, ...state });
+
+  it.each(CHAPTER_7.flatMap((id) => SWINGS.map(([name, state]) => [id, name, state])))('%s keeps its arms above the floor and out of its eyes while it %s', (id, _name, state) => {
+    const rig = build(id);
+    const unit = fighter(id, rig, state);
+    const eyes = [];
+    rig.root.traverse((n) => { if (n.userData.cute) eyes.push(n); });
+    let [lowest, nearest] = [Infinity, Infinity];
+    for (let i = 0; i < 40; i += 1) {
+      stepUnit(unit, 0.03, i * 0.03);
+      rig.root.updateMatrixWorld(true);
+      const arms = [rig.leftArm, rig.rightArm].flatMap(pointsUnder);
+      lowest = Math.min(lowest, ...arms.map((p) => p.y));
+      eyes.forEach((eye) => {
+        const centre = new Vector3().setFromMatrixPosition(eye.matrixWorld);
+        nearest = Math.min(nearest, ...arms.map((p) => p.distanceTo(centre) - eye.userData.radius));
+      });
+    }
+    expect(lowest).toBeGreaterThan(-0.12);
+    expect(nearest).toBeGreaterThan(0);
+  });
+
+  it('the crocodile rests with its mouth nearly shut, and the jaw only ever opens', () => {
+    const rig = build('bog-crocodile');
+    let jaw = null;
+    rig.root.traverse((n) => { if (n.userData.part === 'jaw') jaw = n; });
+    const least = Math.min(...Array.from({ length: 60 }, (_, i) => { rig.idle(i * 0.1); return jaw.rotation.x; }));
+    expect(least).toBeGreaterThanOrEqual(0);
+    [rig.leftArm, rig.rightArm].forEach((arm) => { arm.rotation.x = -1.5; });
+    rig.idle(0);
+    expect(jaw.rotation.x).toBeGreaterThan(0.3);
+  });
+
+  it('the slime keeps its face on its jelly, also when it swells', () => {
+    const rig = build('sticky-slime');
+    const surface = () => {
+      rig.root.updateMatrixWorld(true);
+      const [face, jelly] = [pointsOf(rig, 'face'), pointsOf(rig, 'jelly')];
+      return Math.max(...face.map((p) => Math.min(...jelly.map((q) => p.distanceTo(q)))));
+    };
+    expect(surface()).toBeLessThan(0.3);
+    [rig.leftArm, rig.rightArm].forEach((arm) => { arm.rotation.x = -2.5; });
+    rig.idle(0);
+    expect(surface()).toBeLessThan(0.45);
+  });
+
+  it('every sac of the matron grows out of her body, and its cracks sit on it', () => {
+    const rig = build('plague-matron');
+    const near = (from, to) => Math.max(...from.map((p) => Math.min(...to.map((q) => p.distanceTo(q)))));
+    const [body, sacs, cracks] = ['torso', 'sacs', 'cracks'].map((part) => pointsOf(rig, part));
+    expect(near(sacs, body)).toBeLessThan(0.75);
+    expect(near(cracks, sacs)).toBeLessThan(0.2);
   });
 });

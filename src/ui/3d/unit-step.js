@@ -70,7 +70,8 @@ function attackStyleOf(unit) {
 }
 
 // A low body with a long reach would push its claws through the floor on the downswing: `rig.strikeDip` (0 to 1) says how
-// much of the forward tilt and of the arms' downward swing it keeps. Rigs without it swing in full.
+// much of the forward tilt and of the arms' downward swing it keeps, when it strikes and when it is hit. Rigs without it
+// swing in full.
 // `rig.armRaise` (0 to 1) does the same for the upward swing of a rig whose hands already reach forward at rest: in full
 // they would end up behind its head.
 function limitSwing({ rig }, out, dir) {
@@ -212,7 +213,7 @@ function stepHit(unit, dt) {
   flashRig(rig.flashMeshes, recoil * HIT_FLASH_GAIN, { damped: unit.side === 'enemy' });
   return {
     z: away * recoil * 0.35,
-    rotX: -away * recoil * 0.22,
+    rotX: -away * recoil * 0.22 * (rig.strikeDip ?? 1),
     sx: 1 + recoil * 0.16,
     sy: 1 - recoil * 0.14,
     sz: 1 + recoil * 0.16,

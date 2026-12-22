@@ -1,85 +1,91 @@
-// Sticky Slime (7-2), parts: a round, glassy jelly dome with a pale nucleus, a few swallowed treasures floating inside it,
-// a lily-pad sprout on top, sticky strings of goo hanging from its sides and a puddle it sits in. Every list here is a set of
-// merge parts (vertex colours) built once and handed to vertexMesh by the model file. The face points to +z.
-import { CylinderGeometry, Group, SphereGeometry } from '../vendor/three-slim.js';
-import { blob, coneAlong, tube, vertexMesh } from '../model-kit.js';
+// Sticky Slime (7-2), parts: a wide glassy jelly dome with a dripping skirt, a pale nucleus with swallowed treasure round
+// it, a cheeky face, a sprout on top, two jelly nubs for arms and the puddle it sits in. Every list here is a set of merge
+// parts (vertex colours) built once and handed to vertexMesh by the model file. The face points to +z.
+import { CylinderGeometry, SphereGeometry, TorusGeometry } from '../vendor/three-slim.js';
+import { vertexMesh } from '../model-kit.js';
+import { limb, sculpt } from '../sculpt.js';
+import { mixHex } from '../palette.js';
+import { TAU, WHITE } from '../constants.js';
+import { pivotAt } from './sea-ruins-parts.js';
 
 export const SLIME_COLORS = {
-  jelly: 0xa4ecf8, jellyDeep: 0x3a8fc8, nucleus: 0xfff6c4, goo: 0x86dcec, gooDeep: 0x2f7a9a,
-  iris: 0x1d3a5a, cheek: 0xf59ab0, mouth: 0x2a3a5a, sprout: 0x4f9a3a, sproutLight: 0x86c85a,
-  coin: 0xe8c64a, bone: 0xe9e2c0, puddle: 0x3a9aae,
+  jelly: 0xa8f0fa, jellyDeep: 0x3aa0d8, nucleus: 0xfff6c4, lid: 0x74cfe8, iris: 0x2a78e0, cheek: 0xff9ab4, mouth: 0x3a2850, tongue: 0xff8fa8, tooth: 0xffffff,
+  sprout: 0x4fae3a, sproutLight: 0x9ae05a, coin: 0xffd24a, bone: 0xfff4d8, puddle: 0x46b4cc,
 };
 const C = SLIME_COLORS;
 
-const SEED = { shell: 211, nucleus: 213, puddle: 215, arm: 217, goo: 219, cheek: 221 };
-export const SHELL = { rx: 1.4, ry: 1.18, y: 1.18 };
-export const EYES = { x: 0.52, y: 1.5, z: 1.12, radius: 0.34 };
-export const NUCLEUS = { y: 1.0, z: -0.1 };
-export const ARM = { x: 1.32, y: 0.92, z: 0.5 };
-export const SPROUT_AT = [0, 2.3, -0.2];
-export const GLOW_EMISSIVE = 0.55;
-const SWALLOWED = [[0.62, 0.78, 0.2, C.coin], [-0.7, 1.3, -0.1, C.bone], [0.3, 1.7, -0.5, C.coin], [-0.45, 0.65, 0.5, C.bone], [0.85, 1.38, -0.35, C.bone]];
-const BUBBLES = [[-0.9, 1.9, 0.45, 0.11], [0.95, 1.95, 0.2, 0.09], [-0.3, 2.1, 0.65, 0.07], [0.1, 0.5, 0.9, 0.08]];
-const GOO_STRANDS = [[1.15, 0.2, 0.0], [-1.2, 0.3, -0.1], [0.3, 0.25, -1.2]];
+export const SHELL = { rx: 1.5, ry: 1.22, y: 1.12 };
+export const EYES = { x: 0.54, y: 1.42, radius: 0.43, sink: 0.24 };
+export const NUCLEUS = { y: 0.95, z: -0.25 };
+export const ARM = { x: 1.4, y: 0.86, z: 0.45 };
+export const GLOW_EMISSIVE = 0.45;
+const DRIPS = 9;
+const BUBBLES = [[-0.95, 1.7, 0.09], [1.02, 1.6, 0.07], [-0.2, 2.02, 0.08], [0.35, 2.05, 0.05], [1.15, 1.05, 0.06], [-1.2, 1.1, 0.07]];
 
-// The jelly dome: a smooth glassy shell, drawn translucent by the model file, with a darker rim at the bottom.
+// Depth of the jelly's front at (x, y), so the face lies on it.
+export const frontAt = (x, y) => SHELL.rx * Math.sqrt(Math.max(0, 1 - (x / SHELL.rx) ** 2 - ((y - SHELL.y) / SHELL.ry) ** 2));
+
+// The dome: flat below, with a wavy skirt that runs out over the puddle.
 export function shellParts() {
-  return [
-    { geo: blob(SHELL.rx, SHELL.ry, { rings: 18, segs: 32, amount: 0.03, seed: SEED.shell }), y: SHELL.y, gradient: [C.jellyDeep, C.jelly] },
-  ];
-}
-
-// What sits inside the shell, around the nucleus pivot: the glowing nucleus and the things it has swallowed (coins and bones).
-export function nucleusParts() {
-  const items = SWALLOWED.map(([x, y, z, color], i) => (color === C.coin
-    ? { geo: new CylinderGeometry(0.2, 0.2, 0.05, 10), x, y: y - NUCLEUS.y, z: z - NUCLEUS.z, rx: 1.1 + i * 0.3, rz: 0.4 * i, color }
-    : { geo: new SphereGeometry(0.16, 8, 6), x, y: y - NUCLEUS.y, z: z - NUCLEUS.z, sx: 1.5, color }));
-  return [
-    { geo: blob(0.55, 0.5, { rings: 12, segs: 20, amount: 0.02, seed: SEED.nucleus }), color: C.nucleus },
-    ...items,
-  ];
-}
-
-// Face details that sit in front of the eyes' shell: two pink cheeks and a small open smile.
-export function faceParts() {
-  const mouth = tube([[-0.28, 0, 0], [-0.14, -0.1, 0.05], [0.14, -0.1, 0.05], [0.28, 0, 0]], 0.04, { tubular: 10, radial: 4, endScale: 0.8 });
-  return [
-    ...[-1, 1].map((side) => ({ geo: blob(0.19, 0.11, { rings: 7, segs: 12, seed: SEED.cheek + side }), x: side * 0.86, y: 1.2, z: 1.15, ry: side * 0.8, color: C.cheek })),
-    { geo: mouth, y: 1.08, z: 1.44, color: C.mouth },
-    { geo: blob(0.12, 0.07, { rings: 6, segs: 10, seed: SEED.cheek }), y: 1.0, z: 1.43, color: C.cheek },
-  ];
-}
-
-// Bubbles trapped under the surface, plus a small sprout on top that makes the slime look like a tiny pond.
-export function topParts() {
-  const bubbles = BUBBLES.map(([x, y, z, r]) => ({ geo: new SphereGeometry(r, 8, 6), x, y, z, color: 0xe8fff0 }));
-  const leaf = (side) => coneAlong([SPROUT_AT[0], SPROUT_AT[1] - 0.15, SPROUT_AT[2]], [side * 0.9, 0.7, 0.1], 0.62, 0.17, 4, side > 0 ? C.sprout : C.sproutLight);
-  return [...bubbles, leaf(1), leaf(-1), coneAlong([0, SPROUT_AT[1] - 0.15, SPROUT_AT[2]], [0, 1, -0.2], 0.5, 0.13, 4, C.sprout)];
-}
-
-// The puddle it sits in and the sticky strings of goo reaching out from it.
-export function puddleParts() {
-  const strings = GOO_STRANDS.flatMap(([x, y, z], i) => {
-    const out = [x * 1.22, 0.12, z * 1.22];
-    return [
-      { geo: tube([[x * 0.8, y + 0.7, z * 0.8], [x * 1.05, y + 0.25, z * 1.05], out], 0.2, { tubular: 8, radial: 5, endScale: 0.7 }), color: C.goo },
-      { geo: blob(0.34, 0.16, { rings: 7, segs: 12, seed: SEED.goo + i }), x: out[0], y: 0.1, z: out[2], color: C.gooDeep },
-    ];
+  const dome = sculpt(new SphereGeometry(1, 40, 26), (v) => {
+    const low = Math.max(0, -v.y);
+    const drip = 1 + low * low * (0.16 + 0.12 * Math.sin(Math.atan2(v.z, v.x) * DRIPS));
+    v.set(v.x * SHELL.rx * drip, v.y * SHELL.ry * (v.y < 0 ? 0.86 : 1), v.z * SHELL.rx * drip);
   });
+  return [{ geo: dome, y: SHELL.y, paint: ({ x, y, z }) => mixHex(mixHex(C.jellyDeep, C.jelly, Math.min(1, y / 1.1)), WHITE, Math.max(0, (y - 1.9) * 0.6) + (z > 0 && Math.abs(x) < 0.8 ? 0.06 : 0)) }];
+}
+
+// What floats inside: the glowing nucleus, a crown, coins, a bone and a key it has swallowed. Built round the nucleus pivot.
+export function nucleusParts() {
+  const coin = (x, y, z, rx, rz) => [{ geo: new CylinderGeometry(0.19, 0.19, 0.05, 16), x, y, z, rx, rz, color: C.coin }, { geo: new TorusGeometry(0.19, 0.03, 5, 16).rotateX(Math.PI / 2), x, y, z, rx, rz, color: mixHex(C.coin, WHITE, 0.4) }];
+  const boneEnds = [[-0.3, 0.05], [-0.3, -0.07], [0.3, 0.05], [0.3, -0.07]].map(([dx, dy]) => ({ geo: new SphereGeometry(0.085, 8, 6), x: -0.78 + dx * 0.8, y: 0.52 + dy + dx * 0.35, z: 0.1, color: C.bone }));
+  const crown = Array.from({ length: 5 }, (_, i) => ({ geo: limb([[0, -0.02, 0.19], [0, 0.12, 0.19], [0, 0.24, 0.21]], [[0.12, 0.03], [0.07, 0.03], [0.015, 0.015]], { segs: 6, steps: 1 }), x: 0.72, y: 0.5, z: -0.35, ry: (i / 5) * TAU, rz: 0, color: C.coin }));
   return [
-    { geo: blob(1.95, 0.22, { rings: 10, segs: 28, amount: 0.05, seed: SEED.puddle }), y: 0.12, color: C.puddle },
-    ...strings,
+    { geo: new SphereGeometry(0.46, 20, 14), color: C.nucleus }, ...coin(0.8, -0.25, 0.3, 1.1, 0.3), ...coin(-0.6, -0.42, 0.45, 0.6, -0.5), ...coin(0.2, 0.78, -0.4, 1.4, 0.2),
+    { geo: limb([[-1.0, 0.44, 0.1], [-0.56, 0.6, 0.1]], [0.055, 0.055], { segs: 7, steps: 1 }), color: C.bone }, ...boneEnds, ...crown,
   ];
 }
 
-// A short jelly arm hanging at the side: a rounded stub with a fat fingertip, swung by the battle loop.
+// Cheeks and a lopsided open grin with one little fang.
+export function faceParts() {
+  const cheeks = [-1, 1].map((side) => ({ geo: new SphereGeometry(1, 14, 9), x: side * 0.98, y: 1.1, z: frontAt(0.98, 1.1) - 0.02, ry: side * 0.72, sx: 0.2, sy: 0.12, sz: 0.06, color: C.cheek }));
+  const us = Array.from({ length: 9 }, (_, i) => (i / 8) * 2 - 1);
+  const at = (u, drop, out = 0.02) => { const [x, y] = [u * 0.3, 0.92 + 0.05 * u - drop]; return [x, y, frontAt(x, y) + out]; };
+  const lips = [0, 1].map((low) => ({ geo: limb(us.map((u) => at(u, low * 0.2 * (1 - u * u))), us.map(() => 0.028), { segs: 6, steps: 1, side: [0, 0, 1] }), color: C.mouth }));
+  const inside = { geo: limb(us.map((u) => at(u, 0.1 * (1 - u * u), 0)), us.map((u) => [0.1 * (1 - u * u) + 0.01, 0.025]), { segs: 8, steps: 1, side: [0, 1, 0] }), color: C.mouth };
+  const tongue = { geo: new SphereGeometry(1, 10, 7), x: -0.03, y: 0.79, z: frontAt(0, 0.79) + 0.015, sx: 0.12, sy: 0.05, sz: 0.04, color: C.tongue };
+  const [fx, fy, fz] = at(0.5, 0.0, 0.045);
+  const fang = { geo: limb([[fx, fy, fz], [fx, fy - 0.07, fz], [fx, fy - 0.12, fz - 0.01]], [0.045, 0.035, 0.012], { segs: 6, steps: 1 }), color: C.tooth };
+  return [...cheeks, ...lips, inside, tongue, fang];
+}
+
+// Bubbles caught under the skin, two shine marks, and the sprout with its two leaves.
+export function topParts() {
+  const bubbles = BUBBLES.map(([x, y, r]) => ({ geo: new SphereGeometry(r, 9, 7), x, y, z: frontAt(x, y) - r * 0.6, color: mixHex(C.jelly, WHITE, 0.6) }));
+  const top = SHELL.y + SHELL.ry;
+  const stem = { geo: limb([[0, top - 0.1, -0.05], [0.03, top + 0.12, -0.05], [0, top + 0.24, -0.03]], [0.06, 0.045, 0.04], { segs: 7, steps: 2 }), color: C.sprout };
+  const leaves = [-1, 1].map((side) => ({
+    geo: limb([[0, top + 0.2, -0.03], [side * 0.26, top + 0.36, 0], [side * 0.56, top + 0.26, 0.04]], [[0.03, 0.03], [0.045, 0.17], [0.015, 0.03]], { segs: 8, steps: 4, side: [0, 1, 0] }), gradient: [C.sprout, C.sproutLight],
+  }));
+  return { bubbles, sprout: [stem, ...leaves] };
+}
+
+export function puddleParts() {
+  const puddle = sculpt(new SphereGeometry(1, 36, 10), (v) => {
+    const wave = 1 + 0.09 * Math.sin(Math.atan2(v.z, v.x) * 6 + 0.6);
+    v.set(v.x * 1.95 * wave, Math.max(0, v.y) * 0.16, v.z * 1.95 * wave);
+  });
+  const drops = [[2.15, 0.9, 0.16], [-2.2, 0.5, 0.2], [-1.6, -1.6, 0.18], [1.5, 1.75, 0.13]].map(([x, z, r]) => ({ geo: new SphereGeometry(r, 10, 7), x, y: 0.03, z, sx: 1.3, sy: 0.5, sz: 1.1, color: C.puddle }));
+  return [{ geo: puddle, y: 0.03, gradient: [C.jellyDeep, C.puddle] }, ...drops];
+}
+
+// A short jelly arm with a round mitten, swung by the battle loop.
 export function buildNub(body, flash, side) {
-  const arm = new Group();
-  arm.position.set(side * ARM.x, ARM.y, ARM.z);
+  const arm = pivotAt(body, [side * ARM.x, ARM.y, ARM.z]);
   vertexMesh(arm, [
-    { geo: tube([[0, 0, 0], [side * 0.22, -0.2, 0.15], [side * 0.3, -0.42, 0.32]], 0.2, { tubular: 8, radial: 6, endScale: 0.8 }), color: C.jelly },
-    { geo: blob(0.3, 0.26, { rings: 9, segs: 14, seed: SEED.arm + side }), x: side * 0.3, y: -0.5, z: 0.36, color: C.jelly },
-  ], { baseColor: C.jelly, flat: false, roughness: 0.25, metalness: 0, emissive: C.jellyDeep, emissiveIntensity: 0.2 }, flash);
-  body.add(arm);
+    { geo: limb([[-side * 0.12, 0.05, 0], [side * 0.2, -0.1, 0.14], [side * 0.34, -0.34, 0.32]], [0.24, 0.2, 0.2], { segs: 12, steps: 3, side: [0, 0.3, 1] }), gradient: [C.jellyDeep, C.jelly] },
+    { geo: new SphereGeometry(0.29, 16, 12), x: side * 0.36, y: -0.42, z: 0.36, gradient: [C.jellyDeep, C.jelly] },
+    { geo: new SphereGeometry(0.12, 10, 8), x: side * 0.14, y: -0.28, z: 0.52, color: C.jelly },
+  ], { baseColor: C.jelly, roughness: 0.2, metalness: 0, emissive: C.jellyDeep, emissiveIntensity: 0.2 }, flash);
   return arm;
 }

@@ -129,6 +129,7 @@ export function humanEye(parent, { radius, iris, lash, lid = lash, lidDrop = HUM
 export function cuteEye(parent, { radius, iris, lid = null, lidDrop = 0, tilt = 0, glow = 0, ...place }) {
   const { group, gaze } = eyeGroup(parent, place);
   group.userData.cute = true;
+  group.userData.radius = radius;
   const upper = Math.acos(1 - 2 * Math.min(LID_DROP_MAX, Math.max(0, lidDrop)));
   const covers = lid === null || upper === 0 ? [] : [{ geo: new SphereGeometry(radius * CUTE.lift.lid, 16, 5, 0, TAU, 0, upper), rz: -tilt, color: lid }];
   const [ball, ballMaterial] = painted([{ geo: new SphereGeometry(radius, 14, 10), color: CUTE.white }, ...covers], 0.25);
