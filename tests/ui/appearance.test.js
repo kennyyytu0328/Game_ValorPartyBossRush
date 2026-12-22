@@ -180,7 +180,7 @@ describe('arena prop placement', () => {
     else expect(Object.keys(arc).sort()).toEqual(['from', 'radius', 'to']);
   });
 
-  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2])('%s keeps solid props off its pond and shore', (id) => {
+  it.each(['spore-king', 'goblin-chief'])('%s keeps solid props off its pond and shore', (id) => {
     const { at } = BOSS_LOOK[id].liquid;
     for (const prop of BOSS_LOOK[id].props.filter((p) => !GROUND_COVER.includes(p.kind))) {
       for (const [x, z] of prop.spots) {
@@ -200,26 +200,18 @@ describe('arena prop placement', () => {
 describe('chapter 2 arenas', () => {
   const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
 
-  it.each(CHAPTER_2)('%s has a lava pond named by the lava style, on the recipe path', (id) => {
-    const { kind, shape, style } = BOSS_LOOK[id].liquid;
-    expect([kind, shape, style]).toEqual(['lava', 'pond', 'lava']);
+  it.each(CHAPTER_2)('%s stands in a lake of lava and has no pond', (id) => {
+    expect(BOSS_LOOK[id].liquid).toBeNull();
+    expect(BOSS_LOOK[id].terrain.kind).toBe('lavaLake');
   });
 
   it.each(CHAPTER_2)('%s lists stalagmites or its own scenery among at least four prop kinds', (id) => {
     expect(new Set(kindsOf(id)).size).toBeGreaterThanOrEqual(4);
   });
 
-  it('every chapter 2 rock row is basalt, in a role colour', () => {
-    CHAPTER_2.forEach((id) => {
-      const rocks = BOSS_LOOK[id].props.find((p) => p.kind === 'rocks');
-      expect(rocks.style, id).toBe('basalt');
-      expect(ROLE_NAMES).toContain(rocks.color);
-    });
-  });
-
-  it('the three scenes have different scenery and different pond spots', () => {
+  it('the three scenes have different scenery, and none of the shared rocks and backdrops', () => {
     expect(new Set(CHAPTER_2.map((id) => kindsOf(id).sort().join())).size).toBe(3);
-    expect(new Set(CHAPTER_2.map((id) => BOSS_LOOK[id].liquid.at.join())).size).toBe(3);
+    for (const id of CHAPTER_2) for (const kind of ['rocks', 'backdrop']) expect(kindsOf(id), id).not.toContain(kind);
   });
 
   it('stalagmites are used by the chapter', () => {

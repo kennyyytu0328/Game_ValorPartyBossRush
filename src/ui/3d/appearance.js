@@ -1,6 +1,7 @@
 // Data-driven look of every boss, minion and chapter map. Adding content means adding rows here.
 // A missing record throws: there is deliberately no fallback to another chapter's or boss's look.
 import { LICH_LAKE, WYRM_LAKE, YETI_LAKE, iceMapProps, lichProps, wyrmProps, yetiProps } from './appearance-ch3.js';
+import { COLOSSUS_LAKE, DRAGON_LAKE, SHAMAN_LAKE, colossusProps, dragonProps, lavaMapProps, shamanProps } from './appearance-ch2.js';
 import {
   ASSASSIN_RUIN, GARGOYLE_RUIN, MAGE_RUIN, assassinProps, gargoyleProps, voidMageProps, voidMapProps,
 } from './appearance-ch4.js';
@@ -160,77 +161,6 @@ const goblinProps = () => [
   },
 ];
 
-// Lava fields of chapter 2 (tone dark): basalt rocks with a hot crest, stalagmites and a lava pool. Spots are
-// [x, z, scale]; ruins and bones add [rotation, kind], shards [height], banners [x, z, rotation], braziers and
-// lanterns [x, z]. Solid props stand at least 5.2 clear of the pool and its shore.
-const LAVA_STYLE = { style: 'lava' };
-const COLOSSUS_POOL = { shape: 'pond', at: [-9.0, -7.0], ...LAVA_STYLE };
-const SHAMAN_POOL = { shape: 'pond', at: [9.6, -6.8], ...LAVA_STYLE };
-const DRAGON_POOL = { shape: 'pond', at: [-10.6, 0.8], ...LAVA_STYLE };
-
-const colossusProps = () => [
-  { kind: 'backdrop', shape: 'peaks' },
-  {
-    kind: 'rocks',
-    spots: [[9.6, -5.4, 1.5], [5.6, -9.6, 1.4], [-2.0, -10.6, 1.5], [10.6, 1.8, 1.3], [-10.8, 4.2, 1.3], [9.8, 6.6, 1.0]],
-    color: 'dominant',
-    style: 'basalt',
-    texture: 'stone',
-  },
-  {
-    kind: 'stalagmites',
-    spots: [[-3.6, -9.4, 1.2], [2.4, -10.0, 1.3], [8.2, -7.6, 1.2], [11.2, -2.6, 1.1], [-10.8, -0.4, 1.1], [9.0, 3.6, 1.1], [-9.4, 8.0, 1.0]],
-    color: 'dominant',
-  },
-  { kind: 'braziers', spots: [[6.0, -3.8], [6.8, 3.0], [-6.8, 3.0], [-1.0, -8.6]] },
-];
-
-const shamanProps = () => [
-  { kind: 'backdrop', shape: 'islands' },
-  {
-    kind: 'rocks',
-    spots: [[-9.6, -4.6, 1.4], [-5.6, -9.4, 1.3], [-10.8, 2.0, 1.2], [10.8, 2.4, 1.2], [1.6, -10.6, 1.3], [-8.8, 7.0, 1.0]],
-    color: 'dominant',
-    style: 'basalt',
-    texture: 'stone',
-  },
-  { kind: 'crystals', spots: [[-7.4, -8.0, 1.3], [-11.0, -1.2, 1.2], [4.0, -9.4, 1.1], [-9.0, 5.0, 1.0], [11.4, 3.8, 1.1]] },
-  {
-    kind: 'shards',
-    spots: [[-6.6, -3.4, 0.9, 3.2], [-10.4, 2.4, 1.0, 3.4], [-3.4, -9.0, 0.8, 2.8], [6.8, -1.2, 0.8, 3.0], [10.6, 5.6, 0.9, 3.2]],
-  },
-  { kind: 'banners', spots: [[-7.0, -5.4, 0.5], [-2.2, -9.8, 0.2], [-8.2, 1.0, 1.1], [7.4, 1.4, -1.1]] },
-  { kind: 'lanterns', spots: [[-6.6, -1.6], [6.4, 0.4], [-6.8, 3.4], [6.8, 3.6]], color: 'secondaryA' },
-  { kind: 'stalagmites', spots: [[-4.6, -10.4, 1.1], [11.6, -1.2, 1.0]], color: 'dominant' },
-];
-
-const dragonProps = () => [
-  { kind: 'backdrop', shape: 'pillars' },
-  {
-    kind: 'rocks',
-    spots: [[8.6, -7.4, 1.5], [3.2, -10.2, 1.4], [-4.4, -10.4, 1.3], [11.2, 0.6, 1.3], [10.2, 6.6, 1.0], [-8.2, -8.6, 1.2]],
-    color: 'dominant',
-    style: 'basalt',
-    texture: 'stone',
-  },
-  {
-    kind: 'bones',
-    spots: [
-      [-4.8, -8.4, 1.6, 0.3, 'ribs'], [5.6, -8.0, 1.2, 1.2, 'long'], [8.0, 2.8, 1.4, 0.5, 'skull'], [-7.0, -6.0, 1.2, 2.0, 'long'],
-    ],
-  },
-  {
-    kind: 'ruins',
-    spots: [[0, -11.6, 1.4, 0, 'arch'], [7.8, -7.2, 1.2, 0.2, 'pillar'], [-7.8, -7.6, 1.1, 0.4, 'pillar'], [10.8, -2.4, 1.1, 0.8, 'pillar']],
-  },
-  {
-    kind: 'stalagmites',
-    spots: [[-3.2, -8.8, 1.2], [5.4, -9.8, 1.2], [9.6, -4.4, 1.1], [10.6, 4.0, 1.0], [-9.2, 6.6, 1.0]],
-    color: 'dominant',
-  },
-  { kind: 'braziers', spots: [[-5.6, -5.8], [6.0, -3.8], [6.8, 3.0], [-0.2, -7.6]] },
-];
-
 // A boss has either a liquid (a pond or river on the shared round floor) or a terrain (terrain/), never both.
 const bossRecord = (model, ranged, projColor, liquidRow, props, terrain = null) => ({ model, ranged, projColor, liquid: liquidRow, props, terrain });
 
@@ -238,9 +168,9 @@ export const BOSS_LOOK = {
   'stone-golem': bossRecord('stone-golem', false, PROJ_DEFAULT, liquid('water', MEADOW_STREAM), meadowProps()),
   'spore-king': bossRecord('spore-king', true, PROJ_SPORE, liquid('spore', SPORE_POOL), caveProps()),
   'goblin-chief': bossRecord('goblin-chief', false, PROJ_DEFAULT, liquid('water', CAMP_POOL), goblinProps()),
-  'lava-colossus': bossRecord('lava-colossus', false, PROJ_DEFAULT, liquid('lava', COLOSSUS_POOL), colossusProps()),
-  'flame-shaman': bossRecord('flame-shaman', true, PROJ_DEFAULT, liquid('lava', SHAMAN_POOL), shamanProps()),
-  'magma-dragon': bossRecord('magma-dragon', true, PROJ_DEFAULT, liquid('lava', DRAGON_POOL), dragonProps()),
+  'lava-colossus': bossRecord('lava-colossus', false, PROJ_DEFAULT, null, colossusProps(), COLOSSUS_LAKE),
+  'flame-shaman': bossRecord('flame-shaman', true, PROJ_DEFAULT, null, shamanProps(), SHAMAN_LAKE),
+  'magma-dragon': bossRecord('magma-dragon', true, PROJ_DEFAULT, null, dragonProps(), DRAGON_LAKE),
   'frost-yeti': bossRecord('frost-yeti', false, PROJ_FROST, null, yetiProps(), YETI_LAKE),
   'ice-lich': bossRecord('ice-lich', true, PROJ_FROST, null, lichProps(), LICH_LAKE),
   'frost-wyrm': bossRecord('frost-wyrm', true, PROJ_FROST, null, wyrmProps(), WYRM_LAKE),
@@ -284,18 +214,6 @@ const meadowMapProps = () => [
   { kind: 'flowers', spots: [[-8.4, -4.8, 1.0], [-4.8, -5.2, 1.0], [4.6, -5.6, 1.0], [8.8, -4.0, 1.0], [9.4, 3.4, 1.0]] },
   { kind: 'grass', spots: [[-10.4, 0.6, 1.0], [-2.6, -8.8, 1.1], [7.0, -8.0, 1.0], [10.6, 5.0, 1.0], [-10.0, 6.4, 1.0]] },
   pathLanterns('secondaryB'),
-];
-
-const lavaMapProps = () => [
-  {
-    kind: 'rocks',
-    spots: [[9.6, -4.2, 1.4], [3.8, -8.0, 1.2], [10.8, 2.4, 1.2], [-10.6, 4.4, 1.2]],
-    color: 'dominant',
-    style: 'basalt',
-    texture: 'stone',
-  },
-  { kind: 'stalagmites', spots: [[-1.6, -9.4, 1.2], [7.4, -7.2, 1.2], [11.4, -1.8, 1.1], [-11.0, 0.6, 1.1]], color: 'dominant' },
-  { kind: 'braziers', spots: [[-3.1, -3.6], [3.1, -3.6], [-9.4, 2.4], [9.4, 2.4]] },
 ];
 
 export const CHAPTER_LOOK = {

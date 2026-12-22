@@ -177,6 +177,22 @@ describe('GROUND_THEMES rows do not share stones', () => {
   });
 });
 
+describe('basalt floor', () => {
+  it('is the tops of six-sided columns, packed side by side', () => {
+    const slabs = buildSlabs('basalt', 4404);
+    expect(slabs.length).toBeGreaterThan(80);
+    expect(slabs.every((slab) => slab.points.length === 6)).toBe(true);
+    const middle = (slab) => [0, 1].map((k) => slab.points.reduce((sum, p) => sum + p[k], 0) / 6);
+    const inside = slabs.filter((slab) => Math.hypot(...middle(slab).map((n) => n - 0.5)) < 0.22);
+    // A packed grid: every column in the middle has six neighbours at about the same distance.
+    const all = slabs.map(middle);
+    inside.map(middle).forEach(([x, y]) => {
+      const near = all.map(([a, b]) => Math.hypot(a - x, b - y)).filter((d) => d > 1e-6).sort((a, b) => a - b).slice(0, 6);
+      expect(near[5] / near[0]).toBeLessThan(1.35);
+    });
+  });
+});
+
 describe('unknown ground layout', () => {
   it('buildSlabs throws with the layout name', () => {
     expect(() => buildSlabs('nope', 1)).toThrow('unknown ground layout: nope');

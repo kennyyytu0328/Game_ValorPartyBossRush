@@ -43,16 +43,8 @@ const SLAB_LAYOUTS = Object.freeze({
       { r0: 0.345, r1: 0.395, n: 28, wobble: 0.026, skip: 0.5 },
     ],
   },
-  // Basalt columns: small cores, then rings of rough columns with gaps where the lava glows through.
-  basalt: {
-    rings: [
-      { r0: 0.05, r1: 0.12, n: 8, core: true },
-      { r0: 0.13, r1: 0.21, n: 12, core: true },
-      { r0: 0.275, r1: 0.335, n: 20, wobble: 0.012, skip: 0.16 },
-      { r0: 0.345, r1: 0.405, n: 28, wobble: 0.016, skip: 0.32 },
-      { r0: 0.415, r1: 0.475, n: 34, wobble: 0.018, skip: 0.5 },
-    ],
-  },
+  // Tops of basalt columns: six-sided stones packed side by side, faint in the middle; past `rim` some are missing.
+  basalt: { hexagons: { size: 0.036, reach: 0.44, core: 0.235, rim: 0.32, skip: 0.4, gap: 0.9 } },
   void: {
     rings: [
       { r0: 0.04, r1: 0.115, n: 8, core: true },
@@ -101,11 +93,32 @@ function ringSlabs(ring, rand, phase, streamArc) {
   return slabs.filter(Boolean);
 }
 
+// A packed grid of hexagons, turned and shifted by the seed so that no two scenes have the same floor.
+function hexagonSlabs({ size, reach, core, rim, skip, gap }, rand) {
+  const [turn, dx, dy] = [rand() * TAU, scatter(rand) * size, scatter(rand) * size];
+  const [wide, high] = [size * Math.sqrt(3), size * 1.5];
+  const rows = Math.ceil(reach / high) + 1;
+  const columns = Math.ceil(reach / wide) + 1;
+  const place = (x, y) => [CENTRE + Math.cos(turn) * x - Math.sin(turn) * y, CENTRE + Math.sin(turn) * x + Math.cos(turn) * y];
+  const slabs = [];
+  for (let row = -rows; row <= rows; row += 1) {
+    for (let column = -columns; column <= columns; column += 1) {
+      const [x, y] = [(column + (row % 2 ? 0.5 : 0)) * wide + dx, row * high + dy];
+      const [radius, tone, stays] = [Math.hypot(x, y), rand(), rand() >= skip];
+      if (radius > reach || (radius > rim && !stays)) continue;
+      const points = Array.from({ length: 6 }, (_, i) => { const a = (i / 6 + 1 / 12) * TAU; return place(x + Math.cos(a) * size * gap, y + Math.sin(a) * size * gap); });
+      slabs.push({ points, tone, k: radius < core ? CORE_K : 1, mid: Math.atan2(y, x) + turn, radius });
+    }
+  }
+  return slabs;
+}
+
 // `liquid` is the scene's liquid record: a ring marked `stream` leaves the flagstones off the river's arc, so a
 // layout with such a ring needs a river liquid (a record without one throws).
 export function buildSlabs(layout, seed, liquid = null) {
   const spec = SLAB_LAYOUTS[layout];
   if (!spec) throw new Error(`unknown ground layout: ${layout}`);
+  if (spec.hexagons) return hexagonSlabs(spec.hexagons, seededRand(seed));
   const streamArc = spec.rings.some((ring) => ring.stream) ? riverArc(liquid) : null;
   const rand = seededRand(seed);
   const phase = [rand() * TAU, rand() * TAU];
