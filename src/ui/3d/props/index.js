@@ -18,6 +18,9 @@ import { addCocoonTree } from './cocoon-tree.js';
 import { addSnowCave } from './snow-cave.js';
 import { addFrozenThrone } from './frozen-throne.js';
 import { addIceNest } from './ice-nest.js';
+import { addGothicTower } from './gothic-tower.js';
+import { addBladeField } from './blade-field.js';
+import { addVoidPortal } from './void-portal.js';
 import { addTempleGate } from './temple-gate.js';
 import { addHawkNest } from './hawk-nest.js';
 import { addRoseWindow } from './rose-window.js';
@@ -35,6 +38,9 @@ const LANDMARKS = {
   snowCave: addSnowCave,
   frozenThrone: addFrozenThrone,
   iceNest: addIceNest,
+  gothicTower: addGothicTower,
+  bladeField: addBladeField,
+  voidPortal: addVoidPortal,
   templeGate: addTempleGate,
   hawkNest: addHawkNest,
   roseWindow: addRoseWindow,

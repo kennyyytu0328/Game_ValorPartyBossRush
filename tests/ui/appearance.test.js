@@ -180,7 +180,7 @@ describe('arena prop placement', () => {
     else expect(Object.keys(arc).sort()).toEqual(['from', 'radius', 'to']);
   });
 
-  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, 'abyss-gargoyle', 'abyss-assassin'])('%s keeps solid props off its pond and shore', (id) => {
+  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2])('%s keeps solid props off its pond and shore', (id) => {
     const { at } = BOSS_LOOK[id].liquid;
     for (const prop of BOSS_LOOK[id].props.filter((p) => !GROUND_COVER.includes(p.kind))) {
       for (const [x, z] of prop.spots) {
@@ -271,9 +271,9 @@ describe('chapter 3 arenas', () => {
 describe('chapter 4 arenas', () => {
   const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
 
-  it.each(CHAPTER_4)('%s has a star pool on the recipe path', (id) => {
-    const { kind, shape, style } = BOSS_LOOK[id].liquid;
-    expect([kind, shape, style]).toEqual(['starPool', 'pond', 'starPool']);
+  it.each(CHAPTER_4)('%s hangs over the abyss and has no pool', (id) => {
+    expect(BOSS_LOOK[id].liquid).toBeNull();
+    expect(BOSS_LOOK[id].terrain.kind).toBe('voidRuin');
   });
 
   it.each(CHAPTER_4)('%s floats obsidian shards', (id) => {
@@ -296,10 +296,9 @@ describe('chapter 4 arenas', () => {
     expect(new Set(kindsOf(id)).size).toBeGreaterThanOrEqual(4);
   });
 
-  it('the three scenes have different scenery, backdrops and pond spots', () => {
+  it('the three scenes have different scenery, and none of the shared rocks and backdrops', () => {
     expect(new Set(CHAPTER_4.map((id) => kindsOf(id).sort().join())).size).toBe(3);
-    expect(new Set(CHAPTER_4.map((id) => BOSS_LOOK[id].props.find((p) => p.kind === 'backdrop').shape)).size).toBe(3);
-    expect(new Set(CHAPTER_4.map((id) => BOSS_LOOK[id].liquid.at.join())).size).toBe(3);
+    for (const id of CHAPTER_4) for (const kind of ['rocks', 'backdrop']) expect(kindsOf(id), id).not.toContain(kind);
   });
 
   it('each scene has its own ground seeds', () => {
@@ -317,11 +316,6 @@ describe('chapter 4 arenas', () => {
     });
   });
 
-  it('the two lesser pools glow less than the mage pool', () => {
-    ['abyss-gargoyle', 'abyss-assassin'].forEach((id) => {
-      expect(BOSS_LOOK[id].liquid.emissiveIntensity, id).toBeLessThan(BOSS_LOOK['void-mage'].liquid.emissiveIntensity);
-    });
-  });
 });
 
 describe('chapter 5 arenas', () => {

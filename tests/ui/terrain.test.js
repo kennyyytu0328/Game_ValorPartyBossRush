@@ -22,6 +22,7 @@ const CONVERTED = BOSSES.map((b) => b.id).filter((id) => BOSS_LOOK[id].terrain);
 const SEABEDS = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'seabed');
 const DECKS = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'boardwalk');
 const LAKES = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'iceLake');
+const VOIDS = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'voidRuin');
 const TERRACES = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'terrace');
 const chapterOf = (id) => BOSSES.find((b) => b.id === id).chapter;
 const newAnim = () => ({ crystals: [], flames: [], floaters: [], tickers: [] });
@@ -52,7 +53,8 @@ const arenaPoints = (id, keep) => {
 const nearest = (points) => points.reduce((low, p) => Math.min(low, Math.hypot(p.x, p.z)), Infinity);
 
 describe('arenas with a terrain of their own', () => {
-  it('covers chapters 3 and 5 to 7', () => {
+  it('covers chapters 3 to 7', () => {
+    expect(VOIDS).toEqual(['abyss-gargoyle', 'abyss-assassin', 'void-mage']);
     expect(LAKES).toEqual(['frost-yeti', 'ice-lich', 'frost-wyrm']);
     expect(TERRACES).toEqual(['temple-warden', 'storm-hawk-knight', 'fallen-angel']);
     expect(DECKS).toEqual(['bog-crocodile', 'sticky-slime', 'plague-matron']);
@@ -134,6 +136,30 @@ describe('arenas with a terrain of their own', () => {
     expect(top((z) => z < -14)).toBeGreaterThan(1);
     expect(top((z) => z > FRONT_Z)).toBeLessThanOrEqual(FRONT_TOP);
     expect(new Set(LAKES.map((other) => JSON.stringify(BOSS_LOOK[other].terrain.cliffs))).size).toBe(3);
+  });
+
+  it.each(VOIDS)('%s: the abyss lies far below the platform, and its stars twinkle', (id) => {
+    const { anim, part } = partsOf(id);
+    const { position } = part('abyss').geometry.attributes;
+    for (let i = 0; i < position.count; i += 1) expect(position.getY(i)).toBeLessThan(-3);
+    const glow = [0, 1, 2].map((t) => { anim.tickers.forEach((tick) => tick(t)); return part('stars').material.emissiveIntensity; });
+    expect(new Set(glow).size).toBe(3);
+  });
+
+  it.each(VOIDS)('%s: pieces of the platform drift outside the circle and never rise above the floor', (id) => {
+    const { root, anim, part } = partsOf(id);
+    const heights = Array.from({ length: 12 }, (_, i) => {
+      anim.tickers.forEach((tick) => tick(i * 0.9));
+      expect(solidPoints(root, (n) => n === part('drift'))).toHaveLength(0);
+      return part('drift').position.y;
+    });
+    expect(new Set(heights).size).toBeGreaterThan(6);
+    const { position } = part('drift').geometry.attributes;
+    for (let i = 0; i < position.count; i += 1) expect(Math.hypot(position.getX(i), position.getZ(i))).toBeGreaterThan(CLEAR);
+  });
+
+  it('each void platform has its own towers and bridges', () => {
+    ['towers', 'bridges'].forEach((key) => expect(new Set(VOIDS.map((id) => JSON.stringify(BOSS_LOOK[id].terrain[key]))).size).toBe(3));
   });
 
   it.each(TERRACES)('%s: the clouds lie below the floor and drift', (id) => {

@@ -11,7 +11,8 @@ const CHAPTER_6 = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
 const CHAPTER_7 = ['bog-crocodile', 'sticky-slime', 'plague-matron'];
 const CHAPTER_5 = ['temple-warden', 'storm-hawk-knight', 'fallen-angel'];
 const CHAPTER_3 = ['frost-yeti', 'ice-lich', 'frost-wyrm'];
-const CONVERTED = [...CHAPTER_3, ...CHAPTER_5, ...CHAPTER_6, ...CHAPTER_7];
+const CHAPTER_4 = ['abyss-gargoyle', 'abyss-assassin', 'void-mage'];
+const CONVERTED = [...CHAPTER_3, ...CHAPTER_4, ...CHAPTER_5, ...CHAPTER_6, ...CHAPTER_7];
 const [MAX_MESHES, MAX_TRIANGLES, MAX_CASTERS] = [4, 4500, 2];
 const MIN_HEIGHT = 2.5;
 const BEHIND_BOSS = -7;
@@ -77,7 +78,7 @@ describe('landmarks', () => {
     expect(big.min.z).toBeCloseTo(small.min.z * 2 - 20, 4);
   });
 
-  it('each boss of chapters 5 to 7 has exactly one, and no two share a kind', () => {
+  it('each boss of chapters 3 to 7 has exactly one, and no two share a kind', () => {
     const kinds = CONVERTED.map((id) => landmarksOf(BOSS_LOOK[id].props).map((prop) => prop.kind));
     kinds.forEach((list) => expect(list).toHaveLength(1));
     expect(new Set(kinds.flat()).size).toBe(CONVERTED.length);
@@ -115,7 +116,7 @@ describe('landmarks', () => {
     expect(skull.filter((p) => p.y < 0).length / skull.length).toBeGreaterThan(0.2);
   });
 
-  it.each([3, 5, 6, 7])('chapter %i: no map landmark reaches into a pedestal', (chapter) => {
+  it.each([3, 4, 5, 6, 7])('chapter %i: no map landmark reaches into a pedestal', (chapter) => {
     const { props, recipe } = CHAPTER_LOOK[chapter].map;
     const points = landmarksOf(props).flatMap((prop) => pointsOf(build(prop.kind, prop, SCENE_RECIPES[recipe])));
     PEDESTALS_X.forEach((x) => expect(Math.min(...points.map((p) => Math.hypot(p.x - x, p.z)))).toBeGreaterThanOrEqual(PEDESTAL_CLEAR));
@@ -152,6 +153,19 @@ describe('landmarks', () => {
   it('the top of the shell throne stays inside the battle picture', () => {
     const [throne] = landmarksOf(BOSS_LOOK['abyss-siren'].props);
     expect(boundsOf(build(throne.kind, throne, SCENE_RECIPES['abyss-siren'])).max.y).toBeLessThanOrEqual(FRAME_TOP);
+  });
+
+  it.each(CHAPTER_4)('%s: the landmark stands on an island that hangs over the abyss', (id) => {
+    const [row] = landmarksOf(BOSS_LOOK[id].props);
+    expect(boundsOf(build(row.kind, row, SCENE_RECIPES[id])).min.y).toBeLessThan(-1.5);
+  });
+
+  it('the light of the void portal pulses', () => {
+    const anim = { crystals: [], flames: [], floaters: [], tickers: [] };
+    const root = new Group();
+    PROP_BUILDERS.voidPortal(root, { spots: [[0, -10, 1, 0]] }, anim, SCENE_RECIPES['void-mage']);
+    const glow = (t) => { anim.tickers.forEach((tick) => tick(t)); return root.children.map((mesh) => mesh.material.emissiveIntensity); };
+    expect(glow(0)).not.toEqual(glow(1));
   });
 
   it('the harp strings shimmer', () => {

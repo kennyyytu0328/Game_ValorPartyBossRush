@@ -5,8 +5,9 @@ import { buildBoardwalk } from './boardwalk.js';
 import { buildIceLake } from './ice-lake.js';
 import { buildSeabed } from './seabed.js';
 import { buildTerrace } from './terrace.js';
+import { buildVoidRuin } from './void-ruin.js';
 
-const BUILDERS = Object.freeze({ seabed: buildSeabed, boardwalk: buildBoardwalk, terrace: buildTerrace, iceLake: buildIceLake });
+const BUILDERS = Object.freeze({ seabed: buildSeabed, boardwalk: buildBoardwalk, terrace: buildTerrace, iceLake: buildIceLake, voidRuin: buildVoidRuin });
 
 export const TERRAIN_KINDS = Object.freeze(Object.keys(BUILDERS));
 

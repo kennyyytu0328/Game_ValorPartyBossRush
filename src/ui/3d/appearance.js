@@ -1,6 +1,9 @@
 // Data-driven look of every boss, minion and chapter map. Adding content means adding rows here.
 // A missing record throws: there is deliberately no fallback to another chapter's or boss's look.
 import { LICH_LAKE, WYRM_LAKE, YETI_LAKE, iceMapProps, lichProps, wyrmProps, yetiProps } from './appearance-ch3.js';
+import {
+  ASSASSIN_RUIN, GARGOYLE_RUIN, MAGE_RUIN, assassinProps, gargoyleProps, voidMageProps, voidMapProps,
+} from './appearance-ch4.js';
 import { ANGEL_TERRACE, HAWK_TERRACE, WARDEN_TERRACE, angelProps, hawkProps, templeMapProps, wardenProps } from './appearance-ch5.js';
 import { STREAM_ARC } from './stream-arc.js';
 import {
@@ -21,15 +24,6 @@ const PROJ_SEA = 0x7ee8fa;
 // in front of the party (z > FRONT_LINE) unless it stands at least FRONT_SIDE_MIN to the side. The camera
 // looks from the hero side towards the boss, so a tall prop in that strip would hide a stand position.
 export const PROP_KEEP_OUT = 6.0;
-
-// The pool keeps the glow and drift of the star pool it replaced; its colours come from the scene recipe.
-const POOL_EMISSIVE = 0.9;
-const POOL_FLOW = 0.05;
-const DIM_POOL_EMISSIVE = 0.5; // the two lesser voids glow less: a bright pool over a dark floor reads as a flat sheet
-const STAR_STYLE = { style: 'starPool' };
-const VOID_POOL = { shape: 'pond', ...STAR_STYLE, at: [9.0, -7.4], emissiveIntensity: POOL_EMISSIVE, flowSpeed: POOL_FLOW };
-// Fresh arrays per call so no two bosses share a mutable spot list.
-const voidLanternSpots = () => [[-6.0, -3.8], [6.0, -3.8], [-6.8, 3.0], [6.8, 3.0], [-4.2, -7.2], [4.2, -7.2]];
 
 const LAVA_EMISSIVE = 1.1;
 const LAVA_FLOW = 0.1;
@@ -91,39 +85,6 @@ const meadowProps = () => [
     ],
   },
   { kind: 'lanterns', spots: [[-6.6, -3.4], [6.6, -3.4], [-7.0, 3.4], [7.0, 3.4]], color: 'secondaryB' },
-];
-
-// Dark void of stage 4-3. Spots are [x, z, scale], with [rotation, kind] for ruins and [height] for shards.
-const voidMageProps = () => [
-  { kind: 'backdrop', shape: 'islands' },
-  {
-    kind: 'rocks',
-    spots: [[-9.4, -1.0, 1.2], [-6.4, -8.6, 1.05], [3.6, -10.0, 1.1], [10.2, 0.2, 1.2], [-9.0, 6.2, 0.95], [9.6, 6.8, 1.05]],
-    color: 'dominant',
-    texture: 'stone',
-  },
-  {
-    kind: 'ruins',
-    spots: [
-      [0, -11.2, 1.3, 0, 'arch'], [-8.0, -6.6, 1.2, 0, 'pillar'], [-10.8, -3.0, 1.1, 0.5, 'pillar'],
-      [6.0, -10.6, 1.2, 0.3, 'pillar'], [-9.8, 2.8, 1.1, 0, 'pillar'], [10.8, 2.6, 1.0, 0.8, 'pillar'],
-      [-8.4, 6.8, 1.0, 0.4, 'pillar'],
-    ],
-  },
-  {
-    kind: 'crystals',
-    spots: [[-7.2, -9.4, 1.2], [4.4, -9.0, 1.1], [-10.6, -4.8, 1.2], [11.0, -1.2, 1.2], [-8.2, 4.4, 1.0], [8.6, 5.0, 1.0]],
-  },
-  {
-    kind: 'shards',
-    style: 'obsidian',
-    spots: [
-      [-6.8, -3.6, 0.9, 3.2], [7.2, -2.2, 0.8, 2.8], [-10.0, 0.8, 1.0, 3.6], [10.4, 2.4, 0.9, 3.0],
-      [-3.6, -8.4, 0.8, 2.6], [3.8, -9.4, 0.9, 3.4], [-9.2, 5.6, 0.8, 2.4], [9.0, 6.0, 0.8, 2.6],
-      [-12.0, -3.4, 1.0, 4.2], [12.0, -1.0, 1.0, 4.2],
-    ],
-  },
-  { kind: 'lanterns', spots: voidLanternSpots(), color: 'secondaryB' },
 ];
 
 // Spore cave of stage 1-2. Spots are [x, z, scale]; a pond sits back-left, so no solid prop stands within
@@ -270,80 +231,6 @@ const dragonProps = () => [
   { kind: 'braziers', spots: [[-5.6, -5.8], [6.0, -3.8], [6.8, 3.0], [-0.2, -7.6]] },
 ];
 
-// Dark voids of stage 4-1 and 4-2 (the mage's is above). Spots are [x, z, scale]; ruins add [rotation, kind], shards
-// [height], banners [x, z, rotation], braziers and lanterns [x, z]. Solid props stand at least 5.2 clear of the pool.
-// The gargoyle's bastion is ruined stone and ember light; the assassin's alley is broken pillars, crystal and shards.
-const GARGOYLE_POOL = { shape: 'pond', ...STAR_STYLE, at: [-10.2, -5.6], emissiveIntensity: DIM_POOL_EMISSIVE, flowSpeed: POOL_FLOW };
-const ASSASSIN_POOL = { shape: 'pond', ...STAR_STYLE, at: [10.6, -3.4], emissiveIntensity: DIM_POOL_EMISSIVE, flowSpeed: POOL_FLOW };
-
-const gargoyleProps = () => [
-  { kind: 'backdrop', shape: 'pillars' },
-  {
-    kind: 'rocks',
-    spots: [[9.6, -5.2, 1.4], [4.6, -9.8, 1.3], [-2.4, -10.8, 1.4], [10.8, 1.8, 1.3], [-10.4, 5.4, 1.2], [9.4, 7.0, 1.0]],
-    color: 'dominant',
-    texture: 'stone',
-  },
-  {
-    kind: 'ruins',
-    spots: [
-      [0, -11.8, 1.4, 0, 'arch'], [-4.6, -10.6, 1.2, 0.3, 'pillar'], [7.6, -8.0, 1.2, 0.3, 'pillar'],
-      [11.0, -1.6, 1.1, 0.8, 'pillar'], [-11.4, 2.8, 1.1, 0.4, 'pillar'], [8.8, 6.4, 1.0, 0.5, 'pillar'],
-      [-7.6, 8.0, 1.0, 0.2, 'pillar'],
-    ],
-  },
-  {
-    kind: 'stalagmites',
-    spots: [[-6.0, -9.8, 1.2], [2.6, -10.2, 1.2], [11.4, -3.8, 1.1], [-11.6, 0.8, 1.0], [10.0, 4.4, 1.0]],
-    color: 'dominant',
-  },
-  {
-    kind: 'shards',
-    style: 'obsidian',
-    spots: [
-      [6.8, -3.0, 0.9, 3.2], [-3.2, -9.0, 0.8, 2.8], [10.6, 2.4, 1.0, 3.4], [-6.4, 2.2, 0.8, 3.0],
-      [5.2, -9.4, 0.8, 2.8], [-12.2, 2.0, 1.0, 4.0],
-    ],
-  },
-  { kind: 'braziers', spots: [[6.0, -4.0], [-6.4, -1.6], [6.6, 3.4], [-6.6, 3.4]] },
-  { kind: 'banners', spots: [[-5.0, -8.2, 0.4], [4.0, -9.2, 0.2], [8.2, -6.6, -0.5], [-8.6, 2.8, 1.1]] },
-];
-
-const assassinProps = () => [
-  { kind: 'backdrop', shape: 'peaks' },
-  {
-    kind: 'rocks',
-    spots: [[-9.4, -4.8, 1.4], [-4.6, -9.8, 1.3], [3.0, -10.6, 1.3], [-10.8, 1.6, 1.2], [10.4, 5.6, 1.1], [-8.6, 7.2, 1.0]],
-    color: 'dominant',
-    texture: 'stone',
-  },
-  {
-    kind: 'crystals',
-    spots: [[-6.8, -8.6, 1.3], [-11.2, -0.4, 1.2], [1.0, -10.8, 1.1], [5.2, -9.6, 1.1], [-8.0, 4.6, 1.0], [9.6, 4.6, 1.0]],
-  },
-  {
-    kind: 'shards',
-    style: 'obsidian',
-    spots: [
-      [-6.4, -3.8, 0.9, 3.2], [-10.2, 3.0, 1.0, 3.6], [-2.8, -9.4, 0.8, 2.8], [4.8, -8.4, 0.8, 3.0],
-      [7.0, 3.0, 0.8, 2.6], [-12.0, -1.6, 1.0, 4.0],
-    ],
-  },
-  {
-    kind: 'ruins',
-    spots: [
-      [-3.4, -11.0, 1.2, 0.3, 'pillar'], [5.8, -10.8, 1.2, 0.4, 'pillar'], [-11.2, -3.8, 1.1, 0.8, 'pillar'],
-      [-9.4, 5.4, 1.0, 0.2, 'pillar'], [11.2, 3.8, 1.0, 0.5, 'pillar'],
-    ],
-  },
-  {
-    kind: 'stalagmites',
-    spots: [[-7.4, -7.4, 1.2], [0.0, -10.2, 1.2], [7.4, -8.6, 1.1], [-11.6, 3.4, 1.0], [8.0, 6.4, 1.0]],
-    color: 'dominant',
-  },
-  { kind: 'lanterns', spots: [[-6.0, -3.8], [6.4, 1.0], [-6.6, 3.4], [-3.0, -7.4]], color: 'secondaryB' },
-];
-
 // A boss has either a liquid (a pond or river on the shared round floor) or a terrain (terrain/), never both.
 const bossRecord = (model, ranged, projColor, liquidRow, props, terrain = null) => ({ model, ranged, projColor, liquid: liquidRow, props, terrain });
 
@@ -357,9 +244,9 @@ export const BOSS_LOOK = {
   'frost-yeti': bossRecord('frost-yeti', false, PROJ_FROST, null, yetiProps(), YETI_LAKE),
   'ice-lich': bossRecord('ice-lich', true, PROJ_FROST, null, lichProps(), LICH_LAKE),
   'frost-wyrm': bossRecord('frost-wyrm', true, PROJ_FROST, null, wyrmProps(), WYRM_LAKE),
-  'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_VOID, liquid('starPool', GARGOYLE_POOL), gargoyleProps()),
-  'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_VOID, liquid('starPool', ASSASSIN_POOL), assassinProps()),
-  'void-mage': bossRecord('void-mage', true, PROJ_VOID, liquid('starPool', VOID_POOL), voidMageProps()),
+  'abyss-gargoyle': bossRecord('abyss-gargoyle', false, PROJ_VOID, null, gargoyleProps(), GARGOYLE_RUIN),
+  'abyss-assassin': bossRecord('abyss-assassin', false, PROJ_VOID, null, assassinProps(), ASSASSIN_RUIN),
+  'void-mage': bossRecord('void-mage', true, PROJ_VOID, null, voidMageProps(), MAGE_RUIN),
   'temple-warden': bossRecord('temple-warden', false, PROJ_DEFAULT, null, wardenProps(), WARDEN_TERRACE),
   'storm-hawk-knight': bossRecord('storm-hawk-knight', false, PROJ_DEFAULT, null, hawkProps(), HAWK_TERRACE),
   'fallen-angel': bossRecord('fallen-angel', true, PROJ_SKY, null, angelProps(), ANGEL_TERRACE),
@@ -409,14 +296,6 @@ const lavaMapProps = () => [
   },
   { kind: 'stalagmites', spots: [[-1.6, -9.4, 1.2], [7.4, -7.2, 1.2], [11.4, -1.8, 1.1], [-11.0, 0.6, 1.1]], color: 'dominant' },
   { kind: 'braziers', spots: [[-3.1, -3.6], [3.1, -3.6], [-9.4, 2.4], [9.4, 2.4]] },
-];
-
-const voidMapProps = () => [
-  { kind: 'rocks', spots: [[-9.4, -3.0, 1.2], [-4.6, -8.4, 1.1], [-10.8, 3.4, 1.0], [10.4, 3.0, 1.1]], color: 'dominant', texture: 'stone' },
-  { kind: 'ruins', spots: [[0, -11.2, 1.3, 0, 'arch'], [-8.0, -6.6, 1.2, 0, 'pillar'], [6.4, -9.6, 1.1, 0.3, 'pillar']] },
-  { kind: 'crystals', spots: [[-7.2, -9.4, 1.2], [-10.6, -5.0, 1.2], [11.0, 0.4, 1.1]] },
-  { kind: 'shards', spots: [[-3.6, -8.2, 0.8, 2.6], [3.8, -8.8, 0.9, 3.0], [-9.8, 0.8, 1.0, 3.4], [10.2, 4.6, 0.9, 3.0]] },
-  pathLanterns('secondaryB'),
 ];
 
 export const CHAPTER_LOOK = {

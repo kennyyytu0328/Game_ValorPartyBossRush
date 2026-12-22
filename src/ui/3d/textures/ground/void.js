@@ -111,6 +111,19 @@ function paintRuneFragments(ctx, size, rand, pal) {
   ctx.restore();
 }
 
+// A band of runes between two lines, engraved in the outer flagstones of the platform.
+const RUNE_BAND = Object.freeze({ count: 28, inner: 0.268, middle: 0.284, outer: 0.3 });
+
+function paintRuneBand(ctx, size, rand, pal) {
+  const unit = size / REFERENCE_SIZE;
+  ctx.save();
+  ctx.strokeStyle = css(pal.gold, 0.8);
+  ctx.lineWidth = 2 * unit;
+  [RUNE_BAND.inner, RUNE_BAND.outer].forEach((radius) => { ctx.beginPath(); ctx.arc(size / 2, size / 2, size * radius, 0, TAU); ctx.stroke(); });
+  for (let i = 0; i < RUNE_BAND.count; i += 1) paintRuneGlyph(ctx, ...polar(size, RUNE_BAND.middle, (i / RUNE_BAND.count) * TAU), rand, unit);
+  ctx.restore();
+}
+
 function paintGlint(ctx, x, y, radius, pal) {
   softBlob(ctx, x, y, radius * 3, pal.coral, 0.22);
   ctx.fillStyle = css(mixHex(pal.coral, WHITE, 0.4), 0.95);
@@ -146,5 +159,6 @@ export function paintVoid(ctx, size, scene) {
   for (let i = 0; i < 12; i += 1) paintStarDrift(ctx, size, rand, pal);
   paintRuneFragments(ctx, size, rand, pal);
   paintGlints(ctx, size, rand, pal, 22);
+  paintRuneBand(ctx, size, rand, pal);
   paintVoidLight(ctx, size, pal);
 }
