@@ -32,7 +32,7 @@ export const assassinProps = () => [
 export const voidMageProps = () => [
   landmark('voidPortal', [-4.6, -12.2, 0.8, 0.25, -1.1]),
   shards([[3.8, -11.0, 0.9, 2.2], [10.9, -4.6, 1.0, 1.6], [-11.2, 1.8, 0.9, 1.0], [11.8, 3.2, 0.8, 0.9]]),
-  { kind: 'ruins', spots: [[7.9, -3.9, 0.7, 0.3, 'pillar'], [-8.6, -1.2, 0.7, 0.8, 'pillar']] },
+  { kind: 'ruins', spots: [[7.6, -3.6, 0.6, 0.3, 'pillar'], [-8.2, -1.2, 0.6, 0.8, 'pillar']] },
   { kind: 'lanterns', spots: [[-7.4, -4.0], [3.8, -7.4], [-7.6, 2.6], [7.6, 2.6]], color: 'secondaryB' },
 ];
 

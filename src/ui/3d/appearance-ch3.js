@@ -29,7 +29,7 @@ export const lichProps = () => [
   landmark('frozenThrone', [4.4, -12.9, 0.8, -0.3, -0.5]),
   { kind: 'ruins', spots: [[-7.4, -11.4, 1.0, 0.4, 'pillar'], [-3.8, -12.6, 0.9, 0.8, 'pillar'], [13.4, 2.4, 0.9, 0.3, 'pillar']], lift: 0.1 },
   icicles([[-13.6, 1.4, 1.0], [12.8, -4.4, 1.1], [-12.6, -5.0, 1.2]]),
-  iceLanterns([[-3.6, -7.4], [3.6, -7.4]]),
+  iceLanterns([[-5.2, -6.6], [5.6, -6.2]]),
 ];
 
 export const wyrmProps = () => [

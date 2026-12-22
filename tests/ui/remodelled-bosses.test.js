@@ -305,6 +305,37 @@ describe('remodelled bosses', () => {
     expect(nearest).toBeGreaterThan(0);
   });
 
+  // Arms swing in the frame of the body, and so do the things that circle it: measured there, whatever way the body tips.
+  it.each(SWINGERS.filter((id) => id !== 'abyss-assassin').flatMap((id) => SWINGS.map(([name, state]) => [id, name, state])))('nothing that circles the %s passes through its arms while it %s', (id, _name, state) => {
+    const rig = build(id);
+    const unit = fighter(id, rig, state);
+    const floating = rig.orbitals.filter((o) => o.userData.orbitRadius);
+    if (floating.length === 0) return;
+    let nearest = Infinity;
+    for (let i = 0; i < 40; i += 1) {
+      stepUnit(unit, 0.03, i * 0.03);
+      rig.root.updateMatrixWorld(true);
+      const toBody = rig.body.matrixWorld.clone().invert();
+      const arms = [rig.leftArm, rig.rightArm].flatMap(pointsUnder).map((p) => p.applyMatrix4(toBody));
+      const { orbitRadius } = floating[0].userData;
+      const mesh = floating[0].geometry ?? null;
+      const size = mesh ? (mesh.computeBoundingSphere(), mesh.boundingSphere.radius) : 0.25;
+      floating.forEach((o) => arms.forEach((p) => { nearest = Math.min(nearest, Math.abs(Math.hypot(p.x, p.z) - orbitRadius) / size + Math.abs(p.y - o.position.y) / (size * o.scale.y)); }));
+    }
+    expect(nearest).toBeGreaterThanOrEqual(1);
+  });
+
+  it('no fin of the frost wyrm stands in one of its paws', async () => {
+    const { coilFins, PAW, SHOULDER } = await import('../../src/ui/3d/bosses/frost-wyrm-parts.js');
+    expect(coilFins().length).toBeGreaterThanOrEqual(6);
+    for (const { from, to } of coilFins()) {
+      for (const side of [-1, 1]) {
+        const [x, z] = [side * (SHOULDER.x + PAW[0]), SHOULDER.z + PAW[2]];
+        [from, to].forEach((p) => expect(Math.hypot(p[0] - x, p[2] - z), `fin at ${p}`).toBeGreaterThan(0.42));
+      }
+    }
+  });
+
   it('the crocodile rests with its mouth nearly shut, and the jaw only ever opens', () => {
     const rig = build('bog-crocodile');
     let jaw = null;

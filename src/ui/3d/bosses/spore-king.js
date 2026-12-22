@@ -12,8 +12,8 @@ const HEAD_HEIGHT = 3.25;
 const RADIUS = 1.9;
 const STRIKE_DIP = 0.7;
 const ARM_RAISE = 0.55;
-// Low and wide: seen from the battle camera, a pod passes in front of the roots and never over the face.
-const PODS = { count: 4, orbit: 2.7, y: 0.7, size: 0.24, halo: 0.9 };
+// The orbit is wide enough that, seen from the battle camera, a pod passes over the roots and not over the face.
+const PODS = { count: 4, orbit: 2.7, y: 1.65, size: 0.24, halo: 0.9 };
 const IDLE = { swayX: 1.1, swayXAmp: 0.025, swayZ: 0.8, swayZAmp: 0.04 };
 const STEM = { baseColor: KING.stem, roughness: 0.7, metalness: 0, detail: 'skin', bump: 0.03 };
 const PLAIN = { baseColor: KING.stem, roughness: 0.75, metalness: 0 };

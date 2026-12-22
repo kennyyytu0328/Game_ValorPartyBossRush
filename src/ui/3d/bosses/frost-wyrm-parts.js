@@ -21,7 +21,7 @@ const HEAD = { rx: 0.96, ry: 0.8, rz: 0.84 };
 export const EYES = { x: 0.45, y: 0.1, z: 0.46, radius: 0.34 }; // in the head's frame
 const JAW = { y: -0.34, z: 0.3 };
 export const SHOULDER = { x: 0.52, y: 1.6, z: 0.0 };
-const PAW = [0.24, -0.2, 1.02]; // on top of the coil
+export const PAW = [0.24, -0.2, 1.02]; // on top of the coil
 
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
 
@@ -49,14 +49,22 @@ export function bellyParts() {
 
 const cone = (from, to, r, side = [0.3, 0, 1]) => ({ geo: limb([from, from.map((v, i) => v + (to[i] - v) * 0.5), to], [[r, r * 0.45], [r * 0.7, r * 0.35], [0.012, 0.012]], { segs: 6, steps: 1, side }), gradient: [W.iceDeep, W.ice] });
 
-// Fins of ice along the ridge of the coil and up the back of the neck.
-export function finParts() {
-  const coil = Array.from({ length: 9 }, (_, i) => {
+// Where a fin of ice stands on the ridge of the coil. The two places where a paw rests stay free.
+const PAW_ROOM = 0.45;
+export function coilFins() {
+  const fins = Array.from({ length: 9 }, (_, i) => {
     const u = 0.16 + i * 0.085;
     const { at: [x, y, z], out, thick } = coilAt(u);
     const height = 0.22 + thick * 0.55;
-    return cone([x + out[0] * thick * 0.25, y + thick * 0.85, z + out[1] * thick * 0.25], [x + out[0] * (thick * 0.4 + 0.12), y + thick * 0.85 + height, z + out[1] * (thick * 0.4 + 0.12)], 0.17, [-out[1], 0, out[0]]);
+    return { from: [x + out[0] * thick * 0.25, y + thick * 0.85, z + out[1] * thick * 0.25], to: [x + out[0] * (thick * 0.4 + 0.12), y + thick * 0.85 + height, z + out[1] * (thick * 0.4 + 0.12)], side: [-out[1], 0, out[0]] };
   });
+  const nearPaw = ([x, , z]) => Math.hypot(Math.abs(x) - SHOULDER.x - PAW[0], z - SHOULDER.z - PAW[2]) < PAW_ROOM;
+  return fins.filter(({ from, to }) => !nearPaw(from) && !nearPaw(to));
+}
+
+// Fins of ice along the ridge of the coil and up the back of the neck.
+export function finParts() {
+  const coil = coilFins().map(({ from, to, side }) => cone(from, to, 0.17, side));
   const neck = [[1.15, -1.22], [1.55, -1.02], [1.95, -0.76], [2.32, -0.42]].map(([y, z]) => cone([0, y, z + 0.1], [0, y + 0.3, z - 0.42], 0.2, [0, 1, 0.6]));
   return [...coil, ...neck];
 }
