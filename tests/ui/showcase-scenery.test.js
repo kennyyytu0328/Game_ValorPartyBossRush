@@ -11,6 +11,7 @@ import { addHubFloor, hubStageRecipe, roleRecipe } from '../../src/ui/3d/showcas
 import { withSkyMotif } from '../../src/ui/3d/showcase/common.js';
 import { makePedestal, pedestalDepth } from '../../src/ui/3d/showcase/pedestal.js';
 import { measureRig } from '../../src/ui/3d/showcase/framing.js';
+import { LANDMARK_KINDS } from '../../src/ui/3d/props/index.js';
 import { countTree } from '../../src/ui/3d/budget.js';
 
 const STAGE_CLEAR = 5.8;
@@ -30,6 +31,13 @@ describe('showcase scenery helpers', () => {
     const kept = propsOutside(input, 5);
     expect(kept).toEqual([{ kind: 'rocks', spots: [[8, 0, 1]] }]);
     expect(input[1].spots).toHaveLength(2);
+  });
+
+  it.each(['coral-crab', 'abyss-siren', 'abyss-leviathan'])('%s: a stage or turntable leaves its landmark out', (id) => {
+    const kinds = propsOutside(bossLook(id).props, STAGE_CLEAR).map((prop) => prop.kind);
+    expect(LANDMARK_KINDS.length).toBeGreaterThan(0);
+    expect(kinds.filter((kind) => LANDMARK_KINDS.includes(kind))).toEqual([]);
+    expect(kinds).toContain('coral');
   });
 
   it.each(BOSSES.map((b) => b.id))('%s: a stage and a turntable can be set on its own ground', (id) => {

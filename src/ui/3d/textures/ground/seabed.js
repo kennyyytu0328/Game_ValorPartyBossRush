@@ -18,8 +18,8 @@ export function sandColours({ dominant, secondaryA, accent }) {
   return {
     light: mixHex(sand, WHITE, 0.2),
     mid: sand,
-    slope: mixHex(sand, WHITE, 0.24), // the dunes' own colours: a little lighter, because their ripple map darkens them
-    crest: mixHex(sand, WHITE, 0.46),
+    slope: mixHex(sand, WHITE, 0.16), // the dunes' own colours: a little lighter, because their ripple map darkens them
+    crest: mixHex(sand, WHITE, 0.42),
     dark: mixHex(sand, BLACK, 0.3),
     deep: mixHex(mixHex(dominant, sand, 0.35), BLACK, 0.35),
     chip: mixHex(accent, WHITE, 0.35),

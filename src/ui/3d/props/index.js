@@ -9,9 +9,22 @@ import { addBogFog, addDeadTrees, addReeds, addSlimePuddles } from './swamp.js';
 import { addTrappedJaguar } from './trapped-jaguar.js';
 import { addBackdrop } from './backdrop.js';
 import { addLanterns, addBraziers } from './lights.js';
+import { addShipwreck } from './shipwreck.js';
+import { addShellThrone } from './shell-throne.js';
+import { addWhaleRibs } from './whale-ribs.js';
 import { requireRecipe } from '../scene-recipes.js';
 
+// The one big thing behind a boss. A showcase leaves these out: they are built for the battle camera.
+const LANDMARKS = {
+  shipwreck: addShipwreck,
+  shellThrone: addShellThrone,
+  whaleRibs: addWhaleRibs,
+};
+
+export const LANDMARK_KINDS = Object.freeze(Object.keys(LANDMARKS));
+
 const BUILDERS = {
+  ...LANDMARKS,
   rocks: addRocks,
   trees: addTrees,
   grass: addGrass,
@@ -40,7 +53,7 @@ const BUILDERS = {
 };
 
 // Prop kinds usable in BOSS_LOOK[*].props; each takes (root, params, anim, recipe). anim is
-// { crystals, flames, floaters }. Every colour comes from the scene recipe, so each builder refuses to run without one.
+// { crystals, flames, floaters, tickers }. Every colour comes from the scene recipe, so each builder refuses to run without one.
 export const PROP_BUILDERS = Object.fromEntries(
   Object.entries(BUILDERS).map(([kind, build]) => [
     kind,

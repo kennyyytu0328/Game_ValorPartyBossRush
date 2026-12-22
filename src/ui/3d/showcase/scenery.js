@@ -4,14 +4,15 @@
 import { Group } from '../vendor/three-slim.js';
 import { bossLook } from '../appearance.js';
 import { buildLiquidShape } from '../props/water.js';
+import { LANDMARK_KINDS } from '../props/index.js';
 import { sceneRecipe } from '../scene-recipes.js';
 import { buildProps, makeGroundDisc, stepProps } from '../scenery-parts.js';
 
-// The same props with every spot closer than `radius` to the centre removed, and the backdrop ring dropped: a stage or
+// The same props with every spot closer than `radius` to the centre removed, and the backdrop ring and landmarks dropped: a stage or
 // pedestal in the middle must not have scenery growing through it.
 export function propsOutside(props, radius) {
   return props
-    .filter((prop) => prop.kind !== 'backdrop')
+    .filter(({ kind }) => kind !== 'backdrop' && !LANDMARK_KINDS.includes(kind))
     .map((prop) => (prop.spots ? { ...prop, spots: prop.spots.filter(([x, z]) => Math.hypot(x, z) >= radius) } : prop))
     .filter((prop) => !prop.spots || prop.spots.length > 0);
 }
