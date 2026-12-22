@@ -122,7 +122,7 @@ function addFalls(root, terrain, recipe, anim) {
   const falls = new Mesh(cachedBuild(recipe, keyOf('lava-falls', terrain), () => mergeParts(terrain.falls.flatMap((i) => fallParts(terrain.cliffs[i], colours)))), new MeshBasicMaterial({ vertexColors: true, map }));
   falls.userData.part = 'falls';
   root.add(falls);
-  anim.tickers.push((t) => { map.offset.y = (t * FALL.flow) % 1; });
+  anim.tickers.push((t) => { map.offset.y = -((t * FALL.flow) % 1); });
 }
 
 export function buildLavaLake(root, terrain, recipe, anim) {

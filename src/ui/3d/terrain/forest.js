@@ -87,11 +87,13 @@ function waterParts(terrain, c) {
     const r = STREAM.radius + v.x * 2 * half;
     v.set(Math.cos(heading) * r, STREAM.water, Math.sin(heading) * r);
   });
-  const uv = strip.attributes.uv;
-  for (let i = 0; i < uv.count; i += 1) uv.setY(i, uv.getY(i) * 7);
+  const { uv } = strip.attributes;
+  const upstream = terrain.fall[0] === from ? 1 : -1; // the pattern moves towards lower v: away from the fall, and down it
+  for (let i = 0; i < uv.count; i += 1) uv.setY(i, uv.getY(i) * 7 * upstream);
   const { ox, oz, height, x, z } = fallPlace(terrain);
   const at = (out, y) => [x + ox * out, y, z + oz * out];
   const sheet = limb([at(FALL.back + 0.5, height * FALL.lip), at(FALL.back * 0.55, height * FALL.lip + 0.04), at(0.32, height * 0.66), at(0.12, height * 0.3), at(0, STREAM.water - 0.15)], [[0.8, 0.08], [0.95, 0.12], [FALL.width * 0.9, 0.14], [FALL.width, 0.14], [FALL.width * 1.15, 0.2]], { segs: 8, steps: 4, side: [-oz, 0, ox] });
+  for (let i = 0; i < sheet.attributes.uv.count; i += 1) sheet.attributes.uv.setY(i, 1 - sheet.attributes.uv.getY(i));
   return [{ geo: strip, color: WHITE }, { geo: sheet, color: mixHex(c.foam, WHITE, 0.5) }];
 }
 

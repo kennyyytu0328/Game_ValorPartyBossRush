@@ -170,6 +170,34 @@ describe('arenas with a terrain of their own', () => {
     expect(at(1)).not.toBe(at(1.7));
   });
 
+  // How a liquid's pattern moves along a value measured at its corners: over 0 when it runs towards higher values. A
+  // texture offset that grows by d shifts the pattern towards lower v by d.
+  function drift({ geometry, material }, tickers, pick, value) {
+    const { position, uv } = geometry.attributes;
+    const at = (i) => new Vector3().fromBufferAttribute(position, i);
+    const chosen = Array.from({ length: position.count }, (_, i) => i).filter((i) => pick(at(i)));
+    const mean = (list) => list.reduce((sum, n) => sum + n, 0) / list.length;
+    const [vs, values] = [chosen.map((i) => uv.getY(i)), chosen.map((i) => value(at(i)))];
+    const slope = mean(vs.map((v, k) => (v - mean(vs)) * (values[k] - mean(values))));
+    const offset = (t) => { tickers.forEach((tick) => tick(t)); return material.map.offset.y; };
+    const step = offset(1.01) - offset(1);
+    return -Math.sign(step) * slope;
+  }
+
+  it.each(LAVAS)('%s: the lava runs down its falls, not up', (id) => {
+    const { anim, part } = partsOf(id);
+    expect(drift(part('falls'), anim.tickers, (p) => p.y > 0 && p.y < 2, (p) => p.y)).toBeLessThan(0);
+  });
+
+  it.each(FORESTS)('%s: the water runs down its fall and away from it along the stream', (id) => {
+    const { terrain } = BOSS_LOOK[id];
+    const { anim, part } = partsOf(id);
+    const [ax, az] = [Math.cos(terrain.fall[0]), Math.sin(terrain.fall[0])];
+    expect(drift(part('water'), anim.tickers, (p) => p.y > 0.2, (p) => p.y)).toBeLessThan(0);
+    const away = (p) => Math.acos(Math.min(1, (p.x * ax + p.z * az) / Math.hypot(p.x, p.z)));
+    expect(drift(part('water'), anim.tickers, (p) => Math.abs(p.y + 0.3) < 0.01, away)).toBeGreaterThan(0);
+  });
+
   it('each clearing has its own trees', () => {
     expect(new Set(FORESTS.map((id) => JSON.stringify(BOSS_LOOK[id].terrain.trunks))).size).toBe(3);
   });
