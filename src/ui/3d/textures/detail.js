@@ -1,0 +1,113 @@
+// Greyscale surface detail laid over a model's vertex colours (map) and raised by the same picture (bumpMap). Every
+// kind stays light on average, so the colour underneath keeps its hue. Tiles repeat, and strokes wrap at the edges.
+import { cached, finishTexture, makeCanvas, seededRand } from './core.js';
+import { TAU } from '../constants.js';
+
+const SIZE = 256;
+const BASE = '#ececec';
+const SEED = 77;
+
+const grey = (value, alpha) => `rgba(${value},${value},${value},${alpha})`;
+
+// Draws a shape at (x, y) and at every wrapped copy that reaches into the tile, so the texture repeats cleanly.
+function wrapped(x, y, reach, draw) {
+  for (const dx of [-SIZE, 0, SIZE]) {
+    for (const dy of [-SIZE, 0, SIZE]) {
+      const [cx, cy] = [x + dx, y + dy];
+      if (cx > -reach && cx < SIZE + reach && cy > -reach && cy < SIZE + reach) draw(cx, cy);
+    }
+  }
+}
+
+function blots(ctx, rand, { count, size: [min, max], value, alpha }) {
+  for (let i = 0; i < count; i += 1) {
+    const radius = min + rand() * (max - min);
+    const squash = 0.6 + rand() * 0.4;
+    const turn = rand() * Math.PI;
+    ctx.fillStyle = grey(value, alpha * (0.5 + rand() * 0.5));
+    wrapped(rand() * SIZE, rand() * SIZE, radius, (x, y) => {
+      ctx.beginPath();
+      ctx.ellipse(x, y, radius, radius * squash, turn, 0, TAU);
+      ctx.fill();
+    });
+  }
+}
+
+// Carapace: growth bands across the plate, mottling and pits.
+function paintShell(ctx, rand) {
+  blots(ctx, rand, { count: 40, size: [10, 34], value: 120, alpha: 0.16 });
+  blots(ctx, rand, { count: 40, size: [6, 20], value: 255, alpha: 0.3 });
+  for (let band = 0; band < 8; band += 1) {
+    ctx.strokeStyle = grey(90, 0.28);
+    ctx.lineWidth = 1.5 + rand() * 2;
+    ctx.beginPath();
+    for (let x = 0; x <= SIZE; x += 8) ctx.lineTo(x, (band + 0.5) * 32 + Math.sin((x / SIZE) * TAU * 2 + band) * 5);
+    ctx.stroke();
+  }
+  blots(ctx, rand, { count: 150, size: [1, 2.6], value: 70, alpha: 0.4 });
+}
+
+// Skin: soft uneven tone with fine pores.
+function paintSkin(ctx, rand) {
+  blots(ctx, rand, { count: 50, size: [14, 40], value: 140, alpha: 0.1 });
+  blots(ctx, rand, { count: 40, size: [8, 26], value: 255, alpha: 0.25 });
+  blots(ctx, rand, { count: 200, size: [0.8, 1.8], value: 110, alpha: 0.22 });
+}
+
+const SCALE_COLUMNS = 10;
+const SCALE_ROWS = 16;
+
+// Overlapping scales: each has a dark lower rim and a light crown.
+function paintScales(ctx, rand) {
+  const width = SIZE / SCALE_COLUMNS;
+  const height = SIZE / SCALE_ROWS;
+  for (let row = SCALE_ROWS; row >= -1; row -= 1) {
+    for (let col = -1; col <= SCALE_COLUMNS; col += 1) {
+      const x = (col + (row % 2 ? 0.5 : 0)) * width;
+      const y = row * height;
+      const g = ctx.createRadialGradient(x, y, 1, x, y, width * 0.72);
+      g.addColorStop(0, grey(255, 1));
+      g.addColorStop(0.7, grey(222, 1));
+      g.addColorStop(1, grey(128, 1));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, width * 0.68, 0, Math.PI);
+      ctx.fill();
+    }
+  }
+  blots(ctx, rand, { count: 30, size: [14, 34], value: 90, alpha: 0.1 });
+}
+
+// Barnacle and coral crust: crowded rimmed pits.
+function paintBarnacle(ctx, rand) {
+  blots(ctx, rand, { count: 40, size: [8, 22], value: 130, alpha: 0.2 });
+  for (let i = 0; i < 70; i += 1) {
+    const radius = 4 + rand() * 8;
+    wrapped(rand() * SIZE, rand() * SIZE, radius * 1.4, (x, y) => {
+      ctx.fillStyle = grey(255, 0.8);
+      ctx.beginPath(); ctx.arc(x, y, radius * 1.3, 0, TAU); ctx.fill();
+      ctx.fillStyle = grey(95, 0.75);
+      ctx.beginPath(); ctx.arc(x, y, radius * 0.6, 0, TAU); ctx.fill();
+    });
+  }
+}
+
+const DETAIL = Object.freeze({
+  shell: { paint: paintShell, repeat: [2, 1] },
+  skin: { paint: paintSkin, repeat: [2, 2] },
+  scales: { paint: paintScales, repeat: [2, 2] },
+  barnacle: { paint: paintBarnacle, repeat: [2, 2] },
+});
+
+export function createDetailTexture(kind) {
+  const spec = DETAIL[kind];
+  if (!spec) throw new Error(`missing appearance: detail texture ${kind}`);
+  return cached(`detail:${kind}`, () => {
+    const { canvas, ctx } = makeCanvas(SIZE);
+    ctx.fillStyle = BASE;
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    spec.paint(ctx, seededRand(SEED));
+    const [rx, ry] = spec.repeat;
+    return finishTexture(canvas, { repeat: true, rx, ry });
+  });
+}

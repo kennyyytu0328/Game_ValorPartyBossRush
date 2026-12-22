@@ -1,0 +1,89 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Group, Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
+import { applyDeathLook, restoreDeathLook } from '../../src/ui/3d/model-parts.js';
+import { beadEye, humanEye, lidEye } from '../../src/ui/3d/eyes.js';
+import { stubCanvas, unstubCanvas } from './fake-canvas.js';
+
+const AT = { x: 0, y: 0, z: 0, radius: 0.3 };
+const LID = { ...AT, iris: 0xffd040, lid: 0x204080 };
+const HUMAN = { ...AT, iris: 0xa070ff, lash: 0x201030 };
+const BEAD = { ...AT, color: 0x101018 };
+
+beforeAll(stubCanvas);
+afterAll(unstubCanvas);
+
+const nodes = (root, test) => {
+  const list = [];
+  root.traverse((n) => { if (test(n)) list.push(n); });
+  return list;
+};
+const partOf = (root, part) => nodes(root, (n) => n.userData.part === part)[0];
+
+// World-space bounds and centre of a mesh's vertices.
+function bounds(root, mesh) {
+  root.updateMatrixWorld(true);
+  const pos = mesh.geometry.attributes.position;
+  const points = Array.from({ length: pos.count }, (_, i) => new Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld));
+  const range = (axis) => [Math.min(...points.map((p) => p[axis])), Math.max(...points.map((p) => p[axis]))];
+  const [x, y] = [range('x'), range('y')];
+  return { x, y, width: x[1] - x[0], height: y[1] - y[0], centre: { x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2 } };
+}
+
+describe('eyes', () => {
+  it.each([['lidEye', lidEye, LID], ['humanEye', humanEye, HUMAN], ['beadEye', beadEye, BEAD]])(
+    '%s is at most 3 meshes, casts no shadow, has no glow sprite and is marked as an eye',
+    (_name, build, params) => {
+      const group = build(new Group(), params);
+      const meshes = nodes(group, (n) => n.isMesh);
+      expect(meshes.length).toBeGreaterThan(0);
+      expect(meshes.length).toBeLessThanOrEqual(3);
+      expect(meshes.some((m) => m.castShadow)).toBe(false);
+      expect(nodes(group, (n) => n.userData.isGlow)).toHaveLength(0);
+      expect(group.userData.eye).toBe(true);
+    },
+  );
+
+  it('lids cover more of the eye as lidDrop grows', () => {
+    const edge = (lidDrop) => {
+      const group = lidEye(new Group(), { ...LID, lidDrop });
+      const pos = partOf(group, 'lid').geometry.attributes.position;
+      const front = Array.from({ length: pos.count }, (_, i) => [pos.getY(i), pos.getZ(i)]).filter(([y, z]) => z > 0 && y > -LID.radius * 0.6);
+      return Math.min(...front.map(([y]) => y));
+    };
+    expect(edge(0.7)).toBeLessThan(edge(0.2) - 0.1);
+  });
+
+  it('a slit pupil is taller than wide, a round one is not', () => {
+    const ratio = (pupil) => {
+      const group = lidEye(new Group(), { ...LID, pupil });
+      const { width, height } = bounds(group, partOf(group, 'pupil'));
+      return height / width;
+    };
+    expect(ratio('slit')).toBeGreaterThanOrEqual(2.5);
+    expect(ratio('round')).toBeGreaterThanOrEqual(0.9);
+    expect(ratio('round')).toBeLessThanOrEqual(1.1);
+  });
+
+  it.each([['lidEye', lidEye, LID], ['humanEye', humanEye, HUMAN]])('%s: yaw turns the gaze to +x and pitch turns it down', (_name, build, params) => {
+    const centre = (turn) => {
+      const group = build(new Group(), { ...params, ...turn });
+      return bounds(group, partOf(group, 'pupil')).centre;
+    };
+    expect(centre({ yaw: 0.4 }).x).toBeGreaterThan(0.03);
+    expect(centre({ pitch: 0.4 }).y).toBeLessThan(-0.03);
+  });
+
+  it('an unknown pupil throws', () => {
+    expect(() => lidEye(new Group(), { ...LID, pupil: 'star' })).toThrow('unknown pupil: star');
+  });
+
+  it.each([['lidEye', lidEye, LID], ['humanEye', humanEye, HUMAN]])('%s: the iris goes dark in the death look and comes back', (_name, build, params) => {
+    const root = new Group();
+    const { irisMaterial } = build(root, { ...params, glow: 1.2 }).userData;
+    const rig = { root, orbitals: [], flashMeshes: [] };
+    applyDeathLook(rig);
+    expect(irisMaterial.emissiveIntensity).toBe(0);
+    restoreDeathLook(rig);
+    expect(irisMaterial.emissiveIntensity).toBe(1.2);
+  });
+});
