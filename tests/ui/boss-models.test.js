@@ -48,6 +48,7 @@ let channelsOf;
 let countTree;
 let Vector3;
 let modelParts;
+let stepUnit;
 let MODEL_SCALE;
 
 beforeAll(async () => {
@@ -58,6 +59,7 @@ beforeAll(async () => {
   ({ Vector3 } = await import('../../src/ui/3d/vendor/three-slim.js'));
   ({ MODEL_SCALE } = await import('../../src/ui/3d/bosses/void-mage-parts.js'));
   modelParts = await import('../../src/ui/3d/model-parts.js');
+  ({ stepUnit } = await import('../../src/ui/3d/unit-step.js'));
 });
 
 afterAll(() => { unstubCanvas(); });
@@ -67,6 +69,16 @@ const build = (id) => createEnemyModel({ id, kind: 'boss' }, id);
 function buildMinion(id) {
   const boss = BOSSES.find((b) => b.minions[id]);
   return createEnemyModel({ kind: 'minion', def: boss.minions[id] }, boss.id);
+}
+
+// World positions of every vertex under a node; call updateMatrixWorld on the root first.
+function pointsUnder(node) {
+  const points = [];
+  node.traverse((n) => {
+    const pos = n.isMesh ? n.geometry.attributes.position : null;
+    for (let i = 0; i < (pos?.count ?? 0); i += 1) points.push(new Vector3().fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld));
+  });
+  return points;
 }
 
 function meshes(rig) {
@@ -369,6 +381,41 @@ describe('remodelled bosses', () => {
     const tops = Array.from({ length: 16 }, (_, i) => { rig.idle(i * 0.5); return top(); });
     expect(Math.max(...tops)).toBeLessThanOrEqual(rest + 0.02);
     expect(Math.min(...tops)).toBeLessThan(rest - 0.03);
+  });
+
+  it.each(REMODELLED)('%s: the arms stay above the floor while it attacks', (id) => {
+    const rig = build(id);
+    const unit = {
+      id, side: 'enemy', kind: 'boss', rig, basePos: new Vector3(), alive: true, phase: 0, attackAnim: 1, hitAnim: 0, castAnim: 0, spawnAnim: 0, deathProgress: 0, casting: false,
+    };
+    let worst = 0;
+    for (let t = 0; unit.attackAnim > 0; t += 0.02) {
+      stepUnit(unit, 0.02, t);
+      rig.root.updateMatrixWorld(true);
+      [rig.leftArm, rig.rightArm].forEach((arm) => {
+        const points = pointsUnder(arm);
+        worst = Math.max(worst, points.filter((p) => p.y < -0.1).length / points.length);
+      });
+    }
+    expect(worst).toBeLessThan(0.08);
+  });
+
+  it('the crab closes its pincers without crossing them', () => {
+    const rig = build('coral-crab');
+    const gaps = Array.from({ length: 40 }, (_, i) => {
+      rig.idle(i * 0.25);
+      rig.root.updateMatrixWorld(true);
+      return [rig.leftArm, rig.rightArm].map((arm) => {
+        const hand = arm.children.find((n) => n.isGroup);
+        const finger = hand.children.find((n) => n.isGroup);
+        const tipOf = (node) => pointsUnder(node).map((p) => hand.worldToLocal(p)).reduce((a, b) => (b.z > a.z ? b : a));
+        const [upper, lower] = [tipOf(finger), tipOf(hand.children.find((n) => n.isMesh))];
+        return upper.y - lower.y;
+      });
+    }).flat();
+    expect(Math.min(...gaps)).toBeGreaterThan(-0.02);
+    expect(Math.min(...gaps)).toBeLessThan(0.12);
+    expect(Math.max(...gaps)).toBeGreaterThan(0.4);
   });
 
   it.each(REMODELLED)('%s: is no taller than before', (id) => {

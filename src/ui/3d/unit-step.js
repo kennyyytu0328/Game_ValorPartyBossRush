@@ -69,6 +69,16 @@ function attackStyleOf(unit) {
   return unit.kind === 'boss' ? 'heavy' : 'slash';
 }
 
+// A low body with a long reach would push its claws through the floor on the downswing: `rig.strikeDip` (0 to 1) says how
+// much of the forward tilt and of the arms' downward swing it keeps. Rigs without it swing in full.
+function limitDip({ rig }, out, dir) {
+  if (rig.strikeDip === undefined) return;
+  const keep = (angle) => (angle > 0 ? angle * rig.strikeDip : angle);
+  out.rotX = dir * keep(dir * out.rotX);
+  rig.rightArm.rotation.x = keep(rig.rightArm.rotation.x);
+  rig.leftArm.rotation.x = keep(rig.leftArm.rotation.x);
+}
+
 // Attack lunge, cast raise, boss windup or idle arm sway. Returns the offsets and body pose deltas.
 function stepArms(unit, dt, t, bob) {
   const { rig } = unit;
@@ -148,6 +158,7 @@ function stepArms(unit, dt, t, bob) {
       rig.leftArm.rotation.x = -0.65 * (wind + strike);
       rig.leftArm.rotation.z = -0.28 * strike;
     }
+    limitDip(unit, out, dir);
   } else if (unit.castAnim > 0) {
     unit.castAnim = Math.max(0, unit.castAnim - dt * CAST_RATE);
     const p = 1 - unit.castAnim;

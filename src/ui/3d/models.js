@@ -45,6 +45,7 @@ export function createEnemyModel(unit, bossId) {
     headHeight: built.headHeight,
     radius: built.radius,
     idle: built.idle ?? null,
+    ...(built.strikeDip === undefined ? {} : { strikeDip: built.strikeDip }),
     ...overlays,
   };
 }

@@ -13,10 +13,11 @@ import { CRAB, anemoneParts, barnacleParts, bellyParts, buildClaw, carapaceParts
 // Measured top of the model at rest (the tallest coral branch); the rig contract wants it within 0.15.
 const HEAD_HEIGHT = 3.73;
 const RADIUS = 2.8;
+const STRIKE_DIP = 0.12; // the claws hang low and reach far: a full downswing would go through the floor
 
 const STALK = { x: 0.46, y: 1.95, z: 1.05, length: 0.66, eye: 0.25 };
 const CLAW_SIZE = { crusher: 1.28, cutter: 0.95 };
-const IDLE = { sway: 0.9, swayAmp: 0.1, pulse: 1.7, pulseAmp: 0.12, bite: 0.8, biteOpen: 0.3 };
+const IDLE = { sway: 0.9, swayAmp: 0.1, pulse: 1.7, pulseAmp: 0.12, bite: 0.8, biteClosed: 0.29, biteOpen: 0.45 };
 const ANEMONE_EMISSIVE = 0.9;
 const HALO = { size: 1.5, at: [0, 2.6, -0.1] };
 
@@ -42,7 +43,7 @@ function makeIdle({ stalks, fingers, halo }) {
       stalk.rotation.x = Math.sin(t * IDLE.sway * 0.7 + i) * IDLE.swayAmp * 0.6;
     });
     fingers.forEach((finger, i) => {
-      finger.rotation.x = -IDLE.biteOpen * (0.5 + 0.5 * Math.sin(t * IDLE.bite + i * 2.1));
+      finger.rotation.x = IDLE.biteClosed - IDLE.biteOpen * (0.5 + 0.5 * Math.sin(t * IDLE.bite + i * 2.1));
     });
     const pulse = 1 + Math.sin(t * IDLE.pulse) * IDLE.pulseAmp;
     halo.scale.set(HALO.size * pulse, HALO.size * pulse, 1);
@@ -60,6 +61,6 @@ export function buildCoralCrab(body, flashMeshes) {
   const right = buildClaw(body, flashMeshes, -1, CLAW_SIZE.crusher);
   const left = buildClaw(body, flashMeshes, 1, CLAW_SIZE.cutter);
   return {
-    leftArm: left.arm, rightArm: right.arm, headHeight: HEAD_HEIGHT, radius: RADIUS, idle: makeIdle({ stalks, fingers: [right.finger, left.finger], halo }),
+    leftArm: left.arm, rightArm: right.arm, headHeight: HEAD_HEIGHT, radius: RADIUS, strikeDip: STRIKE_DIP, idle: makeIdle({ stalks, fingers: [right.finger, left.finger], halo }),
   };
 }

@@ -148,12 +148,14 @@ export function reefParts() {
 // Barnacles in clumps: little open volcanoes with a dark mouth.
 const CLUMPS = [[-1.05, 0.25, 6], [0.98, 0.18, 6], [0.1, -0.35, 4], [1.2, -0.85, 3]];
 
+const PLATE_LIFT = 0.13; // the overlapping plates stand this far over the plain dome of shellTop
+
 export function barnacleParts() {
   const rand = seededRand(REEF_SEED + 1);
   return CLUMPS.flatMap(([cx, cz, count]) => Array.from({ length: count }, () => {
     const [x, z] = [cx + (rand() - 0.5) * 0.62, cz + (rand() - 0.5) * 0.5];
     const size = 0.11 + rand() * 0.11;
-    const place = { x, y: shellTop(x, z) + size * 0.3, z, rz: -x * 0.4, rx: z * 0.35 };
+    const place = { x, y: shellTop(x, z) + PLATE_LIFT + size * 0.3, z, rz: -x * 0.4, rx: z * 0.35 };
     return [
       { geo: new CylinderGeometry(size * 0.5, size, size * 1.3, 7), ...place, gradient: [CRAB.barnacleDark, CRAB.barnacle] },
       { geo: new CylinderGeometry(size * 0.34, size * 0.34, size * 1.36, 5), ...place, color: CRAB.mouth },
@@ -163,7 +165,7 @@ export function barnacleParts() {
 
 // Jellyfish-blue anemones between the corals, the only part that glows: a ring of soft arms each.
 export function anemoneParts() {
-  return [[-0.28, 0.02, 0.36], [0.42, 0.12, 0.3], [-1.18, -0.2, 0.28]].flatMap(([x, z, size]) => {
+  return [[-0.28, 0.02, 0.36], [0.42, 0.12, 0.3], [0.2, -0.5, 0.28]].flatMap(([x, z, size]) => {
     const y = shellTop(x, z) - 0.04;
     return Array.from({ length: 7 }, (_, i) => {
       const heading = (i / 7) * TAU;
@@ -181,7 +183,8 @@ const WRIST = [0.5, 0.02, 0.98];
 const FINGER = { teeth: 4, hinge: [0, 0.2, 0.42] };
 
 // A curved finger from the palm to a dark tip, `up` = 1 above the bite and -1 below it, with teeth along the bite.
-function fingerParts(up) {
+// `base` is how far along the bite the finger is placed, because `paint` sees placed positions.
+function fingerParts(up, base = 0) {
   const curve = [[0, up * 0.12, 0], [0, up * 0.36, 0.42], [0, up * 0.3, 0.84], [0, up * 0.03, 1.18]];
   const radii = [[0.2, 0.2], [0.18, 0.2], [0.13, 0.15], [0.015, 0.02]];
   const teeth = Array.from({ length: FINGER.teeth }, (_, i) => {
@@ -190,7 +193,7 @@ function fingerParts(up) {
     return { geo: new ConeGeometry(size, 0.2, 6), y: up * (0.17 - Math.abs(i - 2) * 0.012), z, rx: up > 0 ? Math.PI : 0, color: CRAB.tooth };
   });
   return [
-    { geo: limb(curve, radii, { segs: 8, steps: 2 }), paint: ({ z }) => mixHex(CRAB.shell, CRAB.tip, clamp01((z - 0.55) / 0.5)) },
+    { geo: limb(curve, radii, { segs: 8, steps: 2 }), paint: ({ z }) => mixHex(CRAB.shell, CRAB.tip, clamp01((z - base - 0.55) / 0.5)) },
     ...teeth,
   ];
 }
@@ -205,7 +208,7 @@ function palmParts() {
     v.set(v.x * 0.42 * knuckle, v.y * 0.55 * knuckle, v.z * 0.66);
   });
   const bumps = [[0.55, -0.2], [0.58, 0.08], [0.48, 0.34]].map(([y, z]) => ({ geo: new ConeGeometry(0.1, 0.24, 6), y, z, color: CRAB.shellRim }));
-  return [{ geo: palm, paint: palmPaint }, ...bumps, ...fingerParts(-1).map((part) => ({ ...part, y: (part.y ?? 0) - 0.12, z: (part.z ?? 0) + 0.42 }))];
+  return [{ geo: palm, paint: palmPaint }, ...bumps, ...fingerParts(-1, FINGER.hinge[2]).map((part) => ({ ...part, y: (part.y ?? 0) - 0.12, z: (part.z ?? 0) + FINGER.hinge[2] }))];
 }
 
 // One claw arm. `size` makes the crusher bigger than the cutter. Returns the arm and the hinge of its moving finger.

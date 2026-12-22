@@ -13,6 +13,7 @@ import {
 // Measured top of the model at rest (the arch of the lure); the rig contract wants it within 0.15.
 const HEAD_HEIGHT = 4.72;
 const RADIUS = 3.1;
+const STRIKE_DIP = 0.1; // the tentacles rest just above the sand: a full downswing would go through it
 const EYES = { x: 0.88, y: 3.02, z: 2.02, radius: 0.36, lidDrop: 0.34, tilt: 0.34, pitch: 0.34, yaw: 0.16, glow: 0.55 };
 const SPOT_EMISSIVE = 1.2;
 const FLANK_HALO = { size: 1.5, at: [2.0, 2.1, -1.0] };
@@ -58,5 +59,5 @@ export function buildAbyssLeviathan(body, flashMeshes) {
   const { lure, halo: lureHalo } = buildLure(body, flashMeshes);
   const rightArm = buildTentacle(body, flashMeshes, -1);
   const leftArm = buildTentacle(body, flashMeshes, 1);
-  return { leftArm, rightArm, headHeight: HEAD_HEIGHT, radius: RADIUS, idle: makeIdle({ jaw, lure, lureHalo, flankHalos }) };
+  return { leftArm, rightArm, headHeight: HEAD_HEIGHT, radius: RADIUS, strikeDip: STRIKE_DIP, idle: makeIdle({ jaw, lure, lureHalo, flankHalos }) };
 }

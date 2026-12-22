@@ -3,11 +3,11 @@
 // RIG CONTRACT (every enemy builder in bosses/; tested for each rebuilt boss in tests/ui/boss-models.test.js,
 // the loop's side in tests/ui/battle-step.test.js, the loop itself in unit-step.js)
 //
-// 1. Builder: `(body, flashMeshes, orbitals) => { leftArm, rightArm, headHeight, radius, idle? }`.
+// 1. Builder: `(body, flashMeshes, orbitals) => { leftArm, rightArm, headHeight, radius, idle?, strikeDip? }`.
 //    Everything is added under `body`; both arms are Groups whose parent is `body`. `headHeight` is the top
 //    of the model at rest (within 0.15), because the HP label sits there. `radius` is the model's reach on
 //    the floor: attachSharedOverlays (shared-overlays.js) sizes the base ring, focus ring, shield dome, freeze cage,
-//    status aura and stagger stars from it. It does not size the hit test (the fixed BOSS_HITBOX in
+//    status aura and stagger stars from it. `strikeDip` (0 to 1) limits the downswing of a low body with long arms. It does not size the hit test (the fixed BOSS_HITBOX in
 //    constants.js), the HP label (placed from headHeight) or the showcase framing (measureRig).
 // 2. flashMeshes: parts added with addPart(..., flashList). Each has an emissive material and
 //    `userData.baseEmissive`, which clearFlash restores. The loop flashes them on a hit (flashRig, damped by
