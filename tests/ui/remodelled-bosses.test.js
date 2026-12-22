@@ -4,13 +4,13 @@ import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 import { DoubleSide, Raycaster, Vector3 } from '../../src/ui/3d/vendor/three-slim.js';
 
 // Bosses of the 2026-12 remodel: shaped eyes, real materials and more form, at the size they had.
-const REMODELLED = ['coral-crab', 'abyss-siren', 'abyss-leviathan', 'bog-crocodile', 'sticky-slime', 'plague-matron', 'temple-warden', 'storm-hawk-knight', 'fallen-angel', 'frost-yeti', 'ice-lich', 'frost-wyrm'];
+const REMODELLED = ['coral-crab', 'abyss-siren', 'abyss-leviathan', 'bog-crocodile', 'sticky-slime', 'plague-matron', 'temple-warden', 'storm-hawk-knight', 'fallen-angel', 'frost-yeti', 'ice-lich', 'frost-wyrm', 'abyss-gargoyle', 'abyss-assassin', 'void-mage'];
 const REMODEL_FLOOR = 6500;
 const JAW_TEETH_TOP = 2.35; // the underside of the leviathan's upper lip
 const MIN_MATERIALS = 3;
 const EYE_GLOW_CLEAR = 0.4;
-const REMODEL_OLD_TOP = { 'coral-crab': 4.0, 'abyss-siren': 4.5, 'abyss-leviathan': 4.8, 'bog-crocodile': 2.9, 'sticky-slime': 2.8, 'plague-matron': 4.4, 'temple-warden': 4.6, 'storm-hawk-knight': 4.6, 'fallen-angel': 4.32, 'frost-yeti': 3.56, 'ice-lich': 3.935, 'frost-wyrm': 4.642 };
-const SWINGERS = ['bog-crocodile', 'sticky-slime', 'plague-matron', 'temple-warden', 'storm-hawk-knight', 'fallen-angel', 'frost-yeti', 'ice-lich', 'frost-wyrm'];
+const REMODEL_OLD_TOP = { 'coral-crab': 4.0, 'abyss-siren': 4.5, 'abyss-leviathan': 4.8, 'bog-crocodile': 2.9, 'sticky-slime': 2.8, 'plague-matron': 4.4, 'temple-warden': 4.6, 'storm-hawk-knight': 4.6, 'fallen-angel': 4.32, 'frost-yeti': 3.56, 'ice-lich': 3.935, 'frost-wyrm': 4.642, 'abyss-gargoyle': 4.324, 'abyss-assassin': 3.675, 'void-mage': 4.339 };
+const SWINGERS = ['bog-crocodile', 'sticky-slime', 'plague-matron', 'temple-warden', 'storm-hawk-knight', 'fallen-angel', 'frost-yeti', 'ice-lich', 'frost-wyrm', 'abyss-gargoyle', 'abyss-assassin', 'void-mage'];
 const SWINGS = [['casts', { casting: true }], ['strikes', { attackAnim: 1 }], ['uses a skill', { castAnim: 1 }], ['is hit', { hitAnim: 1 }], ['rests', {}]];
 
 // The owner asked for cute bosses: big shiny eyes, measured against the whole figure.
@@ -390,6 +390,19 @@ describe('remodelled bosses', () => {
       stepUnit(unit, 0.1, i * 0.45);
       rig.root.updateMatrixWorld(true);
       expect(crossings(meshes({ root: rig.rightArm }), meshes({ root: head })), `frame ${i}`).toBe(0);
+    }
+  });
+
+  it.each(['abyss-assassin', 'void-mage'].flatMap((id) => SWINGS.map(([name, state]) => [id, name, state])))('what the %s holds stays out of its hood while it %s', (id, _name, state) => {
+    const rig = build(id);
+    const unit = fighter(id, rig, state);
+    const head = meshes(rig).filter((n) => ['hood', 'face'].includes(n.userData.part));
+    const held = meshes(rig).filter((n) => n.userData.part === 'held');
+    expect([head.length, held.length > 0]).toEqual([2, true]);
+    for (let i = 0; i < 12; i += 1) {
+      stepUnit(unit, 0.08, i * 0.3);
+      rig.root.updateMatrixWorld(true);
+      expect(crossings(held, head), `frame ${i}`).toBe(0);
     }
   });
 

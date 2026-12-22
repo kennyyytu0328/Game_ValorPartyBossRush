@@ -26,11 +26,10 @@ const CH3_OLD_TOP = { 'frost-yeti': 3.56, 'ice-lich': 3.935, 'frost-wyrm': 4.642
 const CH4_OLD_TOP = { 'abyss-gargoyle': 4.324, 'abyss-assassin': 3.675 };
 const MIN_FLASH_PARTS = 4;
 const MIN_SOURCE_FILES = 50;
-// Void Mage top (collar tips, staff star) measured before the 13B shrink, and the shrink the gate asked for.
-const MAGE_OLD_TOP = 5.2914;
+// Void Mage top (collar tips, staff star) before the 2026-12 remodel.
+const MAGE_OLD_TOP = 4.339;
 const SCALE_TOLERANCE = 0.01;
 const HEAD_TOLERANCE = 0.15;
-const MODEL_SCALE_FLOOR = 0.8;
 const IDLE_TIMES = [0, 0.7, 1.5, 2.9];
 const ORBIT_SWEEP_SECONDS = 6;
 const ORBIT_SWEEP_STEP = 0.1;
@@ -49,7 +48,6 @@ let countTree;
 let Vector3;
 let modelParts;
 let stepUnit;
-let MODEL_SCALE;
 
 beforeAll(async () => {
   stubCanvas();
@@ -57,7 +55,6 @@ beforeAll(async () => {
   ({ countTree } = await import('../../src/ui/3d/budget.js'));
   ({ channelsOf } = await import('../../src/ui/3d/palette.js'));
   ({ Vector3 } = await import('../../src/ui/3d/vendor/three-slim.js'));
-  ({ MODEL_SCALE } = await import('../../src/ui/3d/bosses/void-mage-parts.js'));
   modelParts = await import('../../src/ui/3d/model-parts.js');
   ({ stepUnit } = await import('../../src/ui/3d/unit-step.js'));
 });
@@ -206,19 +203,16 @@ function meshTop(rig) {
 describe('void mage size', () => {
   it('keeps a visible hit flash on its painted robe', () => {
     const rig = build('void-mage');
-    const robe = rig.flashMeshes.find((m) => m.material.map?.userData.baseColor !== undefined);
+    const robe = rig.flashMeshes.find((m) => m.material.map && m.material.userData.baseColor !== undefined);
     expect(robe).toBeDefined();
     modelParts.flashRig([robe], 0.85, { damped: true });
     expect(robe.material.emissiveIntensity).toBeGreaterThanOrEqual(0.7);
   });
 
-  it('is shrunk by the gate factor and headHeight follows the measured top', () => {
+  it('is no taller than before the remodel and headHeight follows the measured top', () => {
     const rig = build('void-mage');
     const top = meshTop(rig);
-    expect(MODEL_SCALE).toBeLessThan(1);
-    expect(MODEL_SCALE).toBeGreaterThanOrEqual(MODEL_SCALE_FLOOR);
-    expect(top).toBeLessThanOrEqual(MAGE_OLD_TOP * MODEL_SCALE + SCALE_TOLERANCE);
-    expect(top).toBeGreaterThanOrEqual(MAGE_OLD_TOP * MODEL_SCALE - SCALE_TOLERANCE);
+    expect(top).toBeLessThanOrEqual(MAGE_OLD_TOP + SCALE_TOLERANCE);
     expect(Math.abs(rig.headHeight - top)).toBeLessThanOrEqual(HEAD_TOLERANCE);
   });
 });

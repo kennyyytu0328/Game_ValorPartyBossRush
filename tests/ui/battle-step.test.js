@@ -210,7 +210,7 @@ describe('stepUnit timers', () => {
     expect(boss.rig.rightArm.rotation.x).toBeGreaterThan(-0.2);
     boss.casting = true;
     stepUnit(boss, DT, 0);
-    expect(boss.rig.rightArm.rotation.x).toBeLessThan(-1.5);
+    expect(boss.rig.rightArm.rotation.x).toBeLessThan(-1.5 * boss.rig.armRaise);
   });
 });
 
@@ -228,8 +228,9 @@ describe('boss windup pose', () => {
     expect(boss.casting).toBe(true);
     expect(minion.casting).toBe(false);
     stepUnit(boss, DT, 0.3);
-    expect(Math.abs(boss.rig.rightArm.rotation.x - WINDUP_ARM)).toBeLessThanOrEqual(WINDUP_PULSE);
-    expect(Math.abs(boss.rig.leftArm.rotation.x - WINDUP_ARM)).toBeLessThanOrEqual(WINDUP_PULSE);
+    const raised = WINDUP_ARM * boss.rig.armRaise; // a rig may limit how far its arms swing up
+    expect(Math.abs(boss.rig.rightArm.rotation.x - raised)).toBeLessThanOrEqual(WINDUP_PULSE);
+    expect(Math.abs(boss.rig.leftArm.rotation.x - raised)).toBeLessThanOrEqual(WINDUP_PULSE);
 
     syncCasting(units, null);
     expect(boss.casting).toBe(false);

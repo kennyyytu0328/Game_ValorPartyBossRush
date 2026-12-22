@@ -1,179 +1,137 @@
-// Void Mage parts: hem wisps, the rune ring, sleeves with claw hands, the staff and the orbiting orbs.
-import { ConeGeometry, Group, OctahedronGeometry, SphereGeometry, TorusGeometry } from '../vendor/three-slim.js';
-import { addDetail, addPart, hideOnDeath } from '../model-parts.js';
-import { glowSprite, membrane, tube } from '../model-kit.js';
-import { mergedMesh } from '../merge.js';
-import { seededRand } from '../textures/core.js';
-import { TAU } from '../constants.js';
+// Void Mage (4-3), parts: a round little sorcerer that hovers. A bell robe with a starry front panel, a flared collar, a tall
+// bent hood with nothing but dark in it, wide sleeves, a staff with a caged star, a ring of rune tablets, a hem that frays
+// into wisps, and the three orbs. Merge parts with vertex colours; it faces +z.
+import { OctahedronGeometry, SphereGeometry, TorusGeometry } from '../vendor/three-slim.js';
+import { addDetail, addPart, hideOnDeath, mat } from '../model-parts.js';
+import { glowSprite, membrane, vertexMesh } from '../model-kit.js';
+import { fan, limb, sculpt } from '../sculpt.js';
+import { mixHex } from '../palette.js';
+import { BLACK, TAU } from '../constants.js';
+import { pivotAt } from './sea-ruins-parts.js';
 
-export const HOVER = 1.05;
-// The whole mage is drawn at full size and shrunk by this factor so it clears the top bar on a wide screen.
-export const MODEL_SCALE = 0.82;
-// Orbit radius of the orbs and the rig's reach, scaled with the model (2.0 at full size). The orbs themselves are not
-// scaled. The tap hitbox is a fixed BOSS_HITBOX in constants.js, not derived from this.
-export const RADIUS = 2.0 * MODEL_SCALE;
-// The orbs circle outside the robe, sleeves and rune ring (the battle loop sets their height between about 1.4 and 1.9).
-const ORB_ORBIT = 2.5;
-export const LILAC = 0xf0abfc;
-export const GOLD = 0xf2b640;
-export const GOLD_GLOW = 0x8a5a10;
-export const HALO = { eye: 0.55, staff: 1.1, palm: 0.7 };
-const ORB_COUNT = 3;
-// The battle loop owns the orbs' y (it bobs them around this height each frame); this is only their start.
-const ORB_HEIGHT = 1.65;
-const ORB_SIZE = 0.32;
-const ORB_HALO = 0.95;
-const ORCHID = 0xc026d3;
-const BONE = 0xe9d5ff;
-const HAND_SCALE = 1.8;
-const SLEEVE_SHOULDER = [1.05, 3.05, 0.1];
-const STAFF_X = -1.5;
-const STAFF_Z = 0.72;
-const STAFF_BASE = 1.0;
-const STAFF_TOP = 4.45;
-const CAGE_BARS = 4;
-const CAGE_RADIUS = 0.3;
-const CAGE_BOTTOM = 4.4;
-const CAGE_TOP = 5.18;
-const STAR_Y = 4.79;
-const RING_RADIUS = 2.3;
-const RING_Y = 3.1;
-const RING_TILT = 0.24;
-const RING_DASHES = 14;
-const RING_DASH_ARC = 0.32;
-const TABLETS = 6;
-const TABLET_DEPTH = 0.07;
-const WISPS = 7;
-const WISP_SEED = 71;
+export const MAGE = {
+  robe: 0x3a4ad8, robeLight: 0x7a90ff, robeDark: 0x1c2080, teal: 0x1fd0c4, tealDark: 0x0c6a9a, gold: 0xffc648, goldGlow: 0x9a6410, void: 0x0a0618, voidLight: 0x2a1a5c, hand: 0xe6d6ff, lilac: 0xf0abfc, star: 0xfff2b0, wood: 0x5a3a9a, orb: 0xe88cff, orbGlow: 0xc026d3, iris: 0xf08cff,
+};
+const M = MAGE;
 
-export function goldMesh(parts) {
-  return mergedMesh(parts, { roughness: 0.3, metalness: 0.6, flat: false, emissive: GOLD_GLOW, emissiveIntensity: 0.4 });
-}
+const HOOD = { y: 2.42, z: 0.0, rx: 1.02, ry: 0.88, rz: 0.92 };
+const FACE = { y: 2.36, z: 0.28, rx: 0.84, ry: 0.7, rz: 0.78 };
+export const EYES = { x: 0.37, y: 2.38, z: 0.76, radius: 0.31 };
+const SHOULDER = { x: 0.62, y: 1.62, z: 0.1 };
+const HAND = [0.6, -0.44, 0.46];
+const STAFF = { down: -0.85, up: 1.35, star: 1.72, splay: 0.12 };
+const RING = { y: 0.98, radius: 1.75, tilt: 0.16, tablets: 6, dashes: 12, arc: 0.3 };
+const ORBS = { count: 3, orbit: 2.5, y: 1.65, size: 0.27, halo: 0.95 }; // the battle loop owns their height
+export const HALO = { staff: 1.1, palm: 0.7 };
+const WISPS = 9;
 
-// ---- hem wisps and the orbiting ring -----------------------------------------------------------------
+const clamp01 = (n) => Math.min(1, Math.max(0, n));
 
-function wispGroup(indices, seed, hemRadius) {
-  const rand = seededRand(seed);
-  const parts = [];
-  for (const i of indices) {
-    const theta = (i / WISPS) * TAU + rand() * 0.4;
-    const reach = 0.8 + rand() * 0.1;
-    const length = 0.6 + rand() * 0.2;
-    const points = [0, 1, 2, 3, 4].map((k) => {
-      const a = theta + 0.4 * k;
-      const r = hemRadius * (reach + 0.06 * k);
-      return [Math.sin(a) * r, HOVER + 0.15 - (length * k) / 4, Math.cos(a) * r];
-    });
-    parts.push({ geo: tube(points, 0.09, { tubular: 12, radial: 5, endScale: 0.12 }), gradient: [0x0d0420, 0x4a1a8a] });
-  }
-  return mergedMesh(parts, { roughness: 0.85, metalness: 0, flat: false, emissive: 0x4c1d95, emissiveIntensity: 0.45 });
-}
-
-export function buildWisps(inner, hemRadius) {
-  const groups = [wispGroup([0, 2, 4, 6], WISP_SEED, hemRadius), wispGroup([1, 3, 5], WISP_SEED + 1, hemRadius)];
-  for (const g of groups) {
-    g.position.y = HOVER;
-    g.geometry.translate(0, -HOVER, 0);
-    inner.add(g);
-  }
-  return groups;
-}
-
-export function buildRing(inner) {
-  const tilt = hideOnDeath(new Group());
-  tilt.position.set(0, RING_Y, 0);
-  tilt.rotation.x = RING_TILT;
-  const ring = new Group();
-  tilt.add(ring);
-  const dashes = [];
-  for (let i = 0; i < RING_DASHES; i += 1) {
-    dashes.push({ geo: new TorusGeometry(RING_RADIUS, 0.035, 5, 8, RING_DASH_ARC), rx: Math.PI / 2, ry: -(i / RING_DASHES) * TAU, color: GOLD });
-  }
-  ring.add(goldMesh(dashes));
-  const face = membrane([[-0.17, -0.25], [0.17, -0.25], [0.21, 0.1], [0, 0.32], [-0.21, 0.1]], TABLET_DEPTH);
-  const glyph = membrane([[-0.09, -0.14], [0.09, -0.14], [0.12, 0.08], [0, 0.18], [-0.12, 0.08]], 0.02);
-  const place = (geo, lift, color) => Array.from({ length: TABLETS }, (_, i) => {
-    const a = (i / TABLETS) * TAU;
-    const r = RING_RADIUS + lift - TABLET_DEPTH / 2;
-    return { geo, x: Math.cos(a) * r, z: Math.sin(a) * r, ry: Math.PI / 2 - a, color };
+export function robeParts() {
+  const bell = sculpt(new SphereGeometry(1, 36, 18), (v) => {
+    const low = Math.max(0, 0.4 - v.y);
+    const fold = 1 + 0.06 * low * Math.cos(Math.atan2(v.z, v.x) * 8);
+    v.set(v.x * (0.62 + low * 0.36) * fold, Math.max(-0.7, v.y), v.z * (0.56 + low * 0.38) * fold);
   });
-  ring.add(mergedMesh(place(face, 0, 0x2a1450), { roughness: 0.5, metalness: 0.3, emissive: 0x3b0764, emissiveIntensity: 0.4 }));
-  ring.add(mergedMesh(place(glyph, TABLET_DEPTH, LILAC), { roughness: 0.3, metalness: 0, emissive: LILAC, emissiveIntensity: 1.6 }));
-  inner.add(tilt);
+  return [{ geo: bell, y: 1.2, paint: ({ x, y, z }) => mixHex(mixHex(M.robeDark, M.robe, clamp01(y * 0.6)), M.robeLight, 0.3 * (0.5 + 0.5 * Math.cos(Math.atan2(z, x) * 8))) }];
+}
+
+// The starry front panel and the lining of the collar.
+export function starryParts() {
+  const panel = { geo: limb([[0, 1.82, 0.5], [0, 1.4, 0.76], [0, 0.95, 0.95], [0, 0.5, 0.98]], [[0.2, 0.05], [0.26, 0.05], [0.32, 0.05], [0.36, 0.03]], { segs: 10, steps: 4 }), gradient: [M.tealDark, M.teal] };
+  return [panel, { ...collar(1.5), z: -0.36, paint: ({ x, y }) => mixHex(M.tealDark, M.teal, clamp01(Math.hypot(x, y - 2.05) - 0.7)) }];
+}
+
+// It stands round the hood like the frame of a mirror.
+const collar = (reach) => ({ geo: fan({ sweep: 3.7, radiusAt: (u) => reach * (1 + 0.12 * Math.cos(u * 5.1)), liftAt: (u, out) => u * u * 0.3 - out * out * 0.1, segs: 26, rows: 4 }), y: 2.05 });
+export const collarBack = () => ({ ...collar(1.56), z: -0.42, paint: ({ y }) => mixHex(M.robeDark, M.robe, clamp01((y - 1.6) * 0.8)) });
+
+export function hoodParts() {
+  const shell = { geo: sculpt(new SphereGeometry(1, 30, 20), (v) => { const up = Math.max(0, v.y - 0.45); v.set(v.x * HOOD.rx * (1 - up * 0.35), v.y * HOOD.ry + up * 0.35, v.z * HOOD.rz * (1 - up * 0.3)); }), y: HOOD.y, z: HOOD.z, paint: ({ x, y }) => mixHex(mixHex(M.robeDark, M.robe, clamp01((y - 1.4) * 0.8)), M.robeLight, clamp01(Math.sin(x * 8) * 0.4) * clamp01(y - 2.4)) };
+  const tip = { geo: limb([[0, 3.15, -0.05], [0.02, 3.6, -0.12], [0.16, 3.92, -0.16], [0.46, 3.98, -0.14], [0.7, 3.74, -0.08]], [0.52, 0.34, 0.2, 0.12, 0.05], { segs: 13, steps: 3, side: [0, 0, 1] }), gradient: [M.robe, M.robeLight] };
+  return [shell, tip];
+}
+
+export const facePart = () => ({ geo: new SphereGeometry(1, 24, 16), y: FACE.y, z: FACE.z, sx: FACE.rx, sy: FACE.ry, sz: FACE.rz, paint: ({ x, y }) => mixHex(M.void, M.voidLight, clamp01((2.3 - y) * 1.3) * (0.6 + 0.4 * Math.cos(x * 5))) });
+
+const starShape = (r, depth = 0.03) => membrane(Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU + Math.PI / 2; const k = i % 2 ? r * 0.34 : r; return [Math.cos(a) * k, Math.sin(a) * k]; }), depth);
+
+export function goldParts() {
+  const rim = { geo: sculpt(new TorusGeometry(0.83, 0.075, 7, 30), (v) => { v.set(v.x, v.y * 0.86 + (v.y > 0 ? Math.max(0, 0.3 - Math.abs(v.x)) * 0.35 : 0), v.z); }), y: HOOD.y - 0.04, z: 0.54, color: M.gold };
+  const band = (radius, y, tube, z = 0) => ({ geo: new TorusGeometry(radius, tube, 6, 30).rotateX(Math.PI / 2), y, z, sz: 0.96, color: M.gold });
+  const clasp = { geo: starShape(0.2, 0.08), y: 1.74, z: 0.62, color: M.gold };
+  const hat = { geo: starShape(0.2, 0.08), x: 0.74, y: 3.6, z: -0.08, rz: 0.3, color: M.gold };
+  const stars = [[-0.08, 1.38, 0.86, 0.09], [0.1, 1.08, 0.98, 0.12], [-0.12, 0.76, 1.04, 0.1]].map(([x, y, z, r]) => ({ geo: starShape(r), x, y, z, rx: -0.2, color: M.gold }));
+  return [rim, ...stars, band(0.97, 0.66, 0.05), { geo: new TorusGeometry(0.8, 0.06, 6, 32).rotateX(Math.PI / 2 - 0.35), y: 3.12, z: 0.0, sx: 0.98, sz: 0.92, color: M.gold }, clasp, hat];
+}
+
+// A four-pointed star of light in each pupil: the mark of the void mage. `eye` is the group made by cuteEye.
+export function addStarPupil(eye) {
+  const star = addDetail(eye, starShape(EYES.radius * 0.42, 0.012), mat(M.star, { roughness: 0.3, metalness: 0, flat: false, emissive: M.star, emissiveIntensity: 0.9 }), 0, 0, EYES.radius * 1.14);
+  return star;
+}
+
+export function buildWisps(body) {
+  const group = pivotAt(body, [0, 0.62, 0]);
+  const parts = Array.from({ length: WISPS }, (_, i) => {
+    const a = (i / WISPS) * TAU;
+    const long = 0.42 + (i % 3) * 0.08;
+    const at = (turn, r, y) => [Math.sin(a + turn) * r, y, Math.cos(a + turn) * r];
+    return { geo: limb([at(0, 0.8, 0.08), at(0.25, 0.86, -long * 0.5), at(0.6, 0.78, -long)], [0.19, 0.12, 0.012], { segs: 7, steps: 3, side: [Math.cos(a), 0, -Math.sin(a)] }), gradient: [M.lilac, M.robe] };
+  });
+  vertexMesh(group, parts, { baseColor: M.robe, roughness: 0.8, metalness: 0, emissive: M.orbGlow, emissiveIntensity: 0.25 }, null).castShadow = false;
+  return group;
+}
+
+export function buildRing(body, goldLook) {
+  const tilt = hideOnDeath(pivotAt(body, [0, RING.y, 0]));
+  tilt.rotation.x = RING.tilt;
+  const ring = pivotAt(tilt, [0, 0, 0]);
+  const dashes = Array.from({ length: RING.dashes }, (_, i) => ({ geo: new TorusGeometry(RING.radius, 0.03, 4, 5, RING.arc).rotateX(Math.PI / 2), ry: (i / RING.dashes) * TAU, color: M.gold }));
+  const around = (geo, lift, color) => Array.from({ length: RING.tablets }, (_, i) => { const a = (i / RING.tablets) * TAU; const r = RING.radius + lift; return { geo, x: Math.sin(a) * r, z: Math.cos(a) * r, ry: a, color }; });
+  const slab = membrane([[-0.16, -0.23], [0.16, -0.23], [0.2, 0.1], [0, 0.29], [-0.2, 0.1]], 0.07);
+  vertexMesh(ring, [...dashes, ...around(slab, -0.035, mixHex(M.gold, BLACK, 0.15))], goldLook, null).castShadow = false;
+  vertexMesh(ring, around(starShape(0.13), 0.05, M.lilac), { baseColor: M.lilac, roughness: 0.3, metalness: 0, emissive: M.lilac, emissiveIntensity: 1.3 }, null).castShadow = false;
   return ring;
 }
 
-// ---- sleeves, hands, staff ----------------------------------------------------------------------------
-
-function handParts(spread, curl) {
-  const parts = [{ geo: new SphereGeometry(0.14, 7, 6), sy: 0.8, color: BONE }];
-  for (let i = 0; i < 4; i += 1) {
-    const x = (i - 1.5) * spread;
-    parts.push({ geo: new ConeGeometry(0.032, 0.3, 4), x, y: 0.02 - curl * 0.2, z: 0.17, rx: Math.PI / 2 - curl, color: BONE });
-  }
-  parts.push({ geo: new ConeGeometry(0.035, 0.24, 4), x: -0.12, z: 0.1, rx: Math.PI / 2, rz: 0.7, color: BONE });
-  return parts;
-}
-
-function scaledAt(p, [px, py, pz]) {
-  const k = HAND_SCALE;
-  return { ...p, x: px + (p.x ?? 0) * k, y: py + (p.y ?? 0) * k, z: pz + (p.z ?? 0) * k, sx: k, sy: k * (p.sy ?? 1), sz: k };
-}
-
-function sleeve(arm, side, m, flash, path, hand) {
-  const [px, py, pz] = path[path.length - 1];
-  addPart(arm, tube(path, 0.26, { tubular: 14, radial: 8, endScale: 1.75 }), m.robe, 0, 0, 0, 0, 0, 0, flash);
-  const cuff = { geo: new TorusGeometry(0.45, 0.05, 5, 12), x: px, y: py, z: pz + 0.02, rx: 0.5, ry: 0, color: GOLD };
-  const mesh = mergedMesh([cuff, ...handParts(...hand).map((p) => scaledAt(p, [px, py, pz + 0.12]))], {
-    roughness: 0.5, metalness: 0.2, flat: true,
-  });
-  arm.add(mesh);
-  arm.position.set(side * SLEEVE_SHOULDER[0], SLEEVE_SHOULDER[1], SLEEVE_SHOULDER[2]);
-  return [px, py, pz];
-}
-
-function addStaff(arm, m) {
-  const lx = STAFF_X - arm.position.x;
-  const ly = -arm.position.y;
-  const lz = STAFF_Z - arm.position.z;
-  addPart(arm, tube([[lx, ly + STAFF_BASE, lz], [lx, ly + (STAFF_BASE + STAFF_TOP) / 2, lz], [lx, ly + STAFF_TOP, lz]], 0.075, { tubular: 12, radial: 6 }), m.wood, 0, 0, 0, 0, 0, 0);
-  const gold = [0.0, 1.3, 2.5].map((dy) => ({ geo: new TorusGeometry(0.1, 0.03, 5, 10), x: lx, y: ly + STAFF_BASE + 0.2 + dy, z: lz, rx: Math.PI / 2, color: GOLD }));
-  const bars = Array.from({ length: CAGE_BARS }, (_, i) => {
-    const a = (i / CAGE_BARS) * TAU;
-    const at = (r, y) => [Math.cos(a) * r + lx, ly + y, Math.sin(a) * r + lz];
-    return { geo: tube([at(0.06, CAGE_BOTTOM), at(CAGE_RADIUS, STAR_Y - 0.05), at(0.06, CAGE_TOP)], 0.028, { tubular: 14, radial: 4 }), color: GOLD };
-  });
-  arm.add(goldMesh([...gold, ...bars]));
-  const star = hideOnDeath(addDetail(arm, new OctahedronGeometry(0.2, 0), m.star, lx, ly + STAR_Y, lz));
-  star.scale.set(0.8, 1.3, 0.8);
-  const halo = hideOnDeath(glowSprite(LILAC, HALO.staff));
-  halo.position.set(lx, ly + STAR_Y, lz);
+function addStaff(arm, hand, looks, starMaterial) {
+  const at = (d) => [hand[0] - d * STAFF.splay, hand[1] + d, hand[2] + 0.12];
+  vertexMesh(arm, [{ geo: limb([at(STAFF.down), at(0), at(STAFF.up)], [0.05, 0.07, 0.06], { segs: 8, steps: 1 }), color: M.wood }], looks.robe, null).userData.part = 'held';
+  const [sx, sy, sz] = at(STAFF.star);
+  const horns = [-1, 1].map((side) => ({ geo: limb([at(STAFF.up - 0.05), [sx + side * 0.3, sy - 0.14, sz], [sx + side * 0.3, sy + 0.18, sz], [sx + side * 0.1, sy + 0.38, sz]], [0.06, 0.06, 0.045, 0.012], { segs: 7, steps: 3, side: [0, 0, 1] }), color: M.gold }));
+  const knobs = [STAFF.down, STAFF.up - 0.08].map((d) => ({ geo: new SphereGeometry(0.1, 10, 7), x: at(d)[0], y: at(d)[1], z: at(d)[2], color: M.gold }));
+  vertexMesh(arm, [...horns, ...knobs], looks.gold, null).userData.part = 'held';
+  const star = hideOnDeath(addDetail(arm, new OctahedronGeometry(0.17, 0), starMaterial, sx, sy + 0.04, sz));
+  star.scale.y = 1.35;
+  const halo = hideOnDeath(glowSprite(M.lilac, HALO.staff));
+  halo.position.set(sx, sy + 0.04, sz);
   arm.add(halo);
   return { star, halo };
 }
 
-export function buildArms(body, m, flash) {
-  const rightArm = new Group();
-  sleeve(rightArm, -1, m, flash, [[0, 0, 0], [-0.12, -0.55, 0.28], [-0.4, -0.95, 0.62]], [0.05, 0.6]);
-  const staff = addStaff(rightArm, m);
-  const leftArm = new Group();
-  const [hx, hy, hz] = sleeve(leftArm, 1, m, flash, [[0, 0, 0], [0.18, -0.5, 0.32], [0.38, -0.9, 0.72]], [0.06, -0.25]);
-  const palm = hideOnDeath(glowSprite(LILAC, HALO.palm));
-  palm.position.set(hx, hy + 0.12, hz + 0.3);
-  leftArm.add(palm);
-  body.add(rightArm);
-  body.add(leftArm);
-  return { leftArm, rightArm, staff, palm };
+export function buildArm(body, flash, side, looks, starMaterial) {
+  const arm = pivotAt(body, [side * SHOULDER.x, SHOULDER.y, SHOULDER.z]);
+  const hand = [side * HAND[0], HAND[1], HAND[2]];
+  const [hx, hy, hz] = hand;
+  vertexMesh(arm, [{ geo: limb([[-side * 0.08, 0.05, 0], [side * 0.3, -0.18, 0.16], [side * 0.5, -0.36, 0.36]], [0.22, 0.22, 0.32], { segs: 13, steps: 3, side: [0, 0.3, 1] }), gradient: [M.robeDark, M.robe] }], looks.robe, flash);
+  vertexMesh(arm, [{ geo: new TorusGeometry(0.31, 0.05, 6, 20), x: side * 0.5, y: -0.36, z: 0.36, rx: 0.65, ry: side * 0.75, color: M.gold }], looks.gold, flash).castShadow = false;
+  const fingers = [-1, 0, 1].map((k) => ({ geo: new SphereGeometry(0.07, 8, 6), x: hx + k * 0.09, y: hy + 0.02, z: hz + 0.15, sz: 1.4, color: M.hand }));
+  vertexMesh(arm, [{ geo: new SphereGeometry(0.17, 12, 9), x: hx, y: hy, z: hz, color: M.hand }, ...fingers], { baseColor: M.hand, roughness: 0.5, metalness: 0 }, flash);
+  if (side < 0) return { arm, ...addStaff(arm, hand, looks, starMaterial) };
+  const halo = hideOnDeath(glowSprite(M.lilac, HALO.palm));
+  halo.position.set(hx, hy + 0.22, hz + 0.14);
+  arm.add(halo);
+  return { arm, halo };
 }
 
-export function addOrbs(body, m, orbitals) {
-  for (let i = 0; i < ORB_COUNT; i += 1) {
-    const a = (i / ORB_COUNT) * TAU;
-    const orb = addPart(body, new SphereGeometry(ORB_SIZE, 10, 8), m.orb, Math.cos(a) * ORB_ORBIT, ORB_HEIGHT, Math.sin(a) * ORB_ORBIT);
-    orb.userData.orbitAngle = a;
-    orb.userData.orbitRadius = ORB_ORBIT;
-    const halo = glowSprite(ORCHID, ORB_HALO);
-    orb.add(halo);
+export function addOrbs(body, orbitals) {
+  const material = mat(M.orb, { emissive: M.orb, emissiveIntensity: 0.9, roughness: 0.25, flat: false });
+  for (let i = 0; i < ORBS.count; i += 1) {
+    const a = (i / ORBS.count) * TAU;
+    const orb = addPart(body, new SphereGeometry(ORBS.size, 12, 8), material, Math.cos(a) * ORBS.orbit, ORBS.y, Math.sin(a) * ORBS.orbit);
+    Object.assign(orb.userData, { orbitAngle: a, orbitRadius: ORBS.orbit });
+    orb.add(glowSprite(M.orbGlow, ORBS.halo));
     orbitals.push(orb);
   }
 }
