@@ -29,9 +29,9 @@ export const GROUND_THEMES = {
   'coral-crab': { seed: 1616, slabSeed: 4616, layout: 'seabed' },
   'abyss-siren': { seed: 1717, slabSeed: 4717, layout: 'seabed' },
   'abyss-leviathan': { seed: 1818, slabSeed: 4818, layout: 'seabed' },
-  'bog-crocodile': { seed: 1919, slabSeed: 4919, layout: 'bog' },
-  'sticky-slime': { seed: 2020, slabSeed: 5020, layout: 'bog' },
-  'plague-matron': { seed: 2121, slabSeed: 5121, layout: 'bog' },
+  'bog-crocodile': { seed: 1919, slabSeed: 4919, layout: 'boardwalk' },
+  'sticky-slime': { seed: 2020, slabSeed: 5020, layout: 'boardwalk' },
+  'plague-matron': { seed: 2121, slabSeed: 5121, layout: 'boardwalk' },
 };
 
 function groundTheme(id) {

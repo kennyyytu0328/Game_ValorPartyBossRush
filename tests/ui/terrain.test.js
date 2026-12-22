@@ -16,6 +16,8 @@ const FLAT = 0.15;
 const FRONT_Z = 6;
 const FRONT_TOP = 1.2;
 const CONVERTED = BOSSES.map((b) => b.id).filter((id) => BOSS_LOOK[id].terrain);
+const SEABEDS = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'seabed');
+const DECKS = CONVERTED.filter((id) => BOSS_LOOK[id].terrain.kind === 'boardwalk');
 const chapterOf = (id) => BOSSES.find((b) => b.id === id).chapter;
 const newAnim = () => ({ crystals: [], flames: [], floaters: [], tickers: [] });
 
@@ -45,7 +47,8 @@ const arenaPoints = (id, keep) => {
 const nearest = (points) => points.reduce((low, p) => Math.min(low, Math.hypot(p.x, p.z)), Infinity);
 
 describe('arenas with a terrain of their own', () => {
-  it('covers chapter 6', () => {
+  it('covers chapters 6 and 7', () => {
+    expect(DECKS).toEqual(['bog-crocodile', 'sticky-slime', 'plague-matron']);
     expect(CONVERTED).toEqual(expect.arrayContaining(['coral-crab', 'abyss-siren', 'abyss-leviathan']));
   });
 
@@ -81,7 +84,7 @@ describe('arenas with a terrain of their own', () => {
     return { root, anim, part };
   };
 
-  it.each(CONVERTED)('%s: the ground sheet itself rises, faces up and is flat at its inner edge', (id) => {
+  it.each(SEABEDS)('%s: the ground sheet itself rises, faces up and is flat at its inner edge', (id) => {
     const { position, normal } = partsOf(id).part('dunes').geometry.attributes;
     const all = Array.from({ length: position.count }, (_, i) => i);
     const behind = all.filter((i) => position.getZ(i) < -9 && position.getZ(i) > -17);
@@ -90,7 +93,7 @@ describe('arenas with a terrain of their own', () => {
     all.filter((i) => Math.hypot(position.getX(i), position.getZ(i)) < CLEAR + 0.01).forEach((i) => expect(position.getY(i)).toBeCloseTo(0, 6));
   });
 
-  it.each(CONVERTED)('%s: the light web is faint, stays above the sand and drifts', (id) => {
+  it.each(SEABEDS)('%s: the light web is faint, stays above the sand and drifts', (id) => {
     const { anim, part } = partsOf(id);
     const web = part('caustics');
     expect(web.material.opacity).toBeLessThanOrEqual(0.18);
@@ -104,6 +107,29 @@ describe('arenas with a terrain of their own', () => {
     }
     const at = (t) => { anim.tickers.forEach((tick) => tick(t)); return web.material.map.offset.x; };
     expect(at(1)).not.toBe(at(3));
+  });
+
+  it.each(DECKS)('%s: the water lies under the deck, reaches past it and flows', (id) => {
+    const { anim, part } = partsOf(id);
+    const { position, normal } = part('water').geometry.attributes;
+    const all = Array.from({ length: position.count }, (_, i) => i);
+    expect(all.every((i) => position.getY(i) < -0.2 && normal.getY(i) > 0.9)).toBe(true);
+    const radii = all.map((i) => Math.hypot(position.getX(i), position.getZ(i)));
+    expect(Math.min(...radii)).toBeLessThan(BOSS_LOOK[id].terrain.discRadius);
+    expect(Math.max(...radii)).toBeGreaterThan(35);
+    const at = (t) => { anim.tickers.forEach((tick) => tick(t)); return part('water').material.map.offset.x; };
+    expect(at(1)).not.toBe(at(9));
+  });
+
+  it.each(DECKS)('%s: only the deck is painted, so the water shows round it', (id) => {
+    const scene = new Scene();
+    buildArenaEnvironment(scene, id);
+    let disc = null;
+    scene.traverse((n) => { if (n.geometry?.type === 'CircleGeometry' && n.material.alphaMap) disc = n; });
+    const { position, uv } = disc.geometry.attributes;
+    const reach = Math.max(...Array.from({ length: position.count }, (_, i) => Math.hypot(position.getX(i), position.getY(i))));
+    expect(reach).toBeCloseTo(BOSS_LOOK[id].terrain.discRadius, 4);
+    expect(uv.getX(1) - 0.5).toBeCloseTo(position.getX(1) / 29, 4); // the painting keeps its scale
   });
 
   it.each(CONVERTED)('%s: bubbles rise outside the fighting circle', (id) => {

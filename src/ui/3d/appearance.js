@@ -5,7 +5,7 @@ import {
   CRAB_SEABED, LEVIATHAN_SEABED, SIREN_SEABED, crabProps, leviathanProps, seaMapProps, sirenProps,
 } from './appearance-ch6.js';
 import {
-  CROCODILE_POND, MATRON_POND, SLIME_POND, bogWater, crocodileProps, matronProps, mireMapProps, slimeProps,
+  CROCODILE_DECK, MATRON_DECK, SLIME_DECK, crocodileProps, matronProps, mireMapProps, slimeProps,
 } from './appearance-ch7.js';
 
 const PROJ_DEFAULT = 0xff7043;
@@ -465,9 +465,9 @@ export const BOSS_LOOK = {
   'coral-crab': bossRecord('coral-crab', false, PROJ_DEFAULT, null, crabProps(), CRAB_SEABED),
   'abyss-siren': bossRecord('abyss-siren', true, PROJ_SEA, null, sirenProps(), SIREN_SEABED),
   'abyss-leviathan': bossRecord('abyss-leviathan', false, PROJ_DEFAULT, null, leviathanProps(), LEVIATHAN_SEABED),
-  'bog-crocodile': bossRecord('bog-crocodile', false, PROJ_DEFAULT, bogWater(CROCODILE_POND), crocodileProps()),
-  'sticky-slime': bossRecord('sticky-slime', false, PROJ_DEFAULT, bogWater(SLIME_POND), slimeProps()),
-  'plague-matron': bossRecord('plague-matron', false, PROJ_DEFAULT, bogWater(MATRON_POND), matronProps()),
+  'bog-crocodile': bossRecord('bog-crocodile', false, PROJ_DEFAULT, null, crocodileProps(), CROCODILE_DECK),
+  'sticky-slime': bossRecord('sticky-slime', false, PROJ_DEFAULT, null, slimeProps(), SLIME_DECK),
+  'plague-matron': bossRecord('plague-matron', false, PROJ_DEFAULT, null, matronProps(), MATRON_DECK),
 };
 
 export const MINION_LOOK = {

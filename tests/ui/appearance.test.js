@@ -181,7 +181,7 @@ describe('arena prop placement', () => {
     else expect(Object.keys(arc).sort()).toEqual(['from', 'radius', 'to']);
   });
 
-  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, 'abyss-gargoyle', 'abyss-assassin', ...CHAPTER_5, ...CHAPTER_7])('%s keeps solid props off its pond and shore', (id) => {
+  it.each(['spore-king', 'goblin-chief', ...CHAPTER_2, ...CHAPTER_3, 'abyss-gargoyle', 'abyss-assassin', ...CHAPTER_5])('%s keeps solid props off its pond and shore', (id) => {
     const { at } = BOSS_LOOK[id].liquid;
     for (const prop of BOSS_LOOK[id].props.filter((p) => !GROUND_COVER.includes(p.kind))) {
       for (const [x, z] of prop.spots) {
@@ -455,38 +455,33 @@ describe('chapter 7 arenas', () => {
   const kindsOf = (id) => BOSS_LOOK[id].props.map((p) => p.kind);
   const FOG_MAX_DENSITY = 0.04;
 
-  it.each(CHAPTER_7)('%s has a slow, opaque bog-water pond on the recipe path', (id) => {
-    const { kind, shape, style, flowSpeed } = BOSS_LOOK[id].liquid;
-    expect([kind, shape, style]).toEqual(['bogWater', 'pond', 'bogWater']);
-    expect(flowSpeed, id).toBeLessThanOrEqual(0.04);
-    expect(liquidStyle('bogWater').opacity).toBeGreaterThanOrEqual(0.97);
-    expect(liquidStyle('bogWater').pattern).not.toBe('billows');
+  it.each(CHAPTER_7)('%s stands over the mire and has no pond', (id) => {
+    expect(BOSS_LOOK[id].liquid).toBeNull();
+    expect(BOSS_LOOK[id].terrain.kind).toBe('boardwalk');
   });
 
-  it.each(CHAPTER_7)('%s has dead trees, reeds and drifting fog among at least four prop kinds', (id) => {
+  it.each(CHAPTER_7)('%s has reeds and drifting fog and none of the shared rocks and backdrops, among at least four prop kinds', (id) => {
     expect(new Set(kindsOf(id)).size).toBeGreaterThanOrEqual(4);
-    ['deadTrees', 'reeds', 'bogFog'].forEach((kind) => {
+    ['rocks', 'ruins', 'backdrop'].forEach((kind) => expect(kindsOf(id), id).not.toContain(kind));
+    ['reeds', 'bogFog'].forEach((kind) => {
       expect(kindsOf(id), id).toContain(kind);
       expect(typeof PROP_BUILDERS[kind], kind).toBe('function');
     });
   });
 
-  it.each(CHAPTER_7)('%s has a backdrop and ground seeds of its own, on a mud ground', (id) => {
-    expect(BOSS_LOOK[id].props.find((p) => p.kind === 'backdrop').shape).toBeDefined();
+  it.each(CHAPTER_7)('%s stands on a boardwalk with ground seeds of its own', (id) => {
     const row = GROUND_THEMES[id];
-    expect(row.layout).toBe('bog');
+    expect(row.layout).toBe('boardwalk');
+    expect(BOSS_LOOK[id].terrain.kind).toBe('boardwalk');
     for (const other of [...CHAPTER_6, ...CHAPTER_5]) {
       expect([row.seed, row.slabSeed]).not.toContain(GROUND_THEMES[other].seed);
       expect([row.seed, row.slabSeed]).not.toContain(GROUND_THEMES[other].slabSeed);
     }
   });
 
-  it('the chapter 7 scenes have different props, backdrops, ground seeds and pond spots', () => {
-    const backdrops = CHAPTER_7.map((id) => BOSS_LOOK[id].props.find((p) => p.kind === 'backdrop').shape);
-    expect(backdrops[0]).toBe('snags');
-    expect(new Set(backdrops).size).toBe(CHAPTER_7.length);
+  it('the chapter 7 scenes have different props, decks and ground seeds', () => {
     expect(new Set(CHAPTER_7.map((id) => JSON.stringify(BOSS_LOOK[id].props))).size).toBe(CHAPTER_7.length);
-    expect(new Set(CHAPTER_7.map((id) => BOSS_LOOK[id].liquid.at.join())).size).toBe(CHAPTER_7.length);
+    expect(new Set(CHAPTER_7.map((id) => BOSS_LOOK[id].terrain.seed)).size).toBe(CHAPTER_7.length);
     const rows = CHAPTER_7.map((id) => GROUND_THEMES[id]);
     expect(new Set(rows.map((r) => r.seed)).size).toBe(CHAPTER_7.length);
     expect(new Set(rows.map((r) => r.slabSeed)).size).toBe(CHAPTER_7.length);

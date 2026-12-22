@@ -72,10 +72,10 @@ function addOuterFloor(root, material) {
 
 // ---------------------------------------------------------------- setting
 
-function buildSetting(scene, root, bossId, recipe, liquid) {
+function buildSetting(scene, root, bossId, recipe, { liquid, terrain }) {
   applyBattleBackground(scene, recipe);
   const lights = addSceneLights(root, recipe, { heroFill: true });
-  root.add(makeGroundDisc(bossId));
+  root.add(makeGroundDisc(bossId, terrain?.discRadius));
   const setting = { ringColor: recipe.ringColor, particleColor: recipe.particleColor, liquidTex: null, lights };
   if (!liquid) return setting; // a scene with a terrain: the terrain is its outer floor and its water
   addOuterFloor(root, new MeshStandardMaterial({ map: createOuterFloorTexture(bossId, recipe), roughness: 1 }));
@@ -145,7 +145,7 @@ export function buildArenaEnvironment(scene, bossId) {
   root.add(spellLight);
 
   const { liquid, terrain } = look;
-  const setting = buildSetting(scene, root, bossId, recipe, liquid);
+  const setting = buildSetting(scene, root, bossId, recipe, look);
 
   // Glowing battle rune ring on ground
   const { group: runeRing, mat: runeRingMat } = makeGroundRing({

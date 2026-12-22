@@ -12,6 +12,9 @@ import { addLanterns, addBraziers } from './lights.js';
 import { addShipwreck } from './shipwreck.js';
 import { addShellThrone } from './shell-throne.js';
 import { addWhaleRibs } from './whale-ribs.js';
+import { addSunkenBoat } from './sunken-boat.js';
+import { addSlimeCauldron } from './slime-cauldron.js';
+import { addCocoonTree } from './cocoon-tree.js';
 import { requireRecipe } from '../scene-recipes.js';
 
 // The one big thing behind a boss. A showcase leaves these out: they are built for the battle camera.
@@ -19,6 +22,9 @@ const LANDMARKS = {
   shipwreck: addShipwreck,
   shellThrone: addShellThrone,
   whaleRibs: addWhaleRibs,
+  sunkenBoat: addSunkenBoat,
+  slimeCauldron: addSlimeCauldron,
+  cocoonTree: addCocoonTree,
 };
 
 export const LANDMARK_KINDS = Object.freeze(Object.keys(LANDMARKS));

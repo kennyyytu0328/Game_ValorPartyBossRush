@@ -1,9 +1,10 @@
 // Terrain registry. A boss whose look names a terrain stands in a place with its own shape: the terrain replaces the
 // flat outer floor, the liquid and the backdrop ring. The fighting circle (ARENA_CLEAR_RADIUS) always stays flat.
 import { requireRecipe } from '../scene-recipes.js';
+import { buildBoardwalk } from './boardwalk.js';
 import { buildSeabed } from './seabed.js';
 
-const BUILDERS = Object.freeze({ seabed: buildSeabed });
+const BUILDERS = Object.freeze({ seabed: buildSeabed, boardwalk: buildBoardwalk });
 
 export const TERRAIN_KINDS = Object.freeze(Object.keys(BUILDERS));
 

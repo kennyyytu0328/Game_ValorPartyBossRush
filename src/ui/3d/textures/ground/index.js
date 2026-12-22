@@ -4,7 +4,7 @@ import { paintCave } from './cave.js';
 import { paintBasalt } from './basalt.js';
 import { paintCamp } from './camp.js';
 import { paintMeadow } from './meadow.js';
-import { paintBog } from './bog.js';
+import { paintBoardwalk, paintBoardwalkBump } from './boards.js';
 import { paintSeabed, paintSeabedBump } from './seabed.js';
 import { paintSnow } from './snow.js';
 import { paintTemple } from './temple.js';
@@ -22,7 +22,7 @@ export const GROUND_PAINTERS = Object.freeze({
   void: paintVoid,
   temple: paintTemple,
   seabed: paintSeabed,
-  bog: paintBog,
+  boardwalk: paintBoardwalk,
 });
 
 const BUMP_PAINTERS = Object.freeze({
@@ -34,7 +34,7 @@ const BUMP_PAINTERS = Object.freeze({
   void: (ctx, size, scene) => paintSlabBump(ctx, size, 'void', scene),
   temple: (ctx, size, scene) => paintSlabBump(ctx, size, 'temple', scene),
   seabed: paintSeabedBump,
-  bog: (ctx, size, scene) => paintSlabBump(ctx, size, 'bog', scene),
+  boardwalk: paintBoardwalkBump,
 });
 
 function registered(table, layout) {

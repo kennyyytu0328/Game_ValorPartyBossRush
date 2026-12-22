@@ -8,6 +8,8 @@ import { countTree } from '../../src/ui/3d/budget.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
 const CHAPTER_6 = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
+const CHAPTER_7 = ['bog-crocodile', 'sticky-slime', 'plague-matron'];
+const CONVERTED = [...CHAPTER_6, ...CHAPTER_7];
 const [MAX_MESHES, MAX_TRIANGLES, MAX_CASTERS] = [4, 4500, 2];
 const MIN_HEIGHT = 2.5;
 const BEHIND_BOSS = -7;
@@ -73,13 +75,13 @@ describe('landmarks', () => {
     expect(big.min.z).toBeCloseTo(small.min.z * 2 - 20, 4);
   });
 
-  it('each chapter 6 boss has exactly one, and no two share a kind', () => {
-    const kinds = CHAPTER_6.map((id) => landmarksOf(BOSS_LOOK[id].props).map((prop) => prop.kind));
+  it('each boss of chapters 6 and 7 has exactly one, and no two share a kind', () => {
+    const kinds = CONVERTED.map((id) => landmarksOf(BOSS_LOOK[id].props).map((prop) => prop.kind));
     kinds.forEach((list) => expect(list).toHaveLength(1));
-    expect(new Set(kinds.flat()).size).toBe(CHAPTER_6.length);
+    expect(new Set(kinds.flat()).size).toBe(CONVERTED.length);
   });
 
-  it.each(CHAPTER_6)('%s: it stands behind the boss and is tall enough to show', (id) => {
+  it.each(CONVERTED)('%s: it stands behind the boss and is tall enough to show', (id) => {
     const [landmark] = landmarksOf(BOSS_LOOK[id].props);
     expect(landmark.spots[0][1]).toBeLessThan(BEHIND_BOSS);
     expect(boundsOf(build(landmark.kind, landmark, SCENE_RECIPES[id])).max.y).toBeGreaterThan(MIN_HEIGHT);
@@ -111,8 +113,8 @@ describe('landmarks', () => {
     expect(skull.filter((p) => p.y < 0).length / skull.length).toBeGreaterThan(0.2);
   });
 
-  it('no map landmark reaches into a pedestal', () => {
-    const { props, recipe } = CHAPTER_LOOK[6].map;
+  it.each([6, 7])('chapter %i: no map landmark reaches into a pedestal', (chapter) => {
+    const { props, recipe } = CHAPTER_LOOK[chapter].map;
     const points = landmarksOf(props).flatMap((prop) => pointsOf(build(prop.kind, prop, SCENE_RECIPES[recipe])));
     PEDESTALS_X.forEach((x) => expect(Math.min(...points.map((p) => Math.hypot(p.x - x, p.z)))).toBeGreaterThanOrEqual(PEDESTAL_CLEAR));
   });

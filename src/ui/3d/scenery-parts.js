@@ -22,8 +22,8 @@ const FLAME_PHASE = 2.1;
 const FLAME_AMP = 0.16;
 const FLAME_BASE = 0.88;
 
-// The scene's painted ground as a disc with a feathered edge.
-export function makeGroundDisc(sceneId) {
+// The scene's painted ground as a disc with a feathered edge. A smaller `radius` shows only the middle of the painting.
+export function makeGroundDisc(sceneId, radius = ARENA_DISC_RADIUS) {
   const material = new MeshStandardMaterial({
     map: createArenaGroundTexture(sceneId),
     bumpMap: createArenaBumpTexture(sceneId),
@@ -33,7 +33,11 @@ export function makeGroundDisc(sceneId) {
     alphaMap: createEdgeFadeTexture(),
     transparent: true,
   });
-  const ground = new Mesh(new CircleGeometry(ARENA_DISC_RADIUS, GROUND_SEGMENTS), material);
+  const circle = new CircleGeometry(radius, GROUND_SEGMENTS);
+  const { uv } = circle.attributes;
+  const share = radius / ARENA_DISC_RADIUS;
+  for (let i = 0; i < uv.count; i += 1) uv.setXY(i, 0.5 + (uv.getX(i) - 0.5) * share, 0.5 + (uv.getY(i) - 0.5) * share);
+  const ground = new Mesh(circle, material);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   ground.renderOrder = GROUND_ORDER;
