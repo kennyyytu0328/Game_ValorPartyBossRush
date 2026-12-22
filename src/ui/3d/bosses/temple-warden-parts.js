@@ -68,7 +68,7 @@ export function clothParts() {
 // The head in its own frame: a stone face looking out of a helmet with a gold rim that frowns, cheek guards and a crest.
 export function headParts() {
   const face = { geo: new SphereGeometry(1, 24, 16), sx: HEAD.rx * 0.93, sy: HEAD.ry * 0.95, sz: HEAD.rz * 0.95, paint: ({ x, y, z }) => mixHex(mixHex(S.mid, S.light, 0.5 + z * 0.5), S.cheek, Math.exp(-((Math.abs(x) - 0.62) ** 2 + (y + 0.46) ** 2) / 0.018) * (z > 0.2 ? 0.75 : 0)) };
-  const dome = { geo: sculpt(new SphereGeometry(1, 28, 12, 0, TAU, 0, 1.75), (v) => { const front = Math.max(0, v.z); v.set(v.x * HEAD.rx * 1.07, v.y * HEAD.ry * 1.1 + (v.y < 0.5 ? front * 0.34 : 0), v.z * HEAD.rz * 1.06); }), paint: ({ x, y, z }) => (Math.abs(x) < 0.3 && y > 0.3 ? S.blue : marblePaint({ x, y: y + 2, z })) };
+  const dome = { geo: sculpt(new SphereGeometry(1, 28, 12, 0, TAU, 0, 1.75), (v) => { const front = Math.max(0, v.z); v.set(v.x * HEAD.rx * 1.07, v.y * HEAD.ry * 1.1 + (v.y < 0.5 ? front * 0.34 : 0), v.z * HEAD.rz * 1.06); }), paint: ({ x, y, z }) => marblePaint({ x, y: y + 2, z }) };
   const guards = [-1, 1].map((side) => ({ geo: limb([[side * 0.95, 0.12, 0.22], [side * 0.93, -0.36, 0.34], [side * 0.66, -0.72, 0.5]], [[0.3, 0.08], [0.27, 0.08], [0.08, 0.05]], { segs: 8, steps: 3, side: [0, 0, 1] }), paint: ({ x, y, z }) => marblePaint({ x, y: y + 2.2, z }) }));
   const mouth = { geo: limb([[-0.2, -0.56, 0.68], [0, -0.52, 0.73], [0.2, -0.56, 0.68]], [0.018, 0.034, 0.018], { segs: 6, steps: 3, side: [0, 0, 1] }), color: S.mouth };
   return [face, dome, ...guards, mouth];
