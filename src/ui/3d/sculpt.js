@@ -2,6 +2,7 @@
 // All of them but `fan` are closed; all are smooth-shaded and carry uv, so they take a detail texture and can be buried in each other.
 import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, PlaneGeometry, Vector3 } from './vendor/three-slim.js';
 import { TAU } from './constants.js';
+import { copyOf } from './merge.js';
 
 const POSITION_KEY_SCALE = 1e4;
 const LOFT_SEGMENTS = 20;
@@ -10,30 +11,53 @@ const LIMB_SEGMENTS = 10;
 const LIMB_STEPS = 5;
 const SQUARE_EXPONENT = 6;
 
-const positionKey = (v) => [v.x, v.y, v.z].map((n) => Math.round(n * POSITION_KEY_SCALE) + 0).join();
+// For each vertex, the number of the first vertex at the same (rounded) position. A small hash table of numbers, since
+// this runs for every part of every model and text keys took most of the time.
+function firstAtSamePlace(pos) {
+  const mask = 2 ** Math.ceil(Math.log2(pos.count * 2 + 1)) - 1;
+  const slots = new Int32Array(mask + 1).fill(-1);
+  const grid = Int32Array.from(pos.array, (n) => Math.round(n * POSITION_KEY_SCALE));
+  const same = (a, b) => grid[a * 3] === grid[b * 3] && grid[a * 3 + 1] === grid[b * 3 + 1] && grid[a * 3 + 2] === grid[b * 3 + 2];
+  return Int32Array.from({ length: pos.count }, (_, i) => {
+    let slot = (Math.imul(grid[i * 3], 73856093) ^ Math.imul(grid[i * 3 + 1], 19349663) ^ Math.imul(grid[i * 3 + 2], 83492791)) & mask;
+    while (slots[slot] !== -1 && !same(slots[slot], i)) slot = (slot + 1) & mask;
+    if (slots[slot] === -1) slots[slot] = i;
+    return slots[slot];
+  });
+}
 
 // Smooth normals shared by every vertex at the same position, weighted by face area, so uv seams never show.
 export function smoothNormals(geo) {
   const pos = geo.attributes.position;
-  const keys = Array.from({ length: pos.count }, (_, i) => positionKey(new Vector3().fromBufferAttribute(pos, i)));
-  const sums = new Map(keys.map((key) => [key, new Vector3()]));
-  const index = geo.index ? geo.index.array : keys.map((_, i) => i);
+  const first = firstAtSamePlace(pos);
+  const sums = new Float64Array(pos.count * 3);
+  const index = geo.index ? geo.index.array : first.map((_, i) => i);
   const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
   for (let i = 0; i < index.length; i += 3) {
     a.fromBufferAttribute(pos, index[i]);
     b.fromBufferAttribute(pos, index[i + 1]).sub(a);
     c.fromBufferAttribute(pos, index[i + 2]).sub(a);
     b.cross(c);
-    for (let k = 0; k < 3; k += 1) sums.get(keys[index[i + k]]).add(b);
+    for (let k = 0; k < 3; k += 1) {
+      const at = first[index[i + k]] * 3;
+      sums[at] += b.x;
+      sums[at + 1] += b.y;
+      sums[at + 2] += b.z;
+    }
   }
-  sums.forEach((sum) => { if (sum.lengthSq() > 0) sum.normalize(); else sum.set(0, 1, 0); });
-  geo.setAttribute('normal', new Float32BufferAttribute(keys.flatMap((key) => sums.get(key).toArray()), 3));
+  const normals = new Float32Array(pos.count * 3);
+  first.forEach((from, i) => {
+    a.fromArray(sums, from * 3);
+    if (a.lengthSq() > 0) a.normalize(); else a.set(0, 1, 0);
+    a.toArray(normals, i * 3);
+  });
+  geo.setAttribute('normal', new Float32BufferAttribute(normals, 3));
   return geo;
 }
 
 // Copy of a geometry with move(v) applied to every vertex. move must depend on the position only, so seams stay shut.
 export function sculpt(geometry, move) {
-  const geo = geometry.clone();
+  const geo = copyOf(geometry);
   const pos = geo.attributes.position;
   const v = new Vector3();
   for (let i = 0; i < pos.count; i += 1) {

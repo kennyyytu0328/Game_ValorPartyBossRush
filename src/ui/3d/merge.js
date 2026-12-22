@@ -28,12 +28,15 @@ export function settle(piece, x, z, rotation) {
   };
 }
 
+// Plain copy of a geometry. geometry.clone() would first build the default shape of its class and then throw it away.
+export const copyOf = (geometry) => new BufferGeometry().copy(geometry);
+
 export function placed(geometry, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx } = {}) {
   carrier.position.set(x, y, z);
   carrier.rotation.set(rx, ry, rz);
   carrier.scale.set(sx, sy, sz);
   carrier.updateMatrix();
-  return geometry.clone().applyMatrix4(carrier.matrix);
+  return copyOf(geometry).applyMatrix4(carrier.matrix);
 }
 
 function hashString(text) {
@@ -80,29 +83,41 @@ function vertexColours(geo, part) {
   return out;
 }
 
-function appendPart(acc, part) {
+// Lists of numbers joined into one typed array, sized once: this runs for every part of every model.
+function joined(lists) {
+  const out = new Float32Array(lists.reduce((sum, list) => sum + list.length, 0));
+  let at = 0;
+  lists.forEach((list) => { out.set(list, at); at += list.length; });
+  return out;
+}
+
+function piece(part) {
   const geo = placed(part.geo, part);
   if (!geo.attributes.normal) geo.computeVertexNormals();
-  const count = geo.attributes.position.count;
-  acc.positions.push(...geo.attributes.position.array);
-  acc.normals.push(...geo.attributes.normal.array);
-  acc.uvs.push(...(geo.attributes.uv?.array ?? new Float32Array(count * UV_SIZE)));
-  acc.colours.push(...vertexColours(geo, part));
-  const index = geo.index?.array ?? Array.from({ length: count }, (_, i) => i);
-  for (let i = 0; i < index.length; i += 1) acc.indices.push(index[i] + acc.offset);
-  acc.offset += count;
+  const { position, normal, uv } = geo.attributes;
+  const lists = { count: position.count, position: position.array, normal: normal.array, uv: uv?.array ?? new Float32Array(position.count * UV_SIZE), color: vertexColours(geo, part), index: geo.index?.array ?? null };
   geo.dispose();
+  return lists;
+}
+
+function joinedIndex(pieces) {
+  const out = [];
+  let offset = 0;
+  pieces.forEach(({ index, count }) => {
+    const length = index ? index.length : count;
+    for (let i = 0; i < length; i += 1) out.push((index ? index[i] : i) + offset);
+    offset += count;
+  });
+  return out;
 }
 
 export function mergeParts(parts) {
-  const acc = { positions: [], normals: [], uvs: [], colours: [], indices: [], offset: 0 };
-  parts.forEach((part) => appendPart(acc, part));
+  const pieces = parts.map(piece);
   const merged = new BufferGeometry();
-  merged.setAttribute('position', new Float32BufferAttribute(acc.positions, POSITION_SIZE));
-  merged.setAttribute('normal', new Float32BufferAttribute(acc.normals, POSITION_SIZE));
-  merged.setAttribute('uv', new Float32BufferAttribute(acc.uvs, UV_SIZE));
-  merged.setAttribute('color', new Float32BufferAttribute(acc.colours, POSITION_SIZE));
-  merged.setIndex(acc.indices);
+  [['position', POSITION_SIZE], ['normal', POSITION_SIZE], ['uv', UV_SIZE], ['color', POSITION_SIZE]].forEach(([name, size]) => {
+    merged.setAttribute(name, new Float32BufferAttribute(joined(pieces.map((lists) => lists[name])), size));
+  });
+  merged.setIndex(joinedIndex(pieces));
   return merged;
 }
 
