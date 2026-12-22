@@ -1,6 +1,6 @@
 // Plague Matron (7-3), parts: a small round moth witch. A striped, segmented body on a skirt of leaves, a thick fluffy
 // collar, a big head with feathery feelers and little antlers, tattered moth wings with eyespots, short sleeves with
-// mitten hands, the sacs on her back that crack open in the Hard second phase, and the censer that circles her.
+// mitten hands, the sacs on her body that crack open in the Hard second phase, and the censer that circles her.
 // All body pieces are merge parts (vertex colours) built once and handed to vertexMesh by plague-matron.js. She faces +z.
 import { ConeGeometry, Group, LatheGeometry, SphereGeometry, Vector2 } from '../vendor/three-slim.js';
 import { addDetail, hideOnDeath, mat } from '../model-parts.js';
@@ -19,15 +19,15 @@ export const WITCH = {
 
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
 const BODY = { y: 1.12, rx: 0.86, ry: 0.98, rz: 0.8 };
-export const HEAD = { y: 2.72, z: 0.16, rx: 0.98, ry: 0.84, rz: 0.86 };
+const HEAD = { y: 2.72, z: 0.16, rx: 0.98, ry: 0.84, rz: 0.86 };
 export const EYES = { x: 0.42, y: 2.66, z: 0.64, radius: 0.36 };
-export const SHOULDER = { x: 0.78, y: 1.68, z: 0.12 };
+const SHOULDER = { x: 0.78, y: 1.68, z: 0.12 };
 export const WING_ROOT = { x: 0.3, y: 1.85, z: -0.5 };
 export const WING_SWEEP = 0.42;
-// Sacs along her back and over both shoulders: [x, y, z, radius].
-export const SAC_SPOTS = [[0, 1.5, -0.92, 0.36], [0.5, 1.24, -0.72, 0.28], [-0.5, 1.2, -0.74, 0.3], [0.2, 0.86, -0.82, 0.25], [-0.26, 0.82, -0.8, 0.24], [0.74, 2.0, -0.34, 0.3], [-0.74, 2.0, -0.34, 0.3]];
+// Sacs on her back, and on her belly and sides where the battle camera sees them crack: [x, y, z, radius].
+const SAC_SPOTS = [[0, 1.5, -0.92, 0.36], [0.5, 1.2, -0.72, 0.3], [-0.5, 1.16, -0.74, 0.3], [0.3, 1.24, 0.72, 0.24], [-0.4, 1.36, 0.64, 0.2], [-0.16, 0.98, 0.78, 0.2], [0.62, 1.52, 0.42, 0.19]];
 export const SAC_FROM = [0, 1.45, -0.1]; // the sacs and their cracks point away from here
-export const CENSER = { orbit: 3.0, mist: 1.7 };
+const CENSER = { orbit: 3.0, mist: 1.7 };
 export const SAC_EMISSIVE = { closed: 0.12, open: 1.6 };
 export const WING_PHASE = { shut: { color: 0xffffff, emissive: 0x000000, intensity: 0 }, open: { color: 0xeaffb0, emissive: 0x9bd23c, intensity: 0.4 } };
 export const MIST_THICKEN = 1.9;
@@ -122,7 +122,7 @@ export function buildArm(body, flash, side) {
   return arm;
 }
 
-// The sacs on her back. Shut they are dull and brown; setPhase(2) lights them and shows the bright cracks.
+// The sacs on her body. Shut they are dull and brown; setPhase(2) lights them and shows the bright cracks.
 export function buildSacs(parent, flash) {
   const sacs = vertexMesh(parent, SAC_SPOTS.map(([x, y, z, r]) => ({ geo: new SphereGeometry(r, 11, 8), x, y, z, sy: 0.92, color: C.sacShut })), {
     baseColor: C.sacShut, roughness: 0.4, metalness: 0, emissive: C.sacShut, emissiveIntensity: SAC_EMISSIVE.closed,

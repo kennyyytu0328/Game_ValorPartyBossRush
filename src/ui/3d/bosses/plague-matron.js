@@ -72,7 +72,7 @@ export function buildPlagueMatron(body, flashMeshes, orbitals) {
   const torso = pivotAt(body, [0, 0, 0]);
   buildFigure(torso, flashMeshes);
   const wings = buildWings(body, flashMeshes);
-  const swell = pivotAt(torso, SAC_FROM); // they swell out of her back, not up from the floor
+  const swell = pivotAt(torso, SAC_FROM); // they swell out of her body, not up from the floor
   const onBack = pivotAt(swell, SAC_FROM.map((n) => -n));
   const sacs = buildSacs(onBack, flashMeshes);
   const cracks = buildCracks(onBack);

@@ -70,16 +70,15 @@ function attackStyleOf(unit) {
 }
 
 // A low body with a long reach would push its claws through the floor on the downswing: `rig.strikeDip` (0 to 1) says how
-// much of the forward tilt and of the arms' downward swing it keeps, when it strikes and when it is hit. Rigs without it
+// much of the body's tilt and of the arms' downward swing it keeps, when it strikes and when it is hit. Rigs without it
 // swing in full.
 // `rig.armRaise` (0 to 1) does the same for the upward swing of a rig whose hands already reach forward at rest: in full
 // they would end up behind its head.
 function limitSwing({ rig }, out, dir) {
   const { strikeDip = 1, armRaise = 1 } = rig;
   if (strikeDip === 1 && armRaise === 1) return;
-  const keep = (angle) => angle * (angle > 0 ? strikeDip : 1);
   const swing = (angle) => (angle > 0 ? angle * strikeDip : angle * armRaise);
-  out.rotX = dir * keep(dir * out.rotX);
+  out.rotX *= strikeDip; // back as well: a long body would push its tail through the floor
   rig.rightArm.rotation.x = swing(rig.rightArm.rotation.x);
   rig.leftArm.rotation.x = swing(rig.leftArm.rotation.x);
 }

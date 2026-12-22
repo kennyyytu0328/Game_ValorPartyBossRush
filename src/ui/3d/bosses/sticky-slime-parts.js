@@ -14,10 +14,10 @@ export const SLIME_COLORS = {
 };
 const C = SLIME_COLORS;
 
-export const SHELL = { rx: 1.5, ry: 1.22, y: 1.12 };
+const SHELL = { rx: 1.5, ry: 1.22, y: 1.12 };
 export const EYES = { x: 0.54, y: 1.42, radius: 0.43, sink: 0.24 };
 export const NUCLEUS = { y: 0.95, z: -0.25 };
-export const ARM = { x: 1.4, y: 0.86, z: 0.45 };
+const ARM = { x: 1.4, y: 0.86, z: 0.45 };
 export const GLOW_EMISSIVE = 0.45;
 const DRIPS = 9;
 const BUBBLES = [[-0.95, 1.7, 0.09], [1.02, 1.6, 0.07], [-0.2, 2.02, 0.08], [0.35, 2.05, 0.05], [1.15, 1.05, 0.06], [-1.2, 1.1, 0.07]];
@@ -35,7 +35,7 @@ export function shellParts() {
   return [{ geo: dome, y: SHELL.y, paint: ({ x, y, z }) => mixHex(mixHex(C.jellyDeep, C.jelly, Math.min(1, y / 1.1)), WHITE, Math.max(0, (y - 1.9) * 0.6) + (z > 0 && Math.abs(x) < 0.8 ? 0.06 : 0)) }];
 }
 
-// What floats inside: the glowing nucleus, a crown, coins, a bone and a key it has swallowed. Built round the nucleus pivot.
+// What floats inside: the glowing nucleus, a crown, coins and a bone it has swallowed. Built round the nucleus pivot.
 export function nucleusParts() {
   const coin = (x, y, z, rx, rz) => [{ geo: new CylinderGeometry(0.19, 0.19, 0.05, 16), x, y, z, rx, rz, color: C.coin }, { geo: new TorusGeometry(0.19, 0.03, 5, 16).rotateX(Math.PI / 2), x, y, z, rx, rz, color: mixHex(C.coin, WHITE, 0.4) }];
   const boneEnds = [[-0.3, 0.05], [-0.3, -0.07], [0.3, 0.05], [0.3, -0.07]].map(([dx, dy]) => ({ geo: new SphereGeometry(0.085, 8, 6), x: -0.78 + dx * 0.8, y: 0.52 + dy + dx * 0.35, z: 0.1, color: C.bone }));
@@ -59,7 +59,7 @@ export function faceParts() {
   return [...cheeks, ...lips, inside, tongue, fang];
 }
 
-// Bubbles caught under the skin, two shine marks, and the sprout with its two leaves.
+// Bubbles caught under the skin, and the sprout with its two leaves.
 export function topParts() {
   const bubbles = BUBBLES.map(([x, y, r]) => ({ geo: new SphereGeometry(r, 9, 7), x, y, z: frontAt(x, y) - r * 0.6, color: mixHex(C.jelly, WHITE, 0.6) }));
   const top = SHELL.y + SHELL.ry;
