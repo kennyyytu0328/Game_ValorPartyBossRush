@@ -16,12 +16,13 @@ const LYING_TILT = HALF_PI * 0.94; // on its side, a little rolled back
 const LYING_LIFT = 0.5; // half the body's thickness once it lies down
 const LYING_SHIFT = 0.5; // the rolled body's centre sits this far from its feet line
 const FACING = 1.15; // the heading of the head, so the cat lies across the camera's view
-const COAT_RING_Z = [-0.55, -0.12, 0.34, 0.74];
-const COAT_RING_Y = 0.75;
+const COAT_RING_Z = [-0.56, -0.3, -0.04, 0.2]; // over the body only, so the face stays clear
+const COAT_RING_Y = 0.62;
 const COAT_RING_RADIUS = 0.47;
 const COAT_RING_TUBE = 0.034;
 const COAT_THORNS = 7;
 const GROUND_VINES = 6;
+const GROUND_TURN = 0.95; // leaves a gap between two vines where the head lies
 const GROUND_REACH = 2.1;
 const GROUND_END = -0.3; // under the water round the raft
 const RAFT = { logs: 7, length: 3.5, radius: 0.2, y: -0.12 };
@@ -63,7 +64,7 @@ function coatParts(colours, rand) {
 // Vines from the cat's flank down into the water, each studded with thorns, in the prop's frame.
 function groundParts(colours, rand) {
   return Array.from({ length: GROUND_VINES }, (_, i) => {
-    const angle = (i / GROUND_VINES) * TAU + vary(rand, 0.25);
+    const angle = GROUND_TURN + (i / GROUND_VINES) * TAU + vary(rand, 0.25);
     const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
     const reach = GROUND_REACH * (0.8 + rand() * 0.4);
     const path = [[dx * GROUND_ROOT[0], GROUND_ROOT[1], dz * GROUND_ROOT[0]], [dx * reach * 0.55, 0.85, dz * reach * 0.55], [dx * reach, GROUND_END, dz * reach]];

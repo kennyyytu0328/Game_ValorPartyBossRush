@@ -1,6 +1,6 @@
 // Paints the 1080x1920 share card on a 2D canvas. Every text goes through fitText so nothing overflows.
 import { BOSS_AVATAR } from '../../data/art/boss-avatars.js';
-import { HERO_ART } from '../../data/art/heroes.js';
+import { HERO_AVATAR } from '../../data/art/hero-avatars.js';
 import { getLang } from '../../i18n/index.js';
 import { GAME_URL, cardStrings, shareFileName } from './card-model.js';
 import {
@@ -13,9 +13,6 @@ export { CARD_H, CARD_W } from './card-layout.js';
 
 export const QR_INK = '#000000';
 const BG_SRC = 'assets/title-bg.webp';
-const SVG_PREFIX = 'data:image/svg+xml;charset=utf-8,';
-// Firefox will not paint an SVG without a pixel size onto a canvas.
-const SVG_PIXEL_SIZE = 'width="240" height="240"';
 const SHRINK_STEP = 2;
 const ELLIPSIS = '…';
 const BOLD = 700;
@@ -227,10 +224,6 @@ function defaultLoadImage(src) {
   });
 }
 
-function svgSrc(svg) {
-  return svg ? SVG_PREFIX + encodeURIComponent(svg.replace('width="100%" height="100%"', SVG_PIXEL_SIZE)) : null;
-}
-
 // Each image resolves to null on failure; the card is drawn either way.
 export async function loadCardImages(model, loadImage = defaultLoadImage) {
   const settle = (src) => (src ? loadImage(src).catch(() => null) : Promise.resolve(null));
@@ -238,7 +231,7 @@ export async function loadCardImages(model, loadImage = defaultLoadImage) {
   const [background, boss, ...heroImgs] = await Promise.all([
     settle(BG_SRC),
     settle(BOSS_AVATAR[model.bossId]),
-    ...heroIds.map((id) => settle(svgSrc(HERO_ART[id]))),
+    ...heroIds.map((id) => settle(HERO_AVATAR[id])),
   ]);
   return { background, boss, heroes: Object.fromEntries(heroIds.map((id, i) => [id, heroImgs[i]])) };
 }

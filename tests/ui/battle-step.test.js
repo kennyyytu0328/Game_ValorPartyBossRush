@@ -39,6 +39,9 @@ function unitFor(rig, { side, kind }) {
 }
 
 const bossUnit = (id = 'void-mage') => unitFor(createEnemyModel({ id, kind: 'boss' }, id), { side: 'enemy', kind: 'boss' });
+// One hero for each staff whose head spins.
+const FOCUS_HEROES = ['star-mage', 'dawn-priest', 'frost-queen'];
+const heroUnit = (id) => unitFor(createHeroModel(HERO_BY_ID[id]), { side: 'hero', kind: 'hero' });
 
 function emissives(rig) {
   const list = new Set();
@@ -98,15 +101,17 @@ describe('stepUnit death', () => {
     }
   });
 
-  it('a hero keeps its glow when it falls', () => {
-    const hero = Object.values(HERO_BY_ID)[0];
-    const unit = unitFor(createHeroModel(hero), { side: 'hero', kind: 'hero' });
-    const before = glowSprites(unit.rig).map((n) => [n, n.visible]);
+  it.each(FOCUS_HEROES)('%s keeps the glow of the staff when they fall', (id) => {
+    const unit = heroUnit(id);
+    const glow = unit.rig.orbitals.map((o) => [o.material, o.material.emissiveIntensity]);
+    expect(glow).toHaveLength(1);
+    expect(glow[0][1]).toBeGreaterThan(0);
     modelParts.applyDeathLook.mockClear();
     unit.alive = false;
     runFrames(unit, DEAD_FRAMES);
     expect(modelParts.applyDeathLook).toHaveBeenCalledWith(unit.rig, { glowOff: false });
-    for (const [n, v] of before.filter(([n]) => !n.userData.hideOnDeath)) expect(n.visible).toBe(v);
+    for (const [material, intensity] of glow) expect(material.emissiveIntensity).toBe(intensity);
+    for (const o of unit.rig.orbitals) expect(o.visible).toBe(true);
   });
 
   it('idle is not called while the unit is dead', () => {
@@ -170,7 +175,7 @@ describe('stepUnit revive', () => {
 describe('stepUnit orbitals', () => {
   const orbitCases = [
     ['void-mage', () => bossUnit('void-mage')],
-    ['a hero', () => unitFor(createHeroModel(Object.values(HERO_BY_ID)[0]), { side: 'hero', kind: 'hero' })],
+    ...FOCUS_HEROES.map((id) => [id, () => heroUnit(id)]),
   ];
 
   it.each(orbitCases)('%s: no orbital ever receives NaN', (_name, make) => {
@@ -181,6 +186,13 @@ describe('stepUnit orbitals', () => {
         expect(Number.isFinite(o.position.x + o.position.y + o.position.z + o.rotation.y)).toBe(true);
       }
     }
+  });
+
+  it.each(FOCUS_HEROES)('%s: the focus is held in the staff hand and spins in place', (id) => {
+    const { rig } = heroUnit(id);
+    expect(rig.orbitals).toHaveLength(1);
+    expect(rig.orbitals[0].parent).toBe(rig.rightArm);
+    expect(rig.orbitals[0].userData.orbitRadius).toBeUndefined();
   });
 
   it('floating orbitals circle at their radius; the others spin in place', () => {

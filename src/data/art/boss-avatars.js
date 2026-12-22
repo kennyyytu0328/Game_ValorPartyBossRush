@@ -1,4 +1,4 @@
-// Boss avatars: photos of the 3D models, made by `npm run avatars` (tools/build-boss-avatars.mjs).
+// Boss avatars: photos of the 3D models, made by `npm run avatars` (tools/build-avatars.mjs).
 // Whole paths on purpose: tools/bundle.mjs finds them by text and inlines the files.
 export const BOSS_AVATAR = {
   'stone-golem': 'assets/boss-stone-golem.webp',

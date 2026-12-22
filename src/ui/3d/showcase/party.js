@@ -20,7 +20,7 @@ import { applySky } from '../sky.js';
 import { addSceneLights } from '../lighting.js';
 import { disposeTree } from '../budget.js';
 import { addScenery, propsOutside } from './scenery.js';
-import { hubStageRecipe } from './hub.js';
+import { brightRecipe } from './hub.js';
 import { makePedestal, pedestalDepth } from './pedestal.js';
 import {
   bossTheme,
@@ -47,8 +47,8 @@ export function createPartyShowcase({ container, bossId }) {
   const renderer = initRenderer(container, 'showcase-canvas');
   if (!renderer) return { active: false, setParty() {}, dispose() {} };
 
-  // A hub screen: the hub's dark sky and lights, standing on the boss's own ground and props for identity.
-  const recipe = hubStageRecipe();
+  // The hub's sky and lights, brightened like the turntables, on the boss's own ground and props for identity.
+  const recipe = brightRecipe(sceneRecipe('hub'));
   const scene = new Scene();
   applySky(scene, recipe);
 

@@ -12,7 +12,7 @@
     "sim": "node tools/balance-sim.mjs",
     "tune": "node tools/sim/tune.mjs",
     "phone-check": "node tools/phone-check.mjs",
-    "avatars": "node tools/build-boss-avatars.mjs",
+    "avatars": "node tools/build-avatars.mjs",
     "icons": "node tools/build-icons.mjs",
     "sw": "node tools/build-sw.mjs",
     "qr-vendor": "node tools/build-qr-vendor.mjs"

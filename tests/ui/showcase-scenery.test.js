@@ -8,7 +8,7 @@ import { sceneRecipe } from '../../src/ui/3d/scene-recipes.js';
 import { applySky } from '../../src/ui/3d/sky.js';
 import { addScenery, propsOutside } from '../../src/ui/3d/showcase/scenery.js';
 import { luminanceOf } from '../../src/ui/3d/palette.js';
-import { addHubFloor, hubStageRecipe, roleRecipe, turntableRecipe } from '../../src/ui/3d/showcase/hub.js';
+import { addHubFloor, brightRecipe, roleRecipe } from '../../src/ui/3d/showcase/hub.js';
 import { withSkyMotif } from '../../src/ui/3d/showcase/common.js';
 import { makePedestal, pedestalDepth } from '../../src/ui/3d/showcase/pedestal.js';
 import { measureRig } from '../../src/ui/3d/showcase/framing.js';
@@ -66,19 +66,19 @@ describe('showcase scenery helpers', () => {
     expect(() => applySky(new Scene(), recipe)).not.toThrow();
   });
 
-  it('an unknown role keeps the untinted hub stage recipe', () => {
-    expect(roleRecipe('nope')).toEqual(hubStageRecipe());
+  it('an unknown role keeps the untinted hub recipe', () => {
+    expect(roleRecipe('nope')).toEqual(sceneRecipe('hub'));
   });
 
-  it('a hero turntable is lit like the boss turntable, not the dimmer title hub', () => {
-    const stage = hubStageRecipe();
-    const recipe = roleRecipe(HEROES[0].role);
+  it('a hero turntable is lit as strongly as the party stage and the boss turntable', () => {
+    const stage = brightRecipe(sceneRecipe('hub'));
+    const recipe = brightRecipe(roleRecipe(HEROES[0].role));
     expect(recipe.key.intensity).toBe(stage.key.intensity);
     expect(recipe.fill.intensity).toBe(stage.fill.intensity);
   });
 
-  it.each([['a boss', hubStageRecipe()], ['a hero', roleRecipe(HEROES[0].role)]])('the turntable of %s is brighter than the stage: sky, light and light colour', (_who, base) => {
-    const bright = turntableRecipe(base);
+  it.each([['a boss', sceneRecipe('hub')], ['a hero', roleRecipe(HEROES[0].role)]])('the light on %s is brighter than the plain hub: sky, light and light colour', (_who, base) => {
+    const bright = brightRecipe(base);
     for (const name of ['skyTop', 'skyHorizon']) expect(luminanceOf(bright[name])).toBeGreaterThan(luminanceOf(base[name]) * 2);
     expect(bright.key.intensity).toBeGreaterThan(base.key.intensity);
     expect(bright.fill.intensity).toBeGreaterThan(base.fill.intensity);
@@ -91,14 +91,10 @@ describe('showcase scenery helpers', () => {
     expect(sceneRecipe('hub').skyMotif).toBe('nebula');
   });
 
-  it('the party stage is a dark hub screen, lit stronger than the title', () => {
-    const hub = sceneRecipe('hub');
-    const stage = hubStageRecipe();
+  it('the party stage is still a dark-toned nebula sky, however bright its lights', () => {
+    const stage = brightRecipe(sceneRecipe('hub'));
     expect(stage.tone).toBe('dark');
-    expect(stage.skyTop).toBe(hub.skyTop);
     expect(stage.skyMotif).toBe('nebula');
-    expect(stage.key.intensity).toBeGreaterThan(hub.key.intensity);
-    expect(stage.fill.intensity).toBeGreaterThan(hub.fill.intensity);
   });
 
   it('a pedestal is a few detailed meshes with its top at ground level, coloured from the recipe', () => {

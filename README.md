@@ -53,7 +53,7 @@ Up to **5 players** can team up in real time directly on GitHub Pages — no bac
 - 3 save slots, with a save code for moving progress between devices.
 - Installable on phones (Add to Home screen): a landscape phone layout with no page scrolling, and solo play works offline once the game has been opened.
 
-The characters, bosses, 3D textures and sounds are all original and generated in code (procedural 3D textures, inline SVG portraits, Web Audio SFX & dynamic battle BGM).
+The characters, bosses, 3D textures and sounds are all original and generated in code (procedural 3D textures, portraits photographed from the 3D models, inline SVG minion art, Web Audio SFX & dynamic battle BGM).
 
 ## Run locally
 
@@ -122,8 +122,8 @@ Known limitations:
 
 All the data is in `src/data/`:
 
-- Heroes: `src/data/heroes.js`; their art is in `src/data/art/heroes.js`.
-- Bosses and minions: `src/data/bosses.js`. Minion art is in `src/data/art/enemies.js`; boss avatars are photos of the 3D models (`assets/boss-*.webp`), remade with `npm run avatars` after a model changes.
+- Heroes: `src/data/heroes.js`; their avatars are photos of the 3D models (`assets/hero-*.webp`), styled in `src/ui/3d/hero-styles.js`.
+- Bosses and minions: `src/data/bosses.js`. Minion art is in `src/data/art/enemies.js`; boss avatars are photos of the 3D models (`assets/boss-*.webp`), both kinds of photo are remade with `npm run avatars` after a model changes.
 - Enumerations such as roles, effects and statuses are in `src/data/vocab.js`; experience and growth constants are in `src/data/progression.js`.
 
 After a change, run `npm test` first (`src/data/validate.js` checks the data structure, and there are also tests for skill cooldowns and hero gender balance), then run `npm run sim` for a balance simulation, and `npm run test:balance` after a balance change.

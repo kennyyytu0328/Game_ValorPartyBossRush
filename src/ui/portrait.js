@@ -1,8 +1,8 @@
-// Portraits: photos of the 3D models for bosses, inline SVG art for heroes and minions (constants from src/data/art/);
+// Portraits: photos of the 3D models for bosses and heroes, inline SVG art for minions (constants from src/data/art/);
 // falls back to a role colour block + first character.
-import { HERO_ART } from '../data/art/heroes.js';
 import { ENEMY_ART } from '../data/art/enemies.js';
 import { BOSS_AVATAR } from '../data/art/boss-avatars.js';
+import { HERO_AVATAR } from '../data/art/hero-avatars.js';
 import { BOSS_BY_ID } from '../data/bosses.js';
 import { HERO_BY_ID } from '../data/heroes.js';
 import { h, staticSvg } from './dom.js';
@@ -19,8 +19,8 @@ export function portrait(kind, id, label) {
   const role = isHero ? def?.role : ENEMY_ROLE;
   const name = label ?? def?.name ?? '?';
   const attrs = { role: 'img', 'aria-label': name };
-  const svg = (isHero ? HERO_ART : ENEMY_ART)[id];
-  const avatar = isHero ? null : BOSS_AVATAR[id];
+  const svg = isHero ? null : ENEMY_ART[id];
+  const avatar = (isHero ? HERO_AVATAR : BOSS_AVATAR)[id];
   if (avatar || svg) {
     return h('div', { class: `portrait portrait-${kind} portrait-art`, attrs }, avatar ? photo(avatar) : staticSvg(svg));
   }

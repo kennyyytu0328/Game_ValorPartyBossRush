@@ -145,7 +145,7 @@ describe('result screen', () => {
     return el.all((n) => n.className === 'result-actions')[0];
   }
 
-  // No report and no partyIds keeps the analytics panel (and its SVG portraits) out of the fake DOM.
+  // No report and no partyIds keeps the analytics panel (and its portraits) out of the fake DOM.
   const params = (outcome) => ({ bossId: BOSS.id, coopMode: 'host', summary: null, stars: STARS, result: { outcome } });
 
   it('puts the share button first on a win', () => {

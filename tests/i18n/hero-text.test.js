@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { HEROES } from '../../src/data/heroes.js';
-import { HERO_ART } from '../../src/data/art/heroes.js';
 import { COMBOS } from '../../src/data/combos.js';
 import { FORMATIONS } from '../../src/data/formations.js';
 import { ROLES, ROLE_LABEL, ROLE_SHORT, ROLE_DESC, RESPONSE_CLASSES, RESPONSE_LABEL } from '../../src/data/vocab.js';
@@ -44,7 +43,6 @@ describe('hero, combo, formation, role and chapter text', () => {
       expect(text.trim()).not.toBe('');
       expect(text).not.toMatch(CJK);
     }
-    for (const svg of Object.values(HERO_ART)) expect(svg).not.toMatch(CJK);
   });
 
   it('keeps the Chinese verbatim under zh-Hant', () => {
@@ -53,7 +51,6 @@ describe('hero, combo, formation, role and chapter text', () => {
     expect(HEROES[0].skills[1].name).toBe('守護結界');
     expect(chapterTitle(1)).toBe('第一章・迷霧森林');
     expect(chapterTitle(99)).toBe('第99章');
-    expect(HERO_ART['shield-knight']).toContain('aria-label="聖盾騎士"');
     expect(chapterClearMessage(1)).toBe('第一章・迷霧森林通關！第二章・熔岩地穴已解鎖！');
     expect(chapterClearMessage(7)).toBe('第七章・毒沼通關！更多章節製作中，先回去挑戰三星吧！');
     expect(upcomingChapterBanner()).toBe('更多章節・製作中');
@@ -72,11 +69,9 @@ describe('hero, combo, formation, role and chapter text', () => {
     setLang('en');
     const en = ROLE_LABEL.tank;
     const enHero = HEROES[0].name;
-    const enArt = HERO_ART['shield-knight'];
     setLang('zh-Hant');
     expect(ROLE_LABEL.tank).not.toBe(en);
     expect(HEROES[0].name).not.toBe(enHero);
-    expect(HERO_ART['shield-knight']).not.toBe(enArt);
     expect(playableChapters()[0].title).toBe('第一章・迷霧森林');
     setLang('en');
     expect(playableChapters()[0].title).toBe('Chapter 1: Misty Forest');

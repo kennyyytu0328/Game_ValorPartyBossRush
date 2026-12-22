@@ -13,10 +13,11 @@ import { BOSS_BY_ID } from '../../../data/bosses.js';
 import { createEnemyModel, createHeroModel } from '../models.js';
 import { HUB_SCENE, ROLE_HEX, roleBackdrop } from '../palette.js';
 import { bossLook } from '../appearance.js';
+import { sceneRecipe } from '../scene-recipes.js';
 import { applySky } from '../sky.js';
 import { addSceneLights } from '../lighting.js';
 import { addScenery, propsOutside } from './scenery.js';
-import { addHubFloor, hubStageRecipe, roleRecipe, turntableRecipe } from './hub.js';
+import { addHubFloor, brightRecipe, roleRecipe } from './hub.js';
 import { makePedestal, pedestalDepth } from './pedestal.js';
 import {
   bossTheme,
@@ -59,7 +60,7 @@ export function createTurntableShowcase({ container, kind, id }) {
   const accent = isHero ? (ROLE_HEX[def.role] ?? 0x60a5fa) : bossTheme(id).ring;
   // The hub's sky and lights (tinted by role for a hero), brightened, whatever ground a boss stands on.
   const stageColor = isHero ? roleBackdrop(def.role).stage : HUB_SCENE.stage;
-  const recipe = turntableRecipe(isHero ? roleRecipe(def.role) : hubStageRecipe());
+  const recipe = brightRecipe(isHero ? roleRecipe(def.role) : sceneRecipe('hub'));
   const scene = new Scene();
   applySky(scene, recipe);
 

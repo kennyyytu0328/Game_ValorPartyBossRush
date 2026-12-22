@@ -1,0 +1,25 @@
+// Hero avatars: photos of the 3D models, made by `npm run avatars` (tools/build-avatars.mjs).
+// Whole paths on purpose: tools/bundle.mjs finds them by text and inlines the files.
+export const HERO_AVATAR = {
+  'shield-knight': 'assets/hero-shield-knight.webp',
+  'flame-swordsman': 'assets/hero-flame-swordsman.webp',
+  'star-mage': 'assets/hero-star-mage.webp',
+  'gale-ranger': 'assets/hero-gale-ranger.webp',
+  'shadow-blade': 'assets/hero-shadow-blade.webp',
+  'dawn-priest': 'assets/hero-dawn-priest.webp',
+  'forest-guardian': 'assets/hero-forest-guardian.webp',
+  'frost-queen': 'assets/hero-frost-queen.webp',
+  'thunder-valkyrie': 'assets/hero-thunder-valkyrie.webp',
+  'starlight-bard': 'assets/hero-starlight-bard.webp',
+  'storm-duelist': 'assets/hero-storm-duelist.webp',
+  'ember-gunner': 'assets/hero-ember-gunner.webp',
+  'glacier-paladin': 'assets/hero-glacier-paladin.webp',
+  'aurora-oracle': 'assets/hero-aurora-oracle.webp',
+  'winter-berserker': 'assets/hero-winter-berserker.webp',
+  'moon-mystic': 'assets/hero-moon-mystic.webp',
+  'curse-breaker': 'assets/hero-curse-breaker.webp',
+  'void-walker': 'assets/hero-void-walker.webp',
+  'seraph-healer': 'assets/hero-seraph-healer.webp',
+  'tide-warden': 'assets/hero-tide-warden.webp',
+  'swamp-jaguar': 'assets/hero-swamp-jaguar.webp',
+};
