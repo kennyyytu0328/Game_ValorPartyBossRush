@@ -15,7 +15,7 @@ const SEED = 52;
 const NEST_Y = 2.75;
 const DRUMS = [[0, -1.4, 2.1, 3.4], [0.15, 0.85, 1.75, 1.15], [-0.12, 1.85, 1.55, 0.95], [0.1, 2.5, 1.75, 0.35]]; // [x, y, radius, height]
 const POLES = [[-2.9, 0.6, 5.4], [3.0, -0.2, 6.0]];
-const FLAG = { length: 2.6, width: 0.7, wave: 2.4, sway: 0.18 };
+const FLAG = { length: 2.6, width: 0.7, speed: 2.4, bob: 0.05 };
 
 function towerParts(c) {
   const drums = DRUMS.map(([x, y, r, h], i) => ({ geo: jitter(new CylinderGeometry(r * 0.96, r, h, 14, 2), 0.09, SEED + i), x, y, z: 0, ry: i * 0.7, gradient: [c.shade, c.marble] }));
@@ -70,8 +70,8 @@ export function addHawkNest(root, params, anim, recipe) {
   params.spots.forEach((spot) => {
     const [x, z, scale, rotation = 0, lift = 0] = spot;
     const geometry = cachedBuild(recipe, keyOf('hawkNest-flags', spot), () => placed(mergeParts(POLES.map((pole) => flagPart(pole, c))), { x, y: lift, z, ry: rotation, sx: scale }));
-    const flags = mergedMesh(geometry, { flat: false, roughness: 0.8, side: 2 });
+    const flags = mergedMesh(geometry, { flat: false, roughness: 0.8, twoSided: true });
     root.add(flags);
-    anim.tickers.push((t) => { flags.position.y = Math.sin(t * FLAG.wave) * FLAG.sway * 0.3; });
+    anim.tickers.push((t) => { flags.position.y = Math.sin(t * FLAG.speed) * FLAG.bob; });
   });
 }

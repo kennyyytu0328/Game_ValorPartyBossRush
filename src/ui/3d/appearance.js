@@ -384,12 +384,6 @@ const assassinProps = () => [
   { kind: 'lanterns', spots: [[-6.0, -3.8], [6.4, 1.0], [-6.6, 3.4], [-3.0, -7.4]], color: 'secondaryB' },
 ];
 
-// Sky temples of chapter 5 (tone bright): white marble, broken columns, floating fragments and shafts of light over a
-// sea of cloud. Spots are [x, z, scale]; ruins add [rotation, kind], shards [height], banners [x, z, rotation],
-// lanterns [x, z], shafts [x, z, radius]. Solid props stand at least 5.2 clear of the pond. The warden's court is
-// banners and light shafts, the hawk's gallery crystal and lantern light, the angel's choir all of them.
-
-
 // A boss has either a liquid (a pond or river on the shared round floor) or a terrain (terrain/), never both.
 const bossRecord = (model, ranged, projColor, liquidRow, props, terrain = null) => ({ model, ranged, projColor, liquid: liquidRow, props, terrain });
 

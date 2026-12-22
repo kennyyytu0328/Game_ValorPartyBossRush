@@ -2,7 +2,7 @@
 // scatters many copies (grass, flowers, shards, boulders) bakes them into one BufferGeometry and
 // draws one mesh. A part is { geo, x, y, z, rx, ry, rz, sx, sy, sz, color | gradient | paint }, where
 // paint({ x, y, z }) gives the colour of the vertex that ends up at that place.
-import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial } from './vendor/three-slim.js';
+import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshStandardMaterial } from './vendor/three-slim.js';
 import { seededRand } from './textures/core.js';
 
 const POSITION_SIZE = 3;
@@ -124,9 +124,9 @@ export function mergeParts(parts) {
 // One mesh from many parts (or an already merged geometry), lit by vertex colours.
 // Only large pieces should cast shadows.
 export function mergedMesh(source, opts = {}) {
-  const { cast = false, roughness = 0.9, metalness = 0, flat = true, map = null, bump = 0.06, emissive = 0x000000, emissiveIntensity = 0 } = opts;
+  const { cast = false, roughness = 0.9, metalness = 0, flat = true, map = null, bump = 0.06, emissive = 0x000000, emissiveIntensity = 0, twoSided = false, opacity = 1 } = opts;
   const material = new MeshStandardMaterial({
-    vertexColors: true, roughness, metalness, flatShading: flat, map, bumpMap: map, bumpScale: bump, emissive, emissiveIntensity,
+    vertexColors: true, roughness, metalness, flatShading: flat, map, bumpMap: map, bumpScale: bump, emissive, emissiveIntensity, opacity, transparent: opacity < 1, ...(twoSided && { side: DoubleSide }),
   });
   const mesh = new Mesh(Array.isArray(source) ? mergeParts(source) : source, material);
   mesh.castShadow = cast;

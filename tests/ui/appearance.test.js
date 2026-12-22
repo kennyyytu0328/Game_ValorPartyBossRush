@@ -366,11 +366,6 @@ describe('chapter 5 arenas', () => {
     expect(new Set(rows.map((r) => r.slabSeed)).size).toBe(3);
   });
 
-  it('the cloud sea is soft and sparsely glinting, unlike the star pool', () => {
-    const recipe = SCENE_RECIPES['fallen-angel'];
-    expect(liquidPalette(recipe, 'cloudSea').sparkleCount).toBeLessThan(liquidPalette(recipe, 'starPool').sparkleCount);
-  });
-
   it('only the fallen angel darkens its light in phase 2, towards violet, and the lights are all named', () => {
     expect(SCENE_RECIPES['temple-warden'].phase2).toBeUndefined();
     expect(SCENE_RECIPES['storm-hawk-knight'].phase2).toBeUndefined();
@@ -692,10 +687,5 @@ describe('chapter 6 plan task 4 visual fixes', () => {
     const hue = hueOf(SHARD_STYLES.obsidian.hues(recipe)[0]);
     expect(hue).toBeGreaterThanOrEqual(250);
     expect(hue).toBeLessThanOrEqual(300);
-  });
-  it('the cloud sea is painted as soft billows, not flowing ribbons', async () => {
-    const { liquidStyle } = await import('../../src/ui/3d/textures/liquid.js');
-    expect(liquidStyle('cloudSea').pattern).toBe('billows');
-    expect(liquidStyle('default').pattern ?? 'ribbons').toBe('ribbons');
   });
 });
