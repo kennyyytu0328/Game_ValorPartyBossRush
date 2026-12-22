@@ -1,7 +1,6 @@
 // Temple Warden (stage 5-1): a stout, solemn marble guardian with a huge crested helmet, sky-blue eyes under a frowning gold
 // brow, a gold sun on its chest, little marble wings and a greatsword as tall as itself. The head turns, the wings
 // breathe and the chest glow pulses in `idle(t)`.
-import { DoubleSide } from '../vendor/three-slim.js';
 import { vertexMesh } from '../model-kit.js';
 import { cuteEye } from '../eyes.js';
 import { SKY_COLORS as C } from './sky-temple-parts.js';
@@ -25,7 +24,7 @@ function buildHead(body, flash) {
   const head = pivotAt(body, HEAD_PIVOT);
   vertexMesh(head, headParts(), { ...MARBLE, emissive: STONE.light, emissiveIntensity: FACE_LIGHT }, flash);
   vertexMesh(head, helmGoldParts(), GOLD, flash);
-  vertexMesh(head, [crestPart()], { baseColor: STONE.blue, roughness: 0.8, metalness: 0, side: DoubleSide }, flash);
+  vertexMesh(head, [crestPart()], { baseColor: STONE.blue, roughness: 0.8, metalness: 0 }, flash);
   [-1, 1].forEach((side) => cuteEye(head, {
     x: side * EYES.x, y: EYES.y, z: EYES.z, radius: EYES.radius, iris: STONE.iris, lid: STONE.mid, lidDrop: 0.2, tilt: -side * 0.2, glow: 0.35, pitch: 0.08, yaw: side * 0.14,
   }));

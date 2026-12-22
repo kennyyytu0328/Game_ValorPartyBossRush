@@ -21,11 +21,11 @@ const WING_ROWS = [
   { count: 6, length: 1.6, width: 0.28, from: 38, to: 112, color: 0xe8e8e8, z: -0.08 },
   { count: 7, length: 2.15, width: 0.31, from: 46, to: 126, color: FULL, z: -0.16 },
 ];
-export const HEAD = { y: 2.72, z: 0.1, rx: 0.86, ry: 0.78, rz: 0.78 };
+const HEAD = { y: 2.72, z: 0.1, rx: 0.86, ry: 0.78, rz: 0.78 };
 export const EYES = { x: 0.37, y: 2.62, z: 0.55, radius: 0.32 };
 const HALO = { radius: 0.6, y: 3.92, z: -0.02, tilt: 0.26, tube: 0.065 };
 const SHOULDER = { x: 0.5, y: 1.72, z: 0.12 };
-const HAND = [0.42, -0.42, 0.5];
+const HAND = [0.5, -0.42, 0.52];
 const ORB = { radius: 0.21, halo: 0.95 };
 const CRYSTALS = { count: 3, orbit: 3.2, y: 1.5, size: 0.22, halo: 0.9 };
 
@@ -74,21 +74,24 @@ export function trimParts() {
 // Hair: a cap, a fringe that parts to one side, two long side locks and a curling mass behind.
 export function hairParts() {
   const cap = { geo: sculpt(new SphereGeometry(1, 24, 9, 0, TAU, 0, 1.62), (v) => { v.set(v.x * 0.94, v.y * 0.88, v.z * 0.88); }), y: HEAD.y + 0.02, z: HEAD.z - 0.08, color: FULL };
-  const lock = (path, radii, color) => ({ geo: limb(path, radii, { segs: 9, steps: 3 }), color });
-  const sides = [-1, 1].map((side) => lock([[side * 0.8, 3.0, 0.3], [side * 0.92, 2.4, 0.34], [side * 0.82, 1.85, 0.36], [side * 0.92, 1.5, 0.42]], [[0.17, 0.13], [0.2, 0.15], [0.15, 0.12], [0.02, 0.02]], SHADED));
+  const lock = (path, radii, color, side) => ({ geo: limb(path, radii, { segs: 9, steps: 3, ...(side && { side }) }), color });
+  const sides = [-1, 1].map((side) => lock([[side * 0.8, 3.0, 0.02], [side * 0.88, 2.45, -0.06], [side * 0.8, 1.9, -0.12], [side * 0.92, 1.5, -0.1]], [[0.34, 0.16], [0.36, 0.17], [0.24, 0.14], [0.02, 0.02]], SHADED, [0, 0, 1]));
   const fringe = [[-0.62, 0.0], [-0.34, 0.06], [0.0, 0.12], [0.34, 0.02], [0.64, -0.04]].map(([x, lift], i) => lock([[x * 0.55 + 0.12, 3.46, 0.42], [x, 3.26, 0.8 - x * x * 0.4], [x * 1.12, 2.98 + lift, 0.88 - x * x * 0.55]], [[0.2, 0.08], [0.2, 0.08], [0.02, 0.02]], i % 2 ? SHADED : FULL));
   const back = [-0.45, 0, 0.45].map((x, i) => lock([[x, 2.9, -0.62], [x * 1.25, 2.1, -0.82], [x * 1.1, 1.35, -0.78], [x * 1.6, 0.95, -0.95]], [[0.36, 0.2], [0.36, 0.2], [0.24, 0.16], [0.03, 0.03]], i === 1 ? FULL : SHADED));
   return [cap, ...sides, ...fringe, ...back];
 }
 
-// The face is never recoloured: skin, blush, a crooked smile with one little fang, and proud brows.
+// The face is never recoloured: skin, blush, and a crooked smile with one little fang.
 export function faceParts() {
   const blush = ({ x, y, z }) => Math.exp(-((Math.abs(x) - 0.6) ** 2 + (y - 2.36) ** 2) / 0.016) * (z > 0.3 ? 0.8 : 0);
   const face = { geo: new SphereGeometry(1, 26, 18), y: HEAD.y, z: HEAD.z, sx: HEAD.rx, sy: HEAD.ry, sz: HEAD.rz, paint: (p) => mixHex(mixHex(SKIN.shade, SKIN.base, Math.min(1, 0.6 + p.z)), SKIN.cheek, blush(p)) };
   const mouth = { geo: limb([[-0.13, 2.25, 0.77], [0, 2.215, 0.795], [0.12, 2.24, 0.78], [0.2, 2.3, 0.75]], [0.012, 0.022, 0.024, 0.01], { segs: 6, steps: 3, side: [0, 0, 1] }), color: SKIN.mouth };
   const fang = { geo: limb([[0.1, 2.235, 0.79], [0.1, 2.16, 0.795]], [0.028, 0.008], { segs: 6, steps: 1 }), color: SKIN.tooth };
-  const brows = [-1, 1].map((side) => ({ geo: limb([[side * 0.14, 2.94, 0.85], [side * 0.4, 3.03, 0.8], [side * 0.64, 2.99, 0.66]], [0.018, 0.03, 0.012], { segs: 6, steps: 2, side: [0, 0, 1] }), color: SKIN.lash }));
-  return [face, mouth, fang, ...brows];
+  return [face, mouth, fang];
+}
+
+export function browParts() {
+  return [-1, 1].map((side) => ({ geo: limb([[side * 0.14, 2.94, 0.85], [side * 0.4, 3.03, 0.8], [side * 0.64, 2.99, 0.66]], [0.018, 0.03, 0.012], { segs: 6, steps: 2, side: [0, 0, 1] }), color: SKIN.lash }));
 }
 
 export function buildWing(inner, flash, side) {
@@ -107,7 +110,7 @@ export function buildArm(body, flash, side, orbMaterial, sprites) {
   vertexMesh(arm, [{ geo: new SphereGeometry(0.15, 12, 9), x: hand[0], y: hand[1], z: hand[2], color: SKIN.base }], { baseColor: SKIN.base, roughness: 0.5, metalness: 0 }, flash);
   if (side < 0) {
     const at = [hand[0], hand[1] + 0.3, hand[2] + 0.1];
-    addDetail(arm, new SphereGeometry(ORB.radius, 16, 12), orbMaterial, ...at);
+    addDetail(arm, new SphereGeometry(ORB.radius, 16, 12), orbMaterial, ...at).userData.part = 'orb';
     const halo = glowSprite(C.glow, ORB.halo);
     halo.position.set(...at);
     arm.add(halo);

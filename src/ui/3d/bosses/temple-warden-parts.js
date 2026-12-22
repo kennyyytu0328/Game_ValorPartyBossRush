@@ -3,7 +3,7 @@
 // right one holding a greatsword as tall as itself. Merge parts with vertex colours; it faces +z.
 import { SphereGeometry, TorusGeometry } from '../vendor/three-slim.js';
 import { vertexMesh } from '../model-kit.js';
-import { fan, limb, sculpt } from '../sculpt.js';
+import { limb, sculpt } from '../sculpt.js';
 import { mixHex } from '../palette.js';
 import { TAU } from '../constants.js';
 import { SKY_COLORS as C, featherWing, ringPart } from './sky-temple-parts.js';
@@ -84,8 +84,11 @@ export function helmGoldParts() {
   return [brow, nose, ridge, ...studs];
 }
 
+// A thick comb from the brow to the nape, so it shows from the front too.
 export function crestPart() {
-  return { geo: fan({ sweep: 2.5, radiusAt: (u) => 0.72 + 0.05 * Math.cos(u * 26), segs: 26, rows: 4 }), y: 0.72, z: -0.12, ry: Math.PI / 2, sx: 1.25, paint: ({ y }) => mixHex(S.blueDeep, S.blue, Math.min(1, (y - 0.7) * 1.6)) };
+  const angles = [-1.25, -0.75, -0.25, 0.25, 0.75, 1.25];
+  const path = angles.map((a) => [0, 0.7 + Math.cos(a) * 0.62, -0.12 - Math.sin(a) * 0.78]);
+  return { geo: limb(path, angles.map((a) => [0.33 - Math.abs(a) * 0.08, 0.13]), { segs: 8, steps: 2, side: [0, 1, 0.01] }), paint: ({ y }) => mixHex(S.blueDeep, S.blue, Math.min(1, (y - 0.7) * 1.6)) };
 }
 
 // The greatsword stands up from the right fist: a broad pale blade with a dark fuller, a gold guard and a blue gem.

@@ -4,9 +4,8 @@ import { Group, TorusGeometry } from '../vendor/three-slim.js';
 import { membrane, vertexMesh } from '../model-kit.js';
 
 export const SKY_COLORS = {
-  marble: 0xe9e2d2, marbleShade: 0xb8b09c, marbleDeep: 0x8a8272,
   gold: 0xe5b84a, goldDeep: 0x9a6c14, glow: 0xffe08a, glowDeep: 0xd9a21c,
-  steel: 0xa8b8d0, steelDark: 0x5d6e88, storm: 0x3f5fa8, wind: 0xbfe4ff,
+  wind: 0xbfe4ff,
   hawk: 0x8a5a36, hawkDark: 0x4a3020, hawkCream: 0xf2e6cc, beak: 0xe0a82c,
 };
 

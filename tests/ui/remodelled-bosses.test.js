@@ -356,12 +356,51 @@ describe('remodelled bosses', () => {
     expect(near(cracks, sacs)).toBeLessThan(0.2);
   });
 
-  it('the knight sits on the hawk, and stays there while it moves', () => {
+  it('the saddle of the knight lies on the back of the hawk, with no air under it', () => {
     const rig = build('storm-hawk-knight');
-    for (const t of [0, 1.5, 4]) {
-      rig.idle(t);
-      const [knight, hawk] = [pointsOf(rig, 'knight'), pointsOf(rig, 'hawk')];
-      expect(Math.min(...knight.map((p) => Math.min(...hawk.map((q) => p.distanceTo(q)))))).toBeLessThan(0.15);
+    const seat = pointsOf(rig, 'knight').filter((p) => Math.abs(p.x) < 0.3 && Math.abs(p.z + 0.52) < 0.3).reduce((a, b) => (b.y < a.y ? b : a));
+    const hawk = meshes(rig).find((n) => n.userData.part === 'hawk');
+    const [back] = new Raycaster(new Vector3(seat.x, 6, seat.z), new Vector3(0, -1, 0)).intersectObject(hawk, false);
+    expect(seat.y).toBeLessThanOrEqual(back.point.y + 0.02);
+  });
+
+  // Edges of `from` that pass through a face of `into`, both given as lists of meshes.
+  function crossings(from, into) {
+    into.forEach((n) => { n.material.side = DoubleSide; });
+    let count = 0;
+    from.forEach((mesh) => {
+      const [points, index] = [pointsUnder(mesh), mesh.geometry.index];
+      const total = index ? index.count : points.length;
+      for (let i = 0; i < total; i += 3) {
+        const [a, b] = [i, i + 1].map((k) => points[index ? index.getX(k) : k]);
+        const way = b.clone().sub(a);
+        const length = way.length();
+        if (length > 1e-5 && new Raycaster(a, way.divideScalar(length), 0, length).intersectObjects(into, false).length) count += 1;
+      }
+    });
+    return count;
+  }
+
+  it.each(SWINGS)('the lance stays out of the head of the hawk while the knight %s', (_name, state) => {
+    const rig = build('storm-hawk-knight');
+    const unit = fighter('storm-hawk-knight', rig, state);
+    let head = null;
+    rig.root.traverse((n) => { if (n.userData.part === 'head') head = n; });
+    for (let i = 0; i < 10; i += 1) {
+      stepUnit(unit, 0.1, i * 0.45);
+      rig.root.updateMatrixWorld(true);
+      expect(crossings(meshes({ root: rig.rightArm }), meshes({ root: head })), `frame ${i}`).toBe(0);
+    }
+  });
+
+  it.each(SWINGS)('the orb of the angel stays out of her hair while she %s', (_name, state) => {
+    const rig = build('fallen-angel');
+    const unit = fighter('fallen-angel', rig, state);
+    const [orb, hair] = ['orb', 'hair'].map((part) => meshes(rig).find((n) => n.userData.part === part));
+    for (let i = 0; i < 20; i += 1) {
+      stepUnit(unit, 0.05, i * 0.05);
+      rig.root.updateMatrixWorld(true);
+      expect(crossings([orb], [hair]), `frame ${i}`).toBe(0);
     }
   });
 });
