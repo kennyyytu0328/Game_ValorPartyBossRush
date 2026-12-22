@@ -12,7 +12,7 @@ import {
 // Measured top of the model at rest (the helmet's plume); the rig contract wants it within 0.15.
 const HEAD_HEIGHT = 4.71;
 const RADIUS = 2.4;
-const STRIKE_DIP = 0.35; // the lance would dip into the hawk's head
+const STRIKE_DIP = 0.2; // the lance would dip into the hawk's head
 const ARM_RAISE = 0.5;
 const IDLE = { turn: 0.7, turnAmp: 0.16, look: 0.45, lookAmp: 0.3, flex: 0.9, flexAmp: 0.07, wind: 0.5 };
 const PLUMAGE = { baseColor: HAWK.coat, roughness: 0.85, metalness: 0, detail: 'skin', bump: 0.05 };
@@ -20,6 +20,7 @@ const ARMOUR = { baseColor: HAWK.steel, roughness: 0.32, metalness: 0.4 };
 
 function buildHawkHead(body, flash) {
   const head = pivotAt(body, HEAD_PIVOT);
+  head.userData.part = 'head';
   vertexMesh(head, hawkHeadParts(), PLUMAGE, flash);
   vertexMesh(head, beakParts(), { baseColor: HAWK.beak, roughness: 0.35, metalness: 0 }, flash);
   [-1, 1].forEach((side) => cuteEye(head, {

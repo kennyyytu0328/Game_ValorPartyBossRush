@@ -8,14 +8,14 @@ import { cuteEye } from '../eyes.js';
 import { SKY_COLORS as C } from './sky-temple-parts.js';
 import { pivotAt } from './sea-ruins-parts.js';
 import {
-  EYES, PHASE_LOOK, SKIN, buildArm, buildCrystals, buildWing, faceParts, hairParts, makePhaseSetter, robeParts, trimParts,
+  EYES, PHASE_LOOK, SKIN, buildArm, buildCrystals, buildWing, browParts, faceParts, hairParts, makePhaseSetter, robeParts, trimParts,
 } from './fallen-angel-parts.js';
 
 // Measured top at rest (the halo). It must stay under the top HUD band, like the chapter 4 casters (4.35).
 const HEAD_HEIGHT = 4.12;
 const RADIUS = 2.4;
-const ARM_RAISE = 0.6; // in full the orb would end up behind her head
-const EYE_IRIS = 0xffb020;
+const ARM_RAISE = 0.45; // in full the orb would end up behind her head
+const EYE_RING = 0x8a6480; // tints the ring round the iris; the iris itself takes the glow of the phase
 const HOVER_GLOW = { y: 0.55, size: 2.4 };
 const FACE_LIGHT = 0.22; // her hair shades the face
 const IDLE = { bob: 1.4, bobAmp: 0.06, flap: 1.1, flapAmp: 0.08, pulse: 2.2, pulseAmp: 0.1 };
@@ -23,7 +23,7 @@ const IDLE = { bob: 1.4, bobAmp: 0.06, flap: 1.1, flapAmp: 0.08, pulse: 2.2, pul
 // Returns the iris materials so the phase-2 look can recolour them with the rest.
 function buildEyes(inner) {
   return [-1, 1].map((side) => cuteEye(inner, {
-    x: side * EYES.x, y: EYES.y, z: EYES.z, radius: EYES.radius, iris: EYE_IRIS, lid: SKIN.lash, lidDrop: 0.17, tilt: -side * 0.18, glow: 0.35, pitch: 0.06, yaw: side * 0.16,
+    x: side * EYES.x, y: EYES.y, z: EYES.z, radius: EYES.radius, iris: EYE_RING, lid: SKIN.lash, lidDrop: 0.17, tilt: -side * 0.18, glow: 0.35, pitch: 0.06, yaw: side * 0.16,
   }).userData.irisMaterial);
 }
 
@@ -50,8 +50,10 @@ export function buildFallenAngel(body, flashMeshes, orbitals) {
   const robe = lookMesh(inner, robeParts(), flashMeshes, { roughness: 0.75, detail: 'skin' });
   const trim = lookMesh(inner, trimParts(), null, { metalness: 0.5, roughness: 0.3 });
   const hair = lookMesh(inner, hairParts(), flashMeshes, { roughness: 0.45 });
+  hair.userData.part = 'hair';
   trim.castShadow = false;
   vertexMesh(inner, faceParts(), { baseColor: SKIN.base, roughness: 0.5, metalness: 0, emissive: SKIN.base, emissiveIntensity: FACE_LIGHT }, flashMeshes);
+  vertexMesh(inner, browParts(), { baseColor: SKIN.lash, roughness: 0.6, metalness: 0 }, flashMeshes).castShadow = false;
   const irises = buildEyes(inner);
   const glow = hideOnDeath(glowSprite(C.glow, HOVER_GLOW.size));
   glow.position.y = HOVER_GLOW.y;
