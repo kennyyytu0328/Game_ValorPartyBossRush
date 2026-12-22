@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Group } from '../../src/ui/3d/vendor/three-slim.js';
 import { lathe, vertexMesh } from '../../src/ui/3d/model-kit.js';
 import { mergeParts } from '../../src/ui/3d/merge.js';
-import { limb, loft, sculpt } from '../../src/ui/3d/sculpt.js';
+import { fan, limb, loft, sculpt } from '../../src/ui/3d/sculpt.js';
 import { createDetailTexture } from '../../src/ui/3d/textures.js';
 import { stubCanvas, unstubCanvas } from './fake-canvas.js';
 
@@ -134,5 +134,18 @@ describe('painted merge parts', () => {
       seen.add(white);
     }
     expect(seen.size).toBe(2);
+  });
+});
+
+describe('fan', () => {
+  it('opens upwards from its hinge, faces +z and follows radiusAt', () => {
+    const geo = fan({ sweep: Math.PI, radiusAt: (u) => 2 + Math.abs(u), segs: 8, rows: 2 });
+    const { position, normal } = geo.attributes;
+    const reach = (i) => Math.hypot(position.getX(i), position.getY(i));
+    const all = Array.from({ length: position.count }, (_, i) => i);
+    expect(Math.min(...all.map(reach))).toBeCloseTo(0, 5);
+    expect(Math.max(...all.map(reach))).toBeCloseTo(3, 5);
+    expect(Math.min(...all.map((i) => position.getY(i)))).toBeGreaterThan(-1e-5);
+    all.filter((i) => reach(i) > 0.1).forEach((i) => expect(normal.getZ(i)).toBeGreaterThan(0.99));
   });
 });

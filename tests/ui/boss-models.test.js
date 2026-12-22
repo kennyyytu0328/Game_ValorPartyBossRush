@@ -287,7 +287,7 @@ describe('chapter 4 boss size', () => {
 });
 
 // Bosses of the 2026-12 remodel: shaped eyes, real materials and more form, at the size they had.
-const REMODELLED = ['coral-crab'];
+const REMODELLED = ['coral-crab', 'abyss-siren'];
 const REMODEL_FLOOR = 6500;
 const MIN_MATERIALS = 3;
 const EYE_GLOW_CLEAR = 0.4;
@@ -320,6 +320,29 @@ describe('remodelled bosses', () => {
     glowSprites(rig).forEach((sprite) => eyes.forEach((eye) => expect(at(sprite).distanceTo(eye)).toBeGreaterThan(EYE_GLOW_CLEAR)));
     const sources = [`bosses/${id}.js`, `bosses/${id}-parts.js`].map((file) => readFileSync(new URL(file, SRC_3D), 'utf8'));
     sources.forEach((source) => expect(source).not.toMatch(/import \{[^}]*\beye\b[^}]*\} from '\.\.\/model-kit\.js'/));
+  });
+
+  // World-space vertices of the part marked userData.part, children included.
+  function pointsOf(rig, part) {
+    rig.root.updateMatrixWorld(true);
+    let found = null;
+    rig.root.traverse((n) => { if (n.userData.part === part) found = n; });
+    const points = [];
+    found.traverse((n) => {
+      const pos = n.geometry?.attributes.position;
+      for (let i = 0; i < (pos?.count ?? 0); i += 1) points.push(new Vector3().fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld));
+    });
+    return points;
+  }
+
+  it('the siren is one connected figure: tail to body, and fin to tail', () => {
+    const rig = build('abyss-siren');
+    const gap = (a, b) => {
+      const [from, to] = [pointsOf(rig, a), pointsOf(rig, b)];
+      return Math.min(...from.map((p) => Math.min(...to.map((q) => p.distanceTo(q)))));
+    };
+    expect(gap('fin', 'tail')).toBeLessThan(0.1);
+    expect(gap('armour', 'tail')).toBeLessThan(0.2);
   });
 
   it.each(REMODELLED)('%s: is no taller than before', (id) => {

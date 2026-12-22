@@ -69,6 +69,15 @@ describe('eyes', () => {
     expect(Array.from(lid.geometry.attributes.position.array).every(Number.isFinite)).toBe(true);
   });
 
+  it('a human eye can have a skin-coloured lid that lowers its lash line', () => {
+    const low = (lidDrop) => {
+      const group = humanEye(new Group(), { ...HUMAN, lid: 0xc0e0d8, lidDrop });
+      expect(colouredPoints(group, 0xc0e0d8).length).toBeGreaterThan(0);
+      return Math.min(...colouredPoints(group, HUMAN.lash).map(({ y }) => y));
+    };
+    expect(low(0.45)).toBeLessThan(low(0.25) - 0.03);
+  });
+
   it('the dark ring round a human iris follows the gaze', () => {
     const middle = (yaw) => {
       const xs = colouredPoints(humanEye(new Group(), { ...HUMAN, yaw }), mixHex(HUMAN.iris, 0x000000, 0.7)).map(({ x }) => x);

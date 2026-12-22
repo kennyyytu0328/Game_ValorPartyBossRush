@@ -1,6 +1,6 @@
 // Shapes for bodies that are not round: lofted torsos, limbs of changing thickness and free vertex sculpting.
 // All of them are closed, smooth-shaded and carry uv, so they take a detail texture and can be buried in each other.
-import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, Vector3 } from './vendor/three-slim.js';
+import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, PlaneGeometry, Vector3 } from './vendor/three-slim.js';
 import { TAU } from './constants.js';
 
 const POSITION_KEY_SCALE = 1e4;
@@ -108,6 +108,17 @@ export function loft(sections, { segs = LOFT_SEGMENTS, steps = LOFT_STEPS } = {}
     });
   });
   return skin(rings);
+}
+
+// Fan hinged at the origin, opening upwards (+Y) over `sweep` radians and facing +Z: a fish fin, a scallop, a shoulder
+// guard. u runs from -1 to 1 across it and `out` from 0 at the hinge to 1 at the rim; radiusAt(u) shapes the rim and
+// liftAt(u, out) moves the surface along z. It is one sheet: draw it double-sided or back it with another part.
+export function fan({ sweep, radiusAt, liftAt = () => 0, segs = 16, rows = 4 }) {
+  return sculpt(new PlaneGeometry(2, 1, segs, rows), (v) => {
+    const [u, out] = [v.x, v.y + 0.5];
+    const reach = radiusAt(u) * out;
+    v.set(Math.sin((u * sweep) / 2) * reach, Math.cos((u * sweep) / 2) * reach, liftAt(u, out));
+  });
 }
 
 // Limb along [x, y, z] points with one radius per point: a number, or [along `side`, across it] for a flattened limb.

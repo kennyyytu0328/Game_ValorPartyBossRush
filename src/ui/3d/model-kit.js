@@ -192,11 +192,12 @@ export function blob(rx, ry, { rings = 10, segs = 18, amount = 0.04, seed = 1 } 
 
 // One mesh from many parts, coloured by its vertices and flashable like any addPart mesh.
 // opts.baseColor is the colour the body mostly shows, so the hit flash can be damped by its brightness.
+// opts.opacity below 1 makes it see-through and opts.side sets which faces are drawn (fins).
 // opts.detail names a surface texture (textures/detail.js) laid over the vertex colours, raised by opts.bump.
 export function vertexMesh(parent, parts, opts, flash = null) {
-  const { baseColor, flat = false, roughness = 0.75, metalness = 0.05, emissive = 0x000000, emissiveIntensity = 0, detail = null, bump = DETAIL_BUMP } = opts;
+  const { baseColor, flat = false, roughness = 0.75, metalness = 0.05, emissive = 0x000000, emissiveIntensity = 0, detail = null, bump = DETAIL_BUMP, opacity = 1, side } = opts;
   const map = detail ? createDetailTexture(detail) : null;
-  const material = mat(0xffffff, { roughness, metalness, flat, emissive, emissiveIntensity, map, bumpMap: map, bumpScale: bump });
+  const material = mat(0xffffff, { roughness, metalness, flat, emissive, emissiveIntensity, map, bumpMap: map, bumpScale: bump, opacity, transparent: opacity < 1, side });
   material.vertexColors = true;
   material.userData.baseColor = baseColor;
   return addPart(parent, mergeParts(parts), material, 0, 0, 0, 0, 0, 0, flash);

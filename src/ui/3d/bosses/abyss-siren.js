@@ -1,69 +1,66 @@
-// Abyss Siren (stage 6-2): a ranged siren rising from a coiled teal tail that ends in a coral-pink fin on the floor.
-// Pale skin, long sea-green hair and a crown of coral. Her violet eyes glow; the right hand holds a bubble of
-// jellyfish-blue light and a few small bubbles drift up beside her. Hair and fin sway, the bubble pulses and the small
-// bubbles rise in `idle(t)`.
-import { CylinderGeometry, Group, SphereGeometry } from '../vendor/three-slim.js';
+// Abyss Siren (stage 6-2): a queen of the deep. Blue scale mail with gold edges and shell plates covers her from the
+// collar to the hips, where it meets a long teal tail that coils once on the sand and ends in a wide see-through fin. She
+// has a real face with violet eyes under a crown of coral, long layered hair, and webbed forearms. Her right hand lifts
+// a bubble of jellyfish-blue light and small bubbles drift up beside her. Hair and fin sway, the bubble pulses and the
+// small bubbles rise in `idle(t)`.
+import { SphereGeometry } from '../vendor/three-slim.js';
 import { addDetail, hideOnDeath, mat } from '../model-parts.js';
-import { blob, coneAlong, eye, glowSprite, vertexMesh } from '../model-kit.js';
-import { SEA_COLORS as C } from './sea-ruins-parts.js';
-import { ORB, buildArm, buildFin, buildHair, tailParts } from './abyss-siren-parts.js';
+import { glowSprite, vertexMesh } from '../model-kit.js';
+import { humanEye } from '../eyes.js';
+import { SEA_COLORS as C, pivotAt } from './sea-ruins-parts.js';
+import {
+  EYES, HEAD, SCALE_MAIL, SIREN, buildArm, buildHair, buildTailFin, crownParts, earFins, faceParts, finSheet, hipFins, mailParts, skinParts, tailParts, trimParts,
+} from './abyss-siren-parts.js';
 
 // Measured top of the model at rest (the crown); the rig contract wants it within 0.15.
 const HEAD_HEIGHT = 4.5;
 const RADIUS = 2.0;
-const SEED = { torso: 101, head: 103 };
-
-const HEAD = { y: 3.6, z: 0.06, rx: 0.32, ry: 0.37 };
-const EYE = { x: 0.14, y: 0.02, z: 0.28, radius: 0.065, halo: 0.34 };
-const CROWN = { count: 5, radius: 0.27, y: 3.95, length: 0.55 };
-const BUBBLES = [[-1.1, 0.6, 0.5, 0.11], [1.2, 1.1, 0.7, 0.08], [-0.9, 1.9, 0.9, 0.09], [1.0, 2.6, 0.6, 0.12], [0.6, 3.4, 0.9, 0.07]];
+const HEAD_SCALE = 1.12;
+const ORB = { radius: 0.25, halo: 1.1, emissive: 1.5 };
+const BUBBLES = [[-1.1, 0.8, 0.5, 0.11], [1.25, 1.1, 0.7, 0.08], [-1.0, 1.9, 0.9, 0.09], [1.1, 2.6, 0.6, 0.12], [0.7, 3.4, 0.9, 0.07]];
 const BUBBLE = { rise: 0.35, range: 1.4 };
-const IDLE = { sway: 0.8, swayAmp: 0.06, fin: 1.1, finAmp: 0.18, pulse: 1.9, pulseAmp: 0.12 };
+const IDLE = { sway: 0.8, swayAmp: 0.05, fin: 1.1, finAmp: 0.16, pulse: 1.9, pulseAmp: 0.12 };
+const TRIM = { baseColor: SIREN.trim, roughness: 0.28, metalness: 0.45 };
 
-function bodyParts() {
-  const shell = (side) => ({ geo: blob(0.2, 0.15, { rings: 6, segs: 10, seed: SEED.torso + side }), x: side * 0.2, y: 2.72, z: 0.3, sy: 1.1, color: C.coralPink });
-  return [
-    { geo: blob(0.5, 0.66, { rings: 9, segs: 16, seed: SEED.torso }), y: 2.62, color: C.skin },
-    { geo: new CylinderGeometry(0.13, 0.17, 0.3, 8), y: 3.28, color: C.skinShade },
-    shell(-1), shell(1),
-    ...tailParts(),
-  ];
-}
-
-function headParts() {
-  const crown = Array.from({ length: CROWN.count }, (_, i) => {
-    const angle = (-0.5 + i / (CROWN.count - 1)) * 2.2;
-    return coneAlong([Math.sin(angle) * CROWN.radius, CROWN.y, -0.03 + Math.cos(angle) * 0.12], [Math.sin(angle) * 0.35, 1, 0], CROWN.length * (i % 2 === 0 ? 1 : 0.7), 0.065, 5, i % 2 === 0 ? C.coralPink : C.shellLight);
-  });
-  return [{ geo: blob(HEAD.rx, HEAD.ry, { rings: 8, segs: 14, seed: SEED.head }), color: C.skin }, ...crown.map((p) => ({ ...p, y: p.y - HEAD.y, z: p.z - HEAD.z }))];
+function buildTorso(body, flash) {
+  vertexMesh(body, skinParts(), { baseColor: SIREN.skin, roughness: 0.5, metalness: 0 }, flash);
+  vertexMesh(body, mailParts(), SCALE_MAIL, flash).userData.part = 'armour';
+  vertexMesh(body, trimParts(), TRIM, flash);
+  vertexMesh(body, tailParts(), { ...SCALE_MAIL, baseColor: SIREN.tail, metalness: 0.15 }, flash).userData.part = 'tail';
+  const hips = hipFins();
+  finSheet(body, hips.sheets, null).castShadow = false;
+  vertexMesh(body, hips.bones, { baseColor: SIREN.shell, roughness: 0.5, metalness: 0 }, null).castShadow = false;
 }
 
 function buildHead(body, flash) {
-  const head = new Group();
-  head.position.set(0, HEAD.y, HEAD.z);
-  vertexMesh(head, headParts(), { baseColor: C.skin, flat: false, roughness: 0.5 }, flash);
-  const halos = [];
+  const head = pivotAt(body, [0, HEAD.y, HEAD.z]);
+  head.scale.setScalar(HEAD_SCALE);
+  const ears = earFins();
+  vertexMesh(head, [...faceParts(), ...ears.bones], { baseColor: SIREN.skin, roughness: 0.5, metalness: 0 }, flash);
+  finSheet(head, ears.sheets, null).castShadow = false;
+  vertexMesh(head, crownParts(), { ...TRIM, metalness: 0.2 }, flash);
   for (const side of [-1, 1]) {
-    eye(head, { x: side * EYE.x, y: EYE.y, z: EYE.z, radius: EYE.radius, iris: C.violet, glow: 1.3 });
-    const halo = hideOnDeath(glowSprite(C.violet, EYE.halo));
-    halo.position.set(side * EYE.x, EYE.y, EYE.z + 0.08);
-    head.add(halo);
-    halos.push(halo);
+    const eye = humanEye(head, { x: side * EYES.x, y: EYES.y, z: EYES.z, radius: EYES.radius, iris: C.violet, lash: SIREN.hairDark, lid: SIREN.blush, lidDrop: 0.33, glow: 0.5, yaw: side * 0.12, pitch: 0.12 });
+    eye.rotation.z = side * EYES.slant;
   }
-  body.add(head);
-  return halos;
+  return buildHair(head, flash);
+}
+
+function buildOrb(arm, at) {
+  const orb = addDetail(arm, new SphereGeometry(ORB.radius, 14, 10), mat(C.jelly, { emissive: C.jelly, emissiveIntensity: ORB.emissive, roughness: 0.2, flat: false }), ...at);
+  const halo = hideOnDeath(glowSprite(C.jelly, ORB.halo));
+  orb.add(halo);
+  return halo;
 }
 
 function buildBubbles(body) {
-  const group = new Group();
-  const material = mat(C.pearl, { emissive: C.jelly, emissiveIntensity: 0.35, roughness: 0.15, transparent: true, opacity: 0.55 });
-  const bubbles = BUBBLES.map(([x, y, z, r]) => {
-    const bubble = addDetail(group, new SphereGeometry(r, 10, 8), material, x, y, z);
+  const group = pivotAt(body, [0, 0, 0]);
+  const material = mat(C.pearl, { emissive: C.jelly, emissiveIntensity: 0.35, roughness: 0.15, transparent: true, opacity: 0.55, flat: false });
+  return BUBBLES.map(([x, y, z, r]) => {
+    const bubble = addDetail(group, new SphereGeometry(r, 8, 6), material, x, y, z);
     bubble.userData.baseY = y;
     return bubble;
   });
-  body.add(group);
-  return bubbles;
 }
 
 function makeIdle({ hair, fin, halo, bubbles }) {
@@ -80,12 +77,12 @@ function makeIdle({ hair, fin, halo, bubbles }) {
 }
 
 export function buildAbyssSiren(body, flashMeshes) {
-  vertexMesh(body, bodyParts(), { baseColor: C.teal, flat: false, roughness: 0.45, metalness: 0.1, emissive: C.tealDeep, emissiveIntensity: 0.15 }, flashMeshes);
-  const fin = buildFin(body, flashMeshes);
-  buildHead(body, flashMeshes);
-  const hair = buildHair(body, flashMeshes, [0, HEAD.y + 0.35, HEAD.z]);
+  buildTorso(body, flashMeshes);
+  const fin = buildTailFin(body, flashMeshes);
+  const hair = buildHead(body, flashMeshes);
   const bubbles = buildBubbles(body);
   const right = buildArm(body, flashMeshes, -1);
   const left = buildArm(body, flashMeshes, 1);
-  return { leftArm: left.arm, rightArm: right.arm, headHeight: HEAD_HEIGHT, radius: RADIUS, idle: makeIdle({ hair, fin, halo: right.halo, bubbles }) };
+  const halo = buildOrb(right.arm, right.bubble);
+  return { leftArm: left.arm, rightArm: right.arm, headHeight: HEAD_HEIGHT, radius: RADIUS, idle: makeIdle({ hair, fin, halo, bubbles }) };
 }

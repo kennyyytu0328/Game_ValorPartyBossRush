@@ -9,8 +9,8 @@ import { mixHex } from './palette.js';
 import { BLACK, TAU, WHITE } from './constants.js';
 
 const BALL = [14, 10];
-const PATCH_COLUMNS = 6;
-const PATCH_ROWS = 10;
+const PATCH_COLUMNS = 4;
+const PATCH_ROWS = 8;
 const PUPIL_COLOR = 0x06060a;
 // Half width and half height of a pupil, as fractions of the eye radius.
 const PUPILS = Object.freeze({ round: [0.36, 0.36], slit: [0.13, 0.62] });
@@ -18,7 +18,7 @@ const LIFT = { limbus: 1.01, iris: 1.02, pupil: 1.05, glint: 1.12, lid: 1.12 };
 const LOWER_LID = 0.72;
 const LID_DROP_MAX = 0.86; // where the upper lid meets the lower one: the eye is shut
 const LIMBUS = { edge: 0.9, dark: 0.7 };
-const HUMAN = { iris: 0.56, pupil: 0.27, stretch: 1.3, squash: 0.86, lashFrom: 0.42, white: 0xeef2f4 };
+const HUMAN = { iris: 0.56, pupil: 0.27, stretch: 1.3, squash: 0.86, ball: [12, 8], lidDrop: 0.29, lash: 0.16, white: 0xeef2f4 };
 
 // A thin patch hugging a ball of radius r at its +Z pole, with half width w and half height h; pointed at both ends
 // when it is a slit, an ellipse otherwise.
@@ -98,14 +98,17 @@ export function lidEye(parent, { radius, iris, pupil = 'round', lid, lidDrop = 0
   return group;
 }
 
-// Human-like eye: an almond white with a ringed iris, a dark upper lash line and a glint.
-export function humanEye(parent, { radius, iris, lash, glow = 0, ...place }) {
+// Human-like eye: an almond white with a ringed iris, an upper lid edged by a dark lash line, and a glint. `lidDrop` is how
+// much of the eye the lid hides; without a `lid` colour the lid is all lash.
+export function humanEye(parent, { radius, iris, lash, lid = lash, lidDrop = HUMAN.lidDrop, glow = 0, ...place }) {
   const { group, gaze } = eyeGroup(parent, place);
   group.scale.set(HUMAN.stretch, HUMAN.squash, 1);
   const cover = radius * LIFT.lid;
+  const upper = Math.acos(1 - 2 * Math.min(LID_DROP_MAX, Math.max(HUMAN.lash, lidDrop)));
   const [geometry, material] = painted([
-    { geo: new SphereGeometry(radius, ...BALL), color: HUMAN.white },
-    { geo: new SphereGeometry(cover, 14, 5, 0, TAU, 0, Math.acos(HUMAN.lashFrom)), color: lash },
+    { geo: new SphereGeometry(radius, ...HUMAN.ball), color: HUMAN.white },
+    { geo: new SphereGeometry(cover, 12, 2, 0, TAU, upper - HUMAN.lash, HUMAN.lash), color: lash },
+    { geo: new SphereGeometry(cover, 12, 4, 0, TAU, 0, upper - HUMAN.lash), color: lid },
     { geo: patch(radius * LIFT.glint, radius * 0.12, radius * 0.12, [-radius * 0.2, radius * 0.2]), color: WHITE },
   ], 0.25);
   addDetail(group, geometry, material, 0, 0, 0);
