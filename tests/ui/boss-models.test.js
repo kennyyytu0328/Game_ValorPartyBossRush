@@ -287,7 +287,7 @@ describe('chapter 4 boss size', () => {
 });
 
 // Bosses of the 2026-12 remodel: shaped eyes, real materials and more form, at the size they had.
-const REMODELLED = ['coral-crab', 'abyss-siren'];
+const REMODELLED = ['coral-crab', 'abyss-siren', 'abyss-leviathan'];
 const REMODEL_FLOOR = 6500;
 const MIN_MATERIALS = 3;
 const EYE_GLOW_CLEAR = 0.4;
@@ -343,6 +343,32 @@ describe('remodelled bosses', () => {
     };
     expect(gap('fin', 'tail')).toBeLessThan(0.1);
     expect(gap('armour', 'tail')).toBeLessThan(0.2);
+  });
+
+  it('the leviathan looks down at the party', () => {
+    const rig = build('abyss-leviathan');
+    rig.root.updateMatrixWorld(true);
+    const eyes = [];
+    rig.root.traverse((n) => { if (n.userData.eye) eyes.push(n); });
+    expect(eyes).toHaveLength(2);
+    eyes.forEach((eye) => {
+      let pupil = null;
+      eye.traverse((n) => { if (n.userData.part === 'pupil') pupil = n; });
+      pupil.geometry.computeBoundingSphere();
+      const from = new Vector3().setFromMatrixPosition(eye.matrixWorld);
+      const to = pupil.geometry.boundingSphere.center.clone().applyMatrix4(pupil.matrixWorld);
+      expect(to.y).toBeLessThan(from.y - 0.05);
+      expect(to.z).toBeGreaterThan(from.z + 0.1);
+    });
+  });
+
+  it('the leviathan jaw only swings open from rest, so its teeth never push up through the snout', () => {
+    const rig = build('abyss-leviathan');
+    const top = () => Math.max(...pointsOf(rig, 'jaw').map((p) => p.y));
+    const rest = top();
+    const tops = Array.from({ length: 16 }, (_, i) => { rig.idle(i * 0.5); return top(); });
+    expect(Math.max(...tops)).toBeLessThanOrEqual(rest + 0.02);
+    expect(Math.min(...tops)).toBeLessThan(rest - 0.03);
   });
 
   it.each(REMODELLED)('%s: is no taller than before', (id) => {
