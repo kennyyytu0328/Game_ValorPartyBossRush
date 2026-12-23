@@ -3,7 +3,7 @@
 import { DoubleSide, SphereGeometry } from '../vendor/three-slim.js';
 import { addDetail, mat } from '../model-parts.js';
 import { vertexMesh } from '../model-kit.js';
-import { cuteEye } from '../eyes.js';
+import { calmEye } from '../eyes.js';
 import { haloAt } from './sea-ruins-parts.js';
 import {
   CHIEF, EYES, GEM, armourParts, buildCleaverArm, buildEar, buildHornArm, furParts, goldParts, headParts, leatherParts, skinParts, toothParts,
@@ -29,8 +29,8 @@ export function buildGoblinChief(body, flashMeshes) {
   vertexMesh(body, armourParts(), BONE, flashMeshes);
   vertexMesh(body, leatherParts(), { baseColor: CHIEF.leather, roughness: 0.85, metalness: 0, side: DoubleSide }, flashMeshes);
   vertexMesh(body, goldParts(), STEEL, null).castShadow = false;
-  [-1, 1].forEach((side) => cuteEye(body, {
-    x: side * EYES.x, y: EYES.y, z: EYES.z, radius: EYES.radius, iris: CHIEF.iris, lid: CHIEF.skinDark, lidDrop: 0.2, tilt: -side * 0.3, glow: 0.35, pitch: 0.05, yaw: side * 0.2,
+  [-1, 1].forEach((side) => calmEye(body, {
+    x: side * EYES.x, y: EYES.y, z: EYES.z, radius: EYES.radius, iris: CHIEF.iris, socket: CHIEF.skinDark, lid: CHIEF.skinDark, lidDrop: 0.2, tilt: -side * 0.3, glow: 0.1, pitch: 0.05, yaw: side * 0.2,
   }));
   addDetail(body, new SphereGeometry(GEM_SIZE, 12, 8), mat(CHIEF.ember, { emissive: CHIEF.ember, emissiveIntensity: 0.9, roughness: 0.3, flat: false }), 0, GEM.y - 0.03, GEM.z + 0.02);
   haloAt(body, CHIEF.ember, GEM_HALO, [0, GEM.y, GEM.z + 0.15]);

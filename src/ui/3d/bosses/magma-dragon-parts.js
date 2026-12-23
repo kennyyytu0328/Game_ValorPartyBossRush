@@ -16,7 +16,7 @@ const D = DRAGON;
 
 const BODY = { y: 1.28, z: -0.2, rx: 1.02, ry: 1.12, rz: 0.92 };
 const HEAD = { y: 3.02, z: 0.42, rx: 0.98, ry: 0.8, rz: 0.84 };
-export const EYES = { x: 0.45, y: 3.14, z: 0.86, radius: 0.34 };
+export const EYES = { x: 0.45, y: 3.17, z: 0.95, radius: 0.25 };
 export const JAW = { at: [0, 2.58, 0.82], rest: 0.06, open: 0.2 };
 export const TAIL = [0, 0.55, -0.9];
 const SHOULDER = { x: 0.72, y: 1.72, z: 0.4 };

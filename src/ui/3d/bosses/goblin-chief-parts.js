@@ -14,7 +14,7 @@ export const CHIEF = {
 const C = CHIEF;
 
 const HEAD = { y: 2.3, z: 0.16, rx: 1.02, ry: 0.8, rz: 0.82 };
-export const EYES = { x: 0.4, y: 2.38, z: 0.72, radius: 0.33 };
+export const EYES = { x: 0.4, y: 2.4, z: 0.81, radius: 0.24 };
 export const EAR_AT = { x: 0.86, y: 2.42, z: 0.06 };
 export const GEM = { y: 0.86, z: 1.0 };
 const SHOULDER = { x: 0.88, y: 1.36, z: 0.14 };

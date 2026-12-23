@@ -22,7 +22,7 @@ const WING_ROWS = [
   { count: 7, length: 2.15, width: 0.31, from: 46, to: 126, color: FULL, z: -0.16 },
 ];
 const HEAD = { y: 2.72, z: 0.1, rx: 0.86, ry: 0.78, rz: 0.78 };
-export const EYES = { x: 0.37, y: 2.62, z: 0.55, radius: 0.32 };
+export const EYES = { x: 0.34, y: 2.6, z: 0.64, radius: 0.23 };
 const HALO = { radius: 0.6, y: 3.92, z: -0.02, tilt: 0.26, tube: 0.065 };
 const SHOULDER = { x: 0.5, y: 1.72, z: 0.12 };
 const HAND = [0.5, -0.42, 0.52];
@@ -38,6 +38,7 @@ export const PHASE_LOOK = Object.freeze({
     hair: { color: 0xf4c04c, emissive: 0xb87a1c, intensity: 0.2 },
     orb: { color: C.glow, emissive: C.glow, intensity: 1.5 },
     glow: C.glow,
+    iris: 0xf0a020,
   }),
   2: Object.freeze({
     wing: { color: 0x241c34, emissive: 0x6a24c8, intensity: 0.4 },
@@ -46,6 +47,7 @@ export const PHASE_LOOK = Object.freeze({
     hair: { color: 0x2a2040, emissive: 0x3a1a6a, intensity: 0.2 },
     orb: { color: 0xb070ff, emissive: 0xb070ff, intensity: 1.7 },
     glow: 0xb070ff,
+    iris: 0xb070ff,
   }),
 });
 
@@ -144,7 +146,7 @@ export function makePhaseSetter({ wingMeshes, robes, trim, hair, orbMaterials, i
     apply(trim, look.trim);
     apply(hair, look.hair);
     orbMaterials.forEach((material) => applyOrb(material, look.orb));
-    irises.forEach((material) => applyOrb(material, { color: look.glow, emissive: look.glow, intensity: material.emissiveIntensity }));
+    irises.forEach((material) => applyOrb(material, { color: look.iris, emissive: look.iris, intensity: material.emissiveIntensity }));
     sprites.forEach((sprite) => sprite.material.color.setHex(look.glow));
   };
 }

@@ -4,7 +4,7 @@
 // wings with a dark-violet glow. The wings flap and the body bobs in `idle(t)`.
 import { hideOnDeath, mat } from '../model-parts.js';
 import { glowSprite, vertexMesh } from '../model-kit.js';
-import { cuteEye } from '../eyes.js';
+import { calmEye } from '../eyes.js';
 import { SKY_COLORS as C } from './sky-temple-parts.js';
 import { pivotAt } from './sea-ruins-parts.js';
 import {
@@ -15,15 +15,14 @@ import {
 const HEAD_HEIGHT = 4.12;
 const RADIUS = 2.4;
 const ARM_RAISE = 0.45; // in full the orb would end up behind her head
-const EYE_RING = 0x8a6480; // tints the ring round the iris; the iris itself takes the glow of the phase
 const HOVER_GLOW = { y: 0.55, size: 2.4 };
 const FACE_LIGHT = 0.22; // her hair shades the face
 const IDLE = { bob: 1.4, bobAmp: 0.06, flap: 1.1, flapAmp: 0.08, pulse: 2.2, pulseAmp: 0.1 };
 
 // Returns the iris materials so the phase-2 look can recolour them with the rest.
 function buildEyes(inner) {
-  return [-1, 1].map((side) => cuteEye(inner, {
-    x: side * EYES.x, y: EYES.y, z: EYES.z, radius: EYES.radius, iris: EYE_RING, lid: SKIN.lash, lidDrop: 0.17, tilt: -side * 0.18, glow: 0.35, pitch: 0.06, yaw: side * 0.16,
+  return [-1, 1].map((side) => calmEye(inner, {
+    x: side * EYES.x, y: EYES.y, z: EYES.z, radius: EYES.radius, iris: PHASE_LOOK[1].iris, socket: SKIN.base, lid: SKIN.lash, lidDrop: 0.17, tilt: -side * 0.18, glow: 0.1, pitch: 0.06, yaw: side * 0.16,
   }).userData.irisMaterial);
 }
 

@@ -3,7 +3,7 @@
 // opens, the tail sways and the wings beat slowly in `idle(t)`. Frost Wyrm (3-3) is the coiled serpent.
 import { mat } from '../model-parts.js';
 import { orbitRing, vertexMesh } from '../model-kit.js';
-import { cuteEye } from '../eyes.js';
+import { calmEye } from '../eyes.js';
 import { haloAt } from './sea-ruins-parts.js';
 import { DRAGON, EYES, JAW, WING, bellyParts, bodyParts, buildArm, buildJaw, buildTail, buildWing, headParts, hornParts } from './magma-dragon-parts.js';
 
@@ -25,8 +25,8 @@ export function buildMagmaDragon(body, flashMeshes, orbitals) {
   vertexMesh(body, hornParts(), PALE, flashMeshes);
   vertexMesh(body, bellyParts(), GLOW, flashMeshes).castShadow = false;
   haloAt(body, DRAGON.ember, BELLY_HALO, [0, 1.3, 0.75]);
-  [-1, 1].forEach((side) => cuteEye(body, {
-    x: side * EYES.x, y: EYES.y, z: EYES.z, radius: EYES.radius, iris: DRAGON.iris, lid: DRAGON.shade, lidDrop: 0.18, tilt: -side * 0.28, glow: 0.35, pitch: 0.05, yaw: side * 0.2,
+  [-1, 1].forEach((side) => calmEye(body, {
+    x: side * EYES.x, y: EYES.y, z: EYES.z, radius: EYES.radius, iris: DRAGON.iris, socket: DRAGON.shade, lid: DRAGON.shade, lidDrop: 0.18, tilt: -side * 0.28, glow: 0.1, pitch: 0.05, yaw: side * 0.2,
   }));
   const looks = { scale: SCALE, pale: PALE, glow: GLOW, soft: { baseColor: DRAGON.scale, roughness: 0.5, metalness: 0 } };
   const jaw = buildJaw(body, looks, flashMeshes);
