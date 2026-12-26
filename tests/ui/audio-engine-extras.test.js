@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { SOUNDS as GAME_SOUNDS } from '../../src/ui/audio/sounds.js';
 import { createAudio } from '../../src/ui/audio/engine.js';
 import { createFakeContext, graphNodes } from './fake-audio.js';
 
@@ -83,13 +84,21 @@ describe('同時發聲上限', () => {
     const channel = audio.createChannel();
     for (let i = 0; i < 48; i += 1) audio.schedule(NOTE, { at: 0.1, channel });
     for (let i = 0; i < 32; i += 1) audio.play('small');
-    for (let i = 0; i < 25; i += 1) expect(audio.play('big')).toBe(true);
+    for (let i = 0; i < 45; i += 1) expect(audio.play('big')).toBe(true);
     expect(audio.play('big')).toBe(false);
+  });
+  it('最重的五個大招和蓄力聲同時響,每一個都出得來,接著的魔王警告也是', () => {
+    const ctx = createFakeContext();
+    const audio = createAudio({ createContext: () => ctx, now: () => 0, sounds: GAME_SOUNDS, doc: fakeDoc() });
+    audio.unlock();
+    const sources = (name) => GAME_SOUNDS[name].layers.reduce((n, l) => n + (l.unison ?? 1) + (l.vibrato ? 1 : 0) + (l.fm ? 1 : 0), 0);
+    const heaviest = Object.keys(GAME_SOUNDS).filter((n) => n.startsWith('ult-')).sort((a, b) => sources(b) - sources(a)).slice(0, 5);
+    for (const name of ['ultCharge', ...heaviest, 'nukeWarning']) expect(audio.play(name), name).toBe(true);
   });
   it('疊很多大招時,音樂和一般音效不會被擠掉;stopAll 也會停掉大招', () => {
     const { audio, ctx } = setup();
     const channel = audio.createChannel();
-    for (let i = 0; i < 25; i += 1) audio.play('big');
+    for (let i = 0; i < 45; i += 1) audio.play('big');
     const bigSources = [...ctx.created.oscillators];
     for (let i = 0; i < 48; i += 1) expect(audio.schedule(NOTE, { at: 0.1, channel })).toBe(true);
     expect(audio.play('small')).toBe(true);

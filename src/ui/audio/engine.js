@@ -14,7 +14,8 @@ const TIME_CONSTANTS_TO_SETTLE = 3;
 const MUSIC_VOICE_LIMIT = 48;
 const TOTAL_VOICE_LIMIT = 80;
 // 大招、連攜、魔王大動作(duck)有自己的名額:全隊同時放招時不會沒聲音,也不會擠掉音樂和一般音效
-const BIG_VOICE_LIMIT = 50;
+// 最重的五個大招加蓄力聲是 89 個音源,之後的魔王警告也還要出得來
+const BIG_VOICE_LIMIT = 90;
 const LOOP_NOISE_SEC = 4.3;
 
 export const SILENT_AUDIO = {
