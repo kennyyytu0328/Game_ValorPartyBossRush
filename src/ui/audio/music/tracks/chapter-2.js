@@ -11,6 +11,7 @@ const A = [C.i, C.i, C.bVI, C.bVII, C.i, C.i, C.iv, C.V];
 const B = [C.bII, C.i, C.bVI, C.v, C.bII, C.i, C.iv, C.V];
 
 const RIFF = [[0, 0, 3], [3, 0, 3], [6, 0, 2], [8, 3, 2], [10, 0, 2], [12, -2, 4]];
+const RIFF_ANSWER = [[0, 0, 3], [3, 0, 3], [6, 0, 2], [8, 3, 2], [10, 5, 2], [12, 3, 4]];
 const RIFF_TURN = [[0, 0, 3], [3, 0, 3], [6, 3, 2], [8, 5, 2], [10, 3, 2], [12, 0, 2], [14, -2, 2]];
 const RIFF_B = [[0, 0, 2], [2, 0, 2], [4, 3, 2], [6, 0, 2], [8, 5, 3], [11, 3, 3], [14, 1, 2]];
 const BOOM = [[0, LOW, 2], [3, LOW, 2, 0.6], [8, LOW, 2, 0.9], [11, LOW, 2, 0.6]];
@@ -76,7 +77,7 @@ export const CHAPTER_2_TRACK = {
     rumble: { instrument: 'timpani', gain: 0.55, tier: 'intense' },
   },
   bars: arrange([
-    ...section(A, [RIFF, RIFF, RIFF, RIFF_TURN], []),
+    ...section(A, [RIFF, RIFF_ANSWER, RIFF, RIFF_TURN], []),
     ...section(B, [RIFF_B, RIFF], [], counterLine(B, { range: [3, 20], start: 13 })),
     ...section(A, [RIFF, RIFF_TURN], THEME),
     ...section(B, [RIFF_B, RIFF_B, RIFF_TURN], THEME),

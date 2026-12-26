@@ -13,8 +13,8 @@ const DUCK_RELEASE_SEC = 0.6;
 const TIME_CONSTANTS_TO_SETTLE = 3;
 const MUSIC_VOICE_LIMIT = 48;
 const TOTAL_VOICE_LIMIT = 80;
-// 大招、連攜、魔王大動作(duck)另外保留空間:全隊同時放招時也不能沒聲音
-const BIG_VOICE_LIMIT = 130;
+// 大招、連攜、魔王大動作(duck)有自己的名額:全隊同時放招時不會沒聲音,也不會擠掉音樂和一般音效
+const BIG_VOICE_LIMIT = 50;
 const LOOP_NOISE_SEC = 4.3;
 
 export const SILENT_AUDIO = {
@@ -102,6 +102,10 @@ export function createAudio({
     return { music, total: music + voices.count('sfx', ctx.currentTime) };
   };
 
+  const isFull = (sound) => (sound.duck
+    ? voices.count('big', ctx.currentTime) >= BIG_VOICE_LIMIT
+    : counts().total >= TOTAL_VOICE_LIMIT);
+
   function setLevel(bus, next) {
     if (!validLevel(next)) return;
     levels[bus] = next;
@@ -141,7 +145,7 @@ export function createAudio({
   function startSfx(sound, rate) {
     const start = ctx.currentTime;
     const opts = { start, rate, out: graph.sfxBus, noiseBuffer: noise.short, ...sends.sfx.inputs };
-    voices.add(startLayers(ctx, sound, opts), start + soundLength(sound), 'sfx');
+    voices.add(startLayers(ctx, sound, opts), start + soundLength(sound), sound.duck ? 'big' : 'sfx');
     if (sound.duck) duckMusic(sound);
   }
 
@@ -152,7 +156,7 @@ export function createAudio({
     const at = now();
     const last = lastPlayed.get(name);
     if (sound.minGapMs && last !== undefined && at - last < sound.minGapMs) return false;
-    if (counts().total >= (sound.duck ? BIG_VOICE_LIMIT : TOTAL_VOICE_LIMIT)) return false;
+    if (isFull(sound)) return false;
     const finalRate = jitter > 0 ? rate * (1 + (Math.random() * 2 - 1) * jitter) : rate;
     try {
       startSfx(sound, finalRate);
@@ -216,7 +220,7 @@ export function createAudio({
 
   function dispose() {
     doc?.removeEventListener?.('visibilitychange', onVisibility);
-    voices.stop(['sfx', 'music', 'sustained']);
+    voices.stop(['sfx', 'big', 'music', 'sustained']);
     for (const loop of loops) loop.stop(0);
     loops.clear();
     if (ctx) guarded(() => ctx.close());
@@ -230,7 +234,7 @@ export function createAudio({
     setVolume: (n) => setLevel('sfx', n),
     setMusicVolume: (n) => setLevel('music', n),
     unlock, play, clock, createChannel, schedule, startLoop,
-    stopAll: () => voices.stop(['sfx']),
+    stopAll: () => voices.stop(['sfx', 'big']),
     dispose,
   };
 }

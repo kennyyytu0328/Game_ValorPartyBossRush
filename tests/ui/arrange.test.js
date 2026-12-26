@@ -44,7 +44,8 @@ describe('counterLine', () => {
 
 describe('戰鬥曲不單調', () => {
   it.each(Object.entries(MUSIC_TRACKS.battle))('第 %s 章:連續兩小節不會完全一樣,節奏型至少三種,有人味的時間差', (_ch, track) => {
-    const shape = (bar) => JSON.stringify(bar);
+    // 只比音符,不比力度:力度每小節本來就不同,比了等於沒測
+    const shape = (bar) => JSON.stringify(Object.entries(bar).map(([name, events]) => [name, events.map((ev) => [ev.step, ev.semi, ev.len])]));
     track.bars.slice(1).forEach((bar, i) => expect(shape(bar)).not.toBe(shape(track.bars[i])));
     const grooves = new Set(track.bars.map((bar) => JSON.stringify((bar.drum ?? bar.taiko).map((ev) => [ev.step, ev.semi]))));
     expect(grooves.size).toBeGreaterThanOrEqual(3);

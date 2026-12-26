@@ -86,6 +86,17 @@ describe('同時發聲上限', () => {
     for (let i = 0; i < 25; i += 1) expect(audio.play('big')).toBe(true);
     expect(audio.play('big')).toBe(false);
   });
+  it('疊很多大招時,音樂和一般音效不會被擠掉;stopAll 也會停掉大招', () => {
+    const { audio, ctx } = setup();
+    const channel = audio.createChannel();
+    for (let i = 0; i < 25; i += 1) audio.play('big');
+    const bigSources = [...ctx.created.oscillators];
+    for (let i = 0; i < 48; i += 1) expect(audio.schedule(NOTE, { at: 0.1, channel })).toBe(true);
+    expect(audio.play('small')).toBe(true);
+    const stops = bigSources.map((s) => s.stop.mock.calls.length);
+    audio.stopAll();
+    bigSources.forEach((s, i) => expect(s.stop.mock.calls.length).toBe(stops[i] + 1));
+  });
 });
 
 describe('startLoop', () => {

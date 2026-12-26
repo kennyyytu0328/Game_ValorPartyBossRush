@@ -1,5 +1,5 @@
 // 記錄正在響(或已排程)的音源,依結束時間計數,供同時發聲上限與停止使用。
-// kind:'sfx' 音效、'music' 短音樂音、'sustained' 持續音(不計入上限)。
+// kind:'sfx' 音效、'big' 大招等大動作(自己的上限)、'music' 短音樂音、'sustained' 持續音(不計入上限)。
 
 export function createVoiceTracker() {
   const live = new Map();
