@@ -31,6 +31,7 @@ import {
   startLoop,
   withSkyMotif,
 } from './common.js';
+import { canvasPoint } from '../../fit-scale.js';
 
 const MAP_SHADOW_EXTENT = 14;
 
@@ -138,10 +139,9 @@ export function createMapShowcase({ container, nodes, chapter = 1, onSelect }) {
   const canvas = renderer.domElement;
 
   const pick = (e) => {
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
-    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    const at = canvasPoint(canvas, e.clientX, e.clientY);
+    if (!at) return null;
+    pointer.set(at.x * 2 - 1, 1 - at.y * 2);
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(hitboxes, false);
     return hits[0]?.object?.userData ?? null;

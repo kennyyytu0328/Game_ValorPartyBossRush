@@ -108,7 +108,7 @@ function makeSkillButton(hero, skillIndex, onCast) {
 function makeSkillGroup(hero, onCast) {
   const buttons = [0, 1].map((i) => makeSkillButton(hero, i, onCast));
   const ownerTag = h('span', { class: 'skill-owner-tag' });
-  const el = h('div', { class: 'skill-group', attrs: { 'data-role': hero.role } },
+  const el = h('div', { class: 'skill-group', attrs: { 'data-role': hero.role, 'data-row': hero.row } },
     h('div', { class: 'skill-owner' }, h('span', { text: unitName(hero) }), ownerTag),
     h('div', { class: 'skill-pair' }, ...buttons.map((b) => b.el)));
   return { el, buttons, ownerTag };
@@ -236,7 +236,8 @@ function buildCastRow(v) {
 function buildHeroRow(v) {
   v.frontCol = h('div', { class: 'row-group row-front', attrs: { 'data-row-label': t('battle.row.front') } });
   v.backCol = h('div', { class: 'row-group row-back', attrs: { 'data-row-label': t('battle.row.back') } });
-  return h('div', { class: 'b-heroes' }, v.frontCol, v.backCol, fxZone('heroes'));
+  v.heroRow = h('div', { class: 'b-heroes' }, v.frontCol, v.backCol, fxZone('heroes'));
+  return v.heroRow;
 }
 
 function buildPauseLayer({ onPause, onLeave }) {
@@ -248,6 +249,20 @@ function buildPauseLayer({ onPause, onLeave }) {
         h('button', { class: 'btn', text: t('battle.leave'), onClick: () => onLeave() }))));
 }
 
+// Phones float the combo buttons and pings just above the hero cards, whose height changes with their status tags.
+function followHeroRowHeight(root, heroRow) {
+  if (typeof globalThis.ResizeObserver !== 'function') return;
+  new ResizeObserver(() => root.style.setProperty('--hero-row-height', `${heroRow.offsetHeight}px`)).observe(heroRow);
+}
+
+// The label is an emoji, a space and the words; phones show the emoji alone.
+export function makePingButton(id, onPing) {
+  const label = t(`coop.ping.${id}`);
+  const cut = label.indexOf(' ');
+  return h('button', { class: 'btn coop-ping-btn', attrs: { title: label, 'aria-label': label }, onClick: () => onPing?.(id) },
+    h('span', { text: label.slice(0, cut) }), h('span', { class: 'ping-words', text: label.slice(cut) }));
+}
+
 function buildShell(v, handlers) {
   v.enemyArea = h('div', { class: 'b-enemies' }, fxZone('enemies'));
   v.coachText = h('div', { class: 'coach-text is-off' });
@@ -255,10 +270,12 @@ function buildShell(v, handlers) {
   v.comboBar = h('div', { class: 'b-combos is-off' });
   v.skillBar = h('div', { class: 'b-skills' });
   v.pauseLayer = buildPauseLayer(handlers);
-  return h('div', { class: 'battle' },
+  const root = h('div', { class: 'battle' },
     buildTop(v, handlers), buildCastRow(v),
     h('div', { class: 'b-arena' }, v.enemyArea, buildHeroRow(v), fxZone('arena')),
     v.coachText, v.pingBar, v.comboBar, v.skillBar, v.pauseLayer);
+  followHeroRowHeight(root, v.heroRow);
+  return root;
 }
 
 // Heroes and the boss card are created once from the first state.
@@ -339,6 +356,7 @@ function minionKeyOf(state, unit) {
   return Object.keys(state.boss.def.minions).find((key) => state.boss.def.minions[key] === unit.def) ?? '';
 }
 
+// Rects are measured on screen, styles are written before the page is shrunk (see fit-scale.js): `fit` converts between them.
 function positionEnemyCard3d(v, cardEl, unitId, scene3d) {
   if (!scene3d?.active) return;
   const pt = scene3d.projectUnit(unitId);
@@ -346,20 +364,22 @@ function positionEnemyCard3d(v, cardEl, unitId, scene3d) {
   const areaRect = v.enemyArea.getBoundingClientRect();
   const screenRect = scene3d.canvas.getBoundingClientRect();
   if (!areaRect.width || !screenRect.width) return;
-  const rawX = pt.x + screenRect.left - areaRect.left;
-  const rawY = pt.y + screenRect.top - areaRect.top;
-  const x = Math.round(Math.max(70, Math.min(areaRect.width - 70, rawX)));
-  const y = Math.round(Math.max(26, Math.min(areaRect.height - 8, rawY)));
+  const fit = screenRect.width / (scene3d.canvas.clientWidth || screenRect.width);
+  const area = { top: areaRect.top, width: areaRect.width / fit, height: areaRect.height / fit, fit };
+  const rawX = pt.x + (screenRect.left - areaRect.left) / fit;
+  const rawY = pt.y + (screenRect.top - areaRect.top) / fit;
+  const x = Math.round(Math.max(70, Math.min(area.width - 70, rawX)));
+  const y = Math.round(Math.max(26, Math.min(area.height - 8, rawY)));
   cardEl.style.left = `${x}px`;
   cardEl.style.top = `${y}px`;
-  placeFloats(v, cardEl, { x, y }, { x: rawX, y: rawY, halfWidth: pt.halfWidth ?? 0 }, areaRect);
+  placeFloats(v, cardEl, { x, y }, { x: rawX, y: rawY, halfWidth: pt.halfWidth ?? 0 }, area);
 }
 
 // Floating numbers keep to the head (or the body's side) even when the card itself is clamped inside the area.
-function placeFloats(v, cardEl, card, head, areaRect) {
+function placeFloats(v, cardEl, card, head, area) {
   const barBottom = v.topBar.getBoundingClientRect().bottom;
-  const floorY = floatFloor(barBottom - areaRect.top);
-  const anchor = floatAnchor({ head: { x: head.x, y: head.y }, halfWidth: head.halfWidth, areaWidth: areaRect.width, floorY });
+  const floorY = floatFloor((barBottom - area.top) / area.fit);
+  const anchor = floatAnchor({ head: { x: head.x, y: head.y }, halfWidth: head.halfWidth, areaWidth: area.width, floorY });
   cardEl.style.setProperty('--fx-dx', `${Math.round(anchor.x - card.x)}px`);
   cardEl.style.setProperty('--fx-dy', `${Math.round(anchor.y - card.y)}px`);
 }
@@ -539,11 +559,7 @@ function updateControls(v, extras) {
   if (hasPings && !v.pingsBuilt) {
     v.pingsBuilt = true;
     for (const p of extras.coopInfo.pings) {
-      v.pingBar.append(h('button', {
-        class: 'btn coop-ping-btn',
-        text: t(`coop.ping.${p.id}`),
-        onClick: () => extras.coopInfo.onPing?.(p.id),
-      }));
+      v.pingBar.append(makePingButton(p.id, (id) => extras.coopInfo.onPing?.(id)));
     }
   }
 }

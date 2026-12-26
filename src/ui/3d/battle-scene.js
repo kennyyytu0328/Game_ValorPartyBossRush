@@ -23,6 +23,7 @@ import { createVfxManager } from './vfx.js';
 import { telegraphFollowId } from './telegraph.js';
 import { createTelegraph, markerStyleFor, styleMarker } from './markers.js';
 import { sceneRecipe } from './scene-recipes.js';
+import { canvasPoint } from '../fit-scale.js';
 
 const CAMERA_BASE = new Vector3(0, 12.2, 16.8);
 const CAMERA_LOOK = new Vector3(0, 0.65, 0.25);
@@ -178,10 +179,9 @@ export function createBattleScene({ container, bossId, onFocus, strong = true })
   if (ro) ro.observe(container);
 
   function pickEnemy(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
-    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    const at = canvasPoint(canvas, clientX, clientY);
+    if (!at) return null;
+    pointer.set(at.x * 2 - 1, 1 - at.y * 2);
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(hitboxes, false);
     for (const hit of hits) {

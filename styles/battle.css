@@ -849,8 +849,7 @@
 /* Compact phone landscape battle auto-fit (100vw x 100dvh, zero overflow) */
 @media (max-height: 520px) {
   .battle-screen {
-    height: calc(100vh - 8px);
-    height: calc(100dvh - 8px);
+    height: calc(var(--view-h, 100dvh) - 8px);
     padding: 4px;
     border-radius: 8px;
   }
@@ -1119,6 +1118,8 @@
   border: 1px solid rgba(148, 163, 184, 0.4);
   color: #f8fafc;
 }
+
+.ping-words { white-space: pre; }
 
 .coop-ping-btn:hover {
   border-color: #facc15;

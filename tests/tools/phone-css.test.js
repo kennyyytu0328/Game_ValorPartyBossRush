@@ -64,3 +64,35 @@ describe('手機上的陣形說明', () => {
     expect(hidden).not.toContain('.formation-option-desc');
   });
 });
+
+describe('矮畫面縮放', () => {
+  const allPhone = cssFiles.map((file) => ({ file, css: phoneBlocks(readFileSync(join(STYLES, file), 'utf8')).join('\n') }));
+
+  it('手機斷點會套用縮放', () => {
+    expect(allPhone.find((x) => x.file === 'base.css').css).toMatch(/zoom:\s*var\(--fit\)/);
+  });
+
+  it('手機斷點裡的視窗高度用 --view-h、安全區除以縮放比例,縮小後才會剛好填滿', () => {
+    const wrong = allPhone.flatMap(({ file, css }) => css.split('\n')
+      .filter((line) => (/100d?vh/.test(line) && !/var\(--view-h, 100dvh\)/.test(line)) || (/env\(safe-area/.test(line) && !/var\(--fit\)/.test(line)))
+      .map((line) => `${file}: ${line.trim()}`));
+    expect(wrong).toEqual([]);
+  });
+});
+
+describe('手機戰鬥畫面不擋英雄', () => {
+  const css = phoneBlocks(readFileSync(join(STYLES, 'phone.css'), 'utf8')).join('\n');
+
+  it('單人時不重複顯示英雄名,多人的操作者標籤仍保留', () => {
+    expect(css).toMatch(/\.skill-owner:has\(\.skill-owner-tag:empty\)\s*\{\s*display:\s*none/);
+  });
+
+  it('技能按前排、後排排序,和上方的英雄卡對齊', () => {
+    expect(css).toMatch(/\.skill-group\[data-row="back"\]\s*\{\s*order:\s*1/);
+    expect(readFileSync(resolve('src/ui/battle/render.js'), 'utf8')).toMatch(/'data-row': hero\.row/);
+  });
+
+  it('連攜鈕跟著英雄卡列的實際高度走,有狀態標籤時才不會蓋住英雄卡', () => {
+    expect(css).toMatch(/\.b-combos\s*\{[^}]*translateY\([^;]*var\(--hero-row-height/);
+  });
+});

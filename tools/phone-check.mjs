@@ -1,5 +1,5 @@
 // Phone layout checker: opens every screen at phone sizes and reports layout violations.
-// Usage: npm run phone-check -- [--lang en|zh-Hant|all] [--views phone|desktop] [--screens home,map,...] [--base URL] [--dump file.json] [--compare before.json] [--shots dir]
+// Usage: npm run phone-check -- [--lang en|zh-Hant|all] [--views phone|desktop] [--screens home,map,...] [--view a52s-large] [--base URL] [--dump file.json] [--compare before.json] [--shots dir]
 // Needs the dev server (npm run dev) and a local Chrome.
 import { chromium } from 'playwright';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -20,7 +20,10 @@ const PLAGUE_BOSS_ID = 'plague-matron';
 const BATTLE_SETTLE_MS = 3000;
 const BATTLE_LATE_MS = 9000;
 const COMBO_PARTY = ['glacier-paladin', 'thunder-valkyrie', 'star-mage', 'frost-queen', 'starlight-bard'];
+const THREE_COMBO_PARTY = ['shield-knight', 'shadow-blade', 'dawn-priest', 'storm-duelist', 'moon-mystic']; // the longest English combo names
+const FOUR_COMBO_PARTY = ['shield-knight', 'dawn-priest', 'moon-mystic', 'seraph-healer', 'tide-warden']; // the most a party can have
 const PHONE_DPR = 2.625;
+const PARALLEL_VIEWS = 3;
 // Worst-case floating battle text, written into the HUD right before measuring (the render loop owns it otherwise).
 // Built from the active language's catalog: the longest boss cast hint, the longest ability name, and the coach
 // prompt for the longest hero + skill pair. English is the default and the widest, so it is the main run.
@@ -47,7 +50,7 @@ const FORMATION_SEGMENTS = [
 const DESKTOP_IGNORE = ['.unit', '.fx-layer', '.bar-fill', '.bar-text', '.cast-box', '.coach-text', '.banner-box', '.overlay-host', 'canvas'];
 
 function parseArgs(argv) {
-  const opts = { lang: 'all', views: 'phone', base: 'http://127.0.0.1:5173/', dump: null, compare: null, shots: null, screens: null };
+  const opts = { lang: 'all', views: 'phone', base: 'http://127.0.0.1:5173/', dump: null, compare: null, shots: null, screens: null, view: null };
   for (let i = 0; i < argv.length; i += 1) {
     const key = argv[i].replace(/^--/, '');
     if (key in opts) { opts[key] = argv[i + 1]; i += 1; }
@@ -78,6 +81,12 @@ function screenStates() {
   states.push({ screen: 'battle', mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party } }, settle: BATTLE_SETTLE_MS });
   // Later in the fight the combo button is up: star-mage + frost-queen are a combo pair.
   states.push({ screen: 'battle', label: 'battle-combo', mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: COMBO_PARTY } }, settle: BATTLE_LATE_MS });
+  // Phone only: three combo buttons (only 2 of the 20,349 parties have more) with the cast bar and the Skill Hints prompt up.
+  states.push({ screen: 'battle', label: 'battle-three-combos', phoneOnly: true, forcePrompts: true, forceTags: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: THREE_COMBO_PARTY } }, settle: BATTLE_SETTLE_MS });
+  // Phone only: four combo buttons beside the co-op pings. Without a cast: the third and fourth sit under the cast bar's box.
+  states.push({ screen: 'battle', label: 'battle-coop-four', phoneOnly: true, forceCoop: true, forceTags: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: FOUR_COMBO_PARTY } }, settle: BATTLE_SETTLE_MS });
+  // Phone only: the co-op extras forced on, the owner tag over each skill pair and the quick-ping row.
+  states.push({ screen: 'battle', label: 'battle-coop', phoneOnly: true, forceCoop: true, forcePrompts: true, forceTags: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: COMBO_PARTY } }, settle: BATTLE_SETTLE_MS });
   // Phone only: the boss cast bar and the Skill Hints prompt, both forced on with their longest texts.
   states.push({ screen: 'battle', label: 'battle-prompts', phoneOnly: true, forcePrompts: true, mount: { screen: 'battle', params: { bossId: lastBoss.id, partyIds: party, formationId: 'iron-wall' } }, settle: BATTLE_SETTLE_MS });
   // Phone only: a Hard battle with Valor Strike unlocked; the button is forced to its longest label (the partner's confirm call).
@@ -190,6 +199,9 @@ function measureInPage({ smallSel, nameSel, primarySel, touchSel, uncoveredSel, 
   }
   // #app hides overflow on phones, so clipped content shows up as #app scroll size, not page scroll size.
   const app = document.getElementById('app');
+  // On-screen px per layout px: below 1 when the interface is shrunk to fit a very short screen.
+  const fit = Number(getComputedStyle(document.documentElement).getPropertyValue('--fit')) || 1;
+  const tenth = (px) => Math.round(px * 10) / 10; // dividing by --fit leaves 43.99 for 44
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
@@ -226,7 +238,7 @@ function measureInPage({ smallSel, nameSel, primarySel, touchSel, uncoveredSel, 
   });
   const touch = [...document.querySelectorAll(touchSel)].filter(visible).map((el) => {
     const r = el.getBoundingClientRect();
-    return { selector: `${sel(el)} "${el.textContent.replace(/\s+/g, ' ').trim().slice(0, 8)}"`, w: r.width, h: r.height };
+    return { selector: `${sel(el)} "${el.textContent.replace(/\s+/g, ' ').trim().slice(0, 8)}"`, w: tenth(r.width / fit), h: tenth(r.height / fit) };
   });
   const cross = (a, b) => ({
     w: Math.min(a.right, b.right) - Math.max(a.left, b.left),
@@ -269,7 +281,7 @@ function measureInPage({ smallSel, nameSel, primarySel, touchSel, uncoveredSel, 
     const c = cross(inkRect(ea), inkRect(eb));
     return c.w > 0 && c.h > 0 ? [{ a, b, px: Math.min(c.w, c.h) }] : [];
   });
-  return { screen, fits, page: { scrollWidth: Math.max(d.scrollWidth, app.scrollWidth), scrollHeight: Math.max(d.scrollHeight, app.scrollHeight), vw: innerWidth, vh: innerHeight }, wideElements, texts, names, primaries, touch, covered, overlaps };
+  return { screen, fits, page: { scrollWidth: Math.floor(Math.max(d.scrollWidth, app.scrollWidth * fit)), scrollHeight: Math.floor(Math.max(d.scrollHeight, app.scrollHeight * fit)), vw: innerWidth, vh: innerHeight }, wideElements, texts, names, primaries, touch, covered, overlaps };
 }
 
 // Runs in the page: rect of every visible element, keyed by its DOM path.
@@ -301,7 +313,35 @@ async function openState(page, base, state) {
       document.querySelectorAll('.plague-next').forEach((el, i) => i === 2 && el.classList.remove('is-off'));
     });
   }
+  if (state.forceCoop) await page.evaluate(forceCoopHud);
+  if (state.forceTags) await page.evaluate(forceCardTags);
   if (state.valorHud) await page.evaluate(forceValorHud, state.valorHud);
+}
+
+// Runs in the page: what a guest sees in a co-op battle (the render loop only rewrites these when the co-op state changes).
+async function forceCoopHud() {
+  const { makePingButton } = await import('./src/ui/battle/render.js');
+  const { t } = await import('./src/i18n/index.js');
+  document.querySelectorAll('.skill-owner-tag').forEach((el, i) => { el.textContent = i ? t('battle.ownerPlayer', { name: 'WWWWWWWWWWWW' }) : t('battle.ownerYou'); });
+  const bar = document.querySelector('.coop-ping-bar');
+  bar.classList.remove('is-off');
+  const pings = ['interrupt', 'shield', 'heal', 'focus', 'nice'];
+  bar.replaceChildren(...pings.map((id) => makePingButton(id)));
+}
+
+// Runs in the page: a status tag on every hero card (which makes the row taller) and the "Targeted" mark on the outer two.
+async function forceCardTags() {
+  const cards = [...document.querySelectorAll('.hero-card')];
+  for (const card of cards) {
+    const row = card.querySelector('.status-row');
+    if (!row.children.length) row.append(Object.assign(document.createElement('span'), { className: 'status-chip st-haste', textContent: 'Haste' }));
+  }
+  for (const card of [document.querySelector('.row-front .hero-card'), document.querySelector('.row-back .hero-card:last-child')]) {
+    const mark = card.querySelector('.target-mark');
+    mark.classList.remove('is-off');
+    mark.style.visibility = 'visible'; // the render loop may put is-off back
+  }
+  await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
 }
 
 // Runs in the page: puts the Valor HUD into one of its three looks (the render loop only rewrites it when the real state changes).
@@ -338,7 +378,7 @@ async function runView(browser, view, opts, mobile, lang) {
   const violations = [];
   const rects = {};
   const only = opts.screens ? opts.screens.split(',') : null;
-  for (const state of screenStates().filter((s) => (!only || only.includes(s.screen)) && (mobile || !s.phoneOnly))) {
+  for (const state of screenStates().filter((s) => (!only || only.includes(s.screen) || only.includes(s.label)) && (mobile || !s.phoneOnly))) {
     await openState(page, opts.base, state);
     if (opts.shots) await page.screenshot({ path: join(opts.shots, `${view.name}-${state.label}.png`) });
     if (mobile) {
@@ -372,8 +412,24 @@ function printViolations(view, violations) {
   process.stdout.write(`${view.name}: ${violations.length} violation(s)\n`);
 }
 
+// Runs fn over the items, at most `limit` at a time; results keep the items' order.
+async function mapLimited(items, limit, fn) {
+  const results = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next;
+      next += 1;
+      results[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: limit }, worker));
+  return results;
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
+  if (opts.view && !PHONE_VIEWS.some((v) => v.name === opts.view)) throw new Error(`unknown --view: ${opts.view}`);
   if (opts.shots) await mkdir(opts.shots, { recursive: true });
   const browser = await chromium.launch({ channel: 'chrome' });
   let failed = false;
@@ -399,9 +455,10 @@ async function main() {
       }
     } else {
       for (const lang of langsToRun(opts)) {
-        for (const phoneView of PHONE_VIEWS) {
-          const view = { ...phoneView, name: `${phoneView.name}-${lang}` };
-          const { violations, errors } = await runView(browser, view, opts, true, lang);
+        const views = PHONE_VIEWS.filter((v) => !opts.view || v.name === opts.view).map((v) => ({ ...v, name: `${v.name}-${lang}` }));
+        const results = await mapLimited(views, PARALLEL_VIEWS, (view) => runView(browser, view, opts, true, lang));
+        for (const [i, view] of views.entries()) {
+          const { violations, errors } = results[i];
           printViolations(view, violations);
           if (errors.length) process.stdout.write(`ERRORS ${view.name}: ${errors.join(' | ')}\n`);
           if (view.required && (violations.length || errors.length)) failed = true;

@@ -5,6 +5,8 @@ export const PHONE_VIEWS = [
   { name: 'a52s-zoom', width: 853, height: 384, required: true },
   { name: 'iphone-14', width: 844, height: 390, required: true },
   { name: 'iphone-se', width: 667, height: 375, required: true },
+  // The A52s with its display size turned up: the page is only this big, and the interface shrinks to fit (src/ui/fit-scale.js).
+  { name: 'a52s-large', width: 655, height: 295, required: true },
   { name: 'small-android', width: 740, height: 360, required: false },
 ];
 
@@ -24,14 +26,17 @@ export const TOUCH_MIN_PX = 44;
 
 // Buttons a thumb must hit: both sides at least TOUCH_MIN_PX.
 export const TOUCH_SELECTORS = [
-  '.ctl-btn', '.help-dot', '.skill-btn', '.combo-btn', '.valor-btn', '.start-btn', '.home-play-btn', '.chapter-tab', '.result-actions .btn', '.formation-option', '.formation-prompt .btn',
+  '.ctl-btn', '.help-dot', '.skill-btn', '.combo-btn', '.valor-btn', '.start-btn', '.home-play-btn', '.chapter-tab', '.result-actions .btn', '.formation-option', '.formation-prompt .btn', '.coop-ping-btn',
 ];
 
 // Floating battle text that must not sit under another element.
 export const UNCOVERED_SELECTORS = ['.coach-text:not(.is-off)', '.cast-box:not(.is-off) .cast-hint', '.cast-box:not(.is-off) .cast-secs'];
 
 // Text pairs that must not overlap each other.
-export const OVERLAP_PAIRS = [['.cast-hint', '.cast-secs'], ['.cast-name', '.cast-secs'], ['.b-top', '.cast-box'], ['.plague-next', '.unit-name']];
+export const OVERLAP_PAIRS = [['.cast-hint', '.cast-secs'], ['.cast-name', '.cast-secs'], ['.b-top', '.cast-box'], ['.plague-next', '.unit-name'], ['.combo-btn', '.row-back .hero-card:last-child'], ['.combo-btn:nth-child(2)', '.row-front .hero-card'],
+  ['.combo-btn:nth-child(2)', '.cast-box'], ['.combo-btn:nth-child(3)', '.coach-text'],
+  ['.row-back .hero-card:last-child .target-mark', '.combo-btn'], ['.row-front .hero-card .target-mark', '.combo-btn:nth-child(2)'],
+  ['.row-front .hero-card .target-mark', '.coop-ping-btn'], ['.combo-btn:nth-child(4)', '.combo-btn:nth-child(3)'], ['.combo-btn:nth-child(4)', '.combo-btn:nth-child(2)'], ['.coop-ping-btn:last-child', '.combo-btn'], ['.coop-ping-btn', '.row-front .hero-card'], ['.coop-ping-btn', '.cast-box']];
 
 // Tags, badges and bar numbers may use the small floor.
 export const SMALL_TEXT_SELECTORS = [

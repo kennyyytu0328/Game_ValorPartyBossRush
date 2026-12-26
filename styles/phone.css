@@ -6,7 +6,7 @@
   html,
   body,
   #app {
-    height: 100dvh;
+    height: var(--view-h, 100dvh);
     overflow: hidden;
   }
 }
@@ -328,6 +328,94 @@
   .coach-text { font-size: var(--font-size-md); }
 }
 
+/* --- battle: hero cards sit right on the skill bar, each above its own two skills, so the party stays in view --- */
+@media (max-height: 520px) {
+  .skill-group[data-row="back"] { order: 1; } /* the cards list the front row first */
+  /* The card above already names the hero; in co-op the row stays, because it says who plays it. */
+  .skill-owner:has(.skill-owner-tag:empty) { display: none; }
+  .skill-owner > span:first-child { display: none; }
+  .skill-group { min-width: 0; }
+  .skill-owner-tag {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .battle.is-3d .row-group:not(:has(.hero-card)) { display: none; } /* a party can stand in one row */
+  .battle.is-3d .b-heroes { gap: 6px; }
+  .battle.is-3d .row-group { gap: 6px; }
+  .battle.is-3d .hero-card { min-height: 0; }
+  /* The combo buttons leave the middle, where the heroes stand, for the screen edges above the cards: first right, then
+     left, then a row above, right first, so three stay clear of the cast bar (2 parties in 20,349 have a fourth).
+     The bar takes no height itself; it hangs up from the bottom of the cards. */
+  .battle.is-3d .b-combos {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, auto);
+    justify-content: space-between;
+    align-content: end;
+    height: 0;
+    gap: 2px;
+    padding: 0;
+    transform: translateY(calc(-8px - var(--hero-row-height, 57px))); /* clears the Targeted mark; set by src/ui/battle/render.js */
+    pointer-events: none;
+  }
+  /* Name on the first line, note and badges on the second: narrow enough to leave the heroes in view. */
+  .battle.is-3d .combo-btn {
+    display: grid;
+    grid-template-columns: auto minmax(0, auto) minmax(0, 1fr);
+    max-width: 100%;
+    gap: 0 6px;
+    padding: 2px 12px 2px 6px;
+    pointer-events: auto;
+  }
+  .battle.is-3d .combo-pics { grid-row: 1 / 3; }
+  .battle.is-3d .combo-text { display: contents; }
+  .battle.is-3d .combo-title { grid-column: 2 / 4; }
+  .battle.is-3d .combo-title,
+  .battle.is-3d .combo-note {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .battle.is-3d .combo-btn:nth-child(odd) { grid-area: 1 / 2; justify-self: end; }
+  .battle.is-3d .combo-btn:nth-child(even) { grid-area: 1 / 1; justify-self: start; }
+  .battle.is-3d .combo-btn:nth-child(-n + 2) { grid-row: 2; }
+  .battle.is-3d .b-combos.is-off { display: none; }
+  /* Co-op: the pings take the left edge as icons, so the second combo stacks on the right. */
+  .battle.is-3d .coop-ping-bar:not(.is-off) {
+    justify-content: flex-start;
+    align-items: flex-end;
+    gap: 4px;
+    height: 0;
+    padding: 0;
+    margin-bottom: -3px; /* no gap of its own, so the combos line up with it */
+    transform: translateY(calc(-8px - var(--hero-row-height, 57px)));
+    pointer-events: none;
+  }
+  .battle.is-3d .coop-ping-btn {
+    min-width: var(--touch-min);
+    padding: 0;
+    font-size: var(--font-size-lg);
+    pointer-events: auto;
+  }
+  .ping-words { display: none; }
+  .battle.is-3d .coop-ping-bar:not(.is-off) ~ .b-combos { grid-template-columns: minmax(0, auto) minmax(0, auto) minmax(0, 1fr); }
+  .battle.is-3d .coop-ping-bar:not(.is-off) ~ .b-combos .combo-btn:nth-child(1) { grid-area: 2 / 3; }
+  .battle.is-3d .coop-ping-bar:not(.is-off) ~ .b-combos .combo-btn:nth-child(4) { grid-area: 1 / 2; }
+  .battle.is-3d .coop-ping-bar:not(.is-off) ~ .b-combos .combo-btn:nth-child(2) { grid-area: 1 / 3; justify-self: end; }
+  .battle.is-3d .coop-ping-bar:not(.is-off) ~ .b-combos .combo-btn:nth-child(3) { grid-area: 1 / 1; justify-self: start; }
+}
+
+/* --- narrow phones: combo buttons drop the two faces so long English names fit on one line --- */
+@media (max-height: 520px) {
+  @media (max-width: 760px) and (min-height: 340px) { /* shorter screens are shrunk, which leaves them room */
+    .battle.is-3d .combo-pics { display: none; }
+    .battle.is-3d .combo-btn { grid-template-columns: minmax(0, auto) minmax(0, 1fr); padding: 2px 8px; }
+    .battle.is-3d .combo-title { grid-column: 1 / 3; letter-spacing: -0.4px; }
+  }
+}
+
 /* --- narrowest phones (iPhone SE, 667px): ten skill buttons share the width, so English names hyphenate instead of spilling --- */
 @media (max-height: 520px) {
   @media (max-width: 720px) {
@@ -353,15 +441,16 @@
   .valor-btn { font-size: var(--font-size-md); }
   .valor-btn { max-width: 124px; padding: 2px var(--space-1); }
   .battle.is-3d .b-cast {
-    top: 66px; /* under the top bar, which is taller with 44px buttons */
-    height: 76px; /* title row, a two-line hint and the track (the cast and banner boxes fill this box) */
+    top: 56px; /* under the top bar, which is taller with 44px buttons */
+    height: 72px; /* title row, a two-line hint and the track (the cast and banner boxes fill this box) */
     width: 54%; /* the coach prompt starts at 62%: English hints need the room for two lines */
   }
+  .boss-name .difficulty-badge { padding-block: 0; line-height: 1; } /* keeps the top bar one height in Hard */
   .battle.is-3d .cast-text { flex: 1 1 auto; }
   .battle.is-3d .cast-hint { white-space: normal; }
   /* no free row between the hero cards and the skill bar on phones: the hint floats top right, across from the cast bar */
   .battle.is-3d .coach-text {
-    top: 66px;
+    top: 56px;
     right: 6px;
     bottom: auto;
     left: auto;

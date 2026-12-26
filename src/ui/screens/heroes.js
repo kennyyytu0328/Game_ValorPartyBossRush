@@ -100,8 +100,9 @@ function restoreListScroll(list, previousTop) {
   if (!active) return;
   const box = list.getBoundingClientRect();
   const item = active.getBoundingClientRect();
-  if (item.top < box.top) list.scrollTop -= box.top - item.top;
-  else if (item.bottom > box.bottom) list.scrollTop += item.bottom - box.bottom;
+  const fit = box.height / (list.offsetHeight || box.height) || 1; // on-screen px per layout px (see fit-scale.js)
+  if (item.top < box.top) list.scrollTop -= (box.top - item.top) / fit;
+  else if (item.bottom > box.bottom) list.scrollTop += (item.bottom - box.bottom) / fit;
 }
 
 export function render(app, params) {

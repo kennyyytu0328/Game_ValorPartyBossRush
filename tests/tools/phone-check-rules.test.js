@@ -122,7 +122,7 @@ describe('手機版面檢查規則', () => {
   it('尺寸清單含 A52s 螢幕縮放尺寸為必過、740×360 為盡量', () => {
     expect(PHONE_VIEWS.find((v) => v.width === 853 && v.height === 384)?.required).toBe(true);
     expect(PHONE_VIEWS.find((v) => v.width === 740 && v.height === 360)?.required).toBe(false);
-    expect(PHONE_VIEWS.filter((v) => v.required)).toHaveLength(4);
+    expect(PHONE_VIEWS.filter((v) => v.required)).toHaveLength(5);
     expect(DESKTOP_VIEWS.map((v) => v.height)).toEqual([768, 768, 685, 640, 595, 548]);
   });
 

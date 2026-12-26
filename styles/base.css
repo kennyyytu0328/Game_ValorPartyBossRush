@@ -1,4 +1,6 @@
 :root {
+  /* How much the interface is shrunk to fit a very short screen (src/ui/fit-scale.js). */
+  --fit: 1;
   /* Horizontal room the absolutely positioned .lang-toggle takes, so the title heading can stay clear of it. */
   --lang-toggle-clear: 124px;
   /* Hub palette (title, saves, heroes, settings, co-op): arcane indigo. Chapter screens override these in themes.css. */
@@ -200,8 +202,11 @@ button:disabled {
     --portrait-size-lg: 104px;
   }
 
+  /* Safe areas are shrunk along with everything else, so each use divides by --fit; full-height boxes use --view-h. */
+  html { zoom: var(--fit); }
+
   #app {
-    padding: 4px max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left));
+    padding: 4px max(6px, calc(env(safe-area-inset-right) / var(--fit))) 4px max(6px, calc(env(safe-area-inset-left) / var(--fit)));
   }
 
   button {
