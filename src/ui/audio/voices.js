@@ -34,6 +34,8 @@ function envelope(ctx, layer, start) {
   const holdUntil = layer.release ? end - layer.release : null;
   const room = holdUntil === null ? layer.dur / 2 : holdUntil - start;
   const attack = Math.min(layer.attack ?? ATTACK_SEC, room);
+  // GainNode 預設是 1:開始時間落在兩個取樣之間時,第一個取樣會用全音量漏出去,變成「喀」一聲
+  env.gain.value = FLOOR_GAIN;
   env.gain.setValueAtTime(FLOOR_GAIN, start);
   env.gain.exponentialRampToValueAtTime(layer.gain, start + attack);
   if (holdUntil !== null) env.gain.setValueAtTime(layer.gain, holdUntil);
@@ -75,6 +77,7 @@ function addOutputs(ctx, layer, node, { out, reverbIn, echoIn }) {
 function modulator(ctx, hz, start) {
   const osc = ctx.createOscillator();
   const depth = ctx.createGain();
+  depth.gain.value = 0;
   osc.type = 'sine';
   osc.frequency.setValueAtTime(hz, start);
   osc.connect(depth);

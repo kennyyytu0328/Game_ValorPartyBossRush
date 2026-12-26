@@ -27,6 +27,10 @@ describe('startLayers', () => {
     expect(sources[0].start).toHaveBeenCalledWith(2);
     expect(sources[0].stop).toHaveBeenCalledWith(3.02);
   });
+  it('包絡一建立就是安靜的,第一個取樣不會用全音量漏出去', () => {
+    const { newGains } = run([noise()]);
+    expect(newGains[0].gain.value).toBe(0.0001);
+  });
   it('unison 3、detune 20 建三個振盪器,detune 是 -10/0/10', () => {
     const { ctx, newGains } = run([tone({ unison: 3, detune: 20 })]);
     expect(ctx.created.oscillators).toHaveLength(3);
