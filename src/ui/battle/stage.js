@@ -145,7 +145,7 @@ export function createStage({ viewEl, audio, loop, strong, scene3d = null, now =
   const isPlayable = (cue, state) => {
     if (cue.abilityId && !state.boss.def.abilities.some((a) => a.id === cue.abilityId)) return false;
     if (cue.kind === 'combo') return Boolean(COMBO_BY_ID[cue.comboId]);
-    return cue.kind !== 'ultimate' || Boolean(HERO_BY_ID[cue.heroId]);
+    return !['skill', 'ultimate'].includes(cue.kind) || Boolean(HERO_BY_ID[cue.heroId]);
   };
 
   // The boss transformed: change the 3D scene's look and show its hint. Not tied to formations or pause.

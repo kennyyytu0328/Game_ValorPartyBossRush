@@ -78,6 +78,14 @@ describe('同時發聲上限', () => {
     for (let i = 0; i < 32; i += 1) expect(audio.play('small')).toBe(true);
     expect(audio.play('small')).toBe(false);
   });
+  it('大招(duck)在一般音效滿了以後還是出得了聲,但也有自己的上限', () => {
+    const { audio } = setup();
+    const channel = audio.createChannel();
+    for (let i = 0; i < 48; i += 1) audio.schedule(NOTE, { at: 0.1, channel });
+    for (let i = 0; i < 32; i += 1) audio.play('small');
+    for (let i = 0; i < 25; i += 1) expect(audio.play('big')).toBe(true);
+    expect(audio.play('big')).toBe(false);
+  });
 });
 
 describe('startLoop', () => {

@@ -49,6 +49,7 @@ export const MENU_TRACK = {
   bpm: 76,
   rootHz: D3,
   loop: true,
+  humanize: { time: 0.014, vel: 0.2 },
   layers: {
     pad: { instrument: 'strings', gain: 0.45, tier: 'base' },
     harp: { instrument: 'harp', gain: 0.55, tier: 'base' },

@@ -21,9 +21,14 @@ describe('createCueTracker', () => {
     ], state());
     expect(cues).toEqual([{ kind: 'ultimate', heroId: 'h1', hitIds: ['boss', 'minion-1'] }]);
   });
-  it('小技能不算大招', () => {
+  it('小技能有自己的 cue(只出聲),同一格的普攻聲還是有', () => {
     const cues = createCueTracker().read([{ type: 'skillUsed', time: 1, sourceId: 'h1', skillIndex: 0 }, dmg('h1', 'boss')], state());
-    expect(cues).toEqual([{ kind: 'hit', crit: false }]);
+    expect(cues).toEqual([{ kind: 'skill', heroId: 'h1', variant: false }, { kind: 'hit', crit: false }]);
+  });
+  it('換成變化技能的英雄,小技能 cue 會標記 variant', () => {
+    const swapped = { ...state(), heroes: [{ id: 'h1', skillVariant: true }] };
+    expect(createCueTracker().read([{ type: 'skillUsed', time: 1, sourceId: 'h1', skillIndex: 0 }], swapped))
+      .toEqual([{ kind: 'skill', heroId: 'h1', variant: true }]);
   });
   it('讀條結束產生 landing,目標來自先前的 castStart,結果來自戰鬥紀錄', () => {
     const tracker = createCueTracker();

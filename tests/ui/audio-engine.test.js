@@ -21,7 +21,7 @@ describe('createAudio', () => {
     audio.unlock();
     expect(createContext).toHaveBeenCalledTimes(1);
     expect(audio.play('bossBoom')).toBe(true);
-    audio.play('ultFire');
+    audio.play('ult-flame-swordsman');
     expect(createContext).toHaveBeenCalledTimes(1);
   });
   it('音量為 0 時不出聲,也不建立任何東西', () => {
@@ -72,7 +72,7 @@ describe('createAudio', () => {
     expect(audio.play('bossBoom')).toBe(true);
     await ctx.resume.mock.results[0].value;
     expect(ctx.state).toBe('running');
-    expect(audio.play('ultFire')).toBe(true);
+    expect(audio.play('ult-flame-swordsman')).toBe(true);
   });
   it('恢復被拒絕時回到不出聲,也不丟例外', async () => {
     const ctx = createFakeContext({ state: 'suspended', rejectResume: true });
@@ -83,7 +83,7 @@ describe('createAudio', () => {
     await ctx.resume.mock.results[0].value.catch(() => {});
     await Promise.resolve();
     expect(ctx.state).toBe('suspended');
-    expect(audio.play('ultFire')).toBe(false);
+    expect(audio.play('ult-flame-swordsman')).toBe(false);
   });
   it('建立失敗不會丟例外,下一次 unlock 再試', () => {
     const ctx = createFakeContext();
@@ -125,7 +125,7 @@ describe('createAudio', () => {
   it('stopAll 讓所有正在響的聲音停下來', () => {
     const { audio, ctx } = setup();
     audio.play('bossBoom');
-    audio.play('ultFire');
+    audio.play('ult-flame-swordsman');
     audio.stopAll();
     for (const node of started(ctx)) expect(node.stop).toHaveBeenCalled();
   });

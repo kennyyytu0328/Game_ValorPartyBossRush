@@ -82,6 +82,46 @@ describe('startLayers', () => {
   });
 });
 
+describe('讓音色活起來的欄位', () => {
+  it('vibrato 建一個低頻振盪器,接到每個聲部的 detune', () => {
+    const { ctx, sources, newGains } = run([tone({ unison: 2, detune: 8, vibrato: { hz: 5, cents: 12 } })]);
+    const carriers = ctx.created.oscillators.filter((o) => o.frequency.setValueAtTime.mock.calls[0][0] === 440);
+    const depth = newGains.find((g) => g.gain.linearRampToValueAtTime.mock.calls.some(([v]) => v === 12));
+    expect(carriers).toHaveLength(2);
+    expect(depth.connectedTo).toEqual(carriers.map((o) => o.detune));
+    expect(sources).toHaveLength(3);
+    for (const s of sources) expect(s.stop).toHaveBeenCalled();
+  });
+  it('fm 的調變器頻率是主音 × ratio,深度從頭滑到尾', () => {
+    const { ctx, newGains } = run([tone({ fm: { ratio: 2, index: [3, 0.5] } })]);
+    const [mod, carrier] = ctx.created.oscillators;
+    expect(mod.frequency.setValueAtTime).toHaveBeenCalledWith(880, 2);
+    const depth = newGains.find((g) => g.connectedTo.includes(carrier.frequency));
+    expect(depth.gain.setValueAtTime).toHaveBeenCalledWith(1320, 2);
+    expect(depth.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(220, 3);
+  });
+  it('drive 串一個飽和曲線,sweep 讓濾波器提早滑完', () => {
+    const { ctx } = run([tone({ drive: 3, filter: 'lowpass', cutoff: [400, 2000], sweep: 0.2 })]);
+    const [shaper] = ctx.created.shapers;
+    expect(ctx.created.oscillators[0].connectedTo).toContain(shaper);
+    expect(shaper.connectedTo).toContain(ctx.created.filters[0]);
+    expect(shaper.curve.at(-1)).toBeCloseTo(1, 6);
+    expect(ctx.created.filters[0].frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(2000, 2.2);
+  });
+  it('pluck 播放撥弦取樣,同一條弦只算一次', () => {
+    const string = { kind: 'pluck', freq: [440, 440], at: 0, dur: 0.5, gain: 0.3 };
+    const { ctx, sources } = run([string, { ...string, freq: [466, 466] }]);
+    expect(ctx.created.oscillators).toHaveLength(0);
+    expect(sources[0].buffer).toBe(sources[1].buffer);
+    const [a, b] = sources.map((s) => s.playbackRate.setValueAtTime.mock.calls[0][0]);
+    expect(b / a).toBeCloseTo(466 / 440, 6);
+  });
+  it('crackle 顆粒用自己的噪音', () => {
+    const { sources } = run([noise(), noise({ grain: 'crackle' })]);
+    expect(sources[1].buffer).not.toBe(sources[0].buffer);
+  });
+});
+
 describe('soundErrors', () => {
   it('合法的回空陣列', () => {
     expect(soundErrors({ layers: [tone({ unison: 2, detune: 10, send: 0.4, pan: 0.2, release: 0.3 }), noise()] })).toEqual([]);
@@ -96,6 +136,12 @@ describe('soundErrors', () => {
     ['echo', tone({ echo: -0.1 })],
     ['pan', tone({ pan: 2 })],
     ['release', tone({ release: 2 })],
+    ['vibrato', tone({ vibrato: { hz: 5 } })],
+    ['fm', tone({ fm: { ratio: 2, index: [0, 1] } })],
+    ['drive', tone({ drive: 0 })],
+    ['sweep', tone({ sweep: 3 })],
+    ['grain', noise({ grain: 'sand' })],
+    ['bright', { kind: 'pluck', freq: [440, 440], at: 0, dur: 1, gain: 0.3, bright: 2 }],
     ['filter', noise({ filter: 'notchy' })],
   ])('soundErrors 抓出不合法的欄位:%s', (_name, layer) => {
     expect(soundErrors({ layers: [layer] }).length).toBeGreaterThan(0);

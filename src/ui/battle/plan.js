@@ -2,6 +2,7 @@
 import { t } from '../../i18n/index.js';
 import { COMBO_BY_ID } from '../../data/combos.js';
 import { BOSS_ID } from '../../engine/constants.js';
+import { skillSound } from '../audio/hero-sounds.js';
 import { ABILITY_FX, CUTIN_MS, HIT_STOP_MS, abilityFx, ultimateFx } from './impact-table.js';
 
 export const blockedText = () => t('battle.fx.blocked');
@@ -43,6 +44,10 @@ function rawPlan(cue, ctx) {
     }
     case 'ultimate':
       return fxPlan(ultimateFx(ctx.heroDef(cue.heroId)), cue.heroId, cue.hitIds);
+    case 'skill': {
+      const variant = cue.variant ? ctx.heroDef(cue.heroId)?.variant : null;
+      return { sound: skillSound(variant?.id ?? cue.heroId) };
+    }
     case 'landing':
       return landingPlan(cue, ctx);
     case 'valorStrike':

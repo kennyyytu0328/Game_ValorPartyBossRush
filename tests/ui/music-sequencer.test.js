@@ -14,7 +14,7 @@ function makeTrack(overrides = {}) {
   };
 }
 
-function setup() {
+function setup(options = {}) {
   let time = 0;
   let tickFn = null;
   const audio = { clock: vi.fn(() => time), schedule: vi.fn(() => true) };
@@ -22,7 +22,7 @@ function setup() {
     setInterval: vi.fn((fn) => { tickFn = fn; return 1; }),
     clearInterval: vi.fn(() => { tickFn = null; }),
   };
-  const seq = createSequencer({ audio, instruments: INSTRUMENTS, timers });
+  const seq = createSequencer({ audio, instruments: INSTRUMENTS, timers, ...options });
   const ticksTo = (target, stepSec = 0.025) => {
     while (time < target - 1e-9) {
       time = Math.min(target, time + stepSec);
@@ -56,6 +56,16 @@ describe('createSequencer', () => {
     expect(f[0]).toBeCloseTo(440, 6);
     expect(f.slice(1)).toEqual([220, 220 * 2 ** (4 / 12), 220 * 2 ** (7 / 12)]);
     expect(t.audio.schedule.mock.calls[0][0].layers[0].dur).toBeCloseTo(0.25, 6);
+  });
+  it('humanize 讓短音稍晚、稍輕;持續音照譜的時間', () => {
+    const t = setup({ random: () => 0.5 });
+    const layers = { lead: { instrument: 'pluck', gain: 1, tier: 'base' }, bed: { instrument: 'pad', gain: 1, tier: 'base' } };
+    const one = [{ step: 0, semi: 0, len: 1 }];
+    t.seq.play(makeTrack({ layers, humanize: { time: 0.02, vel: 0.2 }, bars: [{ lead: one, bed: one }] }), 'ch');
+    const [lead, bed] = t.audio.schedule.mock.calls;
+    expect(lead[1].at).toBeCloseTo(0.06, 6);
+    expect(lead[0].layers[0].gain).toBeCloseTo(0.9, 6);
+    expect(bed[1].at).toBeCloseTo(0.05, 6);
   });
   it('力度與層音量相乘', () => {
     const t = setup();

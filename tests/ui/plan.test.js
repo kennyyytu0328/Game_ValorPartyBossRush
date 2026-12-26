@@ -10,9 +10,14 @@ const ult = (heroId, hitIds = ['boss']) => ({ kind: 'ultimate', heroId, hitIds }
 const landing = (abilityId, outcome, damaging) => ({ kind: 'landing', abilityId, outcome, damaging, targetIds: ['shield-knight'] });
 
 describe('planCue', () => {
+  it('小技能:只有英雄自己的聲音;換成變化技能就用變化技能的聲音', () => {
+    const plan = planCue({ kind: 'skill', heroId: 'gale-ranger', variant: false }, ctx(true));
+    expect(plan).toMatchObject({ sound: 'skill-gale-ranger', shake: 'none', holdMs: 0, visual: null });
+    expect(planCue({ kind: 'skill', heroId: 'gale-ranger', variant: true }, ctx(true)).sound).toBe('skill-clearing-wind');
+  });
   it('英雄大招:聲音、震動與專屬畫面', () => {
     expect(planCue(ult('flame-swordsman'), ctx(true))).toMatchObject({
-      sound: 'ultFire', shake: 'medium', holdMs: 0, flash: false, soft: false,
+      sound: 'ult-flame-swordsman', shake: 'medium', holdMs: 0, flash: false, soft: false,
       visual: { name: 'fire-sweep', zone: 'enemies', unitIds: [] },
     });
     expect(planCue(ult('shadow-blade', ['minion-1']), ctx(true)).visual).toEqual({ name: 'slash', zone: 'target', unitIds: ['minion-1'] });

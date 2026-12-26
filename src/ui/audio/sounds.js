@@ -3,14 +3,12 @@
 // noise:{ kind, filter, cutoff: [起始Hz, 結束Hz], at, dur, gain }
 // at / dur 單位是秒;minGapMs 是同名聲音的最小間隔。
 
-// 選填欄位(見 voices.js):attack、release、filter/cutoff/q、unison/detune、send(殘響)、echo(回音)、pan;
-// duck: true 的聲音播放時會壓低音樂。
-const tone = (wave, from, to, at, dur, gain, extra = {}) => ({ kind: 'tone', wave, freq: [from, to], at, dur, gain, ...extra });
-const noise = (filter, from, to, at, dur, gain, extra = {}) => ({ kind: 'noise', filter, cutoff: [from, to], at, dur, gain, ...extra });
+// 選填欄位見 voices.js(包絡、濾波、抖音、調變、飽和、殘響、回音);
+// duck: true 的聲音播放時會壓低音樂。英雄自己的招式聲音在 hero-sounds.js。
 
-// 每一層都送一些到殘響(層自己有寫 send 的話保留)
-const wet = (layers, send) => ({ layers: layers.map((l) => ({ send, ...l })) });
-const big = (layers, send) => ({ duck: true, ...wet(layers, send) });
+import { HERO_SOUNDS } from './hero-sounds.js';
+import { big, blast, chime, clang, crackle, ice, noise, string, thud, tone, voices, wet, whoosh } from './sound-kit.js';
+
 // 定音鼓式的低音重擊,讓大招跟管弦樂配在一起
 const timpaniHit = (at) => tone('sine', 98, 62, at, 0.45, 0.55, { send: 0.4 });
 
@@ -18,39 +16,24 @@ export const SOUNDS = {
   preview: { layers: [tone('sine', 660, 660, 0, 0.18, 0.5)] },
 
   // 普攻:很短、很輕
-  hit: { minGapMs: 80, layers: [tone('square', 320, 140, 0, 0.07, 0.12), noise('highpass', 2400, 1800, 0, 0.04, 0.1)] },
-  hitCrit: { minGapMs: 80, layers: [tone('square', 520, 220, 0, 0.09, 0.2), noise('highpass', 3200, 2200, 0, 0.06, 0.18)] },
+  hit: { minGapMs: 80, layers: [tone('sine', 240, 95, 0, 0.08, 0.26), noise('bandpass', 2600, 1200, 0, 0.05, 0.22)] },
+  hitCrit: { minGapMs: 80, layers: [tone('sine', 300, 85, 0, 0.11, 0.3, { drive: 3 }), noise('bandpass', 3600, 1500, 0, 0.07, 0.3), clang(0, 900, 0.12, 0.1)] },
   hurt: { minGapMs: 100, layers: [tone('triangle', 150, 80, 0, 0.1, 0.25), noise('lowpass', 700, 300, 0, 0.08, 0.15)] },
 
-  // 大招:殘響送出,播放時壓低音樂;沒有低頻的補一記定音鼓式的低音
-  ultCharge: big([tone('sawtooth', 180, 900, 0, 0.35, 0.35), tone('sine', 360, 1800, 0, 0.35, 0.2), timpaniHit(0.3)], 0.35),
-  ultShield: big([tone('triangle', 800, 1200, 0, 0.18, 0.4), tone('sine', 1200, 1800, 0.1, 0.3, 0.35), timpaniHit(0)], 0.45),
-  ultFire: big([noise('bandpass', 600, 2400, 0, 0.45, 0.5), tone('sawtooth', 220, 60, 0.3, 0.3, 0.6), noise('lowpass', 3000, 400, 0.3, 0.3, 0.6)], 0.35),
-  ultMeteor: big([
-    tone('sawtooth', 1400, 120, 0, 0.25, 0.45),
-    tone('sine', 110, 40, 0.17, 0.3, 0.7),
-    tone('sine', 100, 38, 0.33, 0.3, 0.6),
-    tone('sine', 90, 35, 0.5, 0.35, 0.5),
-  ], 0.35),
-  ultWind: big([noise('bandpass', 300, 3200, 0, 0.7, 0.45), noise('highpass', 800, 2400, 0.1, 0.6, 0.2), timpaniHit(0)], 0.4),
-  ultSlash: big([noise('highpass', 5000, 9000, 0, 0.12, 0.45), tone('sawtooth', 1800, 900, 0, 0.1, 0.25), tone('sine', 140, 50, 0.1, 0.25, 0.65)], 0.3),
-  // 祝福:鐘聲般的和弦,帶一點合唱色彩
+  // 按下大招:氣流往上吸,接著是英雄自己的大招聲音
+  ultCharge: big([whoosh(0, 0.38, 400, 5200, 0.4), tone('sine', 220, 440, 0, 0.36, 0.22, { attack: 0.25, fm: { ratio: 2, index: [0.2, 2] } }), chime(0.26, 1760, 0.3, 0.1), timpaniHit(0.3)], 0.35),
+
+  // 共用大招聲:連攜絕招、魔王冰系招式,以及沒有專屬聲音的英雄
+  ultShield: big([thud(0, 58, 0.55), clang(0, 440, 0.8, 0.28), voices(0.05, 440, 0.9, 0.24), chime(0.12, 1319, 0.7, 0.14)], 0.45),
   ultBless: big([
-    tone('sine', 523, 523, 0, 0.3, 0.4, { echo: 0.3 }),
-    tone('sine', 659, 659, 0.15, 0.3, 0.4, { echo: 0.3 }),
-    tone('sine', 784, 784, 0.3, 0.5, 0.45, { echo: 0.3 }),
-    tone('sine', 1444, 1444, 0.3, 0.4, 0.12),
-    tone('sawtooth', 392, 392, 0, 0.8, 0.12, { unison: 2, detune: 10, filter: 'bandpass', cutoff: [700, 700], q: 4, attack: 0.2, release: 0.3 }),
+    voices(0, 392, 1.1, 0.26), voices(0, 494, 1.1, 0.22),
+    chime(0, 784, 0.7, 0.2), chime(0.15, 988, 0.7, 0.2), chime(0.3, 1175, 0.8, 0.2), timpaniHit(0),
   ], 0.55),
-  ultNature: big([tone('sine', 392, 392, 0, 0.3, 0.35), tone('triangle', 587, 587, 0.18, 0.5, 0.35), timpaniHit(0)], 0.45),
+  ultNature: big([string(0, 196, 0.4), string(0.1, 294, 0.36), string(0.2, 392, 0.36), string(0.3, 587, 0.36), whoosh(0, 0.9, 900, 3000, 0.26), timpaniHit(0)], 0.45),
   ultBlizzard: big([
-    noise('highpass', 3000, 6000, 0, 0.7, 0.4),
-    tone('sine', 3200, 3200, 0.1, 0.1, 0.2),
-    tone('sine', 4200, 4200, 0.3, 0.1, 0.2),
-    tone('sine', 3700, 3700, 0.5, 0.1, 0.2),
-    timpaniHit(0),
+    whoosh(0, 0.9, 900, 4600, 0.5), ice(0.1, 2093, 0.18), ice(0.3, 2637, 0.17), ice(0.45, 1760, 0.18), crackle(0.4, 0.6, 4200, 0.7), timpaniHit(0),
   ], 0.45),
-  ultGeneric: big([tone('sawtooth', 300, 120, 0, 0.25, 0.5), noise('bandpass', 1500, 600, 0, 0.2, 0.4), timpaniHit(0.05)], 0.35),
+  ultGeneric: big([whoosh(0, 0.2, 600, 3000, 0.4), blast(0.08, 3600, 0.4, 0.5), thud(0.08, 50, 0.7), clang(0.08, 392, 0.5, 0.2)], 0.35),
 
   // 連攜絕招
   comboReady: wet([
@@ -98,9 +81,11 @@ export const SOUNDS = {
   windup: { layers: [tone('sine', 90, 70, 0, 0.12, 0.35)] },
 
   // 輔助與互動回饋
-  heal: { minGapMs: 120, ...wet([tone('sine', 587, 880, 0, 0.14, 0.22), tone('triangle', 880, 1175, 0.08, 0.18, 0.18, { echo: 0.2 })], 0.35) },
-  shield: { minGapMs: 120, ...wet([tone('triangle', 440, 660, 0, 0.14, 0.25), tone('sine', 880, 1320, 0.05, 0.2, 0.2)], 0.3) },
+  heal: { minGapMs: 120, ...wet([chime(0, 880, 0.3, 0.12, { echo: 0.2 }), chime(0.07, 1319, 0.35, 0.09, { echo: 0.2 })], 0.35) },
+  shield: { minGapMs: 120, ...wet([clang(0, 660, 0.25, 0.12), chime(0.03, 1175, 0.3, 0.1)], 0.3) },
   shatter: { minGapMs: 150, layers: [noise('highpass', 4200, 8500, 0, 0.22, 0.45), tone('triangle', 1400, 380, 0, 0.24, 0.35)] },
   plagueSpread: { minGapMs: 200, layers: [tone('sine', 220, 150, 0, 0.18, 0.22), noise('lowpass', 1400, 500, 0, 0.16, 0.14)] },
   uiTap: { minGapMs: 50, layers: [tone('sine', 640, 820, 0, 0.05, 0.16)] },
+
+  ...HERO_SOUNDS,
 };

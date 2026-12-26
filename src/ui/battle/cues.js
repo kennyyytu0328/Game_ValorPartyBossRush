@@ -13,6 +13,12 @@ function ultimateCue(event, events) {
   return { kind: 'ultimate', heroId: event.sourceId, hitIds: unique(hitIds) };
 }
 
+// 小技能:只有聲音;不蓋掉同一格的普攻聲,招式打中的那一下還是聽得到
+function skillCue(event, state) {
+  const hero = state.heroes.find((h) => h.id === event.sourceId);
+  return { kind: 'skill', heroId: event.sourceId, variant: Boolean(hero?.skillVariant) };
+}
+
 function comboCue(event, events) {
   const sources = new Set(event.heroIds ?? []);
   const hitIds = events
@@ -69,6 +75,8 @@ export function createCueTracker() {
         main.push({ kind: 'valorStrike', amount: event.amount });
       } else if (event.type === 'skillUsed' && event.skillIndex === ULTIMATE_INDEX) {
         main.push(ultimateCue(event, events));
+      } else if (event.type === 'skillUsed') {
+        main.push(skillCue(event, state));
       } else if (event.type === 'castEnd') {
         main.push(event.interrupted
           ? { kind: 'interrupted', abilityId: event.abilityId }

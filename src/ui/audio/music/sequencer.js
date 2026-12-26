@@ -21,7 +21,7 @@ function indexBars(track) {
   });
 }
 
-export function createSequencer({ audio, instruments, timers = globalThis }) {
+export function createSequencer({ audio, instruments, timers = globalThis, random = Math.random }) {
   let state = null;
   let timer = null;
   let wantIntense = false;
@@ -31,10 +31,16 @@ export function createSequencer({ audio, instruments, timers = globalThis }) {
     timer = null;
   }
 
-  function scheduleNote({ layer, ev }, at) {
+  // 像真人演奏:短音晚幾毫秒、力度每次不一樣(track.humanize = { time: 秒, vel: 比例 },沒寫就完全照譜)
+  function humanized(at, vel, sustained) {
+    const { time = 0, vel: spread = 0 } = state.track.humanize ?? {};
+    return { at: sustained ? at : at + random() * time, vel: vel * (1 - random() * spread) };
+  }
+
+  function scheduleNote({ layer, ev }, stepAt) {
     const instrument = instruments[layer.instrument];
     const dur = ev.len * state.stepSec;
-    const vel = (ev.vel ?? 1) * layer.gain;
+    const { at, vel } = humanized(stepAt, (ev.vel ?? 1) * layer.gain, instrument.sustained);
     for (const semi of [].concat(ev.semi)) {
       const freq = state.track.rootHz * 2 ** (semi / SEMITONES);
       audio.schedule(instrument.voice(freq, dur, vel), { at, channel: state.channel, sustained: instrument.sustained });

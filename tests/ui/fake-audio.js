@@ -38,9 +38,10 @@ function nodeFactories(ctx, created) {
   };
   return {
     createOscillator: () => source('oscillators', { type: 'sine', frequency: param(440), detune: param(0) }),
-    createBufferSource: () => source('sources', { buffer: null, loop: false }),
+    createBufferSource: () => source('sources', { buffer: null, loop: false, playbackRate: param(1) }),
     createGain: () => make('gains', { gain: param(1) }),
     createBiquadFilter: () => make('filters', { type: 'lowpass', frequency: param(350), Q: param(1) }),
+    createWaveShaper: () => make('shapers', { curve: null }),
     createDynamicsCompressor: () => make('compressors', {
       threshold: param(-24), knee: param(30), ratio: param(12), attack: param(0.003), release: param(0.25),
     }),
@@ -53,7 +54,7 @@ function nodeFactories(ctx, created) {
 
 export function createFakeContext({ state = 'running', rejectResume = false } = {}) {
   const created = {
-    oscillators: [], sources: [], gains: [], filters: [], compressors: [], convolvers: [], delays: [], panners: [],
+    oscillators: [], sources: [], gains: [], filters: [], compressors: [], convolvers: [], delays: [], panners: [], shapers: [],
   };
   const ctx = {
     state,

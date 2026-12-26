@@ -13,6 +13,8 @@ const DUCK_RELEASE_SEC = 0.6;
 const TIME_CONSTANTS_TO_SETTLE = 3;
 const MUSIC_VOICE_LIMIT = 48;
 const TOTAL_VOICE_LIMIT = 80;
+// 大招、連攜、魔王大動作(duck)另外保留空間:全隊同時放招時也不能沒聲音
+const BIG_VOICE_LIMIT = 130;
 const LOOP_NOISE_SEC = 4.3;
 
 export const SILENT_AUDIO = {
@@ -150,7 +152,7 @@ export function createAudio({
     const at = now();
     const last = lastPlayed.get(name);
     if (sound.minGapMs && last !== undefined && at - last < sound.minGapMs) return false;
-    if (counts().total >= TOTAL_VOICE_LIMIT) return false;
+    if (counts().total >= (sound.duck ? BIG_VOICE_LIMIT : TOTAL_VOICE_LIMIT)) return false;
     const finalRate = jitter > 0 ? rate * (1 + (Math.random() * 2 - 1) * jitter) : rate;
     try {
       startSfx(sound, finalRate);

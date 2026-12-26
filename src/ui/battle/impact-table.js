@@ -1,4 +1,5 @@
 // 招式對應表:每個英雄大招與魔王招式對應的畫面、聲音、震動。純資料,不碰 DOM 與音訊。
+import { ultimateSound } from '../audio/hero-sounds.js';
 
 export const ULTIMATE_INDEX = 1;
 export const CUTIN_MS = 400;
@@ -32,27 +33,27 @@ export const VISUALS = {
 const fx = (visual, zone, sound, shake) => ({ visual, zone, sound, shake });
 
 export const ULTIMATE_FX = {
-  'shield-knight': fx('dome', 'heroes', 'ultShield', 'none'),
-  'flame-swordsman': fx('fire-sweep', 'enemies', 'ultFire', 'medium'),
-  'star-mage': fx('meteors', 'enemies', 'ultMeteor', 'medium'),
-  'gale-ranger': fx('wind', 'self', 'ultWind', 'none'),
-  'shadow-blade': fx('slash', 'target', 'ultSlash', 'medium'),
-  'dawn-priest': fx('light-wave', 'heroes', 'ultBless', 'none'),
-  'forest-guardian': fx('leaf-wave', 'heroes', 'ultNature', 'none'),
-  'frost-queen': fx('blizzard', 'enemies', 'ultBlizzard', 'light'),
-  'thunder-valkyrie': fx('burst', 'target', 'ultGeneric', 'medium'),
-  'starlight-bard': fx('light-wave', 'heroes', 'ultBless', 'none'),
-  'storm-duelist': fx('slash', 'target', 'ultSlash', 'medium'),
-  'ember-gunner': fx('fire-sweep', 'enemies', 'ultFire', 'medium'),
-  'glacier-paladin': fx('dome', 'heroes', 'ultShield', 'none'),
-  'aurora-oracle': fx('light-wave', 'heroes', 'ultBless', 'none'),
-  'winter-berserker': fx('blizzard', 'enemies', 'ultBlizzard', 'medium'),
-  'moon-mystic': fx('meteors', 'enemies', 'ultMeteor', 'medium'),
-  'curse-breaker': fx('burst', 'target', 'ultGeneric', 'medium'),
-  'void-walker': fx('slash', 'target', 'ultSlash', 'medium'),
-  'seraph-healer': fx('dome', 'heroes', 'ultShield', 'none'),
-  'tide-warden': fx('dome', 'heroes', 'ultShield', 'none'),
-  'swamp-jaguar': fx('slash', 'target', 'ultSlash', 'medium'),
+  'shield-knight': fx('dome', 'heroes', ultimateSound('shield-knight'), 'none'),
+  'flame-swordsman': fx('fire-sweep', 'enemies', ultimateSound('flame-swordsman'), 'medium'),
+  'star-mage': fx('meteors', 'enemies', ultimateSound('star-mage'), 'medium'),
+  'gale-ranger': fx('wind', 'self', ultimateSound('gale-ranger'), 'none'),
+  'shadow-blade': fx('slash', 'target', ultimateSound('shadow-blade'), 'medium'),
+  'dawn-priest': fx('light-wave', 'heroes', ultimateSound('dawn-priest'), 'none'),
+  'forest-guardian': fx('leaf-wave', 'heroes', ultimateSound('forest-guardian'), 'none'),
+  'frost-queen': fx('blizzard', 'enemies', ultimateSound('frost-queen'), 'light'),
+  'thunder-valkyrie': fx('burst', 'target', ultimateSound('thunder-valkyrie'), 'medium'),
+  'starlight-bard': fx('light-wave', 'heroes', ultimateSound('starlight-bard'), 'none'),
+  'storm-duelist': fx('slash', 'target', ultimateSound('storm-duelist'), 'medium'),
+  'ember-gunner': fx('fire-sweep', 'enemies', ultimateSound('ember-gunner'), 'medium'),
+  'glacier-paladin': fx('dome', 'heroes', ultimateSound('glacier-paladin'), 'none'),
+  'aurora-oracle': fx('light-wave', 'heroes', ultimateSound('aurora-oracle'), 'none'),
+  'winter-berserker': fx('blizzard', 'enemies', ultimateSound('winter-berserker'), 'medium'),
+  'moon-mystic': fx('meteors', 'enemies', ultimateSound('moon-mystic'), 'medium'),
+  'curse-breaker': fx('burst', 'target', ultimateSound('curse-breaker'), 'medium'),
+  'void-walker': fx('slash', 'target', ultimateSound('void-walker'), 'medium'),
+  'seraph-healer': fx('dome', 'heroes', ultimateSound('seraph-healer'), 'none'),
+  'tide-warden': fx('dome', 'heroes', ultimateSound('tide-warden'), 'none'),
+  'swamp-jaguar': fx('slash', 'target', ultimateSound('swamp-jaguar'), 'medium'),
 };
 
 export const ABILITY_FX = {
